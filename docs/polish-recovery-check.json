@@ -1,0 +1,176 @@
+{
+  "base": "http://terminal.local:4173",
+  "checks": [
+    "Same-region outage visibly retains genuine last-good aircraft and their exact source timestamps",
+    "Changing to an unavailable London feed removes all old-area activity aircraft and live counts",
+    "Manual Retry source recovers genuine London aircraft without stale New York rows",
+    "Failed place search offers Retry place search and retry returns actual provider results",
+    "New place queries remove old results; clearing during a held request resets searching and ignores stale completion"
+  ],
+  "pageErrors": [],
+  "injectedFailures": [
+    {
+      "kind": "flights",
+      "query": {
+        "kind": [
+          "flights"
+        ],
+        "lat": [
+          "40.7"
+        ],
+        "lon": [
+          "-74"
+        ]
+      },
+      "updatedAt": "2026-11-16T17:07:52.530375+00:00"
+    },
+    {
+      "kind": "flights",
+      "query": {
+        "kind": [
+          "flights"
+        ],
+        "lat": [
+          "40.7"
+        ],
+        "lon": [
+          "-74"
+        ]
+      },
+      "updatedAt": "2026-11-16T17:07:58.139254+00:00"
+    },
+    {
+      "kind": "flights",
+      "query": {
+        "kind": [
+          "flights"
+        ],
+        "lat": [
+          "51.5"
+        ],
+        "lon": [
+          "-0.12"
+        ]
+      },
+      "updatedAt": "2026-11-16T17:07:58.345971+00:00"
+    },
+    {
+      "kind": "search",
+      "query": {
+        "kind": [
+          "search"
+        ],
+        "q": [
+          "Lisbon"
+        ]
+      },
+      "updatedAt": "2026-11-16T17:08:03.657771+00:00"
+    }
+  ],
+  "realResponses": [
+    {
+      "kind": "flights",
+      "query": {
+        "kind": [
+          "flights"
+        ],
+        "lat": [
+          "40.7"
+        ],
+        "lon": [
+          "-74"
+        ]
+      },
+      "http": 200,
+      "status": "live",
+      "items": 859,
+      "center": {
+        "lat": 40.7,
+        "lon": -74
+      },
+      "updatedAt": "2026-11-16T17:07:50.810Z"
+    },
+    {
+      "kind": "flights",
+      "query": {
+        "kind": [
+          "flights"
+        ],
+        "lat": [
+          "51.5"
+        ],
+        "lon": [
+          "-0.12"
+        ]
+      },
+      "http": 200,
+      "status": "live",
+      "items": 520,
+      "center": {
+        "lat": 51.5,
+        "lon": -0.12
+      },
+      "updatedAt": "2026-11-16T17:08:01.564Z"
+    },
+    {
+      "kind": "flights",
+      "query": {
+        "kind": [
+          "flights"
+        ],
+        "lat": [
+          "51.5"
+        ],
+        "lon": [
+          "-0.12"
+        ]
+      },
+      "http": 200,
+      "status": "live",
+      "items": 520,
+      "center": {
+        "lat": 51.5,
+        "lon": -0.12
+      },
+      "updatedAt": "2026-11-16T17:08:01.564Z"
+    },
+    {
+      "kind": "search",
+      "query": {
+        "kind": [
+          "search"
+        ],
+        "q": [
+          "Lisbon"
+        ]
+      },
+      "http": 200,
+      "status": "live",
+      "items": 8,
+      "center": null,
+      "updatedAt": "2026-11-16T17:08:07.395Z"
+    }
+  ],
+  "passed": true,
+  "retainedTimestamp": {
+    "aircraftId": "a4b973",
+    "sourceTime": "2026-11-16T17:07:49.886Z",
+    "displayedDateTime": "2026-11-16T17:07:49.886Z",
+    "lastGoodUpdatedAt": "2026-11-16T17:07:50.810Z"
+  },
+  "recoveredFlightCenter": {
+    "lat": 51.5,
+    "lon": -0.12
+  },
+  "recoveredFlightItems": 520,
+  "recoveredPlaceTitles": [
+    "Lisbon",
+    "Lisbon",
+    "Lisbon",
+    "Lisbon",
+    "Lisbon",
+    "Lisbon",
+    "Lisbon",
+    "Lisbon"
+  ]
+}

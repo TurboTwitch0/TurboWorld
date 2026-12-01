@@ -1,0 +1,74 @@
+{
+  "cameraId": "live-portillo-laguna-del-inca",
+  "operator": "Ski Portillo",
+  "source": "https://skiportillo.com/montana/clima-y-condiciones/#webcams2",
+  "locationSource": "https://skiportillo.com/explora/cuando-venir/como-llegar/",
+  "embed": "https://g3.ipcamlive.com/player/player.php?alias=laguna&autoplay=1&mute=1",
+  "workflow": "Open Cameras, search Portillo, open the official provider player, and measure that time and decoded frame count increase.",
+  "chromium": {
+    "viewport": {
+      "width": 1200,
+      "height": 800
+    },
+    "verifiedAt": "2026-12-01T05:11:10.071219+00:00",
+    "samples": [
+      {
+        "t": 12.0532,
+        "h": 720,
+        "w": 1280,
+        "ready": 4,
+        "paused": false,
+        "error": null,
+        "frames": 157
+      },
+      {
+        "t": 17.6935,
+        "h": 720,
+        "w": 1280,
+        "ready": 4,
+        "paused": false,
+        "error": null,
+        "frames": 298
+      }
+    ],
+    "errors": []
+  },
+  "linuxWebKit": {
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "receivedOfficialPlayer": true,
+    "decodedFrames": 0,
+    "nativeHlsTypeSupported": false,
+    "note": "The Linux WebKit harness could not decode the provider stream. This result does not establish playback on physical iOS devices."
+  },
+  "chromiumNarrowViewport": {
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "verifiedAt": "2026-12-01T05:13:17.854654+00:00",
+    "samples": [
+      {
+        "t": 14.9742,
+        "h": 720,
+        "w": 1280,
+        "ready": 4,
+        "paused": false,
+        "error": null,
+        "frames": 228
+      },
+      {
+        "t": 22.6904,
+        "h": 720,
+        "w": 1280,
+        "ready": 4,
+        "paused": false,
+        "error": null,
+        "frames": 422
+      }
+    ],
+    "errors": []
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "url": "https://turboworld.vercel.app/?v=4k-visible-final-20261126",
+  "errors": [],
+  "passed": true,
+  "metrics": {
+    "renderingMode": "hardware",
+    "aircraftModel": "3d-model",
+    "renderCount": "48",
+    "view": "{\"lon\":-73.99999999999999,\"lat\":40.7,\"height\":14999.999999997002,\"heading\":360,\"pitch\":-90}",
+    "bufferWidth": "3840",
+    "bufferHeight": "2160",
+    "quality": "4k",
+    "nearbyModels": "6",
+    "aircraftIcons": "420",
+    "tilesLoaded": "true",
+    "aircraft": "420",
+    "cameraMode": "orbit"
+  }
+}

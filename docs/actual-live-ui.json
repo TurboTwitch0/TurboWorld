@@ -1,0 +1,24 @@
+{
+  "checks": [
+    "Fresh actual aircraft automatically open at a visible close zoom without a covering detail card",
+    "Repeated real regional responses change actual aircraft coordinates",
+    "Region switching waits for real new-region reports and focuses its actual flights",
+    "Primary live camera list contains six decoded-video sources and outdoor HLS actually plays",
+    "Mobile starts with fresh close-up flight tracking without document overflow"
+  ],
+  "actualChangedAircraft": 733,
+  "sharedAircraft": 811,
+  "source": "adsb.fi community ADS-B network",
+  "outdoorPlayback": {
+    "before": {
+      "time": 23.651,
+      "frames": 9
+    },
+    "after": {
+      "time": 26.8798,
+      "frames": 73
+    }
+  },
+  "pageErrors": [],
+  "passed": true
+}

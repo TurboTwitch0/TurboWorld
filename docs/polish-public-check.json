@@ -1,0 +1,13 @@
+{
+  "base": "https://turboworld.vercel.app",
+  "checks": [
+    "Callsign search,clearable empty state,and reset work with real aircraft",
+    "Activity and map share aircraft classification; Fastest sorts actual reported speeds",
+    "Load more exposes additional actual loaded records beyond the first50",
+    "Actual flight telemetry,source age,and one-click Follow are visible above tabs",
+    "Real HLS video decodes and advances; Previous/Next switches source with one active video",
+    "Phone Activity\u2192Aircraft stays open; readable details fit a42dvh sheet without overflow"
+  ],
+  "pageErrors": [],
+  "passed": true
+}

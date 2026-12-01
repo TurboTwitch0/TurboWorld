@@ -1,0 +1,96 @@
+{
+  "checkedAt": "2026-11-16T14:30:24.423Z",
+  "regions": [
+    {
+      "name": "new-york",
+      "ms": 836,
+      "source": "adsb.fi community ADS-B network",
+      "sourceUrl": "https://adsb.fi/",
+      "provider": "adsb-fi",
+      "sourceTime": "2026-11-16T14:30:14.001Z",
+      "items": 800,
+      "omitted": 3,
+      "fallbackUsed": false
+    },
+    {
+      "name": "london",
+      "ms": 846,
+      "source": "adsb.fi community ADS-B network",
+      "sourceUrl": "https://adsb.fi/",
+      "provider": "adsb-fi",
+      "sourceTime": "2026-11-16T14:30:16.001Z",
+      "items": 790,
+      "omitted": 0,
+      "fallbackUsed": false
+    },
+    {
+      "name": "tokyo",
+      "ms": 741,
+      "source": "adsb.fi community ADS-B network",
+      "sourceUrl": "https://adsb.fi/",
+      "provider": "adsb-fi",
+      "sourceTime": "2026-11-16T14:30:16.001Z",
+      "items": 56,
+      "omitted": 0,
+      "fallbackUsed": false
+    }
+  ],
+  "repeat": {
+    "ms": 488,
+    "source": "adsb.fi community ADS-B network",
+    "sourceTime": "2026-11-16T14:30:24.001Z",
+    "items": 808,
+    "shared": 795,
+    "changed": 729,
+    "examples": [
+      {
+        "id": "a2472c",
+        "title": "N246KB",
+        "from": [
+          -79.350003,
+          40.056804
+        ],
+        "to": [
+          -79.365921,
+          40.063833
+        ],
+        "beforeTime": "2026-11-16T14:30:13.898Z",
+        "afterTime": "2026-11-16T14:30:23.669Z",
+        "speedKnots": 311,
+        "heading": 300.11
+      },
+      {
+        "id": "acdd51",
+        "title": "EJA928",
+        "from": [
+          -79.28009,
+          41.126528
+        ],
+        "to": [
+          -79.280028,
+          41.142868
+        ],
+        "beforeTime": "2026-11-16T14:30:14.001Z",
+        "afterTime": "2026-11-16T14:30:23.649Z",
+        "speedKnots": 368,
+        "heading": 0.16
+      },
+      {
+        "id": "a935e0",
+        "title": "PDT5902",
+        "from": [
+          -79.17622,
+          41.102507
+        ],
+        "to": [
+          -79.202698,
+          41.106583
+        ],
+        "beforeTime": "2026-11-16T14:30:13.953Z",
+        "afterTime": "2026-11-16T14:30:23.694Z",
+        "speedKnots": 450.7,
+        "heading": 281.26
+      }
+    ]
+  }
+}

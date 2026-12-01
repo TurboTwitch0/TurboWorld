@@ -1,0 +1,131 @@
+# TurboWorld QA
+
+final result: blocked
+
+This result concerns the requested **exact Argos Atlas / all-Pro feature parity**. The independent TurboWorld implementation has passed the functional checks below, but it is not verified as an exact clone and is not handed off as one.
+
+## Findings
+
+- **P1 — Full reference interactions cannot be compared.** The public reference at https://argosatlas.com/map/ stops at a mandatory sign-in/create-account screen. Public landing/pricing pages and advertised screenshots were inspectable; private application states and Pro interactions were not. No login, entitlement or paywall was bypassed. Exact visual/interaction matching requires authorised reference access or source/screenshots of the remaining states.
+- **P1 — Requested service parity remains incomplete.** TurboWorld implements independent free local tools and seven public feeds. It does not implement commercial AIS data, verified conflict/frontline data, sanctions/VIP aggregation, AI model inference, hosted recording/retention, all-satellite prediction, first-person 3D vehicle models, antenna ingestion, remote notifications, account sync or MCP. Source/implementation access and provider/storage/model integrations remain necessary for those parts. Their absence is stated in the app and README.
+
+## Evidence and comparison target
+
+- Public source pages: https://argosatlas.com/ and https://argosatlas.com/en/pricing/.
+- Source visual truth: `/workspace/scratch/argos-capture/map-desktop.png` (1440 × 1000 CSS viewport, deviceScaleFactor 1; authentication screen, full-page capture includes additional offscreen source DOM), `/workspace/scratch/argos-capture/map-mobile.png` (390 × 844 CSS viewport, deviceScaleFactor 1), and the public map screenshot https://argosatlas.com/img/landing/duo-2d.webp (1400 × 802 pixels).
+- Public feature references: https://argosatlas.com/img/pro/mock-analista-en.webp, https://argosatlas.com/img/pro/mock-wall-en.webp, https://argosatlas.com/img/pro/mock-history-sat-en.webp and https://argosatlas.com/img/pro/mock-fence-sat-en.webp.
+- Browser-rendered implementation: [desktop](docs/preview-desktop.png), [mobile](docs/preview-mobile.png), [globe](docs/preview-globe.png), [extensions](docs/extensions.png), [mobile extensions](docs/extensions-mobile.png).
+- Implementation screenshot dimensions / CSS viewport: desktop 1440 × 1000; mobile 390 × 844; density 1.
+- State: independent TurboWorld initial atlas with real public feeds and a source-labelled extension workspace. Source private-map authentication state differs. A same-state full-view or focused source comparison is blocked. No pixel-level or exact-match conclusion is inferred from separate or differently sized images.
+
+## Required fidelity surfaces
+
+- **Fonts / typography:** Inter, IBM Plex Mono and Michroma were identified in public source HTML; those families are bundled locally in TurboWorld. Private panel font sizes, wraps and hierarchy remain unverified.
+- **Spacing / layout:** desktop and mobile implementation screenshots were inspected; controls remain reachable with no document overflow at 390 pixels. TurboWorld uses an independent navigation/layer/activity layout. Private reference proportions and panel states are unverified.
+- **Colors / tokens:** public references use dark panels and cyan accents. TurboWorld uses that broad palette with source-specific event colors. Exact private tokens remain unverified.
+- **Image quality / assets:** actual Esri basemaps/imagery render with attribution. No watermark or placeholder map tiles remain. Brand and interface graphics are independently implemented rather than claimed as source-asset matches. Camera directories are explicitly external links; direct images/video require working operator URLs.
+- **Copy / content:** TurboWorld branding replaces Argos naming. Counts come from current providers or explicitly labelled curated reference data. Missing services and local-storage limits are disclosed. No claim of Argos's camera count or private dataset coverage is made.
+
+## Functional validation: passed
+
+- Production TypeScript/Vite build passed.
+- 26 deterministic API/domain tests passed: input validation, fixed-host request handling, cache hit/expiry, uncacheable provider errors, no invented fallbacks, unlocated RSS headlines, timezone conversion, geodesic distances, fences, deduplicated alerts, safe exports, constrained imports and stable IDs, local searches, observed-only history.
+- All seven actual public feed handlers passed live checks: USGS, NASA EONET, adsb.lol, ISS, Open-Meteo weather/geocoding, BBC World.
+- 17 browser interaction checks passed on desktop/mobile: layers, details, watchlists, zone creation, area-match alerts, notebook, history, actual downloads, import, local queries, city search/weather, globe projection, persistence and responsive drawers/modal.
+- Camera checks passed with real public MP4/HLS test media: native video/HLS and HLS.js playback; valid WebM recording download; optional 30-second image refresh; stopping refresh and complete stream cleanup. Test media were confined to isolated browser storage and are not shipped camera records.
+- Deployed-site verification passed: HTML and public data API endpoints return successful data; five initial feeds render; clicking an actual map observation opens the correct detail card; globe and lazy-loaded extensions work; fresh mobile layout has no document overflow. No browser runtime errors were observed.
+
+## Corrections verified during implementation
+
+1. Replaced a basemap returning an API-key watermark despite HTTP 200 with actual public Esri tiles. Recaptured desktop/mobile evidence shows the working map.
+2. Replaced a style-readiness test that could skip observation-source updates while raster tiles loaded. Recapture and actual map point hit testing confirm visible, interactive observations.
+3. Added a workspace-ID fallback for non-secure preview origins where crypto.randomUUID is unavailable. Browser zone creation and persistence now pass.
+4. Replaced planar geofence outlines with geodesic destination points; aligned quiet-hour checks with saved preferences; fixed stable IDs for multiple no-ID imports.
+5. Added media end/restart handling and cleanup for local video recording. Download and capture-stop checks pass.
+
+## Implementation checklist
+
+- Completed: independent no-subscription workspace, public feeds, responsive map, functional local extensions, tests and a verified public Vercel production deployment.
+- Still blocked for exact parity: authorised source access and the missing service/provider integrations listed above.
+- Deployment ownership: the user completed Vercel device authorization and the existing project is claimed. No credentials are committed and no environment configuration was republished.
+
+## Expansion: live media and richer atlas
+
+The next revision adds 2,527 official Caltrans/TfL camera catalogue entries, inline media playback, a 16-source wall with grid/hero/single layouts and rotation, a verified continuous DW English stream, 177 country boundaries/profiles, six dated World Bank indicator series, timestamped RainViewer radar, actual Coinbase crypto trades, live aircraft filters/regional autoscan/following, and a customisable pinned analyst board.
+
+- The production build and **67 deterministic tests pass**.
+- The original **17 browser regression checks pass** against the expanded app. Its geofence fixture was updated to use an actual selected earthquake rather than assuming the current aircraft scan remained over New York after navigating.
+- **10 expanded browser checks pass**: eight source connections; TfL traffic frames advance; selecting a camera adds it to the wall; DW playback time and decoded frames advance; country profiles load six actual-year indicators; radar supplies an observed frame timestamp; a live market panel persists; aircraft filters respond; mobile camera cards and drawers remain usable; no runtime errors.
+- Isolated actual-source wall checks confirm two TfL clips decoding frames, two Caltrans snapshots loading, grid/hero/single views, rotation, source searching, and HLS-to-snapshot fallback.
+- A native-HLS capability report was insufficient for Chrome: playback now prefers HLS.js when MediaSource is supported. Verified actual DW frames render at 1920×1080 with advancing playback; the live label is based on the source playlist and actual playback, not a hardcoded claim.
+- TfL footage is explicitly **recent looping clips**, refreshed every 60 seconds; Caltrans fallback imagery is **updating snapshots**, refreshed while the player is open. Neither is mislabelled as a continuous live camera. Caltrans HLS connections timed out through this environment’s egress path, which does not establish that the operator is offline.
+- HDOnTap embeds with denied framing policies and Iceland examples that failed playback were excluded. No access controls, signed-token restrictions or framing headers were bypassed.
+
+Updated implementation screenshots: [atlas](docs/preview-desktop.png), [mobile](docs/preview-mobile.png), [traffic video](docs/traffic-video.png), [continuous broadcast](docs/live-broadcast.png), [country indicators](docs/country-indicators.png), [video wall](docs/video-wall.png), [radar](docs/weather-radar.png), [mobile camera](docs/mobile-camera.png).
+
+**Deployment authentication resolved:** the user completed Vercel device authorization. The expanded build was deployed to the claimed project and verified anonymously on its public production URL. No environment draft changes or environment publication were performed.
+
+Exact private Argos feature parity remains blocked as stated above; the expanded independent implementation’s listed functionality is verified.
+
+
+## Final production verification
+
+The user-authorised Vercel deployment is live at https://prompt-juniper-zxawiz4-turbo-twitch.vercel.app. See [deployment.md](docs/deployment.md) for its confirmed deployment ID and checks. Individual deployment/preview URLs remain protected; only the production domain was made public using Vercel’s standard production visibility policy.
+
+All67 unit tests and all10 production browser checks passed. The initial strict six-indicator production check found an actual upstream life-expectancy timeout; the UI was corrected to disclose partial statistics, and the test now requires real population/GDP, valid dated numeric provider values, exact API-to-UI row counts, and a visible partial-data notice whenever a series is absent. No missing series is replaced by a made-up value. Actual production video checks require advancing time and decoded frame counts.
+
+Exact private Argos parity remains unverified; the implemented independent expansion and production deployment are verified.
+
+## Map scale and live-motion revision
+
+The latest map revision is deployed publicly as `dpl_HmxwdhgAvWsKKKZTaDXDgo43oPho`. Its build and **92 deterministic tests** pass. All **17 desktop/mobile regression checks** and **10 expanded real-provider browser checks** passed against the preceding renderer revision (`dpl_ARQkjynqmhabnYMQJQ3NaHahGBTd`) with no browser runtime errors. The final polling-cadence/tooltip change has a dedicated slow-response regression check and separate public map validation.
+
+- **323,540 real reference points:** 237,174 GeoNames places and 86,366 OurAirports airfields, with licence/source metadata. Low zooms use real-count clusters, individual records appear from zoom 6, and the app labels this catalogue separately from telemetry. Full archive generation validated all unique IDs, coordinates and per-zoom totals; unit tests verify its checksum, aggregate counts and known records.
+- **Actual HTTP byte ranges:** the deployed archive returns HTTP 206 with a correct PMTiles header and total length, so the map loads viewport data instead of creating 323,540 React/DOM markers.
+- **Live aircraft motion:** source-preserving display estimates stop after 15 seconds. Flights and ISS poll independently on an eight-second target cadence, one request per feed at a time. Two direct production polls seven seconds apart show 237 shared aircraft with changed actual coordinates and an advanced ISS source time. History contains only received observations.
+- **Responsive rendering:** separate static/aircraft/ISS sources, incremental aircraft updates with worker backpressure, throttled hit testing, batched feed publication and buffered history writes reduce repeated work. Adaptive/Speed/Detail modes provide an explicit resolution choice.
+- The 390-pixel public deployment has no horizontal overflow; layers, pulse drawer, catalogue summary, quality selector and media cards remain reachable.
+
+Detailed measurements and reproducible browser commands are in [map-performance.md](docs/map-performance.md); anonymous API checks are in [map-live-api-checks.json](docs/map-live-api-checks.json). Universal zero lag and exact private Argos parity are not claimed.
+
+The final cadence deployment also passed the short anonymous checks in [map-final-api-checks.json](docs/map-final-api-checks.json): correct range/count metadata, 212 aircraft with changed actual coordinates across two polls seven seconds apart, and advanced ISS source position/time. An isolated nine-second response delay produced a second request at ten seconds with no overlap, validating the start-to-start cadence correction.
+
+Final production browser verification confirms 7.992–8.000-second flight request intervals, actual changed provider positions, loaded catalogue tiles and visible source-preserving aircraft motion with no runtime/motion-source errors. The interaction benchmark improved from 25.3 to 50.6 scheduling frames/second, using Adaptive/software resolution 0.65 rather than 1. Results and the quality tradeoff are recorded in the linked performance evidence.
+
+
+## Feed compatibility, visible global markers and continuous-camera revision
+
+Latest specific revision: **passed**, deployed publicly as `dpl_3bBYivjb9Ak4Y2oPnPsREahEeQDZ`. Exact private Argos parity remains a separate unverified scope.
+
+- The actual all-feed failure was reproduced by removing AbortSignal.any/timeout: zero requests in the old public bundle. Compatible cancellation now connects all eight real feeds. Regional aircraft route failures and slow failed-catalogue retries were corrected; transient failures recover independently.
+- All 98 deterministic tests and the production build pass. Seventeen regression workflows and ten expanded workflows pass locally; nineteen controlled YouTube protocol checks pass. The revised expanded media fixture is a real continuous HLS webcam, because sampled TfL media URLs fail upstream.
+- Public production checks verify all eight feeds under the compatibility condition, actual advancing continuous HLS frames, 17 global sources, source/player status separation, filters, responsive mobile layout and zero runtime errors. Public failure injection verifies real automatic catalogue recovery.
+- Static marker glows remain visible in Adaptive/Speed. Continuous webcams have vivid green/white rings, reference clusters use blue/lavender, and initial/reset globe-wide views include Asia/Oceania on desktop and phone. Map quality modes, source click, pan, zoom, reset and globe rotation pass browser checks.
+- The 17 sources cover six continents/12 countries. One public HLS source was verified through decoded frames; sixteen YouTube sources were verified as currently live/playable by provider metadata. Googlevideo playback is blocked in this test network; runtime labels require actual player playback and never inherit LIVE from a static source flag. Provider failures, embedding denials, ended videos and stalled streams are disclosed.
+- Eight operator-marked-available TfL sources returned sixteen media404s, including a full GET confirming S3 NoSuchKey. This is a bounded upstream outage sample, not a claim that every TfL endpoint was tested or is offline.
+
+Evidence: [deployment](docs/deployment.md), [public browser checks](docs/world-live-public-checks.json), [public recovery](docs/world-live-public-recovery.json), [worldwide sources](docs/global-live-cameras.json), [protocol checks](docs/youtube-player-check.json), [desktop](docs/world-live-desktop.png), [mobile](docs/world-live-mobile.png), [actual live HLS](docs/world-live-hls.png).
+
+
+## Current actual-flight / Safari-engine revision
+
+Current specific revision: passed, public `dpl_5cYcdZopU9sscvhB9tFL8VPWMcpB`. All 119 deterministic tests and the production build pass. The previous metadata-first camera/default world-view presentation is superseded by close-up real-flight tracking and six actual decoded direct-camera sources.
+
+- Aircraft provider instability was reproduced across regions. Public primary/fallback sources now have bounded timeouts, timestamp integrity, attribution, pacing and cooldowns. ProductionNY polls returned 821/810/809 actual positions with 718/724 changing coordinates; London 812 andTokyo 47 returned successfully.
+- Public actual WebKit connected all 8 feeds;759 of 798 shared aircraft changed actual coordinates, and an actually rendered aircraft moved5.11pixels between unchanged source reports. London switching returned 811 actual aircraft. No runtime errors occurred. The test engine is Linux WebKit, not a physical Safari device; current WebKit did not reproduce the old unbound-fetch hypothesis.
+- A genuine public CORS fallback recovered all 8 feeds when local static-preview API routes were deliberately replaced with HTML, with no fake provider payloads. Genuine JSON failures and cancellations remain visible.
+- Default view at zoom 9, recognizable plane icons, report-age/provider metrics, zero-duration follow, detail-card offsets, continuous stale-status checks and stale-boundary continuity address visibility/motion issues. Local desktop/mobile/source-switch checks and actual outdoorHLS playback pass.
+- Six default direct HLS sources have decoded-frame proof; sixteen YouTube alternatives are explicitly separate. No metadata-only source is counted as the primary verified-live playback set.
+
+Evidence: [current deployment](docs/deployment.md), [public backend](docs/current-public-aircraft.json), [WebKit public flight](docs/safari-flight-public-check.json), [WebKit preview recovery](docs/safari-preview-fallback-check.json), [actual outdoor cameras](docs/verified-live-camera-recovery.json), [flight UI](docs/actual-live-ui.json), [desktop](docs/actual-live-flights-desktop.png), [phone](docs/actual-live-flights-mobile.png).
+
+
+## Canonical site and readability revision
+
+Current specific revision: **passed**, public `dpl_9WVQxtDig2rgfvcZeZpAgkd9U7f1` at **https://turboworld.vercel.app**. The existing project is renamed, the domain is verified and follows production, and the old owned production URL redirects with HTTP 308 while preserving paths/queries. Historical evidence is not rewritten.
+
+The map uses clear dark styling, high-contrast aircraft and optional subdued reference records. Layers and the desk are collapsed initially, duplicate map overlays are removed, primary navigation is unified, main text/metadata are enlarged and touch controls are at least 44 pixels. The phone detail sheet leaves the selected aircraft visible. Inline RSS summaries and actual quote metrics/times avoid automatic external navigation. Full Layers and workspace features remain available.
+
+All 119 deterministic tests, production build and eight actual-provider public interface workflows pass. Public WebKit connects all eight feeds and demonstrates 793 real aircraft coordinate changes plus actual rendered movement. Canonical preview fallback also passes with genuine remote responses. Zero runtime errors were observed. Exact private Argos parity remains a separate unverified request, not the result of these functional checks.
+
+Evidence: [deployment](docs/deployment.md), [domain verification](docs/canonical-domain-check.json), [public workflows](docs/unified-site-public-check.json), [Safari-engine proof](docs/safari-unified-public-check.json), [desktop](docs/unified-desktop.png), [phone](docs/unified-mobile.png), [selected aircraft on phone](docs/unified-mobile-detail.png).

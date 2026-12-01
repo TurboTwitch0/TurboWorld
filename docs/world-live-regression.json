@@ -1,0 +1,22 @@
+{
+  "passed": [
+    "Live feeds rendered with WebGL map",
+    "Layer toggle changes and persists selected layers",
+    "Observation detail opens and saves to watchlist",
+    "Geofence create persists and incoming observations generate area matches",
+    "Geofence matching produces visible deduplicated alerts",
+    "Notebook saves locally",
+    "Observed-only track history populated",
+    "GeoJSON download contains actual geolocated observations",
+    "CSV download succeeds",
+    "GeoJSON imports into persistent map data",
+    "Local assistant answers using actual feed observations",
+    "City search and local weather work with public providers",
+    "2D/globe projection switching renders without errors",
+    "Saved workspace survives reload",
+    "390px mobile has no overflow and working layer/activity drawers",
+    "Mobile extension modal remains usable",
+    "No browser runtime errors in desktop/mobile interactions"
+  ],
+  "errors": []
+}

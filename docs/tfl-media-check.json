@@ -1,0 +1,28 @@
+{
+  "checkedAtUTC": "2026-11-16T13:16:43.626457+00:00",
+  "metadataUrl": "https://api.tfl.gov.uk/Place/Type/JamCam",
+  "catalogueCount": 889,
+  "operatorAvailableVideos": 833,
+  "sampledAvailableCameraIds": [
+    "JamCams_00002.00865",
+    "JamCams_00001.02151",
+    "JamCams_00001.07450",
+    "JamCams_00001.03675",
+    "JamCams_00001.09747",
+    "JamCams_00001.03815",
+    "JamCams_00001.04351",
+    "JamCams_00002.00260"
+  ],
+  "sampleMethod": "First5 available cameras and positions50,150,350. GET bytes0-255 at both exact operator-published MP4 and JPG URLs. No full-catalogue probing.",
+  "mediaChecks": 16,
+  "media404Responses": 16,
+  "singleFullGet": {
+    "url": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00002.00865.mp4",
+    "http": 404,
+    "code": "NoSuchKey",
+    "message": "The specified key does not exist.",
+    "key": "00002.00865.mp4"
+  },
+  "officialReplacementCheck": "Individual official Place endpoints for first and Piccadilly cameras returned404; official traffic and transport-data-service pages returned403. No published replacement host was established. No URL substitutions or access-control workarounds attempted.",
+  "scope": "A bounded sample only. This does not establish that all889 endpoints are offline. Catalogue available flags are not verified playback status."
+}

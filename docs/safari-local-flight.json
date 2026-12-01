@@ -1,0 +1,236 @@
+{
+  "base": "http://127.0.0.1:4173",
+  "engine": "Playwright WebKit",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15",
+  "sourceButton": "8 feeds connected",
+  "responses": [
+    {
+      "path": "/api/markets",
+      "query": "",
+      "http": 200,
+      "status": "live",
+      "items": 3,
+      "source": "Coinbase Exchange",
+      "updatedAt": "2026-11-16T14:40:36.527Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=news",
+      "http": 200,
+      "status": "live",
+      "items": 23,
+      "source": "BBC World News",
+      "updatedAt": "2026-11-16T14:40:37.048Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=earthquakes",
+      "http": 200,
+      "status": "live",
+      "items": 165,
+      "source": "USGS Earthquake Hazards Program",
+      "updatedAt": "2026-11-16T14:40:36.887Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=events",
+      "http": 200,
+      "status": "live",
+      "items": 100,
+      "source": "NASA EONET",
+      "updatedAt": "2026-11-16T14:40:37.309Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=cameras&region=london",
+      "http": 200,
+      "status": "live",
+      "items": 889,
+      "source": "Transport for London JamCams",
+      "updatedAt": "2026-11-16T14:40:37.215Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=cameras&region=california",
+      "http": 200,
+      "status": "live",
+      "items": 1638,
+      "source": "Caltrans QuickMap \u00b7 Districts 3, 4, and 7",
+      "updatedAt": "2026-11-16T14:40:39.358Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=flights&lat=40.7&lon=-74",
+      "http": 200,
+      "status": "live",
+      "items": 824,
+      "source": "adsb.fi community ADS-B network",
+      "updatedAt": "2026-11-16T14:41:13.877Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=iss",
+      "http": 200,
+      "status": "live",
+      "items": 1,
+      "source": "Where the ISS at?",
+      "updatedAt": "2026-11-16T14:41:16.741Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=iss",
+      "http": 200,
+      "status": "live",
+      "items": 1,
+      "source": "Where the ISS at?",
+      "updatedAt": "2026-11-16T14:41:16.741Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=flights&lat=40.7&lon=-74",
+      "http": 200,
+      "status": "live",
+      "items": 825,
+      "source": "adsb.fi community ADS-B network",
+      "updatedAt": "2026-11-16T14:41:21.980Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=flights&lat=40.7&lon=-74",
+      "http": 200,
+      "status": "live",
+      "items": 825,
+      "source": "adsb.fi community ADS-B network",
+      "updatedAt": "2026-11-16T14:41:29.886Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=iss",
+      "http": 200,
+      "status": "live",
+      "items": 1,
+      "source": "Where the ISS at?",
+      "updatedAt": "2026-11-16T14:41:31.799Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=flights&lat=40.7&lon=-74",
+      "http": 200,
+      "status": "live",
+      "items": 824,
+      "source": "adsb.fi community ADS-B network",
+      "updatedAt": "2026-11-16T14:41:37.758Z"
+    },
+    {
+      "path": "/api/feed",
+      "query": "kind=iss",
+      "http": 200,
+      "status": "live",
+      "items": 1,
+      "source": "Where the ISS at?",
+      "updatedAt": "2026-11-16T14:41:39.498Z"
+    }
+  ],
+  "realAircraftCoordinateChanges": 769,
+  "sharedAircraft": 808,
+  "renderedBetweenReportMotion": {
+    "first": {
+      "at": 1794840080925,
+      "diagnostics": {
+        "pixelRatio": "1",
+        "renderingMode": "auto-hardware",
+        "softwareRenderer": "false",
+        "renderCount": "80",
+        "motionUpdates": "15",
+        "staticUpdates": "2",
+        "motionErrors": "0",
+        "issUpdates": "2",
+        "renderedMotionSample": "{\"id\":\"a455ea\",\"lon\":-79.46325302124023,\"lat\":40.35566892834197,\"heading\":278.53999999999996,\"mode\":\"estimated\",\"screenX\":52.2166040883359,\"screenY\":324.8855427935976,\"source\":\"rendered\"}",
+        "trackedAircraft": "824",
+        "estimatedAircraft": "681",
+        "staleAircraft": "83",
+        "reducedMotion": "false",
+        "catalogLoaded": "true",
+        "lastMotionAt": "1794840080810",
+        "motionSample": "{\"id\":\"a455ea\",\"lon\":-79.46462160931009,\"lat\":40.35581462696909,\"mode\":\"estimated\",\"sourceLon\":-79.444519,\"sourceLat\":40.353516,\"sourceTime\":1794840072001,\"speedKnots\":458.1,\"heading\":278.53999999999996,\"ageMs\":8809,\"screenX\":50.223453249521896,\"screenY\":324.6070936820427}"
+      },
+      "motion": {
+        "id": "a455ea",
+        "lon": -79.46462160931009,
+        "lat": 40.35581462696909,
+        "mode": "estimated",
+        "sourceLon": -79.444519,
+        "sourceLat": 40.353516,
+        "sourceTime": 1794840072001,
+        "speedKnots": 458.1,
+        "heading": 278.53999999999996,
+        "ageMs": 8809,
+        "screenX": 50.223453249521896,
+        "screenY": 324.6070936820427
+      },
+      "rendered": {
+        "id": "a455ea",
+        "lon": -79.46325302124023,
+        "lat": 40.35566892834197,
+        "heading": 278.53999999999996,
+        "mode": "estimated",
+        "screenX": 52.2166040883359,
+        "screenY": 324.8855427935976,
+        "source": "rendered"
+      }
+    },
+    "second": {
+      "at": 1794840081784,
+      "diagnostics": {
+        "pixelRatio": "1",
+        "renderingMode": "auto-hardware",
+        "softwareRenderer": "false",
+        "renderCount": "91",
+        "motionUpdates": "20",
+        "staticUpdates": "2",
+        "motionErrors": "0",
+        "issUpdates": "2",
+        "renderedMotionSample": "{\"id\":\"a455ea\",\"lon\":-79.46565628051758,\"lat\":40.355930553349566,\"heading\":278.53999999999996,\"mode\":\"estimated\",\"screenX\":48.7166040883359,\"screenY\":324.3855427935976,\"source\":\"rendered\"}",
+        "trackedAircraft": "824",
+        "estimatedAircraft": "681",
+        "staleAircraft": "84",
+        "reducedMotion": "false",
+        "catalogLoaded": "true",
+        "lastMotionAt": "1794840081351",
+        "motionSample": "{\"id\":\"a455ea\",\"lon\":-79.46462160931009,\"lat\":40.35581462696909,\"mode\":\"estimated\",\"sourceLon\":-79.444519,\"sourceLat\":40.353516,\"sourceTime\":1794840072001,\"speedKnots\":458.1,\"heading\":278.53999999999996,\"ageMs\":8809,\"screenX\":50.223453249521896,\"screenY\":324.6070936820427}"
+      },
+      "motion": {
+        "id": "a455ea",
+        "lon": -79.46462160931009,
+        "lat": 40.35581462696909,
+        "mode": "estimated",
+        "sourceLon": -79.444519,
+        "sourceLat": 40.353516,
+        "sourceTime": 1794840072001,
+        "speedKnots": 458.1,
+        "heading": 278.53999999999996,
+        "ageMs": 8809,
+        "screenX": 50.223453249521896,
+        "screenY": 324.6070936820427
+      },
+      "rendered": {
+        "id": "a455ea",
+        "lon": -79.46565628051758,
+        "lat": 40.355930553349566,
+        "heading": 278.53999999999996,
+        "mode": "estimated",
+        "screenX": 48.7166040883359,
+        "screenY": 324.3855427935976,
+        "source": "rendered"
+      }
+    },
+    "screenDistancePixels": 3.5355339059327378
+  },
+  "pageErrors": [],
+  "limitations": [
+    "Linux WebKit is the Safari engine, not a physical iPhone or macOS Safari installation.",
+    "Between-report display positions are estimates from received reports, not extra measured ADS-B observations.",
+    "Diagnostic timestamps publish about once per second and must not be treated as measured aircraft velocity."
+  ],
+  "passed": true
+}

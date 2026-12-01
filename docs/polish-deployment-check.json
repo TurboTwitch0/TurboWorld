@@ -1,0 +1,17 @@
+{
+  "checkedAt": "2026-11-16T17:12:31.948266+00:00",
+  "productionUrl": "https://turboworld.vercel.app",
+  "deploymentId": "dpl_A599gu4F17NVczHm8v3BkrHKZpLj",
+  "readyState": "READY",
+  "http": 200,
+  "assets": [
+    "/assets/index-DHvPcmk7.js",
+    "/assets/index--rktwG7o.css"
+  ],
+  "localBuildMatchesProduction": true,
+  "legacyApiRedirect": {
+    "http": 308,
+    "location": "https://turboworld.vercel.app/api/feed?kind=flights&lat=40.7&lon=-74"
+  },
+  "passed": true
+}

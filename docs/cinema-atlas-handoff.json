@@ -1,0 +1,11 @@
+{
+  "url": "https://turboworld.vercel.app/?v=cinema20261126",
+  "engine": "WebKit",
+  "checks": [
+    "Saved Atlas preference still works on phone",
+    "3D workspace opens through normal navigation",
+    "Atlas & tools returns to live classic map"
+  ],
+  "errors": [],
+  "passed": true
+}

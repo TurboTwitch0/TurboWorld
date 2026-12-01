@@ -1,0 +1,14 @@
+{
+  "projectId": "prj_KFd1zTDL2tlp281rnchs4AYsAbSG",
+  "projectName": "turboworld",
+  "deploymentId": "dpl_9WVQxtDig2rgfvcZeZpAgkd9U7f1",
+  "canonicalUrl": "https://turboworld.vercel.app",
+  "projectDomainVerified": true,
+  "anonymousCanonicalStatus": 200,
+  "oldProductionUrl": "https://prompt-juniper-zxawiz4-turbo-twitch.vercel.app",
+  "oldProductionStatus": 308,
+  "oldApiPathStatus": 308,
+  "redirectPreservesPathAndQuery": true,
+  "futureProductionDeploymentsFollowCanonical": true,
+  "individualDeploymentProtectionUnchanged": true
+}

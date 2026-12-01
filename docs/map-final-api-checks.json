@@ -1,0 +1,180 @@
+{
+  "deploymentId": "dpl_HmxwdhgAvWsKKKZTaDXDgo43oPho",
+  "publicUrl": "https://prompt-juniper-zxawiz4-turbo-twitch.vercel.app",
+  "startedAt": "2026-11-16T04:47:10.836481+00:00",
+  "authentication": "Anonymous; no credentials or bypass headers",
+  "pmtilesRange": {
+    "path": "/catalog.pmtiles",
+    "httpStatus": 206,
+    "checkedAt": "2026-11-16T04:47:11.382759+00:00",
+    "durationMs": 546,
+    "contentType": "application/octet-stream",
+    "cacheControl": "public, max-age=0, must-revalidate",
+    "vercelCache": "MISS",
+    "age": "0",
+    "contentRange": "bytes 0-127/19314481",
+    "bytes": 128,
+    "signature": "PMTiles",
+    "version": 3,
+    "passed": true
+  },
+  "catalogue": {
+    "path": "/catalog-metadata.json",
+    "httpStatus": 200,
+    "checkedAt": "2026-11-16T04:47:11.737897+00:00",
+    "durationMs": 355,
+    "contentType": "application/json; charset=utf-8",
+    "cacheControl": "public, max-age=0, must-revalidate",
+    "vercelCache": "MISS",
+    "age": "0",
+    "contentRange": null,
+    "bytes": 7298,
+    "totalRecords": 323540,
+    "counts": {
+      "places": 237174,
+      "airports": 86366
+    },
+    "isLive": false,
+    "dataType": "reference",
+    "archiveBytes": 19314481,
+    "passed": true
+  },
+  "telemetry": {
+    "flights": {
+      "path": "/api/feed?kind=flights&lat=40.7&lon=-74",
+      "sameUrlBothPolls": true,
+      "minimumWaitSeconds": 7,
+      "first": {
+        "path": "/api/feed?kind=flights&lat=40.7&lon=-74",
+        "httpStatus": 200,
+        "checkedAt": "2026-11-16T04:47:12.639720+00:00",
+        "durationMs": 901,
+        "contentType": "application/json; charset=utf-8",
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "vercelCache": "MISS",
+        "age": "0",
+        "contentRange": null,
+        "bytes": 116357,
+        "feedStatus": "live",
+        "count": 243,
+        "updatedAt": "2026-11-16T04:47:12.570Z",
+        "providerUpdatedAt": "2026-11-16T04:47:12.002Z",
+        "firstObservationTime": "2026-11-16T04:47:11.577Z"
+      },
+      "second": {
+        "path": "/api/feed?kind=flights&lat=40.7&lon=-74",
+        "httpStatus": 200,
+        "checkedAt": "2026-11-16T04:47:19.888758+00:00",
+        "durationMs": 247,
+        "contentType": "application/json; charset=utf-8",
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "vercelCache": "HIT",
+        "age": "0",
+        "contentRange": null,
+        "bytes": 114973,
+        "feedStatus": "live",
+        "count": 240,
+        "updatedAt": "2026-11-16T04:47:19.311Z",
+        "providerUpdatedAt": "2026-11-16T04:47:18.502Z",
+        "firstObservationTime": "2026-11-16T04:47:18.088Z"
+      },
+      "sharedIds": 240,
+      "changedPositions": 212,
+      "examples": [
+        {
+          "id": "aa4587",
+          "title": "ATN3200",
+          "from": [
+            -79.278405,
+            40.921791
+          ],
+          "to": [
+            -79.260989,
+            40.9264
+          ],
+          "observationTime": "2026-11-16T04:47:18.088Z"
+        },
+        {
+          "id": "a30121",
+          "title": "FDX764",
+          "from": [
+            -79.095882,
+            40.498538
+          ],
+          "to": [
+            -79.07959,
+            40.504823
+          ],
+          "observationTime": "2026-11-16T04:47:18.411Z"
+        }
+      ],
+      "noStaleWhileRevalidate": true,
+      "passed": true
+    },
+    "iss": {
+      "path": "/api/feed?kind=iss",
+      "sameUrlBothPolls": true,
+      "minimumWaitSeconds": 7,
+      "first": {
+        "path": "/api/feed?kind=iss",
+        "httpStatus": 200,
+        "checkedAt": "2026-11-16T04:47:12.422857+00:00",
+        "durationMs": 684,
+        "contentType": "application/json; charset=utf-8",
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "vercelCache": "MISS",
+        "age": "0",
+        "contentRange": null,
+        "bytes": 566,
+        "feedStatus": "live",
+        "count": 1,
+        "updatedAt": "2026-11-16T04:47:12.388Z",
+        "providerUpdatedAt": null,
+        "firstObservationTime": "2026-11-16T04:47:12.000Z"
+      },
+      "second": {
+        "path": "/api/feed?kind=iss",
+        "httpStatus": 200,
+        "checkedAt": "2026-11-16T04:47:19.908016+00:00",
+        "durationMs": 266,
+        "contentType": "application/json; charset=utf-8",
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "vercelCache": "HIT",
+        "age": "1",
+        "contentRange": null,
+        "bytes": 566,
+        "feedStatus": "live",
+        "count": 1,
+        "updatedAt": "2026-11-16T04:47:18.927Z",
+        "providerUpdatedAt": null,
+        "firstObservationTime": "2026-11-16T04:47:18.000Z"
+      },
+      "sharedIds": 1,
+      "changedPositions": 1,
+      "examples": [
+        {
+          "id": "iss-25544",
+          "title": "International Space Station",
+          "from": [
+            -63.087390025985,
+            27.18420782115
+          ],
+          "to": [
+            -62.810023539798,
+            26.904847494426
+          ],
+          "observationTime": "2026-11-16T04:47:18.000Z"
+        }
+      ],
+      "noStaleWhileRevalidate": true,
+      "passed": true
+    }
+  },
+  "finishedAt": "2026-11-16T04:47:19.908960+00:00",
+  "passed": true,
+  "notes": [
+    "Vercel may consume s-maxage at the CDN; browser Cache-Control headers are recorded exactly.",
+    "The catalogue is dated reference data. Flight/ISS coordinates and timestamps are actual public-provider observations.",
+    "Only short range, metadata, and telemetry checks were run for this deployment."
+  ]
+}

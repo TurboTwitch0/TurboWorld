@@ -1,0 +1,17 @@
+{
+  "engine": "WebKit26.5/Linux",
+  "source": "WLNG official studio HLS",
+  "before": {
+    "time": 26.1733287,
+    "readyState": 4,
+    "frames": 6,
+    "errors": []
+  },
+  "after": {
+    "time": 29.196006669,
+    "readyState": 4,
+    "frames": 96,
+    "errors": []
+  },
+  "decodedPlayback": true
+}

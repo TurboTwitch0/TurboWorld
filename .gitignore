@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vercel/
+.env
+.env.local
+*.tsbuildinfo
+playwright-results/
+.vercel
+.env*
+__pycache__/
+*.pyc

@@ -1,0 +1,22 @@
+{
+  "url": "http://terminal.local:4174",
+  "fixture": "First flight response delayed9s, unavailable with empty items; no fabricated traffic.",
+  "firstResponseLatencyMs": 9003.289872000096,
+  "firstToSecondRequestMs": 10008.94297600098,
+  "maxConcurrentFlightRequests": 1,
+  "requests": [
+    {
+      "index": 1,
+      "startedMs": 407.3470499988616,
+      "fulfilledMs": 9410.636921998957
+    },
+    {
+      "index": 2,
+      "startedMs": 10416.290025999842,
+      "fulfilledMs": 10417.48899599952
+    }
+  ],
+  "pageErrors": [],
+  "passed": true,
+  "comparison": "A response-then8swait loop would start request2 near17s. Target-start scheduling with a1s minimum rest starts it near10s."
+}

@@ -1,0 +1,81 @@
+{
+  "base": "http://terminal.local:4174",
+  "legacyAbortSignalMethodsRemoved": true,
+  "injectedFailure": "Initial London replies only, including dev StrictMode duplicates; empty unavailable fixture",
+  "londonRequestTimesMs": [
+    404.12,
+    10397.19
+  ],
+  "retryIntervalMs": 9993.07,
+  "responses": [
+    {
+      "query": "kind=cameras&region=london",
+      "status": 503,
+      "feedStatus": "unavailable",
+      "items": 0
+    },
+    {
+      "query": "",
+      "status": 200,
+      "feedStatus": "live",
+      "items": 3
+    },
+    {
+      "query": "kind=flights&lat=40.7&lon=-74",
+      "status": 200,
+      "feedStatus": "live",
+      "items": 665
+    },
+    {
+      "query": "kind=iss",
+      "status": 200,
+      "feedStatus": "live",
+      "items": 1
+    },
+    {
+      "query": "kind=earthquakes",
+      "status": 200,
+      "feedStatus": "live",
+      "items": 175
+    },
+    {
+      "query": "kind=news",
+      "status": 200,
+      "feedStatus": "live",
+      "items": 23
+    },
+    {
+      "query": "kind=events",
+      "status": 200,
+      "feedStatus": "live",
+      "items": 100
+    },
+    {
+      "query": "kind=cameras&region=california",
+      "status": 200,
+      "feedStatus": "live",
+      "items": 1638
+    },
+    {
+      "query": "kind=flights&lat=40.7&lon=-74",
+      "status": 200,
+      "feedStatus": "live",
+      "items": 668
+    },
+    {
+      "query": "kind=iss",
+      "status": 200,
+      "feedStatus": "live",
+      "items": 1
+    },
+    {
+      "query": "kind=cameras&region=london",
+      "status": 200,
+      "feedStatus": "live",
+      "items": 889
+    }
+  ],
+  "sourceButton": "8 feeds connected",
+  "pageErrors": [],
+  "passed": true
+}

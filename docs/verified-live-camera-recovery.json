@@ -1,0 +1,421 @@
+{
+  "checkedAt": "2026-11-16T14:29:03Z",
+  "newOutdoorSources": [
+    {
+      "id": "live-douarnenez-beach",
+      "kind": "cameras",
+      "title": "Douarnenez · Sables Blancs beach",
+      "lat": 48.102376,
+      "lon": -4.353041,
+      "description": "Continuous outdoor camera over Sables Blancs beach and Douarnenez Bay in Brittany, France. Approximate mapped viewpoint.",
+      "source": "Vision-Environnement · Les Sables Blancs",
+      "url": "https://www.vision-environnement.com/webcam/france/bretagne/85-douarnenez/",
+      "details": {
+        "mode": "video",
+        "mediaType": "hls",
+        "streamUrl": "https://visionenvironnement.quanteec.com/contents/encodings/live/1f1a5b37-b247-4e15-746c-7561-6665-64-aa5e-d27be2eaf3d7d/master.m3u8",
+        "providerUrl": "https://www.vision-environnement.com/webcam/france/bretagne/85-douarnenez/",
+        "sourcePage": "https://www.vision-environnement.com/live/player/player.php?id=douarnenez",
+        "operator": "Vision-Environnement · Les Sables Blancs",
+        "continuousLive": true,
+        "verifiedLive": true,
+        "isLive": true,
+        "sourceLiveVerified": true,
+        "livePlaybackVerified": true,
+        "liveVerifiedAt": "2026-11-16T14:26:51Z",
+        "verificationMethod": "Actual decoded frames and advancing media time in existing CameraPlayer; official public unsigned live HLS with current advancing playlist, no ENDLIST and CORS*",
+        "locationType": "Outdoor coastal webcam · approximate published viewpoint",
+        "country": "France",
+        "continent": "Europe",
+        "region": "france",
+        "autoRefresh": false
+      }
+    },
+    {
+      "id": "live-penestin-beach",
+      "kind": "cameras",
+      "title": "Pénestin · Brittany coast",
+      "lat": 47.4671613,
+      "lon": -2.491509,
+      "description": "Continuous outdoor coastal camera in Pénestin, Brittany, France. Approximate mapped viewpoint.",
+      "source": "Vision-Environnement · Pénestin",
+      "url": "https://www.vision-environnement.com/webcam/france/bretagne/3002-penestin/",
+      "details": {
+        "mode": "video",
+        "mediaType": "hls",
+        "streamUrl": "https://visionenvironnement.quanteec.com/contents/encodings/live/6c8db124-f44e-4da1-746c-7561-6665-64-a7db-77db9ffc8c43d/master.m3u8",
+        "providerUrl": "https://www.vision-environnement.com/webcam/france/bretagne/3002-penestin/",
+        "sourcePage": "https://www.vision-environnement.com/live/player/webcams-paris/penestin0.php",
+        "operator": "Vision-Environnement · Pénestin",
+        "continuousLive": true,
+        "verifiedLive": true,
+        "isLive": true,
+        "sourceLiveVerified": true,
+        "livePlaybackVerified": true,
+        "liveVerifiedAt": "2026-11-16T14:26:51Z",
+        "verificationMethod": "Actual decoded frames and advancing media time in existing CameraPlayer; official public unsigned live HLS with current advancing playlist, no ENDLIST and CORS*",
+        "locationType": "Outdoor coastal webcam · approximate published viewpoint",
+        "country": "France",
+        "continent": "Europe",
+        "region": "france",
+        "autoRefresh": false
+      }
+    },
+    {
+      "id": "live-tybee-beach",
+      "kind": "cameras",
+      "title": "Tybee Island · Beach and pier",
+      "lat": 32.0044029,
+      "lon": -80.8800784,
+      "description": "Continuous outdoor beach and pier camera at Tybee Island, Georgia, United States. Approximate published locality.",
+      "source": "Vision-Environnement · Tybee Island public webcam",
+      "url": "https://www.vision-environnement.com/webcam/usa/georgie/993-tybee-island/",
+      "details": {
+        "mode": "video",
+        "mediaType": "hls",
+        "streamUrl": "https://5b5d5bdb0d55e.streamlock.net/live/camera_hotel-tybee.stream/playlist.m3u8",
+        "providerUrl": "https://www.vision-environnement.com/webcam/usa/georgie/993-tybee-island/",
+        "sourcePage": "https://www.vision-environnement.com/webcam/usa/georgie/993-tybee-island/",
+        "operator": "Tybee Island public beach webcam",
+        "continuousLive": true,
+        "verifiedLive": true,
+        "isLive": true,
+        "sourceLiveVerified": true,
+        "livePlaybackVerified": true,
+        "liveVerifiedAt": "2026-11-16T14:29:03Z",
+        "verificationMethod": "Actual advancing decoded HLS video frames in Chromium; published unsigned source URL; advancing live media sequence without ENDLIST and CORS*",
+        "locationType": "Outdoor webcam · approximate published locality",
+        "country": "United States",
+        "continent": "North America",
+        "region": "usa",
+        "autoRefresh": false
+      }
+    },
+    {
+      "id": "live-dokkum-canal",
+      "kind": "cameras",
+      "title": "Dokkum · Canal waterfront",
+      "lat": 53.32224,
+      "lon": 5.99697,
+      "description": "Continuous outdoor canal and waterfront camera in Dokkum, Friesland, Netherlands. Approximate published locality.",
+      "source": "Vision-Environnement · Dokkum public webcam",
+      "url": "https://www.vision-environnement.com/webcam/pays-bas/frise/17648-dokkum-dokkum/",
+      "details": {
+        "mode": "video",
+        "mediaType": "hls",
+        "streamUrl": "https://6162417352ffd.streamlock.net/live/dokkum.stream/playlist.m3u8",
+        "providerUrl": "https://www.vision-environnement.com/webcam/pays-bas/frise/17648-dokkum-dokkum/",
+        "sourcePage": "https://www.vision-environnement.com/webcam/pays-bas/frise/17648-dokkum-dokkum/",
+        "operator": "Dokkum public webcam",
+        "continuousLive": true,
+        "verifiedLive": true,
+        "isLive": true,
+        "sourceLiveVerified": true,
+        "livePlaybackVerified": true,
+        "liveVerifiedAt": "2026-11-16T14:29:03Z",
+        "verificationMethod": "Actual advancing decoded HLS video frames in Chromium; published unsigned source URL; advancing live media sequence without ENDLIST and CORS*",
+        "locationType": "Outdoor webcam · approximate published locality",
+        "country": "Netherlands",
+        "continent": "Europe",
+        "region": "netherlands",
+        "autoRefresh": false
+      }
+    },
+    {
+      "id": "live-earnewald-waterfront",
+      "kind": "cameras",
+      "title": "Earnewâld · Friesland waterway",
+      "lat": 53.13109,
+      "lon": 5.94609,
+      "description": "Continuous outdoor waterway and waterfront camera in Earnewâld, Friesland, Netherlands. Approximate published locality.",
+      "source": "Vision-Environnement · Earnewâld public webcam",
+      "url": "https://www.vision-environnement.com/webcam/pays-bas/frise/17645-earnewald-eernewoude/",
+      "details": {
+        "mode": "video",
+        "mediaType": "hls",
+        "streamUrl": "https://5b8d2cbe62ad6.streamlock.net/live/eernewoude.stream/playlist.m3u8",
+        "providerUrl": "https://www.vision-environnement.com/webcam/pays-bas/frise/17645-earnewald-eernewoude/",
+        "sourcePage": "https://www.vision-environnement.com/webcam/pays-bas/frise/17645-earnewald-eernewoude/",
+        "operator": "Earnewâld public webcam",
+        "continuousLive": true,
+        "verifiedLive": true,
+        "isLive": true,
+        "sourceLiveVerified": true,
+        "livePlaybackVerified": true,
+        "liveVerifiedAt": "2026-11-16T14:29:03Z",
+        "verificationMethod": "Actual advancing decoded HLS video frames in Chromium; published unsigned source URL; advancing live media sequence without ENDLIST and CORS*",
+        "locationType": "Outdoor webcam · approximate published locality",
+        "country": "Netherlands",
+        "continent": "Europe",
+        "region": "netherlands",
+        "autoRefresh": false
+      }
+    }
+  ],
+  "decodedChecks": [
+    {
+      "id": "wlng",
+      "streamUrl": "https://5dcabf026b188.streamlock.net:443/wlngstudiowebcam/livestream/playlist.m3u8",
+      "first": {
+        "time": 26.048207,
+        "frames": 33,
+        "width": 1280,
+        "height": 720
+      },
+      "second": {
+        "time": 29.566238,
+        "frames": 140,
+        "width": 1280,
+        "height": 720
+      },
+      "decodedPlayback": true,
+      "reason": null,
+      "metadata": {
+        "level": [
+          {
+            "live": true,
+            "startSN": 35338,
+            "endSN": 35343,
+            "hasProgramDateTime": true
+          }
+        ],
+        "hlsErrors": []
+      },
+      "pageErrors": [],
+      "checkedAt": "2026-11-16T14:27:24Z"
+    },
+    {
+      "id": "tybee",
+      "streamUrl": "https://5b5d5bdb0d55e.streamlock.net/live/camera_hotel-tybee.stream/playlist.m3u8",
+      "first": {
+        "time": 0.1748,
+        "frames": 10,
+        "width": 1920,
+        "height": 1080
+      },
+      "second": {
+        "time": 3.6875,
+        "frames": 115,
+        "width": 1920,
+        "height": 1080
+      },
+      "decodedPlayback": true,
+      "reason": null,
+      "metadata": {
+        "level": [
+          {
+            "live": true,
+            "startSN": 15281,
+            "endSN": 15283,
+            "hasProgramDateTime": false
+          }
+        ],
+        "hlsErrors": []
+      },
+      "pageErrors": [],
+      "checkedAt": "2026-11-16T14:27:29Z"
+    },
+    {
+      "id": "dokkum",
+      "streamUrl": "https://6162417352ffd.streamlock.net/live/dokkum.stream/playlist.m3u8",
+      "first": {
+        "time": 0.2197,
+        "frames": 10,
+        "width": 1280,
+        "height": 720
+      },
+      "second": {
+        "time": 3.7392,
+        "frames": 98,
+        "width": 1280,
+        "height": 720
+      },
+      "decodedPlayback": true,
+      "reason": null,
+      "metadata": {
+        "level": [
+          {
+            "live": true,
+            "startSN": 56473,
+            "endSN": 56475,
+            "hasProgramDateTime": false
+          },
+          {
+            "live": true,
+            "startSN": 56474,
+            "endSN": 56476,
+            "hasProgramDateTime": false
+          },
+          {
+            "live": true,
+            "startSN": 56475,
+            "endSN": 56477,
+            "hasProgramDateTime": false
+          }
+        ],
+        "hlsErrors": []
+      },
+      "pageErrors": [],
+      "checkedAt": "2026-11-16T14:27:35Z"
+    },
+    {
+      "id": "earnewald",
+      "streamUrl": "https://5b8d2cbe62ad6.streamlock.net/live/eernewoude.stream/playlist.m3u8",
+      "first": {
+        "time": 0.1591,
+        "frames": 9,
+        "width": 1280,
+        "height": 720
+      },
+      "second": {
+        "time": 3.6694,
+        "frames": 97,
+        "width": 1280,
+        "height": 720
+      },
+      "decodedPlayback": true,
+      "reason": null,
+      "metadata": {
+        "level": [
+          {
+            "live": true,
+            "startSN": 136008,
+            "endSN": 136010,
+            "hasProgramDateTime": false
+          }
+        ],
+        "hlsErrors": []
+      },
+      "pageErrors": [],
+      "checkedAt": "2026-11-16T14:27:41Z"
+    }
+  ],
+  "liveSequenceChecks": [
+    {
+      "id": "tybee",
+      "masterUrl": "https://5b5d5bdb0d55e.streamlock.net/live/camera_hotel-tybee.stream/playlist.m3u8",
+      "childCORS": [
+        "access-control-allow-origin: *"
+      ],
+      "sequenceBefore": 15290,
+      "sequenceAfter": 15291,
+      "advancing": true,
+      "endList": false,
+      "checkedAt": "2026-11-16T14:29:03Z"
+    },
+    {
+      "id": "dokkum",
+      "masterUrl": "https://6162417352ffd.streamlock.net/live/dokkum.stream/playlist.m3u8",
+      "childCORS": [
+        "access-control-allow-origin: *"
+      ],
+      "sequenceBefore": 56516,
+      "sequenceAfter": 56519,
+      "advancing": true,
+      "endList": false,
+      "checkedAt": "2026-11-16T14:29:03Z"
+    },
+    {
+      "id": "earnewald",
+      "masterUrl": "https://5b8d2cbe62ad6.streamlock.net/live/eernewoude.stream/playlist.m3u8",
+      "childCORS": [
+        "access-control-allow-origin: *"
+      ],
+      "sequenceBefore": 136018,
+      "sequenceAfter": 136019,
+      "advancing": true,
+      "endList": false,
+      "checkedAt": "2026-11-16T14:29:03Z"
+    }
+  ],
+  "franceExistingPlayerProof": {
+    "checkedAtUTC": "2026-11-16T14:26:51Z",
+    "sources": [
+      {
+        "name": "douarnenez",
+        "streamUrl": "https://visionenvironnement.quanteec.com/contents/encodings/live/1f1a5b37-b247-4e15-746c-7561-6665-64-aa5e-d27be2eaf3d7d/master.m3u8",
+        "manifestLive": true,
+        "manifestDateTime": "2026-11-16T14:25:26.591+0000",
+        "before": {
+          "time": 23.797,
+          "frames": 12,
+          "width": 1920,
+          "height": 1080
+        },
+        "after": {
+          "time": 27.3113,
+          "frames": 83,
+          "width": 1920,
+          "height": 1080
+        },
+        "status": "Live HLS",
+        "passed": true,
+        "playlistRecheck": {
+          "checkedAtUTC": "2026-11-16T14:28:06.641789+00:00",
+          "status": 200,
+          "cors": "*",
+          "sequenceBefore": 4337,
+          "sequenceAfter": 4369,
+          "lastProgramDateTime": "2026-11-16T14:28:00.591+0000",
+          "ended": false
+        },
+        "sourcePage": "https://www.vision-environnement.com/webcam/france/bretagne/85-douarnenez/",
+        "publishedPlayerPage": "https://www.vision-environnement.com/live/player/player.php?id=douarnenez",
+        "coordinates": {
+          "lat": 48.102376,
+          "lon": -4.353041,
+          "precision": "Approximate published Vision-Environnement camera-map coordinates"
+        }
+      },
+      {
+        "name": "penestin",
+        "streamUrl": "https://visionenvironnement.quanteec.com/contents/encodings/live/6c8db124-f44e-4da1-746c-7561-6665-64-a7db-77db9ffc8c43d/master.m3u8",
+        "manifestLive": true,
+        "manifestDateTime": "2026-11-16T14:25:25.107+0000",
+        "before": {
+          "time": 21.5229,
+          "frames": 11,
+          "width": 2688,
+          "height": 1512
+        },
+        "after": {
+          "time": 25.0347,
+          "frames": 99,
+          "width": 2688,
+          "height": 1512
+        },
+        "status": "Live HLS",
+        "passed": true,
+        "playlistRecheck": {
+          "checkedAtUTC": "2026-11-16T14:28:06.850817+00:00",
+          "status": 200,
+          "cors": "*",
+          "sequenceBefore": 1437,
+          "sequenceAfter": 1474,
+          "lastProgramDateTime": "2026-11-16T14:28:02.053+0000",
+          "ended": false
+        },
+        "sourcePage": "https://www.vision-environnement.com/webcam/france/bretagne/3002-penestin/",
+        "publishedPlayerPage": "https://www.vision-environnement.com/live/player/webcams-paris/penestin0.php",
+        "coordinates": {
+          "lat": 47.4671613,
+          "lon": -2.491509,
+          "precision": "Approximate published Vision-Environnement camera-map coordinates"
+        }
+      }
+    ],
+    "pageErrors": [],
+    "method": "Actual existing CameraPlayer with operator-published unsigned HLS; no media or status fixture."
+  },
+  "excluded": [
+    "Surfchex Southport published HLS was a repeated promo VOD playlist, not a live camera.",
+    "Explore208 playlist was an ended archive.",
+    "Misolas Antofagasta published URL returned404.",
+    "Douarnenez PortRosmeur playlist ended in2025."
+  ],
+  "limitations": [
+    "Camera positions are approximate published localities.",
+    "These records were proved playing at check time; runtime status still depends on the live player.",
+    "Additional YouTube sources remain separate metadata-verified options, not proof of local media playback."
+  ]
+}

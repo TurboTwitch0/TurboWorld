@@ -1,0 +1,58 @@
+{
+  "deployment": "dpl_AyiEa4cXNYF3u4L7iWGnn6Ux6XJc",
+  "url": "https://turboworld.vercel.app",
+  "checks": [
+    {
+      "path": "/?v=cinema20261126",
+      "http": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 1007,
+      "assets": [
+        "/assets/index-Bywx_IGY.js",
+        "/assets/index-Buo5lm9F.css"
+      ]
+    },
+    {
+      "path": "/cesium/Cesium.js",
+      "http": 200,
+      "contentType": "application/javascript; charset=utf-8",
+      "bytes": 6095011,
+      "javascript": true
+    },
+    {
+      "path": "/cesium/Workers/createBoxGeometry.js",
+      "http": 200,
+      "contentType": "application/javascript; charset=utf-8",
+      "bytes": 991,
+      "javascript": true
+    },
+    {
+      "path": "/models/turboworld-aircraft.glb",
+      "http": 200,
+      "contentType": "model/gltf-binary",
+      "bytes": 10820,
+      "validGLB": true
+    },
+    {
+      "path": "/api/storms?mode=active",
+      "http": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 369,
+      "status": "live",
+      "archived": false,
+      "storms": 0,
+      "features": 0
+    },
+    {
+      "path": "/api/storms?mode=archive",
+      "http": 200,
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 61470,
+      "status": "available",
+      "archived": true,
+      "storms": 1,
+      "features": 65
+    }
+  ],
+  "passed": true
+}

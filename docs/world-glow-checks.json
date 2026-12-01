@@ -1,0 +1,14 @@
+{
+  "catalogueLoaded": true,
+  "adaptiveMode": "auto-software",
+  "liveCameraCount": 17,
+  "visibleGreenCameraMarkerComponents": 17,
+  "cameraMarkerOpensCard": "Vancouver \u00b7 English Bay",
+  "performance": "performance",
+  "quality": "quality",
+  "auto": "auto-software",
+  "globe": true,
+  "mobileNoOverflow": true,
+  "runtimeErrors": [],
+  "styleValidationErrors": []
+}

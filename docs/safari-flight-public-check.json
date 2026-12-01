@@ -1,0 +1,71 @@
+{
+  "deploymentId": "dpl_5cYcdZopU9sscvhB9tFL8VPWMcpB",
+  "publicUrl": "https://prompt-juniper-zxawiz4-turbo-twitch.vercel.app",
+  "checkedAtUTC": "2026-11-16T14:49:29Z",
+  "engine": "Playwright WebKit",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15",
+  "sourceButton": "8 feeds connected",
+  "realAircraftCoordinateChanges": 759,
+  "sharedAircraft": 798,
+  "renderedScreenDistancePixels": 5.1089688294214515,
+  "firstMotionSample": {
+    "observedAtMs": 1794840456255,
+    "observedSource": {
+      "id": "ac5efa",
+      "sourceLon": -79.122009,
+      "sourceLat": 39.663624,
+      "sourceTime": 1794840447755,
+      "speedKnots": 439.6,
+      "heading": 97.32,
+      "ageMs": 8427
+    },
+    "rendered": {
+      "id": "ac5efa",
+      "lon": -79.10490989685059,
+      "lat": 39.66194044905433,
+      "heading": 97.32,
+      "mode": "estimated",
+      "screenX": 104.40237386459758,
+      "screenY": 332.18498722564243,
+      "source": "rendered"
+    },
+    "motionMode": "estimated"
+  },
+  "secondMotionSample": {
+    "observedAtMs": 1794840457511,
+    "observedSource": {
+      "id": "ac5efa",
+      "sourceLon": -79.122009,
+      "sourceLat": 39.663624,
+      "sourceTime": 1794840447755,
+      "speedKnots": 439.6,
+      "heading": 97.32,
+      "ageMs": 9439
+    },
+    "rendered": {
+      "id": "ac5efa",
+      "lon": -79.10143375396729,
+      "lat": 39.66157703836069,
+      "heading": 97.32,
+      "mode": "estimated",
+      "screenX": 109.46487386459758,
+      "screenY": 332.87248722564243,
+      "source": "rendered"
+    },
+    "motionMode": "estimated"
+  },
+  "regionSwitch": {
+    "region": "London",
+    "http": 200,
+    "status": "live",
+    "items": 811,
+    "source": "adsb.fi community ADS-B network"
+  },
+  "pageErrors": [],
+  "passed": true,
+  "limitations": [
+    "Linux WebKit is the Safari engine, not a physical iPhone or macOS Safari installation.",
+    "Between-report display positions are estimates from received reports, not extra measured ADS-B observations.",
+    "Diagnostic timestamps publish about once per second and must not be treated as measured aircraft velocity."
+  ]
+}

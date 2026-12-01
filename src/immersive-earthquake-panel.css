@@ -1,0 +1,140 @@
+.cinema-earthquakes {
+  color: #deedf5;
+  font-size: 13px;
+  padding-top: 10px;
+}
+
+.cinema-quake-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cinema-quake-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #ffccaf;
+  font-size: 14px;
+}
+
+.cinema-quake-header p,
+.cinema-quake-status p {
+  margin: 5px 0;
+  line-height: 1.4;
+}
+
+.cinema-quake-header p,
+.cinema-quake-status p:not(.cinema-notice) {
+  color: #b7cddc;
+}
+
+.cinema-quake-header button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+}
+
+.cinema-earthquakes .cinema-quake-header button,
+.cinema-quake-filters select {
+  border: 1px solid #64869e77;
+  background: #102331;
+  color: #deedf5;
+  border-radius: 4px;
+}
+
+.cinema-quake-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.cinema-quake-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: #b7cddc;
+  font-size: 12px;
+}
+
+.cinema-quake-filters select {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 6px;
+}
+
+.cinema-quake-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cinema-quake-list li {
+  border-top: 1px solid #64869e44;
+}
+
+.cinema-quake-list :is(button, a) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  padding: 6px 4px;
+}
+
+.cinema-quake-list button[aria-pressed="true"] {
+  background: #214558;
+}
+
+.cinema-quake-magnitude {
+  padding: 3px 5px;
+  border: 1px solid #d89f845c;
+  border-radius: 4px;
+  color: #ffccaf;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cinema-quake-observation strong,
+.cinema-quake-observation small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.cinema-quake-observation small,
+.cinema-quake-credit {
+  font-size: 11px;
+  color: #b7cddc;
+}
+
+.cinema-quake-credit {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.cinema-quake-credit a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
+  min-height: 44px;
+  color: #a5e8d7;
+}
+
+.cinema-earthquakes :is(a, button, select):focus-visible {
+  outline: 2px solid #a2efce;
+  outline-offset: 2px;
+}

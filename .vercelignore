@@ -1,0 +1,9 @@
+node_modules
+playwright-results
+.git
+.vercel
+.env
+.env.*
+dist
+docs
+tests

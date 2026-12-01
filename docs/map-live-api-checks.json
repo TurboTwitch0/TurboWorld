@@ -1,0 +1,434 @@
+{
+  "deploymentId": "dpl_ARQkjynqmhabnYMQJQ3NaHahGBTd",
+  "publicUrl": "https://prompt-juniper-zxawiz4-turbo-twitch.vercel.app",
+  "startedAt": "2026-11-16T04:38:54.015529+00:00",
+  "authentication": "Anonymous requests; no authentication or bypass headers",
+  "checks": {
+    "pmtilesRange": {
+      "path": "/catalog.pmtiles",
+      "status": 206,
+      "contentType": "application/octet-stream",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "vercelCache": "HIT",
+      "age": "50",
+      "contentRange": "bytes 0-127/19314481",
+      "acceptRanges": "bytes",
+      "bytes": 128,
+      "durationMs": 236,
+      "checkedAt": "2026-11-16T04:38:54.251778+00:00",
+      "signature": "PMTiles",
+      "version": 3,
+      "passed": true
+    },
+    "/catalog-metadata.json": {
+      "path": "/catalog-metadata.json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "vercelCache": "HIT",
+      "age": "51",
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "bytes": 7298,
+      "durationMs": 121,
+      "checkedAt": "2026-11-16T04:38:54.373823+00:00",
+      "totalRecords": 323540,
+      "counts": {
+        "places": 237174,
+        "airports": 86366
+      },
+      "isLive": false,
+      "dataType": "reference",
+      "archive": "/catalog.pmtiles",
+      "archiveBytes": 19314481,
+      "sourceNames": [
+        "GeoNames",
+        "OurAirports"
+      ],
+      "passed": true
+    },
+    "/api/markets": {
+      "path": "/api/markets",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "cacheControl": "public",
+      "vercelCache": "HIT",
+      "age": "51",
+      "contentRange": null,
+      "acceptRanges": null,
+      "bytes": 2423,
+      "durationMs": 139,
+      "checkedAt": "2026-11-16T04:38:54.394424+00:00",
+      "feedStatus": "live",
+      "items": 3,
+      "source": "Coinbase Exchange",
+      "updatedAt": "2026-11-16T04:37:28.325Z",
+      "partial": false,
+      "quotes": [
+        {
+          "symbol": "BTC",
+          "price": 64914.53,
+          "tradeTime": "2026-11-16T04:37:25.956Z",
+          "recentTrade": true
+        },
+        {
+          "symbol": "ETH",
+          "price": 1821.21,
+          "tradeTime": "2026-11-16T04:37:25.996Z",
+          "recentTrade": true
+        },
+        {
+          "symbol": "SOL",
+          "price": 71.69,
+          "tradeTime": "2026-11-16T04:37:27.210Z",
+          "recentTrade": true
+        }
+      ],
+      "passed": true
+    },
+    "/api/feed?kind=cameras&region=london": {
+      "path": "/api/feed?kind=cameras&region=london",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "vercelCache": "HIT",
+      "age": "51",
+      "contentRange": null,
+      "acceptRanges": null,
+      "bytes": 898940,
+      "durationMs": 249,
+      "checkedAt": "2026-11-16T04:38:54.502848+00:00",
+      "feedStatus": "live",
+      "items": 889,
+      "source": "Transport for London JamCams",
+      "updatedAt": "2026-11-16T04:38:03.358Z",
+      "partial": false,
+      "operatorAvailable": 834,
+      "mediaTypes": {
+        "hls": 0,
+        "clip": 889,
+        "snapshot": 0
+      },
+      "sourceStatuses": [
+        {
+          "url": "https://api.tfl.gov.uk/Place/Type/JamCam",
+          "status": "ok",
+          "cameras": 889
+        }
+      ],
+      "passed": true
+    },
+    "/api/country?code=USA": {
+      "path": "/api/country?code=USA",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "cacheControl": "public",
+      "vercelCache": "HIT",
+      "age": "5",
+      "contentRange": null,
+      "acceptRanges": null,
+      "bytes": 1753,
+      "durationMs": 259,
+      "checkedAt": "2026-11-16T04:38:54.513709+00:00",
+      "feedStatus": "available",
+      "country": {
+        "code": "USA",
+        "name": "United States",
+        "capital": "Washington D.C.",
+        "region": "North America",
+        "incomeLevel": "High income",
+        "lat": 38.8895,
+        "lon": -77.032
+      },
+      "indicators": [
+        {
+          "label": "Population",
+          "value": 341784857,
+          "unit": "people",
+          "year": 2025
+        },
+        {
+          "label": "GDP",
+          "value": 30769700000000,
+          "unit": "current US$",
+          "year": 2025
+        },
+        {
+          "label": "GDP per capita",
+          "value": 90026.5163005744,
+          "unit": "current US$ per person",
+          "year": 2025
+        },
+        {
+          "label": "Life expectancy at birth",
+          "value": 78.890243902439,
+          "unit": "years",
+          "year": 2024
+        },
+        {
+          "label": "Internet users",
+          "value": 94.69380188,
+          "unit": "% of population",
+          "year": 2024
+        },
+        {
+          "label": "Consumer price inflation",
+          "value": 2.94952520485207,
+          "unit": "% annual",
+          "year": 2024
+        }
+      ],
+      "warnings": [],
+      "updatedAt": "2026-11-16T04:38:49.534Z",
+      "passed": true
+    },
+    "/api/feed?kind=earthquakes": {
+      "path": "/api/feed?kind=earthquakes",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "vercelCache": "HIT",
+      "age": "51",
+      "contentRange": null,
+      "acceptRanges": null,
+      "bytes": 96316,
+      "durationMs": 279,
+      "checkedAt": "2026-11-16T04:38:54.532583+00:00",
+      "feedStatus": "live",
+      "items": 183,
+      "source": "USGS Earthquake Hazards Program",
+      "updatedAt": "2026-11-16T04:38:03.283Z",
+      "partial": null,
+      "dated": 183,
+      "located": 183,
+      "sample": [
+        {
+          "title": "M 5.5 \u00b7 9 km E of Union, Philippines",
+          "lat": 9.7595,
+          "lon": 126.2,
+          "time": "2026-11-15T13:41:35.701Z"
+        },
+        {
+          "title": "M 5.5 \u00b7 Fiji region",
+          "lat": -19.5554,
+          "lon": -177.8215,
+          "time": "2026-11-15T05:15:02.697Z"
+        }
+      ],
+      "passed": true
+    },
+    "/countries.geojson": {
+      "path": "/countries.geojson",
+      "status": 200,
+      "contentType": "application/geo+json",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "vercelCache": "HIT",
+      "age": "51",
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "bytes": 300057,
+      "durationMs": 310,
+      "checkedAt": "2026-11-16T04:38:54.563226+00:00",
+      "type": "FeatureCollection",
+      "features": 177,
+      "validGeometries": 177,
+      "passed": true
+    },
+    "/api/feed?kind=cameras&region=california": {
+      "path": "/api/feed?kind=cameras&region=california",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "vercelCache": "HIT",
+      "age": "51",
+      "contentRange": null,
+      "acceptRanges": null,
+      "bytes": 1708366,
+      "durationMs": 465,
+      "checkedAt": "2026-11-16T04:38:54.719266+00:00",
+      "feedStatus": "live",
+      "items": 1638,
+      "source": "Caltrans QuickMap \u00b7 Districts 3, 4, and 7",
+      "updatedAt": "2026-11-16T04:37:32.778Z",
+      "partial": false,
+      "operatorAvailable": 1527,
+      "mediaTypes": {
+        "hls": 950,
+        "clip": 0,
+        "snapshot": 688
+      },
+      "sourceStatuses": [
+        {
+          "url": "https://cwwp2.dot.ca.gov/data/d7/cctv/cctvStatusD07.json",
+          "status": "ok",
+          "cameras": 591
+        },
+        {
+          "url": "https://cwwp2.dot.ca.gov/data/d4/cctv/cctvStatusD04.json",
+          "status": "ok",
+          "cameras": 773
+        },
+        {
+          "url": "https://cwwp2.dot.ca.gov/data/d3/cctv/cctvStatusD03.json",
+          "status": "ok",
+          "cameras": 274
+        }
+      ],
+      "passed": true
+    }
+  },
+  "telemetry": {
+    "flights": {
+      "sameUrlBothPolls": true,
+      "minimumWaitSeconds": 7,
+      "first": {
+        "path": "/api/feed?kind=flights&lat=40.7&lon=-74",
+        "status": 200,
+        "contentType": "application/json; charset=utf-8",
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "vercelCache": "MISS",
+        "age": "0",
+        "contentRange": null,
+        "acceptRanges": null,
+        "bytes": 128754,
+        "durationMs": 788,
+        "checkedAt": "2026-11-16T04:38:55.044371+00:00",
+        "items": 269,
+        "feedStatus": "live",
+        "updatedAt": "2026-11-16T04:38:54.953Z",
+        "providerUpdatedAt": "2026-11-16T04:38:54.500Z",
+        "observationTime": "2026-11-16T04:38:54.079Z"
+      },
+      "second": {
+        "path": "/api/feed?kind=flights&lat=40.7&lon=-74",
+        "status": 200,
+        "contentType": "application/json; charset=utf-8",
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "vercelCache": "MISS",
+        "age": "0",
+        "contentRange": null,
+        "acceptRanges": null,
+        "bytes": 130151,
+        "durationMs": 562,
+        "checkedAt": "2026-11-16T04:39:02.608814+00:00",
+        "items": 272,
+        "feedStatus": "live",
+        "updatedAt": "2026-11-16T04:39:02.567Z",
+        "providerUpdatedAt": "2026-11-16T04:39:02.000Z",
+        "observationTime": "2026-11-16T04:39:01.529Z"
+      },
+      "sharedIds": 269,
+      "changedPositions": 237,
+      "examples": [
+        {
+          "id": "a05a25",
+          "title": "UAL2364",
+          "from": [
+            -79.277039,
+            41.069138
+          ],
+          "to": [
+            -79.298584,
+            41.071609
+          ],
+          "observationTime": "2026-11-16T04:39:01.529Z"
+        },
+        {
+          "id": "aa64ca",
+          "title": "AAL2663",
+          "from": [
+            -79.075623,
+            40.646759
+          ],
+          "to": [
+            -79.055994,
+            40.643548
+          ],
+          "observationTime": "2026-11-16T04:39:01.754Z"
+        },
+        {
+          "id": "ac3a60",
+          "title": "SWA4265",
+          "from": [
+            -78.851746,
+            40.357727
+          ],
+          "to": [
+            -78.866792,
+            40.366563
+          ],
+          "observationTime": "2026-11-16T04:39:01.643Z"
+        }
+      ],
+      "noStaleWhileRevalidate": true,
+      "passed": true
+    },
+    "iss": {
+      "sameUrlBothPolls": true,
+      "minimumWaitSeconds": 7,
+      "first": {
+        "path": "/api/feed?kind=iss",
+        "status": 200,
+        "contentType": "application/json; charset=utf-8",
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "vercelCache": "MISS",
+        "age": "0",
+        "contentRange": null,
+        "acceptRanges": null,
+        "bytes": 566,
+        "durationMs": 490,
+        "checkedAt": "2026-11-16T04:38:54.746689+00:00",
+        "items": 1,
+        "feedStatus": "live",
+        "updatedAt": "2026-11-16T04:38:54.707Z",
+        "providerUpdatedAt": null,
+        "observationTime": "2026-11-16T04:38:54.000Z"
+      },
+      "second": {
+        "path": "/api/feed?kind=iss",
+        "status": 200,
+        "contentType": "application/json; charset=utf-8",
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "vercelCache": "MISS",
+        "age": "0",
+        "contentRange": null,
+        "acceptRanges": null,
+        "bytes": 564,
+        "durationMs": 491,
+        "checkedAt": "2026-11-16T04:39:02.537691+00:00",
+        "items": 1,
+        "feedStatus": "live",
+        "updatedAt": "2026-11-16T04:39:02.502Z",
+        "providerUpdatedAt": null,
+        "observationTime": "2026-11-16T04:39:02.000Z"
+      },
+      "sharedIds": 1,
+      "changedPositions": 1,
+      "examples": [
+        {
+          "id": "iss-25544",
+          "title": "International Space Station",
+          "from": [
+            -93.62633290413,
+            46.646271770996
+          ],
+          "to": [
+            -92.98538868216,
+            46.420368747797
+          ],
+          "observationTime": "2026-11-16T04:39:02.000Z"
+        }
+      ],
+      "noStaleWhileRevalidate": true,
+      "passed": true
+    }
+  },
+  "finishedAt": "2026-11-16T04:39:02.614163+00:00",
+  "passed": true,
+  "notes": [
+    "Camera counts are catalogued endpoints, not claims that every camera is online. TfL videos are recent clips.",
+    "The global PMTiles catalogue is dated reference data, separate from live telemetry.",
+    "Cache-Control is recorded exactly as exposed by Vercel; the edge may consume s-maxage before returning browser headers.",
+    "Country statistics retain their observation years and disclose any upstream series that were unavailable."
+  ]
+}

@@ -1,0 +1,66 @@
+import type { Camera } from "./types";
+import { approvedCameraEmbed } from "./providerCameras";
+
+export type CameraFilter = "live" | "youtube" | "clips" | "snapshots" | "all";
+
+/** Source classification; actual playing status is reported by the player. */
+export function isContinuousWebcam(camera: Camera) {
+  const d = camera.details || {};
+  return (
+    camera.kind === "cameras" &&
+    (d.continuousLive === true ||
+      (d.verifiedLive === true && d.isLive === true)) &&
+    (["hls", "youtube"].includes(String(d.mediaType)) ||
+      Boolean(approvedCameraEmbed(camera)))
+  );
+}
+
+export function hasCameraPlayer(camera: Camera) {
+  if (camera.details?.mediaType === "embed")
+    return Boolean(approvedCameraEmbed(camera));
+  return Boolean(
+    camera.details?.streamUrl ||
+      (camera.details?.mediaType === "youtube" &&
+        (/^[a-zA-Z0-9_-]{11}$/.test(
+          String(camera.details?.youtubeVideoId || ""),
+        ) ||
+          /^UC[a-zA-Z0-9_-]{22}$/.test(
+            String(camera.details?.youtubeChannelId || ""),
+          ))),
+  );
+}
+
+export function isVerifiedLiveCamera(camera: Camera) {
+  return (
+    isContinuousWebcam(camera) && camera.details?.livePlaybackVerified === true
+  );
+}
+
+export function matchesCameraFilter(camera: Camera, filter: CameraFilter) {
+  if (!hasCameraPlayer(camera)) return false;
+  if (filter === "live") return isVerifiedLiveCamera(camera);
+  if (filter === "youtube")
+    return (
+      isContinuousWebcam(camera) && camera.details?.mediaType === "youtube"
+    );
+  if (filter === "clips") return camera.details?.mediaType === "clip";
+  if (filter === "snapshots")
+    return (
+      camera.details?.mediaType === "snapshot" ||
+      camera.details?.mode === "image"
+    );
+  return true;
+}
+
+export function cameraSourceLabel(camera: Camera) {
+  if (isVerifiedLiveCamera(camera)) return "PLAYBACK-VERIFIED LIVE SOURCE";
+  if (isContinuousWebcam(camera)) return "CONTINUOUS LIVE SOURCE";
+  if (camera.details?.mediaType === "clip") return "RECENT CLIP";
+  if (
+    camera.details?.mediaType === "snapshot" ||
+    camera.details?.mode === "image"
+  )
+    return "UPDATING SNAPSHOT";
+  if (camera.details?.mediaType === "hls") return "HLS SOURCE";
+  return hasCameraPlayer(camera) ? "CAMERA SOURCE" : "OPERATOR PAGE";
+}

@@ -1,0 +1,35 @@
+.atlas-catalog-recovery {
+  position: absolute;
+  z-index: 5;
+  bottom: 147px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: calc(100% - 80px);
+  padding: 6px 10px;
+  border: 1px solid #876c45;
+  border-radius: 6px;
+  background: #172330;
+  color: #ffe0b0;
+  font-size: 13px;
+}
+.atlas-catalog-recovery button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #657e8d;
+  border-radius: 4px;
+  background: #0b1925;
+  color: #e9f7ff;
+}
+.atlas-catalog-recovery button:disabled {
+  opacity: 0.6;
+}
+@media (max-width: 900px) {
+  .atlas-catalog-recovery {
+    top: 76px;
+    bottom: auto;
+    left: 12px;
+  }
+}

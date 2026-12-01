@@ -1,0 +1,11 @@
+{
+  "initialWorld": "42.574\u00b0 N\n/\n5.024\u00b0 E\n\u00b7 Z 0.5",
+  "zoomIn": "42.574\u00b0 N\n/\n5.024\u00b0 E\n\u00b7 Z 1.5",
+  "pan": "36.647\u00b0 N\n/\n16.792\u00b0 W\n\u00b7 Z 1.5",
+  "reset": "42.574\u00b0 N\n/\n5.024\u00b0 E\n\u00b7 Z 0.5",
+  "globe": "14.000\u00b0 N\n/\n15.000\u00b0 E\n\u00b7 Z 1.6",
+  "globePan": "17.283\u00b0 N\n/\n0.909\u00b0 W\n\u00b7 Z 1.6",
+  "globeReset": "14.000\u00b0 N\n/\n15.000\u00b0 E\n\u00b7 Z 1.6",
+  "runtimeErrors": [],
+  "passed": true
+}

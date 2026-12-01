@@ -1,0 +1,16 @@
+{
+  "button": {
+    "x": 1295,
+    "y": 161,
+    "width": 44,
+    "height": 44
+  },
+  "card": {
+    "x": 1049,
+    "y": 152,
+    "width": 301,
+    "height": 238.09375
+  },
+  "inside": true,
+  "same_tab_primary_scrollTop": 0
+}

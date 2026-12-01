@@ -1,0 +1,348 @@
+{
+  "checkedAt": "2026-11-16T12:59:29Z",
+  "sourceLiveVerified": 16,
+  "continents": [
+    "Africa",
+    "Asia",
+    "Europe",
+    "North America",
+    "Oceania",
+    "South America"
+  ],
+  "countries": [
+    "Argentina",
+    "Australia",
+    "Brazil",
+    "Canada",
+    "Japan",
+    "Kenya",
+    "Namibia",
+    "New Zealand",
+    "Portugal",
+    "South Africa",
+    "Thailand",
+    "United States"
+  ],
+  "method": "Official YouTube nocookie iframe metadata via source-and-origin-validated player messages. No signed media URLs or private APIs recorded.",
+  "sources": [
+    {
+      "id": "live-sydney-harbour",
+      "sourcePage": "https://www.webcamtaxi.com/en/australia/new-south-wales/sydney-harbour-cam.html",
+      "coordinates": {
+        "lat": -33.848588,
+        "lon": 151.21259,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "WebcamSydney",
+      "youtubeVideoId": "5uZa3-RMFos",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "5uZa3-RMFos",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "WebcamSydney 1 Live Stream of Harbour 24/7 (~4K)",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-airlie-beach",
+      "sourcePage": "https://www.webcamtaxi.com/en/australia/queensland/airlie-beach-cam.html",
+      "coordinates": {
+        "lat": -20.27325,
+        "lon": 148.716031,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "Whitsunday Reflections",
+      "youtubeVideoId": "09kxk_KOx-U",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "09kxk_KOx-U",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "Airlie Beach Live Cam 24/7 | Whitsundays, Coral Sea and Pioneer Bay",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-auckland-viaduct",
+      "sourcePage": "https://www.webcamtaxi.com/en/new-zealand/auckland-region/viaduct-harbour-cam.html",
+      "coordinates": {
+        "lat": -36.841886,
+        "lon": 174.757157,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "Auckland Viaduct View",
+      "youtubeVideoId": null,
+      "youtubeChannelId": "UCfNoVlW5-BHsoCKTGs_F0WQ",
+      "resolvedVideoId": "nLCMw_Fh0u0",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "Auckland Live Camera · Viaduct Harbour & Harbour Bridge, New Zealand · 4K 24/7 🔴",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-knysna-yacht-club",
+      "sourcePage": "https://www.webcamtaxi.com/en/south-africa/western-cape/knysna-livecam.html",
+      "coordinates": {
+        "lat": -34.042389,
+        "lon": 23.041336,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "TCS Live",
+      "youtubeVideoId": "SPj9QbsACo4",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "SPj9QbsACo4",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "TCS Knysna | Yacht Club",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-naledi-dam",
+      "sourcePage": "https://www.webcamtaxi.com/en/south-africa/limpopo/naledidam-wildlife-cam.html",
+      "coordinates": {
+        "lat": -24.205905,
+        "lon": 30.885438,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "Africam",
+      "youtubeVideoId": "S4GIPXZnQTM",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "S4GIPXZnQTM",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "Naledi Dam | Wildlife Live Stream – Greater Kruger National Park",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-natal-panorama",
+      "sourcePage": "https://www.webcamtaxi.com/en/brazil/rio-grande-do-norte/natal-beach-cam.html",
+      "coordinates": {
+        "lat": -5.781792,
+        "lon": -35.196572,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "FVF DRONE LIVES 24H",
+      "youtubeVideoId": "8quWDK9i-v0",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "8quWDK9i-v0",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "Vista Panorâmica da Praia dos Artistas, Forte dos Reis Magos e Ponte Newton Navarro | Natal AO VIVO",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-buenos-aires-obelisco",
+      "sourcePage": "https://www.webcamtaxi.com/en/argentina/buenos-aires/obelisco-livecam.html",
+      "coordinates": {
+        "lat": -34.603355,
+        "lon": -58.384742,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "Buenos Aires Panorama",
+      "youtubeVideoId": "yJUkpUO16TU",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "yJUkpUO16TU",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "Buenos Aires En directo/ Obelisco",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-koh-samui-bang-po",
+      "sourcePage": "https://www.webcamtaxi.com/en/thailand/surat-thani/karma-two-palms-beach-cam.html",
+      "coordinates": {
+        "lat": 9.578237,
+        "lon": 99.937893,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "STREETS OF THAILAND",
+      "youtubeVideoId": "IkK0jDdISVs",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "IkK0jDdISVs",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "Karma Two Palms Beach Club | Bang Po | Koh Samui | Thailand",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-vancouver-english-bay",
+      "sourcePage": "https://www.webcamtaxi.com/en/canada/british-columbia/vancouver-english-bay.html",
+      "coordinates": {
+        "lat": 49.271436,
+        "lon": -123.138222,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "Bluemist",
+      "youtubeVideoId": "3wksap3cIDo",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "3wksap3cIDo",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "LIVE English Bay Vancouver, includes English Bay, Kits Beach, Vanier Park, Sunset Beach, Westend",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-toronto-skyline",
+      "sourcePage": "https://www.webcamtaxi.com/en/canada/ontario/toronto-city-skyline-cam.html",
+      "coordinates": {
+        "lat": 43.640421,
+        "lon": -79.463812,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "TorontoLive4k",
+      "youtubeVideoId": "bbjwotvAvDM",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "bbjwotvAvDM",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "🔴 Toronto 4K LIVE Cam 🇨🇦 Autumn in the City • Skyline & Lake Ontario | Lofi and Soft Jazz BGM 24/7 🍁",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-nazare-coast",
+      "sourcePage": "https://www.webcamtaxi.com/en/portugal/leiria/nazare-beach.html",
+      "coordinates": {
+        "lat": 39.601901,
+        "lon": -9.077234,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "Explore Big Surf, Beaches and Sunsets",
+      "youtubeVideoId": "_Gi8UC_HPKM",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "_Gi8UC_HPKM",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "LIVE Nazaré Big Waves Camera powered by Explore.org",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-ol-donyo-waterhole",
+      "sourcePage": "https://www.webcamtaxi.com/en/kenya/kajiado-county/ol-donyo-lodge-cam.html",
+      "coordinates": {
+        "lat": -2.50253,
+        "lon": 37.751228,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "Africam",
+      "youtubeVideoId": "XsOU8JnEpNM",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "XsOU8JnEpNM",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "ol Donyo Lodge | Wildlife Live Stream – Kenya",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-kalahari-desert",
+      "sourcePage": "https://www.webcamtaxi.com/en/namibia/hardap/kalahari-desert-cam.html",
+      "coordinates": {
+        "lat": -24.480708,
+        "lon": 18.099962,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "NamibiaCam",
+      "youtubeVideoId": "ME0dPuBtzug",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "ME0dPuBtzug",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "Namibia: Live stream in the Kalahari Desert",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-shibuya-crossing",
+      "sourcePage": "https://www.webcamtaxi.com/en/japan/tokyo/shibuya-crossing.html",
+      "coordinates": {
+        "lat": 35.659738,
+        "lon": 139.698226,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "FNNプライムオンライン",
+      "youtubeVideoId": "dfVK7ld38Ys",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "dfVK7ld38Ys",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "【ライブ】いまの渋谷・スクランブル交差点　ライブカメラ　Shibuya Scramble Crossing - Tokyo, Japan　 Live Cam",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-funchal-marina",
+      "sourcePage": "https://www.webcamtaxi.com/en/portugal/madeira/funchalmarina-cam2.html",
+      "coordinates": {
+        "lat": 32.646148,
+        "lon": -16.913577,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "Madeira-Web",
+      "youtubeVideoId": "BYd19W4uy0Y",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "BYd19W4uy0Y",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "🔴 LIVE: Funchal Marina Webcam 2 Madeira Island | Madeira-Web",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    },
+    {
+      "id": "live-fort-myers-beach",
+      "sourcePage": "https://www.webcamtaxi.com/en/usa/florida/fortmyersbeachpier.html",
+      "coordinates": {
+        "lat": 26.452866,
+        "lon": -81.958411,
+        "precision": "Approximate locality from published source map"
+      },
+      "operator": "Visit Fort Myers",
+      "youtubeVideoId": "nj9jdOXXhEo",
+      "youtubeChannelId": null,
+      "resolvedVideoId": "nj9jdOXXhEo",
+      "isLive": true,
+      "isPlayable": true,
+      "providerTitle": "Fort Myers Beach Live Webcam",
+      "checkedAt": "2026-11-16T12:59:29Z",
+      "decodedPlaybackVerifiedInBuildEnvironment": false,
+      "limitation": "Googlevideo media delivery blocked by the build environment; source live metadata confirmed through the official iframe. Runtime player must report actual playback state."
+    }
+  ],
+  "excluded": [
+    {
+      "inputTitle": "Dunedin City Live 4K Webcam Otago Harbour NZ",
+      "reason": "No current live metadata confirmed"
+    },
+    {
+      "inputTitle": "Live Praia Porto de Galinhas Beach Webcam, Brazil",
+      "reason": "No current live metadata confirmed"
+    }
+  ],
+  "limitations": [
+    "These sources were verified as current live broadcasts, not as locally decoded playback. Googlevideo media delivery is restricted in the build environment.",
+    "A camera can go offline after verification; the product only labels current playback LIVE after receiving actual PLAYING and live metadata.",
+    "Map locations are approximate published source-map localities, not survey-grade camera coordinates."
+  ]
+}

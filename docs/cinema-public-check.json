@@ -1,0 +1,14 @@
+{
+  "url": "https://turboworld.vercel.app/?v=cinema20261126",
+  "engine": "webkit",
+  "checks": [
+    "Real 3D globe, actual flight follow/model and cockpit controls",
+    "Director captures, persists and plays actual camera views",
+    "Actual archived NOAA storm data loads with forecast geometry",
+    "NASA dated imagery and two-date split comparison are usable",
+    "Two Director scenes advance and export valid saved camera positions",
+    "Phone controls remain within viewport"
+  ],
+  "errors": [],
+  "passed": true
+}

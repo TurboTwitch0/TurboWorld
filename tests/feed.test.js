@@ -1,0 +1,588 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import handler, { createHandler, loadFeed, createUpstream } from '../api/feed.js';
+const FLIGHT_NOW = Date.now();
+
+async function call(url, { method = 'GET', run = handler, query } = {}) {
+  let body = '';
+  const headers = new Map();
+  const res = { statusCode: 0, setHeader: (name, value) => headers.set(name.toLowerCase(), value), end: value => { body = value || ''; } };
+  await run({ url, method, query }, res);
+  return { status: res.statusCode, headers, body, json: body ? JSON.parse(body) : null };
+}
+
+// These requests must fail before an external request can be constructed.
+for (const [name, url] of [
+  ['unknown feed', '/api/feed?kind=not-a-provider'],
+  ['object prototype feed', '/api/feed?kind=__proto__'],
+  ['out-of-range latitude', '/api/feed?kind=weather&lat=91'],
+  ['out-of-range longitude', '/api/feed?kind=flights&lon=-181'],
+  ['non-finite coordinate', '/api/feed?kind=weather&lat=Infinity'],
+  ['non-numeric coordinate', '/api/feed?kind=flights&lon=https://untrusted.example'],
+  ['too-short search', '/api/feed?kind=search&q=a'],
+  ['oversized search', `/api/feed?kind=search&q=${'x'.repeat(101)}`],
+]) {
+  test(`${name} is rejected without upstream data`, async () => {
+    const response = await call(url);
+    assert.equal(response.status, 400);
+    assert.equal(response.json.status, 'unavailable');
+    assert.deepEqual(response.json.items, []);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+  });
+}
+
+test('unsupported methods cannot call a provider', async () => {
+  let calls = 0;
+  const run = createHandler(async () => { calls++; throw new Error('must not run'); });
+  for (const method of ['POST', 'PUT', 'DELETE']) {
+    const response = await call('/api/feed?kind=weather', { method, run });
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get('allow'), 'GET, HEAD, OPTIONS');
+  }
+  assert.equal(calls, 0);
+});
+
+test('public read-only CORS preflight returns no data and never calls an upstream', async () => {
+  let requests = 0;
+  const run = createHandler(async () => { requests++; throw new Error('must not request'); });
+  const preflight = await call('/api/feed?kind=flights', { method: 'OPTIONS', run });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.body, '');
+  assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
+  assert.equal(preflight.headers.get('access-control-allow-methods'), 'GET, HEAD, OPTIONS');
+  assert.equal(preflight.headers.get('access-control-expose-headers'), 'Retry-After');
+  assert.equal(preflight.headers.has('access-control-allow-credentials'), false);
+  assert.equal(requests, 0);
+});
+
+test('provider outages are explicit, uncacheable, and do not expose exception contents', async () => {
+  const run = createHandler(async () => { throw new Error('Upstream debug secret=must-never-escape'); });
+  const response = await call('/api/feed?kind=earthquakes', { run });
+  assert.equal(response.status, 502);
+  assert.equal(response.json.status, 'unavailable');
+  assert.deepEqual(response.json.items, []);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.doesNotMatch(response.body, /must-never-escape|debug|secret=/);
+  assert.match(response.json.error, /temporarily unavailable/);
+});
+
+test('HEAD verifies a valid response without sending its body', async () => {
+  const run = createHandler(async () => ({ status: 'live', items: [{ id: 'example' }] }));
+  const response = await call('/api/feed?kind=earthquakes', { method: 'HEAD', run });
+  assert.equal(response.status, 200);
+  assert.equal(response.body, '');
+  assert.match(response.headers.get('cache-control'), /s-maxage=/);
+});
+
+test('headlines stay unlocated and unsafe links are not emitted', async () => {
+  const rss = `<rss><channel>
+    <item><title><![CDATA[World &amp; science]]></title><description>Latest <b>world</b> story</description><link>https://www.bbc.com/news/story-1</link><guid>story-1</guid><pubDate>Mon, 16 Nov 2026 01:00:00 GMT</pubDate></item>
+    <item><title>Untrusted link</title><link>javascript:alert(1)</link><guid>story-2</guid></item>
+  </channel></rss>`;
+  const data = await loadFeed('news', {}, { storage: new Map(), request: async () => rss });
+  assert.equal(data.items.length, 2);
+  assert.equal(data.items[0].title, 'World & science');
+  assert.equal(data.items[0].description, 'Latest world story');
+  assert.equal(data.items[0].time, '2026-11-16T01:00:00.000Z');
+  for (const item of data.items) {
+    assert.equal(item.lat, null);
+    assert.equal(item.lon, null);
+    assert.equal(item.details.geolocated, false);
+    assert.ok(item.url.startsWith('https://'));
+  }
+  assert.equal(data.items[1].url, 'https://www.bbc.com/news/world');
+});
+
+test('cached feeds avoid repeated upstream calls and refresh after expiry', async () => {
+  const storage = new Map();
+  let requests = 0;
+  const request = async () => ({ features: [{ id: 'usgs-example', geometry: { coordinates: [-117, 34, 8] }, properties: { mag: 3.2, place: `Observation ${++requests}`, time: 1794787200000 } }] });
+  const fresh = await loadFeed('earthquakes', {}, { storage, request });
+  const cached = await loadFeed('earthquakes', {}, { storage, request });
+  assert.equal(requests, 1);
+  assert.equal(cached.cached, true);
+  assert.deepEqual(cached.items, fresh.items);
+  storage.get('earthquakes').expires = Date.now() - 1;
+  const refreshed = await loadFeed('earthquakes', {}, { storage, request });
+  assert.equal(requests, 2);
+  assert.notEqual(refreshed.items[0].title, fresh.items[0].title);
+});
+
+test('failed providers do not create a cache entry or substitute data', async () => {
+  const storage = new Map();
+  await assert.rejects(loadFeed('iss', {}, { storage, request: async () => { throw new Error('offline'); } }), /offline/);
+  assert.equal(storage.size, 0);
+});
+
+test('blank aircraft callsigns fall back to their registration', async () => {
+  const data = await loadFeed('flights', { lat: 40, lon: -74 }, { storage: new Map(), request: async () => ({ now: FLIGHT_NOW, ac: [{ hex: 'abc123', flight: '       ', r: 'N100TW', lat: 40, lon: -73, alt_baro: 12000, gs: 250, seen_pos: 0 }] }) });
+  assert.equal(data.items[0].title, 'N100TW');
+  assert.equal(data.items[0].details.registration, 'N100TW');
+});
+
+test('aircraft use the fixed canonical coordinate endpoint with bounded regional coverage', async () => {
+  let requested;
+  await loadFeed('flights', { lat: 40.7, lon: -74, url: 'https://untrusted.example' }, { storage: new Map(), request: async url => {
+    requested = url;
+    return flightFixture();
+  } });
+  assert.equal(requested, 'https://opendata.adsb.fi/api/v3/lat/40.7/lon/-74/dist/250');
+});
+
+test('aircraft fail over to an independently attributed real source with a bounded per-source budget', async () => {
+  const requests = [];
+  const data = await loadFeed('flights', { lat: 51.5, lon: -0.12 }, { storage: new Map(), now: () => FLIGHT_NOW, request: async (url, type, options) => {
+    requests.push({ url, type, options });
+    if (url.startsWith('https://opendata.adsb.fi/')) throw new Error('Provider returned HTTP503');
+    return flightFixture();
+  } });
+  assert.deepEqual(requests.map(r => r.url), [
+    'https://opendata.adsb.fi/api/v3/lat/51.5/lon/-0.12/dist/250',
+    'https://api.adsb.lol/v2/lat/51.5/lon/-0.12/dist/250',
+  ]);
+  assert.ok(requests.every(r => r.type === 'json' && r.options.attempts === 1 && r.options.timeoutMs === 4000));
+  assert.equal(data.fallbackUsed, true);
+  assert.equal(data.provider, 'adsb-lol');
+  assert.equal(data.sourceUrl, 'https://adsb.lol/');
+  assert.equal(data.items[0].source, 'adsb.lol community ADS-B network');
+  assert.match(data.items[0].url, /^https:\/\/globe\.adsb\.lol\//);
+  assert.equal(data.items[0].time, new Date(FLIGHT_NOW).toISOString());
+});
+
+test('a healthy source keeps attribution and does not make unnecessary backup requests', async () => {
+  let requests = 0;
+  const data = await loadFeed('flights', {}, { storage: new Map(), now: () => FLIGHT_NOW, request: async () => { requests++; return flightFixture(); } });
+  assert.equal(requests, 1);
+  assert.equal(data.provider, 'adsb-fi');
+  assert.equal(data.fallbackUsed, false);
+  assert.equal(data.sourceUrl, 'https://adsb.fi/');
+  assert.equal(data.items[0].source, data.source);
+  assert.match(data.dataTerms, /personal\/noncommercial/);
+  assert.match(data.attribution, /https:\/\/adsb\.fi\//);
+});
+
+test('missing, old and future source times cannot be replaced with the receive time', async () => {
+  for (const invalidTime of [undefined, null, NaN, FLIGHT_NOW - 90001, FLIGHT_NOW + 5001]) {
+    let requests = 0;
+    await assert.rejects(loadFeed('flights', {}, { storage: new Map(), now: () => FLIGHT_NOW, request: async () => {
+      requests++;
+      return { ...flightFixture(), now: invalidTime };
+    } }), /timestamp/);
+    assert.equal(requests, 2);
+  }
+});
+
+test('invalid source payloads trigger fallback rather than a false live empty feed', async () => {
+  let requests = 0;
+  const data = await loadFeed('flights', {}, { storage: new Map(), now: () => FLIGHT_NOW, request: async () => {
+    requests++;
+    return requests === 1 ? { now: FLIGHT_NOW, message: 'Provider error' } : flightFixture();
+  } });
+  assert.equal(data.fallbackUsed, true);
+  assert.equal(data.items.length, 1);
+});
+
+test('only explicitly aged recent positions become source observations, preserving original coordinates and time', async () => {
+  const fresh = flightFixture().ac[0];
+  const raw = { now: FLIGHT_NOW, ac: [
+    { ...fresh, hex: 'fresh1', seen_pos: 1.25 },
+    { ...fresh, hex: 'oldpos', seen_pos: 61 },
+    { ...fresh, hex: 'unknown', seen_pos: undefined },
+    { ...fresh, hex: 'negative', seen_pos: -1 },
+    { ...fresh, hex: undefined },
+    { ...fresh, hex: 'fresh1', lat: 41 },
+  ] };
+  const data = await loadFeed('flights', {}, { storage: new Map(), now: () => FLIGHT_NOW, request: async () => raw });
+  assert.equal(data.items.length, 1);
+  assert.equal(data.positionsOmitted, 5);
+  assert.equal(data.items[0].lat, fresh.lat);
+  assert.equal(data.items[0].lon, fresh.lon);
+  assert.equal(data.items[0].time, new Date(FLIGHT_NOW - 1250).toISOString());
+  assert.equal(raw.ac[0].seen_pos, 1.25);
+});
+
+test('a genuine empty region stays empty when independent sources report no aircraft', async () => {
+  const data = await loadFeed('flights', { lat: -50, lon: -140 }, { storage: new Map(), now: () => FLIGHT_NOW, request: async () => ({ now: FLIGHT_NOW, ac: [], total: 0 }) });
+  assert.equal(data.status, 'live');
+  assert.deepEqual(data.items, []);
+  assert.equal(data.total, 0);
+  assert.equal(data.provider, 'adsb-fi');
+});
+
+test('sources containing only stale or unknown-age positions do not masquerade as a live empty region', async () => {
+  for (const seen_pos of [61, undefined]) {
+    await assert.rejects(loadFeed('flights', {}, { storage: new Map(), now: () => FLIGHT_NOW,
+      request: async () => ({ now: FLIGHT_NOW, ac: [{ ...flightFixture().ac[0], seen_pos }] }),
+    }), /no recent timestamped positions/);
+  }
+});
+
+test('search text is encoded into a fixed provider URL', async () => {
+  let requested;
+  await loadFeed('search', { q: 'London&url=https://untrusted.example', url: 'https://untrusted.example' }, { storage: new Map(), request: async url => { requested = new URL(url); return { results: [] }; } });
+  assert.equal(requested.origin, 'https://geocoding-api.open-meteo.com');
+  assert.equal(requested.searchParams.get('name'), 'London&url=https://untrusted.example');
+  assert.equal(requested.searchParams.has('url'), false);
+});
+
+test('weather observation time accounts for provider timezone offset', async () => {
+  const data = await loadFeed('weather', {}, { storage: new Map(), request: async () => ({ current: { time: '2026-11-15T20:00', temperature_2m: 12, apparent_temperature: 10, wind_speed_10m: 5, weather_code: 0 }, utc_offset_seconds: -18000, timezone: 'America/New_York', daily: {} }) });
+  assert.equal(data.items[0].time, '2026-11-16T01:00:00.000Z');
+  assert.equal(data.items[0].details.modelBased, true);
+});
+
+const caltransCamera = (overrides = {}) => ({
+  cctv: {
+    index: '196', inService: 'true', recordTimestamp: { recordEpoch: '1715124427' },
+    location: { district: '7', locationName: 'I-110 · Avenue 26', nearbyPlace: 'Los Angeles', latitude: '34.0837', longitude: '-118.2215', route: 'I-110', direction: 'South' },
+    imageData: { streamingVideoURL: 'https://wzmedia.dot.ca.gov/D7/CCTV-196.stream/playlist.m3u8', static: { currentImageURL: 'https://cwwp2.dot.ca.gov/data/d7/cctv/image/example.jpg' } },
+    ...overrides,
+  },
+});
+
+test('camera regions are a fixed allowlist and cannot introduce an arbitrary upstream', async () => {
+  for (const region of ['https://untrusted.example', '__proto__', 'california/../../secrets', 'unknown']) {
+    const response = await call(`/api/feed?kind=cameras&region=${encodeURIComponent(region)}`);
+    assert.equal(response.status, 400);
+    assert.equal(response.json.status, 'unavailable');
+    assert.match(response.json.error, /california or london/);
+  }
+});
+
+test('Caltrans cameras expose genuine HLS and snapshot URLs without inventing frame freshness', async () => {
+  const data = await loadFeed('cameras', { region: 'california' }, { storage: new Map(), request: async () => ({ data: [caltransCamera()] }) });
+  assert.equal(data.status, 'live');
+  assert.equal(data.region, 'california');
+  assert.equal(data.items.length, 3);
+  const camera = data.items[0];
+  assert.equal(camera.kind, 'cameras');
+  assert.equal(camera.lat, 34.0837);
+  assert.equal(camera.lon, -118.2215);
+  assert.equal(camera.details.mediaType, 'hls');
+  assert.equal(camera.details.mode, 'video');
+  assert.match(camera.details.streamUrl, /^https:\/\/wzmedia\.dot\.ca\.gov\//);
+  assert.match(camera.details.snapshotUrl, /^https:\/\/cwwp2\.dot\.ca\.gov\//);
+  assert.equal(camera.details.status, 'available');
+  assert.equal(camera.time, null);
+  assert.equal(camera.details.updatedAt, null);
+  assert.equal(camera.details.providerFrameTime, null);
+  assert.equal(camera.details.catalogUpdatedAt, '2024-05-07T23:27:07.000Z');
+});
+
+test('partial camera-provider failure preserves actual successful cameras and reports the missing district', async () => {
+  const request = async url => {
+    if (url.includes('/d7/')) throw new Error('Provider offline');
+    return { data: [caltransCamera({ location: { district: url.includes('/d3/') ? '3' : '4', locationName: 'Traffic camera', latitude: '37', longitude: '-121' } })] };
+  };
+  const data = await loadFeed('cameras', { region: 'california' }, { storage: new Map(), request });
+  assert.equal(data.status, 'live');
+  assert.equal(data.partial, true);
+  assert.equal(data.items.length, 2);
+  assert.equal(data.sourceStatuses.filter(source => source.status === 'unavailable').length, 1);
+});
+
+test('camera data rejects unsafe media URLs and out-of-range coordinates', async () => {
+  const request = async () => ({ data: [
+    caltransCamera({ location: { latitude: '999', longitude: '-118' } }),
+    caltransCamera({ imageData: { streamingVideoURL: 'javascript:alert(1)', static: { currentImageURL: 'https://dot.ca.gov.untrusted.example/camera.jpg' } } }),
+    caltransCamera({ imageData: { streamingVideoURL: '', static: { currentImageURL: 'https://cwwp2.dot.ca.gov/image.jpg' } } }),
+  ] });
+  const data = await loadFeed('cameras', { region: 'california' }, { storage: new Map(), request });
+  assert.equal(data.items.length, 3); // One valid snapshot in each of three district fixtures.
+  assert.ok(data.items.every(camera => camera.details.mediaType === 'snapshot' && camera.details.mode === 'image'));
+});
+
+test('TfL video entries are described as recent clips instead of continuous live streams', async () => {
+  const request = async () => [{ id: 'JamCams_example', commonName: 'A406 London', lat: 51.6, lon: -0.01, additionalProperties: [
+    { key: 'available', value: 'true', modified: '2026-11-07T19:02:51.727Z' },
+    { key: 'videoUrl', value: 'https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/example.mp4' },
+    { key: 'imageUrl', value: 'https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/example.jpg' },
+  ] }];
+  const data = await loadFeed('cameras', { region: 'london' }, { storage: new Map(), request });
+  assert.equal(data.items.length, 1);
+  assert.equal(data.items[0].details.mediaType, 'clip');
+  assert.match(data.items[0].description, /looping traffic clip/);
+  assert.match(data.items[0].details.note, /not continuous/);
+  assert.equal(data.items[0].details.providerFrameTime, null);
+  assert.equal(data.items[0].time, null);
+});
+
+test('complete camera failure returns an explicit uncacheable unavailable response', async () => {
+  const run = createHandler((kind, params) => loadFeed(kind, params, { storage: new Map(), request: async () => { throw new Error('offline'); } }));
+  const response = await call('/api/feed?kind=cameras&region=california', { run });
+  assert.equal(response.status, 502);
+  assert.equal(response.json.status, 'unavailable');
+  assert.deepEqual(response.json.items, []);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('camera regions have independent cached catalogues', async () => {
+  const storage = new Map();
+  const request = async url => url.includes('tfl.gov.uk') ? [{ id: 'london', lat: 51.5, lon: -0.1, additionalProperties: [{ key: 'imageUrl', value: 'https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/example.jpg' }] }] : { data: [caltransCamera()] };
+  await loadFeed('cameras', { region: 'california' }, { storage, request });
+  await loadFeed('cameras', { region: 'london' }, { storage, request });
+  assert.equal(storage.size, 2);
+  assert.ok(storage.has('cameras:california') && storage.has('cameras:london'));
+});
+
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
+  return { promise, resolve, reject };
+}
+const flightFixture = () => ({ now: FLIGHT_NOW, ac: [{ hex: 'abc123', flight: 'TW123', lat: 40, lon: -73, alt_baro: 12000, gs: 250, track: 45, seen_pos: 0 }] });
+const issFixture = () => ({ latitude: 1, longitude: 2, altitude: 420, velocity: 27500, timestamp: 1794787200 });
+
+test('concurrent polls for the same flight area share one provider request', async () => {
+  const waiting = deferred(), storage = new Map();
+  let requests = 0;
+  const request = async () => { requests++; await waiting.promise; return flightFixture(); };
+  const options = { storage, request };
+  const first = loadFeed('flights', { lat: 40, lon: -74 }, options);
+  const second = loadFeed('flights', { lat: 40, lon: -74 }, options);
+  const third = loadFeed('flights', { lat: 40, lon: -74 }, options);
+  assert.equal(requests, 1);
+  waiting.resolve();
+  const results = await Promise.all([first, second, third]);
+  assert.ok(results.every(result => result === results[0]));
+  const cached = await loadFeed('flights', { lat: 40, lon: -74 }, options);
+  assert.equal(cached.cached, true);
+  assert.equal(requests, 1);
+});
+
+test('failed shared requests are released so a subsequent poll can recover', async () => {
+  const waiting = deferred(), storage = new Map();
+  let requests = 0;
+  const request = async () => {
+    requests++;
+    if (requests <= 2) await waiting.promise;
+    return flightFixture();
+  };
+  const first = loadFeed('flights', {}, { storage, request });
+  const second = loadFeed('flights', {}, { storage, request });
+  const failures = Promise.allSettled([first, second]);
+  waiting.reject(new Error('temporary failure'));
+  assert.ok((await failures).every(result => result.status === 'rejected'));
+  assert.equal(storage.size, 0);
+  const recovered = await loadFeed('flights', {}, { storage, request });
+  assert.equal(requests, 3);
+  assert.equal(recovered.items[0].title, 'TW123');
+});
+
+test('temporary flight outages return the last same-area snapshot with its original source and timestamps', async () => {
+  const storage = new Map();
+  let clock = FLIGHT_NOW, offline = false;
+  const request = async url => {
+    if (offline || url.startsWith('https://opendata.adsb.fi/')) throw new Error('upstream debug output');
+    return flightFixture();
+  };
+  const run = createHandler((kind, params) => loadFeed(kind, params, { storage, request, now: () => clock }));
+  const address = '/api/feed?kind=flights&lat=40&lon=-74';
+  const first = await call(address, { run });
+  assert.equal(first.status, 200);
+  assert.equal(first.json.provider, 'adsb-lol');
+  clock += 5001;
+  offline = true;
+  const stale = await call(address, { run });
+  assert.equal(stale.status, 502);
+  assert.equal(stale.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(stale.json, {
+    ...first.json, status: 'unavailable', stale: true,
+    lastAttemptAt: stale.json.lastAttemptAt, error: 'Public community ADS-B networks is temporarily unavailable. Try refreshing later.',
+  });
+  assert.ok(Number.isFinite(Date.parse(stale.json.lastAttemptAt)));
+  assert.doesNotMatch(stale.body, /upstream debug output/);
+  const otherArea = await call('/api/feed?kind=flights&lat=41&lon=-74', { run });
+  assert.equal(otherArea.status, 502);
+  assert.deepEqual(otherArea.json.items, []);
+  assert.equal(otherArea.json.stale, undefined);
+  clock = FLIGHT_NOW + 120_000;
+  const expired = await call(address, { run });
+  assert.equal(expired.status, 502);
+  assert.deepEqual(expired.json.items, []);
+  assert.equal(expired.json.stale, undefined);
+  assert.equal(storage.size, 0);
+});
+
+test('a fresh empty flight report clears the same area’s last good snapshot', async () => {
+  const storage = new Map();
+  let clock = FLIGHT_NOW, sourceState = 'aircraft';
+  const request = async () => {
+    if (sourceState === 'offline') throw new Error('offline');
+    return sourceState === 'aircraft' ? flightFixture() : { now: clock, ac: [], total: 0 };
+  };
+  const run = createHandler((kind, params) => loadFeed(kind, params, { storage, request, now: () => clock }));
+  const address = '/api/feed?kind=flights';
+  assert.equal((await call(address, { run })).json.items.length, 1);
+  sourceState = 'empty';
+  clock += 5001;
+  const empty = await call(address, { run });
+  assert.equal(empty.status, 200);
+  assert.equal(empty.json.status, 'live');
+  assert.deepEqual(empty.json.items, []);
+  assert.equal(empty.json.stale, undefined);
+  sourceState = 'offline';
+  clock += 5001;
+  const outage = await call(address, { run });
+  assert.equal(outage.status, 502);
+  assert.deepEqual(outage.json.items, []);
+  assert.equal(outage.json.stale, undefined);
+});
+
+for (const [kind, fixture] of [['flights', flightFixture], ['iss', issFixture]]) {
+  test(`${kind} refreshes at five seconds while retaining provider observation timestamps`, async () => {
+    const storage = new Map();
+    let clock = FLIGHT_NOW, requests = 0;
+    const request = async () => { requests++; return fixture(); };
+    const options = { storage, request, now: () => clock };
+    const first = await loadFeed(kind, {}, options);
+    const observedTime = first.items[0].time;
+    clock = FLIGHT_NOW + 4999;
+    assert.equal((await loadFeed(kind, {}, options)).cached, true);
+    assert.equal(requests, 1);
+    clock = FLIGHT_NOW + 5000;
+    const next = await loadFeed(kind, {}, options);
+    assert.equal(requests, 2);
+    assert.equal(next.items[0].time, observedTime);
+    assert.equal(observedTime, kind === 'flights' ? new Date(FLIGHT_NOW).toISOString() : '2026-11-16T00:00:00.000Z');
+  });
+}
+
+test('panning retains at most 256 cached areas and preserves recently used entries', async () => {
+  const storage = new Map();
+  const options = { storage, request: async () => flightFixture(), now: () => FLIGHT_NOW };
+  for (let i = 0; i < 256; i++) await loadFeed('flights', { lat: 0, lon: i / 2 }, options);
+  assert.equal(storage.size, 256);
+  await loadFeed('flights', { lat: 0, lon: 0 }, options); // Keep the active area recent.
+  await loadFeed('flights', { lat: 0, lon: 128 }, options);
+  assert.equal(storage.size, 256);
+  assert.equal(storage.has('flights:0:0'), true);
+  assert.equal(storage.has('flights:0:0.5'), false);
+});
+
+test('distinct overlapping areas are bounded without blocking a shared active-area request', async () => {
+  const storage = new Map(), waiting = deferred();
+  let requests = 0;
+  const options = { storage, request: async () => { requests++; await waiting.promise; return flightFixture(); } };
+  const active = Array.from({ length: 64 }, (_, lat) => loadFeed('flights', { lat, lon: 0 }, options));
+  const shared = loadFeed('flights', { lat: 0, lon: 0 }, options);
+  assert.equal(requests, 64);
+  const run = createHandler((kind, params) => loadFeed(kind, params, options));
+  const overloaded = await call('/api/feed?kind=flights&lat=64&lon=0', { run });
+  assert.equal(overloaded.status, 503);
+  assert.equal(overloaded.headers.get('retry-after'), '1');
+  assert.equal(overloaded.headers.get('cache-control'), 'no-store');
+  assert.equal(requests, 64);
+  waiting.resolve();
+  await Promise.all([...active, shared]);
+});
+
+test('provider 429 Retry-After prevents immediate retries and cools down other areas at that origin', async () => {
+  let clock = 1000, requests = 0;
+  const request = createUpstream({ now: () => clock, fetchRequest: async () => {
+    requests++;
+    return requests === 1 ? new Response('', { status: 429, headers: { 'Retry-After': '12' } }) : new Response('{"ok":true}', { status: 200 });
+  } });
+  await assert.rejects(request('https://api.adsb.lol/v2/point/40/-74/250'), /rate-limited/);
+  assert.equal(requests, 1);
+  clock = 12999;
+  await assert.rejects(request('https://api.adsb.lol/v2/point/41/-74/250'), /rate-limited/);
+  assert.equal(requests, 1);
+  clock = 13000;
+  assert.deepEqual(await request('https://api.adsb.lol/v2/point/41/-74/250'), { ok: true });
+  assert.equal(requests, 2);
+});
+
+test('HTTP-date Retry-After is honored without waiting in the request handler', async () => {
+  let clock = Date.parse('2026-11-16T04:00:00Z'), requests = 0;
+  const request = createUpstream({ now: () => clock, fetchRequest: async () => {
+    requests++;
+    return new Response('', { status: 503, headers: { 'Retry-After': 'Mon, 16 Nov 2026 04:00:20 GMT' } });
+  } });
+  await assert.rejects(request('https://api.wheretheiss.at/v1/satellites/25544'), /rate-limited/);
+  clock += 19999;
+  await assert.rejects(request('https://api.wheretheiss.at/v1/satellites/25544'), /rate-limited/);
+  assert.equal(requests, 1);
+});
+
+test('public adsb.fi requests at different areas respect its one-second origin limit', async () => {
+  let clock = FLIGHT_NOW;
+  const starts = [], waits = [];
+  const request = createUpstream({ now: () => clock, delay: async milliseconds => { waits.push(milliseconds); clock += milliseconds; }, fetchRequest: async () => {
+    starts.push(clock);
+    return new Response('{"ok":true}', { status: 200 });
+  } });
+  await request('https://opendata.adsb.fi/api/v3/lat/40/lon/-74/dist/250', 'json', { attempts: 1 });
+  await request('https://opendata.adsb.fi/api/v3/lat/41/lon/-74/dist/250', 'json', { attempts: 1 });
+  assert.deepEqual(starts, [FLIGHT_NOW, FLIGHT_NOW + 1050]);
+  assert.deepEqual(waits, [1050]);
+});
+
+test('bounded flight requests do not retry the same failed provider before trying its independent backup', async () => {
+  let requests = 0;
+  const request = createUpstream({ fetchRequest: async () => { requests++; return new Response('', { status: 503 }); } });
+  await assert.rejects(request('https://api.adsb.lol/v2/lat/40/lon/-74/dist/250', 'json', { attempts: 1, timeoutMs: 4000 }), /503/);
+  assert.equal(requests, 1);
+});
+
+test('rate-limited feeds return Retry-After and explicit unavailable data, never a false live result', async () => {
+  const request = createUpstream({ fetchRequest: async () => new Response('', { status: 429, headers: { 'Retry-After': '15' } }) });
+  const run = createHandler((kind, params) => loadFeed(kind, params, { request, storage: new Map() }));
+  const response = await call('/api/feed?kind=flights', { run });
+  assert.equal(response.status, 503);
+  assert.equal(response.json.status, 'unavailable');
+  assert.deepEqual(response.json.items, []);
+  assert.equal(response.headers.get('retry-after'), '15');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('flight cooldown uses the earliest provider recovery, including on a retained snapshot', async () => {
+  let clock = FLIGHT_NOW, limited = false;
+  const storage = new Map();
+  const request = createUpstream({ now: () => clock, fetchRequest: async url => {
+    if (!limited) return Response.json(flightFixture());
+    const primary = url.startsWith('https://opendata.adsb.fi/');
+    if (!primary) clock += 2000;
+    const seconds = primary ? '6' : '5';
+    return new Response('', { status: 429, headers: { 'Retry-After': seconds } });
+  } });
+  const run = createHandler((kind, params) => loadFeed(kind, params, { storage, request, now: () => clock }));
+  const address = '/api/feed?kind=flights';
+  const fresh = await call(address, { run });
+  limited = true;
+  clock += 5001;
+  const stale = await call(address, { run });
+  assert.equal(stale.status, 503);
+  assert.equal(stale.headers.get('retry-after'), '4');
+  assert.equal(stale.headers.get('cache-control'), 'no-store');
+  assert.equal(stale.json.status, 'unavailable');
+  assert.equal(stale.json.stale, true);
+  assert.deepEqual(stale.json.items, fresh.json.items);
+  limited = false;
+  clock += 4000;
+  const recovered = await call(address, { run });
+  assert.equal(recovered.status, 200);
+  assert.equal(recovered.json.status, 'live');
+  assert.equal(recovered.json.stale, undefined);
+});
+
+test('a cooled-down flight backup does not delay recovery of the eligible primary source', async () => {
+  const request = createUpstream({ fetchRequest: async url => url.startsWith('https://opendata.adsb.fi/')
+    ? new Response('', { status: 502 })
+    : new Response('', { status: 429, headers: { 'Retry-After': '60' } }),
+  });
+  const run = createHandler((kind, params) => loadFeed(kind, params, { request, storage: new Map() }));
+  const response = await call('/api/feed?kind=flights', { run });
+  assert.equal(response.status, 502);
+  assert.equal(response.headers.has('retry-after'), false);
+  assert.equal(response.json.status, 'unavailable');
+});
+
+test('fast telemetry headers expire after five seconds and browser caches must revalidate', async () => {
+  const run = createHandler(async () => ({ status: 'live', items: [] }));
+  for (const [kind, seconds] of [['flights', 5], ['iss', 5], ['earthquakes', 60], ['cameras', 300]]) {
+    const response = await call(`/api/feed?kind=${kind}`, { run });
+    assert.equal(response.headers.get('cache-control'), `public, max-age=0, s-maxage=${seconds}, must-revalidate`);
+    assert.doesNotMatch(response.headers.get('cache-control'), /stale-while-revalidate/);
+  }
+});

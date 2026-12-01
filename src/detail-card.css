@@ -1,0 +1,577 @@
+.rich-card {
+  width: 350px;
+  right: 65px;
+  top: 84px;
+  padding: 16px;
+  background: linear-gradient(160deg, #0a1c24f7, #071319f7);
+  border-color: #21616577;
+  max-height: calc(100% - 135px);
+}
+.rich-card .card-image-line {
+  background: #24d5cd;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.rich-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.rich-card-header > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 8px var(--mono);
+  letter-spacing: 1px;
+  color: #43d6cd;
+}
+.rich-card-header > div {
+  display: flex;
+  gap: 3px;
+}
+.rich-card h2 {
+  font: 500 22px/1.4 var(--mono);
+  color: #d9f1f2;
+  letter-spacing: -0.7px;
+  margin: 9px 0 14px;
+}
+.detail-tabs {
+  display: flex;
+  gap: 18px;
+  border-bottom: 1px solid #24414b;
+  margin: 17px 0 14px;
+}
+.detail-tabs button {
+  font-size: 10px;
+  color: #75969f;
+  padding: 0 0 11px;
+  position: relative;
+}
+.detail-tabs button.active {
+  color: #2ed9ca;
+}
+.detail-tabs button.active:after {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  content: "";
+  height: 2px;
+  background: #2ed9ca;
+}
+.detail-description {
+  font-size: 10px !important;
+  line-height: 1.9 !important;
+  color: #91aeb8 !important;
+  margin: 11px 0 16px !important;
+}
+.app-shell .flight-detail .flight-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 8px;
+}
+.app-shell .flight-detail .flight-title-row h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.app-shell .flight-detail .flight-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  color: #c5dce6;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.flight-identity > svg {
+  color: #7be4d8;
+  flex-shrink: 0;
+}
+.flight-identity > span:last-child {
+  padding-left: 8px;
+  border-left: 1px solid #55717e;
+}
+.app-shell .flight-detail .flight-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 12px;
+}
+.app-shell .flight-detail .flight-metrics dt {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #bed4e0;
+}
+.app-shell .flight-detail .flight-metrics dd {
+  font: 600 18px/1.4 var(--mono);
+  color: #f0f8fd;
+  margin: 5px 0 0;
+}
+.app-shell .flight-detail .flight-metrics dd span {
+  font: 400 14px/1.4 Inter, Arial, sans-serif;
+  color: #c6dce6;
+}
+.country-stats small {
+  display: block;
+  font: 6px var(--mono);
+  letter-spacing: 0.7px;
+  color: #73909d;
+}
+.app-shell .flight-detail .follow-aircraft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+  font-size: 14px;
+  padding: 10px 12px;
+  min-height: 44px;
+  width: auto;
+  border: 1px solid #54ad9e;
+  background: #14564c;
+  color: #edfff9;
+  border-radius: 5px;
+}
+.app-shell .flight-detail .follow-aircraft.following {
+  background: #173a46;
+  border-color: #7698a6;
+}
+.app-shell .flight-detail .flight-report-health {
+  padding: 10px 12px;
+  border-left: 2px solid #7be4b8;
+  border-radius: 4px;
+  background: #0b202b;
+  color: #aaf1d0;
+}
+.flight-report-health > div {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.flight-report-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+.app-shell .flight-detail .flight-report-health strong,
+.app-shell .flight-detail .flight-report-health p {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.flight-report-health strong {
+  font-weight: 500;
+}
+.app-shell .flight-detail .flight-report-health p {
+  margin: 4px 0 0;
+  color: #c5dce6;
+}
+.flight-report-health time {
+  white-space: nowrap;
+}
+.app-shell .flight-detail .flight-report-health.held {
+  border-color: #e9bf70;
+  color: #f1d49a;
+}
+.app-shell .flight-detail .flight-report-health.stale {
+  border-color: #edaa8d;
+  color: #ffc5ac;
+}
+.app-shell .flight-detail .flight-report-health.unknown {
+  border-color: #9bb2be;
+  color: #c8dae4;
+}
+.app-shell .flight-detail .flight-alert {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #ffd0ae;
+  margin: 10px 0 0;
+}
+.app-shell .flight-detail .observed-trail-note {
+  font: 14px/1.6 Inter, Arial, sans-serif;
+  color: #bed4e0;
+  margin: 0 0 12px;
+}
+.app-shell .flight-detail .detail-coordinates,
+.app-shell .flight-detail .detail-coordinates > span,
+.app-shell .flight-detail .source-credit,
+.app-shell .flight-detail .card-actions a {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #bed4e0;
+}
+.app-shell .flight-detail .card-actions a {
+  min-height: 44px;
+}
+.country-hero {
+  padding: 16px 10px;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  background: linear-gradient(120deg, #16454044, #102d3833);
+  border-top: 1px solid #2b5b6166;
+  border-bottom: 1px solid #2b5b6166;
+}
+.country-code {
+  font: 25px var(--mono);
+  letter-spacing: -1.3px;
+  border: 1px solid #2a666b;
+  color: #39c4c5;
+  padding: 12px 9px;
+  border-radius: 4px;
+}
+.country-hero > div > span {
+  font: 7px var(--mono);
+  color: #5e9ea6;
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+.country-hero strong {
+  font-size: 17px;
+  color: #d2ecef;
+  font-weight: 500;
+  display: block;
+  margin-top: 8px;
+}
+.country-hero small {
+  font-size: 8px;
+  color: #6c96a2;
+  display: block;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.country-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  padding: 6px 0;
+}
+.country-stats b {
+  font: 25px var(--mono);
+  color: #d6efef;
+  display: block;
+  margin: 10px 0;
+}
+.country-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding-top: 13px;
+  border-top: 1px solid #1d3b47;
+}
+.country-meta > span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: #6e94a4;
+  gap: 12px;
+}
+.country-meta b {
+  color: #a6c8d0;
+  font-weight: 400;
+  text-align: right;
+  max-width: 160px;
+}
+.detail-notice {
+  font-size: 10px;
+  color: #7192a3;
+  line-height: 1.8;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 0;
+}
+.indicator-list > a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 16px 0;
+  border-bottom: 1px solid #1d3b45;
+  color: #6f9aa6;
+}
+.indicator-list > a > div {
+  flex: 1;
+}
+.indicator-list span {
+  font-size: 10px;
+  color: #9dc0c8;
+  display: block;
+  line-height: 1.6;
+}
+.indicator-list small {
+  font: 7px var(--mono);
+  color: #537f8e;
+  display: block;
+  margin-top: 5px;
+}
+.indicator-list strong {
+  font: 15px var(--mono);
+  color: #c0ebde;
+  font-weight: 400;
+}
+.rich-data-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.rich-data-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 11px 0;
+  border-bottom: 1px dashed #25454c;
+}
+.rich-data-list dt {
+  font: 9px var(--mono);
+  text-transform: uppercase;
+  color: #638e97;
+  line-height: 1.8;
+}
+.rich-data-list dd {
+  font: 11px var(--mono);
+  text-align: right;
+  color: #c2dce3;
+  margin: 0;
+  max-width: 62%;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.nearby-list > p {
+  font-size: 9px;
+  color: #5d8997;
+  line-height: 1.8;
+}
+.nearby-list > button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  padding: 13px 0;
+  border-bottom: 1px solid #23404a;
+  width: 100%;
+}
+.nearby-list > button > span {
+  color: #4dafb2;
+}
+.nearby-list > button > div {
+  flex: 1;
+}
+.nearby-list b {
+  font-size: 10px;
+  color: #abcbd3;
+  font-weight: 500;
+  display: block;
+  line-height: 1.6;
+}
+.nearby-list small {
+  font-size: 8px;
+  color: #547e8d;
+  display: block;
+  margin-top: 4px;
+  text-transform: capitalize;
+}
+.detail-coordinates {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font: 7px var(--mono);
+  color: #6893a2;
+  padding: 15px 0;
+}
+.detail-coordinates > span {
+  font-size: 5px;
+  margin-left: auto;
+  max-width: 110px;
+  text-align: right;
+  line-height: 1.5;
+}
+.camera-detail {
+  width: 400px;
+}
+.camera-detail h2 {
+  font: 500 17px/1.6 var(--mono);
+  letter-spacing: -0.5px;
+}
+.camera-detail .tw-camera-picture {
+  aspect-ratio: 16/9;
+}
+.camera-detail .tw-camera-controls {
+  font-size: 8px;
+}
+.camera-detail-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 11px;
+}
+.camera-detail-actions > button,
+.camera-detail-actions > a {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 9px 10px;
+  border: 1px solid #27515c;
+  background: #173a3f44;
+  border-radius: 4px;
+  font-size: 9px;
+  color: #6bc9c8;
+}
+.camera-detail-actions > a {
+  background: none;
+  color: #5d99a6;
+}
+.player-loading {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  height: 180px;
+  font-size: 10px;
+  color: #70aab7;
+  background: #08191f;
+}
+.weather-hero {
+  display: flex;
+  gap: 17px;
+  align-items: center;
+  padding: 17px 8px;
+  color: #9acedd;
+  background: #17364533;
+  border: 1px solid #1e4855;
+}
+.weather-hero > div {
+  flex: 1;
+}
+.weather-hero strong {
+  font: 32px var(--mono);
+  color: #dceff0;
+  display: block;
+}
+.weather-hero span {
+  font-size: 9px;
+  line-height: 1.8;
+  color: #7ea4b2;
+  display: block;
+  margin-top: 7px;
+}
+.forecast-strip {
+  margin-top: 18px;
+}
+.forecast-strip h3 {
+  font: 7px var(--mono);
+  color: #638c9d;
+  letter-spacing: 0.8px;
+  margin: 0 0 10px;
+  display: flex;
+  justify-content: space-between;
+}
+.forecast-strip h3 span {
+  font-size: 6px;
+  letter-spacing: 0;
+}
+.forecast-strip > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid #1c3944;
+}
+.forecast-strip > div > span {
+  font-size: 10px;
+  min-width: 37px;
+  color: #84abb8;
+}
+.forecast-strip > div > svg {
+  color: #6da1b5;
+}
+.forecast-strip b {
+  font: 12px var(--mono);
+  color: #d1e8e8;
+}
+.forecast-strip small {
+  font: 10px var(--mono);
+  color: #567f91;
+}
+.forecast-strip em {
+  font: 8px var(--mono);
+  color: #4fabb6;
+  font-style: normal;
+  margin-left: auto;
+}
+@media (max-width: 1180px) {
+  .rich-card {
+    right: 15px;
+    width: min(345px, calc(100% - 30px));
+  }
+  .camera-detail {
+    width: min(395px, calc(100% - 30px));
+  }
+}
+@media (max-width: 700px) {
+  .rich-card {
+    left: 11px;
+    right: 11px;
+    top: 68px;
+    width: auto;
+    max-height: calc(100% - 125px);
+    padding: 13px;
+  }
+  .rich-card h2 {
+    font-size: 19px;
+    margin: 9px 0 12px;
+  }
+  .camera-detail h2 {
+    font-size: 15px;
+  }
+  .detail-tabs {
+    gap: 17px;
+    margin-top: 13px;
+  }
+  .detail-tabs button {
+    font-size: 9px;
+  }
+  .country-code {
+    font-size: 20px;
+    padding: 10px 8px;
+  }
+  .country-stats b {
+    font-size: 22px;
+  }
+  .country-hero strong {
+    font-size: 16px;
+  }
+  .detail-coordinates > span {
+    font-size: 5px;
+  }
+  .indicator-list strong {
+    font-size: 14px;
+  }
+  .detail-description {
+    font-size: 9px !important;
+  }
+  .rich-data-list dd {
+    font-size: 10px;
+  }
+  .camera-detail-actions > button,
+  .camera-detail-actions > a {
+    padding: 8px;
+    font-size: 8px;
+  }
+}
+.country-partial-notice {
+  padding: 11px !important;
+  margin: 12px 0 !important;
+  background: #75562c18;
+  border: 1px solid #b68c4c44;
+  border-radius: 4px;
+  color: #c7ad7f !important;
+  font-size: 9px !important;
+  line-height: 1.8 !important;
+}

@@ -1,0 +1,1249 @@
+.cinema-workspace {
+  --cinema-panel: #08151eeb;
+  --cinema-border: #6b9eb938;
+  --cinema-muted: #a9bdcb;
+  --cinema-safe-top: env(safe-area-inset-top, 0px);
+  --cinema-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --cinema-edge-left: max(12px, env(safe-area-inset-left, 0px));
+  --cinema-edge-right: max(12px, env(safe-area-inset-right, 0px));
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #02090f;
+  color: #eef8ff;
+  font:
+    14px Inter,
+    sans-serif;
+  isolation: isolate;
+}
+.cinema-workspace button,
+.cinema-workspace input,
+.cinema-workspace select {
+  font: inherit;
+}
+.cinema-workspace button {
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  background: transparent;
+}
+.cinema-workspace button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.cinema-workspace button:focus-visible,
+.cinema-workspace input:focus-visible,
+.cinema-workspace select:focus-visible {
+  outline: 2px solid #92efd8;
+  outline-offset: 3px;
+}
+.cinema-workspace button:not(:disabled):hover {
+  color: #aafbe6;
+}
+.cinema-workspace input {
+  min-width: 0;
+  color: #f2faff;
+}
+.cinema-workspace input::placeholder {
+  color: #9cb3c3;
+}
+.cinema-header {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 84px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: linear-gradient(#02101ff5, #04101b7a, transparent);
+}
+.cinema-brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+}
+.cinema-brand > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 39px;
+  color: #a9ffe7;
+  background: #124037;
+  font:
+    700 29px Inter,
+    sans-serif;
+  clip-path: polygon(
+    18% 0,
+    82% 0,
+    100% 18%,
+    100% 82%,
+    82% 100%,
+    18% 100%,
+    0 82%,
+    0 18%
+  );
+}
+.cinema-brand strong {
+  font:
+    20px Michroma,
+    Inter,
+    sans-serif;
+  letter-spacing: 1px;
+}
+.cinema-brand small {
+  display: block;
+  margin-top: 7px;
+  font:
+    9px "IBM Plex Mono",
+    monospace;
+  letter-spacing: 3px;
+  color: #a4bfcf;
+}
+.cinema-header-state {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: #b8d9e4;
+  font:
+    10px "IBM Plex Mono",
+    monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.cinema-header-state i,
+.cinema-flight-source i,
+.cinema-footer i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #70f8cb;
+  box-shadow: 0 0 8px #70f8cb77;
+}
+.cinema-header-state:not(.is-live) i,
+.cinema-flight-source:not(.is-live) i {
+  background: #e4bb78;
+  box-shadow: none;
+}
+.cinema-workspace .cinema-exit {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid #94b5cc55;
+  border-radius: 5px;
+  background: #0a1c28bd;
+}
+.cinema-exit-compact {
+  display: none;
+}
+.cinema-nav {
+  position: absolute;
+  top: 108px;
+  left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  z-index: 4;
+}
+.cinema-nav button {
+  width: 66px;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  background: var(--cinema-panel);
+  border: 1px solid var(--cinema-border);
+  border-radius: 6px;
+  color: #b6cddd;
+  font-size: 11px;
+  backdrop-filter: blur(12px);
+}
+.cinema-nav button.active {
+  color: #c6ffef;
+  background: #14413ee8;
+  border-color: #70d3b77a;
+}
+.cinema-panel {
+  position: absolute;
+  z-index: 3;
+  left: 102px;
+  top: 108px;
+  bottom: 100px;
+  width: 310px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+  border: 1px solid var(--cinema-border);
+  border-radius: 7px;
+  background: var(--cinema-panel);
+  box-shadow: 0 12px 40px #0003;
+  backdrop-filter: blur(16px);
+  scrollbar-width: thin;
+  scrollbar-color: #456275 transparent;
+}
+.cinema-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.cinema-panel-heading > span {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #c5e5f1;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  letter-spacing: 1px;
+}
+.cinema-panel-heading > strong {
+  font:
+    18px "IBM Plex Mono",
+    monospace;
+  color: #a9f9df;
+}
+.cinema-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  min-height: 46px;
+  border: 1px solid #64869e77;
+  border-radius: 5px;
+  color: #a7c8dc;
+  background: #0c202c;
+}
+.cinema-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 13px;
+}
+.cinema-search button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+}
+.cinema-area-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  gap: 6px;
+}
+.cinema-area-row select,
+.cinema-area-row button {
+  min-height: 44px;
+  border: 1px solid #64869e55;
+  border-radius: 4px;
+  color: #d9edf6;
+  font-size: 12px;
+  background: #102331;
+}
+.cinema-area-row select {
+  width: 100%;
+  padding: 6px 10px;
+}
+.cinema-area-row button {
+  display: grid;
+  place-items: center;
+}
+.cinema-flight-source {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 0 12px;
+  min-height: 20px;
+  font-size: 11px;
+  color: #ffe1ad;
+}
+.cinema-flight-source.is-live {
+  color: #aafbe4;
+}
+.cinema-flight-source > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.cinema-flight-source small {
+  color: #b7cddc;
+  font-size: inherit;
+}
+.cinema-flight-source i {
+  flex: 0 0 6px;
+}
+.cinema-flight-search-tabs {
+  margin-bottom: 7px;
+}
+.cinema-load-flights {
+  margin-top: 8px;
+}
+.cinema-search-retry {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.cinema-search-retry button {
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 1px solid #bc9b62;
+  border-radius: 4px;
+}
+.cinema-retrying {
+  animation: cinema-rotate 1s linear infinite;
+}
+@keyframes cinema-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema-retrying {
+    animation: none;
+  }
+}
+.cinema-list-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 0;
+  color: #a8c1d2;
+  font-size: 11px;
+}
+.cinema-flight-list > button,
+.cinema-camera-list > button,
+.cinema-places > button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 12px 0;
+  min-height: 64px;
+  text-align: left;
+  border-top: 1px solid #82a7bd26;
+}
+.cinema-flight-list > button > svg:first-child {
+  color: #a2efde;
+}
+.cinema-flight-list > button > span,
+.cinema-camera-list > button > span,
+.cinema-places > button > span {
+  flex: 1;
+  min-width: 0;
+}
+.cinema-flight-list strong,
+.cinema-camera-list strong {
+  display: block;
+  font-weight: 500;
+  font-size: 14px;
+}
+.cinema-flight-list small,
+.cinema-camera-list small,
+.cinema-places small {
+  display: block;
+  font-size: 11px;
+  color: #a8c1d1;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.cinema-flight-list > button.active,
+.cinema-camera-list > button.active {
+  color: #9fffe0;
+}
+.cinema-map-zoom {
+  position: absolute;
+  z-index: 3;
+  top: 108px;
+  right: 26px;
+  display: grid;
+  background: #071923f5;
+  border: 1px solid var(--cinema-border);
+  border-radius: 6px;
+}
+.cinema-map-zoom button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+}
+.cinema-map-zoom button + button {
+  border-top: 1px solid var(--cinema-border);
+}
+.cinema-share-panel {
+  position: absolute;
+  z-index: 6;
+  top: 108px;
+  right: 80px;
+  width: min(330px, calc(100% - 100px));
+  padding: 13px;
+  color: #d9edf6;
+  background: #071923f5;
+  border: 1px solid var(--cinema-border);
+  border-radius: 6px;
+  box-shadow: 0 12px 40px #0005;
+}
+.cinema-share-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cinema-share-panel header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.cinema-share-panel input {
+  width: 100%;
+  height: 44px;
+  margin-bottom: 8px;
+  padding: 8px;
+  border: 1px solid var(--cinema-border);
+  border-radius: 4px;
+  background: #102331;
+  font-size: 16px;
+}
+.cinema-muted {
+  color: var(--cinema-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.cinema-notice {
+  border: 1px solid #b3945780;
+  background: #352b18;
+  color: #ffdeb1;
+  padding: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.cinema-source {
+  color: #a3c4d8;
+  font:
+    11px/1.7 "IBM Plex Mono",
+    monospace;
+  margin: 18px 0 12px;
+}
+.cinema-source small {
+  display: block;
+  font-size: 11px;
+  margin-top: 6px;
+}
+.cinema-source-link {
+  display: block;
+  margin-top: 16px;
+  color: #a5e8d7;
+  font-size: 12px;
+}
+.cinema-segmented,
+.cinema-director-actions {
+  display: flex;
+  gap: 6px;
+}
+.cinema-segmented button,
+.cinema-director-actions button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  border: 1px solid #6b8c9e66;
+  border-radius: 5px;
+  padding: 7px 12px;
+  background: #112531;
+}
+.cinema-segmented button {
+  flex: 1;
+  font-size: 12px;
+}
+.cinema-segmented button.active {
+  background: #18443e;
+  color: #bfffe9;
+  border-color: #71b9a2;
+}
+.cinema-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: #bcd2df;
+  min-height: 54px;
+}
+.cinema-check input {
+  accent-color: #63d7b5;
+  width: 16px;
+  height: 16px;
+}
+.cinema-storm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  min-height: 74px;
+  padding: 12px 0;
+  border-top: 1px solid var(--cinema-border) !important;
+}
+.cinema-storm span {
+  flex: 1;
+}
+.cinema-storm strong {
+  display: block;
+  font-size: 16px;
+  color: #ffdda2;
+}
+.cinema-storm small {
+  display: block;
+  color: #b5c9d5;
+  font-size: 11px;
+  margin-top: 5px;
+}
+.cinema-field {
+  display: block;
+  color: #b5cddd;
+  font-size: 12px;
+  margin: 14px 0 12px;
+}
+.cinema-field input {
+  display: block;
+  width: 100%;
+  background: #0d202d;
+  border: 1px solid #668da36b;
+  border-radius: 5px;
+  padding: 10px;
+  height: 44px;
+  margin-top: 7px;
+}
+.cinema-workspace .cinema-primary {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  border-radius: 5px;
+  border: 1px solid #6bc3a7;
+  background: #1a5145;
+  color: #d5fff1;
+}
+.cinema-director-actions {
+  margin: 10px 0 15px;
+}
+.cinema-director-actions button:first-child {
+  flex: 1;
+  font-size: 12px;
+}
+.cinema-director-actions button:not(:first-child) {
+  width: 44px;
+  padding: 6px;
+}
+.cinema-shot {
+  border: 1px solid #69889d47;
+  border-radius: 5px;
+  padding: 9px;
+  margin: 9px 0;
+  background: #0b1f2d;
+}
+.cinema-shot.playing {
+  border-color: #86e0b9;
+  background: #10352f;
+}
+.cinema-shot-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 35px;
+  text-align: left;
+}
+.cinema-shot-title > span {
+  color: #7fa6bd;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+}
+.cinema-shot-title > strong {
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.cinema-shot > div {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin-top: 6px;
+}
+.cinema-shot label {
+  flex: 1;
+  font-size: 11px;
+  color: #a8c5d6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cinema-shot input {
+  width: 46px;
+  height: 34px;
+  background: #071823;
+  border: 1px solid #668da36b;
+  padding: 5px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.cinema-shot > div > button {
+  width: 34px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+.cinema-director-empty {
+  display: grid;
+  place-items: center;
+  color: #7594a9;
+  text-align: center;
+  padding: 24px 0;
+  font-size: 12px;
+}
+.cinema-view-controls {
+  position: absolute;
+  z-index: 3;
+  bottom: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid var(--cinema-border);
+  border-radius: 7px;
+  background: #07151eef;
+  backdrop-filter: blur(10px);
+}
+.cinema-view-controls button {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 13px;
+  font-size: 12px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.cinema-view-controls button.active {
+  color: #baffec;
+  background: #1a443c;
+}
+.cinema-flight-hud {
+  position: absolute;
+  right: 26px;
+  bottom: 118px;
+  z-index: 3;
+  width: 330px;
+  background: #061822e8;
+  border: 1px solid #6cabba66;
+  border-radius: 6px;
+  padding: 16px;
+  backdrop-filter: blur(12px);
+}
+.cinema-flight-hud > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #b3f5df;
+}
+.cinema-flight-hud > div > strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 19px;
+  letter-spacing: 0.5px;
+}
+.cinema-flight-hud > div > button {
+  flex: 0 0 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.cinema-flight-hud .cinema-track-toggle[aria-pressed="true"] {
+  border-radius: 4px;
+  background: #1a443c;
+  color: #d4fff2;
+}
+.cinema-flight-hud dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin: 15px 0;
+}
+.cinema-flight-hud dt {
+  color: #9dbdce;
+  font-size: 11px;
+}
+.cinema-flight-hud dd {
+  margin: 6px 0 0;
+  font:
+    15px "IBM Plex Mono",
+    monospace;
+}
+.cinema-flight-hud time,
+.cinema-flight-hud > small {
+  display: block;
+  font-size: 10px;
+  color: #a8c3d2;
+  line-height: 1.7;
+}
+.cinema-camera-player {
+  position: absolute;
+  z-index: 4;
+  top: 108px;
+  right: 26px;
+  width: min(440px, calc(100vw - 470px));
+  max-height: calc(100dvh - 180px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  border: 1px solid var(--cinema-border);
+  background: #071923f5;
+  border-radius: 6px;
+}
+.cinema-camera-player > header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.cinema-camera-player > header strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.cinema-camera-player > header button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+}
+.cinema-camera-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--cinema-muted);
+  margin: -7px 0 8px;
+  font-size: 12px;
+}
+.cinema-camera-navigation button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--cinema-border);
+  border-radius: 4px;
+  background: #102331;
+}
+.cinema-camera-player .tw-camera-controls button {
+  color: #c1e4df;
+  font-size: 13px;
+  min-height: 40px;
+}
+.cinema-camera-player .tw-camera-provenance,
+.cinema-camera-player .tw-camera-freshness {
+  font-size: 11px;
+  line-height: 1.5;
+}
+.cinema-footer {
+  display: flex;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  min-height: 31px;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 22px;
+  border-top: 1px solid #a5cee22b;
+  background: #03101ae6;
+  font:
+    9px "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.8px;
+  color: #aec9d9;
+}
+.cinema-footer span {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.cinema-loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  height: 100dvh;
+  color: #adcece;
+  gap: 14px;
+}
+.cinema-loading h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.cinema-loading p {
+  color: #a5b8c7;
+  font-size: 13px;
+}
+.cinema-error {
+  position: absolute;
+  bottom: 110px;
+  left: 430px;
+  right: 26px;
+  z-index: 7;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  background: #39291eef;
+  border: 1px solid #9d7a50;
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 12px;
+  color: #ffdbab;
+}
+.cinema-error button {
+  min-height: 40px;
+  border: 1px solid #d9ac72;
+  border-radius: 4px;
+  padding: 7px;
+}
+@media (max-width: 1100px) {
+  .cinema-panel {
+    width: 285px;
+    left: 88px;
+  }
+  .cinema-nav {
+    left: 14px;
+  }
+  .cinema-nav button {
+    width: 60px;
+  }
+  .cinema-header-state {
+    display: none;
+  }
+  .cinema-flight-hud {
+    width: 290px;
+    right: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .cinema-header {
+    height: calc(66px + var(--cinema-safe-top));
+    padding: var(--cinema-safe-top) var(--cinema-edge-right) 0
+      var(--cinema-edge-left);
+    gap: 8px;
+  }
+  .cinema-brand {
+    gap: 8px;
+  }
+  .cinema-brand strong {
+    font-size: 12px;
+    letter-spacing: 0.5px;
+  }
+  .cinema-brand small {
+    font-size: 7px;
+    margin-top: 5px;
+    letter-spacing: 1.5px;
+  }
+  .cinema-brand > span {
+    width: 25px;
+    height: 30px;
+    font-size: 23px;
+  }
+  .cinema-workspace .cinema-exit {
+    font-size: 11px;
+    padding: 6px 8px;
+    white-space: nowrap;
+  }
+  .cinema-nav {
+    flex-direction: row;
+    top: calc(70px + var(--cinema-safe-top));
+    left: var(--cinema-edge-left);
+    right: var(--cinema-edge-right);
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cinema-nav button {
+    width: auto;
+    min-width: 44px;
+    flex: 1;
+    min-height: 52px;
+    gap: 4px;
+    padding-inline: 2px;
+    font-size: 10px;
+  }
+  .cinema-nav button:focus-visible {
+    outline-offset: -3px;
+  }
+  .cinema-nav button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .cinema-map-zoom {
+    top: calc(134px + var(--cinema-safe-top));
+    right: var(--cinema-edge-right);
+  }
+  .cinema-share-panel {
+    top: calc(134px + var(--cinema-safe-top));
+    right: calc(54px + var(--cinema-edge-right));
+    width: min(
+      330px,
+      calc(100% - 54px - var(--cinema-edge-left) - var(--cinema-edge-right))
+    );
+  }
+  .cinema-panel {
+    left: var(--cinema-edge-left);
+    right: var(--cinema-edge-right);
+    top: auto;
+    bottom: calc(103px + var(--cinema-safe-bottom));
+    width: auto;
+    max-height: min(
+      44dvh,
+      calc(100dvh - 230px - var(--cinema-safe-top) - var(--cinema-safe-bottom))
+    );
+    padding: 13px;
+  }
+  .cinema-panel-heading {
+    margin-bottom: 12px;
+  }
+  .cinema-panel-heading > span {
+    font-size: 10px;
+  }
+  .cinema-flight-list > button {
+    min-height: 54px;
+  }
+  .cinema-panel[aria-label="Flights controls"] .cinema-panel-heading {
+    display: none;
+  }
+  .cinema-flight-source {
+    margin: 6px 0 8px;
+  }
+  .cinema-search input {
+    font-size: 16px;
+  }
+  .cinema-view-controls {
+    bottom: calc(39px + var(--cinema-safe-bottom));
+    max-width: calc(100% - var(--cinema-edge-left) - var(--cinema-edge-right));
+  }
+  .cinema-view-controls button {
+    padding: 7px 11px;
+    font-size: 11px;
+  }
+  .cinema-footer {
+    padding: 7px var(--cinema-edge-right) calc(7px + var(--cinema-safe-bottom))
+      var(--cinema-edge-left);
+    min-height: calc(31px + var(--cinema-safe-bottom));
+    font-size: 8px;
+    gap: 8px;
+  }
+  .cinema-footer > span:nth-child(2) {
+    display: none;
+  }
+  .cinema-flight-hud {
+    top: calc(136px + var(--cinema-safe-top));
+    bottom: auto;
+    left: var(--cinema-edge-left);
+    right: var(--cinema-edge-right);
+    width: auto;
+    padding: 10px 13px;
+  }
+  .cinema-panel,
+  .cinema-nav button,
+  .cinema-flight-hud,
+  .cinema-view-controls {
+    backdrop-filter: none;
+  }
+  .cinema-flight-hud dl {
+    margin: 9px 0;
+  }
+  .cinema-flight-hud > small:last-child {
+    display: none;
+  }
+  .cinema-flight-hud > div > strong {
+    font-size: 15px;
+  }
+  .cinema-flight-hud dd {
+    font-size: 13px;
+  }
+  .cinema-camera-player {
+    top: calc(134px + var(--cinema-safe-top));
+    left: var(--cinema-edge-left);
+    right: var(--cinema-edge-right);
+    width: auto;
+    max-height: calc(
+      100dvh - 232px - var(--cinema-safe-top) - var(--cinema-safe-bottom)
+    );
+  }
+  .cinema-error {
+    left: var(--cinema-edge-left);
+    right: var(--cinema-edge-right);
+    top: calc(130px + var(--cinema-safe-top));
+    bottom: auto;
+  }
+}
+@media (max-width: 360px) {
+  .cinema-header {
+    gap: 5px;
+  }
+  .cinema-brand {
+    padding-inline: 3px;
+  }
+  .cinema-brand strong {
+    font-size: 11px;
+  }
+  .cinema-brand small {
+    letter-spacing: 1px;
+  }
+  .cinema-exit-full {
+    display: none;
+  }
+  .cinema-exit-compact {
+    display: inline;
+  }
+}
+.cinema-workspace .cesium-viewer-bottom {
+  bottom: calc(36px + var(--cinema-safe-bottom));
+}
+@media (max-width: 700px) {
+  .cinema-workspace .cesium-viewer-bottom {
+    left: var(--cinema-edge-left);
+    max-width: calc(100% - var(--cinema-edge-left) - var(--cinema-edge-right));
+    font-size: 8px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 540px) {
+  .cinema-header {
+    height: calc(56px + var(--cinema-safe-top));
+    padding: var(--cinema-safe-top) var(--cinema-edge-right) 0
+      var(--cinema-edge-left);
+    gap: 12px;
+  }
+  .cinema-brand strong {
+    font-size: 14px;
+  }
+  .cinema-brand small {
+    display: none;
+  }
+  .cinema-nav {
+    top: calc(58px + var(--cinema-safe-top));
+    left: var(--cinema-edge-left);
+    right: var(--cinema-edge-right);
+    flex-direction: row;
+    gap: 4px;
+  }
+  .cinema-nav button {
+    width: auto;
+    min-width: 44px;
+    min-height: 44px;
+    flex: 1;
+    flex-direction: row;
+    gap: 4px;
+    padding-inline: 3px;
+    font-size: 10px;
+    backdrop-filter: none;
+  }
+  .cinema-nav button svg {
+    width: 15px;
+    height: 15px;
+  }
+  .cinema-panel {
+    top: calc(109px + var(--cinema-safe-top));
+    bottom: calc(41px + var(--cinema-safe-bottom));
+    left: var(--cinema-edge-left);
+    right: auto;
+    width: clamp(230px, 39vw, 325px);
+    max-height: none;
+    padding: 11px;
+    backdrop-filter: none;
+  }
+  .cinema-panel[aria-label="Flights controls"] .cinema-panel-heading {
+    display: none;
+  }
+  .cinema-search input {
+    font-size: 16px;
+  }
+  .cinema-map-zoom {
+    top: calc(109px + var(--cinema-safe-top));
+    right: var(--cinema-edge-right);
+    grid-auto-flow: column;
+  }
+  .cinema-map-zoom button + button {
+    border-top: 0;
+    border-left: 1px solid var(--cinema-border);
+  }
+  .cinema-share-panel {
+    top: calc(109px + var(--cinema-safe-top));
+    right: var(--cinema-edge-right);
+    width: min(330px, 49vw);
+    max-height: calc(
+      100dvh - 204px - var(--cinema-safe-top) - var(--cinema-safe-bottom)
+    );
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 6px;
+    padding: 8px;
+  }
+  .cinema-share-panel > header {
+    grid-column: 1 / -1;
+  }
+  .cinema-share-panel input {
+    margin-bottom: 0;
+  }
+  .cinema-share-panel .cinema-primary {
+    width: auto;
+    min-height: 44px;
+    padding-inline: 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .cinema-view-controls {
+    left: auto;
+    right: var(--cinema-edge-right);
+    bottom: calc(39px + var(--cinema-safe-bottom));
+    transform: none;
+    padding: 3px;
+    gap: 2px;
+    backdrop-filter: none;
+  }
+  .cinema-view-controls button {
+    gap: 4px;
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+  .cinema-flight-hud,
+  .cinema-camera-player {
+    top: calc(109px + var(--cinema-safe-top));
+    left: auto;
+    right: var(--cinema-edge-right);
+    bottom: auto;
+    width: min(350px, 48vw);
+    max-height: calc(
+      100dvh - 204px - var(--cinema-safe-top) - var(--cinema-safe-bottom)
+    );
+    overflow-y: auto;
+    padding: 8px 10px;
+    backdrop-filter: none;
+  }
+  .cinema-flight-hud dl {
+    margin: 5px 0;
+  }
+  .cinema-flight-hud dd {
+    font-size: 13px;
+  }
+  .cinema-flight-hud > small:last-child {
+    display: none;
+  }
+  .cinema-workspace:has(.cinema-camera-player) .cinema-view-controls {
+    visibility: hidden;
+  }
+  .cinema-camera-player {
+    max-height: calc(
+      100dvh - 150px - var(--cinema-safe-top) - var(--cinema-safe-bottom)
+    );
+  }
+  .cinema-camera-player > header {
+    margin-bottom: 8px;
+  }
+  .cinema-camera-player .tw-camera-picture:not(.tw-camera-picture-unavailable) {
+    height: clamp(
+      52px,
+      calc(100dvh - 280px - var(--cinema-safe-top) - var(--cinema-safe-bottom)),
+      180px
+    );
+    aspect-ratio: auto;
+  }
+  .cinema-camera-player .tw-camera-picture > :is(img, video) {
+    object-fit: contain;
+  }
+  .cinema-footer {
+    min-height: calc(31px + var(--cinema-safe-bottom));
+    padding: 7px var(--cinema-edge-right) calc(7px + var(--cinema-safe-bottom))
+      var(--cinema-edge-left);
+  }
+  .cinema-error {
+    top: calc(109px + var(--cinema-safe-top));
+    bottom: auto;
+    left: var(--cinema-edge-left);
+    right: var(--cinema-edge-right);
+  }
+  .cinema-compare-divider {
+    top: calc(109px + var(--cinema-safe-top));
+    bottom: calc(33px + var(--cinema-safe-bottom));
+  }
+}
+.cinema-compare-divider {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  top: 86px;
+  bottom: 33px;
+  width: 1px;
+  background: #d2eeffb3;
+  box-shadow: 0 0 7px #0a223f;
+}
+.cinema-compare-divider > span {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 6px 9px;
+  background: #0b2134e8;
+  border: 1px solid #60869c77;
+  border-radius: 4px;
+  font:
+    10px "IBM Plex Mono",
+    monospace;
+  color: #d2eeff;
+}
+.cinema-workspace .cinema-quality {
+  height: 44px;
+  min-width: 84px;
+  padding: 8px 10px;
+  border: 1px solid #94b5cc55;
+  border-radius: 5px;
+  background: #0a1c28eb;
+  color: #d2f5eb;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .cinema-workspace .cinema-quality {
+    min-width: 64px;
+    width: 64px;
+    appearance: none;
+    padding: 5px 16px 5px 7px;
+    background-image:
+      linear-gradient(45deg, transparent 50%, #d2f5eb 50%),
+      linear-gradient(135deg, #d2f5eb 50%, transparent 50%);
+    background-position:
+      right 9px center,
+      right 5px center;
+    background-size: 4px 4px;
+    background-repeat: no-repeat;
+    font-size: 11px;
+  }
+}

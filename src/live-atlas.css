@@ -1,0 +1,168 @@
+.app-shell .flight-coverage-panel {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  color: #d9e9f3;
+  background: #142d3b;
+  border-color: #426779;
+  border-radius: 8px;
+}
+.app-shell .pulse-sidebar .flight-coverage-panel {
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  width: auto;
+  margin: 3px 16px 12px;
+  flex-shrink: 0;
+}
+.flight-coverage-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  color: #adc7d6;
+  font-size: 12px;
+}
+.flight-feed-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: #ffdcab;
+}
+.flight-feed-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.flight-coverage-panel.receiving .flight-feed-status {
+  color: #8ef3ce;
+}
+.flight-coverage-panel.receiving .flight-feed-status i {
+  box-shadow: 0 0 7px #6cebc299;
+}
+.flight-coverage-count {
+  color: #c4dce8;
+  font-size: 13px;
+}
+.flight-coverage-count strong {
+  margin-right: 2px;
+  color: #f4fcff;
+  font-size: 24px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.flight-coverage-controls {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.app-shell .flight-coverage-controls select,
+.app-shell .flight-coverage-controls button {
+  min-height: 44px;
+  border: 1px solid #54788b;
+  border-radius: 6px;
+  background: #0c2330;
+  color: #e8f6fb;
+}
+.app-shell .flight-coverage-controls select {
+  min-width: 0;
+  width: 100%;
+  flex: 1;
+  margin: 0;
+  padding: 5px 8px;
+  font:
+    500 14px Inter,
+    sans-serif;
+  text-overflow: ellipsis;
+}
+.app-shell .flight-coverage-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  flex: 0 0 44px;
+}
+.app-shell .flight-coverage-controls button:hover,
+.app-shell .flight-coverage-controls button[aria-pressed="true"] {
+  background: #1e4c4a;
+  color: #adffe4;
+  border-color: #75cbb4;
+}
+.app-shell .flight-coverage-panel footer {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font:
+    12px/1.4 Inter,
+    sans-serif;
+  color: #bad1dd;
+}
+.app-shell .flight-coverage-panel footer span {
+  display: inline;
+  flex: none;
+}
+.app-shell .flight-coverage-panel footer a {
+  overflow: hidden;
+  color: #c0f4e7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-shell .nearby-flights-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #589789;
+  border-radius: 6px;
+  background: #18433e;
+  color: #d3fff2;
+}
+.app-shell .nearby-flights-action:hover {
+  background: #20564f;
+}
+@media (max-width: 900px) {
+  .app-shell .map-area > .flight-coverage-panel {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 72px;
+    width: auto;
+    padding: 8px;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    background: #112b39f7;
+    box-shadow: 0 4px 15px #0004;
+  }
+  .flight-coverage-status {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: end;
+  }
+  .flight-coverage-status > span + span {
+    display: none;
+  }
+  .flight-coverage-count {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 12px;
+  }
+  .flight-coverage-count strong {
+    font-size: 20px;
+  }
+  .flight-coverage-controls,
+  .app-shell .flight-coverage-panel footer {
+    grid-column: 1 / -1;
+  }
+  .app-shell .map-area .camera-detail {
+    max-height: min(67dvh, max(220px, calc(100% - 146px)));
+  }
+  .app-shell .camera-detail .camera-navigator {
+    margin: 5px 0 8px;
+  }
+}

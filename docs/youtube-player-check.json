@@ -1,0 +1,26 @@
+{
+  "checks": [
+    "Video/channel parsing rejects script URLs, credentials and lookalike hosts",
+    "Iframe load and static live flags alone never claim LIVE",
+    "Trusted-looking origin with wrong window source is ignored",
+    "Playing a recording does not inherit LIVE from catalogue flags",
+    "A genuinely live source buffering is not labelled playing LIVE",
+    "Only PLAYING plus current provider isLive metadata enables LIVE",
+    "Paused streams stop reporting LIVE",
+    "Embed denial is disclosed with a user-operated official source link",
+    "Idle, buffering, ready and autoplay metadata cannot erase a provider denial",
+    "Actual PLAYING recovers a provider-error latch",
+    "An explicit user play attempt clears a provider-error latch",
+    "YouTube sources do not offer unsupported local recording",
+    "Validated stable channel embeds work and reset prior playback status",
+    "A 20-second stall remains unavailable through repeated idle, buffering and ready metadata",
+    "PLAYING without advancing time cannot erase a stalled-stream failure",
+    "Genuinely increasing media time recovers the stalled-stream latch",
+    "Explicit user retry also clears a stalled-stream failure",
+    "Malformed video identifiers cannot create an iframe",
+    "Unmount removes the embedded player and listeners without errors"
+  ],
+  "errors": [],
+  "fixture": "Controlled cross-origin iframe events; no real media or provider-playback claim",
+  "passed": true
+}

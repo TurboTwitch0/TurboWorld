@@ -1,0 +1,265 @@
+{
+  "deploymentId": "dpl_HmxwdhgAvWsKKKZTaDXDgo43oPho",
+  "baseline": {
+    "url": "https://prompt-juniper-zxawiz4-turbo-twitch.vercel.app",
+    "observedAtUTC": "2026-11-16T04:01:17Z",
+    "browserVersion": "156.0.8078.79",
+    "viewport": {
+      "width": 1440,
+      "height": 1000,
+      "deviceScaleFactor": 1
+    },
+    "sourceReadiness": {
+      "settledBeforeWarmup": true,
+      "settledAtNavigationMs": 1721.85,
+      "extraWarmupMs": 8000,
+      "sourceText": "8 feeds connected"
+    },
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "width": 839,
+      "height": 658,
+      "cssWidth": 839,
+      "cssHeight": 658,
+      "dataset": {}
+    },
+    "measurement": {
+      "requestedDurationMs": 15000,
+      "actualDurationMs": 15000.600000000559,
+      "meanSchedulingFPS": 25.334515610728502,
+      "medianFrameIntervalMs": 16.700000000000728,
+      "p95FrameIntervalMs": 83.40000000000146,
+      "p99FrameIntervalMs": 100.0,
+      "framesOver50ms": 134,
+      "longTaskCount": 151,
+      "longTaskDurationMs": 10703,
+      "longestTaskMs": 113,
+      "cdpBefore": {
+        "Nodes": 2769,
+        "LayoutCount": 32,
+        "RecalcStyleCount": 20,
+        "LayoutDuration": 0.095974,
+        "RecalcStyleDuration": 0.034674,
+        "ScriptDuration": 0.607276,
+        "TaskDuration": 2.998645,
+        "JSHeapUsedSize": 18607264,
+        "JSHeapTotalSize": 51126272
+      },
+      "cdpAfter": {
+        "Nodes": 2769,
+        "LayoutCount": 91,
+        "RecalcStyleCount": 80,
+        "LayoutDuration": 0.12013,
+        "RecalcStyleDuration": 0.056398,
+        "ScriptDuration": 1.265981,
+        "TaskDuration": 14.732805,
+        "JSHeapUsedSize": 22695236,
+        "JSHeapTotalSize": 54272000
+      }
+    },
+    "diagnostics": {},
+    "flightPolling": {
+      "requestNavigationTimesMs": [
+        947.08,
+        30956.07
+      ],
+      "requestIntervalsMs": [
+        30008.989999999998
+      ],
+      "responses": [
+        {
+          "atMs": 1194.98,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 345,
+          "providerUpdatedAt": "2026-11-16T04:00:31.954Z"
+        },
+        {
+          "atMs": 31075.44,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 345,
+          "providerUpdatedAt": "2026-11-16T04:00:31.954Z"
+        }
+      ],
+      "commonAircraftFirstLast": 345,
+      "changedCoordinatesFirstLast": 0,
+      "observationWindowMs": 45770.71
+    },
+    "pageErrors": [],
+    "limitations": [
+      "requestAnimationFrame cadence measures browser main-thread scheduling, not guaranteed WebGL frame presentation.",
+      "Chromium uses software SwiftShader; results do not predict GPU-equipped user devices.",
+      "This is a single run per target with actual external data and network/tile variability.",
+      "JS heap metrics exclude GPU/native memory; no forced garbage collection is performed.",
+      "Flight request cadence alone cannot prove or disprove animation/interpolation between actual reports.",
+      "Loaded reference catalogue count differs from points actually rendered in the current viewport."
+    ]
+  },
+  "updated": {
+    "url": "https://prompt-juniper-zxawiz4-turbo-twitch.vercel.app",
+    "observedAtUTC": "2026-11-16T04:48:03Z",
+    "browserVersion": "156.0.8078.79",
+    "viewport": {
+      "width": 1440,
+      "height": 1000,
+      "deviceScaleFactor": 1
+    },
+    "sourceReadiness": {
+      "settledBeforeWarmup": true,
+      "settledAtNavigationMs": 1397.64,
+      "extraWarmupMs": 8000,
+      "sourceText": "8 feeds connected"
+    },
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "width": 545,
+      "height": 427,
+      "cssWidth": 839,
+      "cssHeight": 658,
+      "dataset": {}
+    },
+    "measurement": {
+      "requestedDurationMs": 15000,
+      "actualDurationMs": 15000.199999999255,
+      "meanSchedulingFPS": 50.60202408096323,
+      "medianFrameIntervalMs": 16.700000000000728,
+      "p95FrameIntervalMs": 33.399999999999636,
+      "p99FrameIntervalMs": 50.0,
+      "framesOver50ms": 3,
+      "longTaskCount": 1,
+      "longTaskDurationMs": 73,
+      "longestTaskMs": 73,
+      "cdpBefore": {
+        "Nodes": 2863,
+        "LayoutCount": 36,
+        "RecalcStyleCount": 26,
+        "LayoutDuration": 0.113062,
+        "RecalcStyleDuration": 0.042,
+        "ScriptDuration": 0.76414,
+        "TaskDuration": 3.428049,
+        "JSHeapUsedSize": 31184532,
+        "JSHeapTotalSize": 51916800
+      },
+      "cdpAfter": {
+        "Nodes": 2866,
+        "LayoutCount": 111,
+        "RecalcStyleCount": 103,
+        "LayoutDuration": 0.133719,
+        "RecalcStyleDuration": 0.051159,
+        "ScriptDuration": 1.433349,
+        "TaskDuration": 9.971217,
+        "JSHeapUsedSize": 40888084,
+        "JSHeapTotalSize": 67645440
+      }
+    },
+    "diagnostics": {
+      "pixelRatio": "0.65",
+      "renderingMode": "auto-software",
+      "softwareRenderer": "true",
+      "renderCount": "220",
+      "motionUpdates": "39",
+      "staticUpdates": "4",
+      "motionErrors": "0",
+      "issUpdates": "4",
+      "renderedMotionSample": "{\"id\":\"aa4587\",\"lon\":-79.21142578125,\"lat\":40.93011520598304,\"heading\":70.79000000000002,\"mode\":\"estimated\",\"screenX\":164.14184953773082,\"screenY\":168.70995106618344,\"source\":\"rendered\"}",
+      "trackedAircraft": "239",
+      "catalogLoaded": "true",
+      "lastMotionAt": "1794804462259",
+      "motionSample": "{\"id\":\"aa4587\",\"lon\":-79.19861323639145,\"lat\":40.942829524817164,\"mode\":\"estimated\",\"sourceLon\":-79.218417,\"sourceLat\":40.937619,\"sourceTime\":1794804453978,\"speedKnots\":464.9,\"heading\":70.79000000000002,\"ageMs\":8865,\"screenX\":164.1990372010886,\"screenY\":168.63482994346109}"
+    },
+    "flightPolling": {
+      "requestNavigationTimesMs": [
+        861.45,
+        8853.13,
+        16853.12,
+        24851.17,
+        32851.65,
+        40849.71
+      ],
+      "requestIntervalsMs": [
+        7991.679999999999,
+        7999.99,
+        7998.049999999999,
+        8000.480000000003,
+        7998.059999999998
+      ],
+      "responses": [
+        {
+          "atMs": 1663.97,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 240,
+          "providerUpdatedAt": "2026-11-16T04:47:19.311Z"
+        },
+        {
+          "atMs": 9408.72,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 240,
+          "providerUpdatedAt": "2026-11-16T04:47:27.214Z"
+        },
+        {
+          "atMs": 17406.83,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 239,
+          "providerUpdatedAt": "2026-11-16T04:47:35.213Z"
+        },
+        {
+          "atMs": 25428.48,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 237,
+          "providerUpdatedAt": "2026-11-16T04:47:43.226Z"
+        },
+        {
+          "atMs": 33388.67,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 238,
+          "providerUpdatedAt": "2026-11-16T04:47:51.192Z"
+        },
+        {
+          "atMs": 41393.03,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 233,
+          "providerUpdatedAt": "2026-11-16T04:47:59.198Z"
+        }
+      ],
+      "commonAircraftFirstLast": 230,
+      "changedCoordinatesFirstLast": 216,
+      "observationWindowMs": 45619.17
+    },
+    "pageErrors": [],
+    "limitations": [
+      "requestAnimationFrame cadence measures browser main-thread scheduling, not guaranteed WebGL frame presentation.",
+      "Chromium uses software SwiftShader; results do not predict GPU-equipped user devices.",
+      "This is a single run per target with actual external data and network/tile variability.",
+      "JS heap metrics exclude GPU/native memory; no forced garbage collection is performed.",
+      "Flight request cadence alone cannot prove or disprove animation/interpolation between actual reports.",
+      "Loaded reference catalogue count differs from points actually rendered in the current viewport."
+    ]
+  }
+}

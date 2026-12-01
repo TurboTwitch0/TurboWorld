@@ -1,0 +1,29 @@
+{
+  "base": "https://prompt-juniper-zxawiz4-turbo-twitch.vercel.app",
+  "checks": [
+    "Actual eight public feeds connect without AbortSignal.any or timeout",
+    "Global view defaults to 17 continuous sources, separate from clips and reference tiles",
+    "Official WLNG indoor studio webcam decodes advancing continuous live HLS frames",
+    "YouTube webcam uses official embed and reports actual playback or an honest connection failure",
+    "Live and recent-clip filters switch independently without losing global sources",
+    "Mobile global view has no overflow or duplicate HUD obstruction and opens the live directory",
+    "No browser runtime errors"
+  ],
+  "legacyAbortSignalMethodsRemoved": true,
+  "hlsPlayback": {
+    "before": {
+      "time": 26.033037,
+      "frames": 45
+    },
+    "after": {
+      "time": 29.546958,
+      "frames": 151
+    }
+  },
+  "youtubeRuntime": {
+    "status": "Stream unavailable",
+    "liveConfirmed": false
+  },
+  "pageErrors": [],
+  "passed": true
+}

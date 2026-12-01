@@ -1,0 +1,15 @@
+{
+  "base": "https://turboworld.vercel.app",
+  "checks": [
+    "Readable desktop defaults:14pxbase,clearflightmap,no reference grid,closedlayers,collapseddesk",
+    "Primary navigation uses44pxcontrols",
+    "Full layers,basemaps andprojection remain available in an in-site drawer",
+    "News summaries open inline without a new tab or site",
+    "Actual market values andtrade times open inline",
+    "Direct live outdoor camera plays within the same interface",
+    "Phone layout has nooverflow anddetails usea shortbottomsheet",
+    "Tablet layout has nooverflow"
+  ],
+  "pageErrors": [],
+  "passed": true
+}

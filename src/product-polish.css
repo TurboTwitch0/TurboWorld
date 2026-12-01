@@ -1,0 +1,214 @@
+.app-shell .explorer-controls {
+  padding: 12px 16px;
+  border-bottom: 1px solid #345565;
+  background: #102936;
+}
+.app-shell .explorer-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid #608699;
+  border-radius: 6px;
+  padding: 0 10px;
+  background: #0b202c;
+  color: #c8e3ee;
+}
+.app-shell .explorer-search input {
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  color: #f0faff;
+  font:
+    14px Inter,
+    Arial,
+    sans-serif;
+  outline: none;
+}
+.app-shell .explorer-search input::placeholder {
+  color: #a5bfcc;
+}
+.app-shell .explorer-search button {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+.app-shell .explorer-search button[aria-label="Filters and sort"] {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 4px;
+}
+.app-shell .explorer-search button.filters-active {
+  background: #205446;
+  color: #c8ffe6;
+}
+.app-shell .pulse-sidebar {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.app-shell .pulse-sidebar .activity-list {
+  flex: 0 0 auto;
+  overflow: visible;
+  min-height: 110px;
+}
+.app-shell .pulse-sidebar .pulse-title {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: #11232f;
+  padding-bottom: 10px;
+}
+.app-shell .explorer-selects {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+.app-shell .explorer-selects label {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: #b8d5e2;
+}
+.app-shell .explorer-selects select {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  padding: 5px;
+  border: 1px solid #608699;
+  border-radius: 5px;
+  background: #12313f;
+  color: #eefaff;
+  font-size: 13px;
+}
+.app-shell .explorer-toggles {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.app-shell .explorer-toggles button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid #517183;
+  border-radius: 5px;
+  color: #c1d9e6;
+  font-size: 12px;
+}
+.app-shell .explorer-toggles button[aria-pressed="true"] {
+  background: #1b594b;
+  border-color: #75d9b4;
+  color: #e5fff5;
+}
+.app-shell .explorer-result-count {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 9px;
+  color: #a9c9d8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.app-shell .explorer-result-count button {
+  min-height: 44px;
+  color: #aef4df;
+  text-decoration: underline;
+}
+.app-shell .source-state-banner {
+  margin: 10px 16px 0;
+  padding: 10px;
+  border: 1px solid #997346;
+  border-radius: 6px;
+  background: #3c2d1c;
+  color: #ffdfb5;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.app-shell .source-state-banner p {
+  margin: 4px 0;
+}
+.app-shell .source-state-banner button {
+  min-height: 44px;
+  padding: 4px 10px;
+  margin-top: 4px;
+  border: 1px solid #b88c57;
+  border-radius: 4px;
+  color: #fff1db;
+}
+.app-shell .activity-load-more {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 12px 16px;
+  min-height: 44px;
+  border: 1px solid #5b8b9b;
+  border-radius: 5px;
+  background: #1a3c4b;
+  color: #d9f6ff;
+  font-size: 14px;
+}
+.app-shell .camera-navigator {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 0 12px;
+}
+.app-shell .camera-navigator button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 7px;
+  border: 1px solid #4b788b;
+  border-radius: 5px;
+  background: #153d4b;
+  color: #ddf5ff;
+  font-size: 14px;
+}
+.app-shell .camera-navigator span {
+  font-size: 14px;
+  text-align: center;
+  color: #daf0f7;
+}
+.app-shell .camera-navigator small {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+  color: #b1d0dc;
+}
+.app-shell .search-provider-error {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 12px;
+  border-top: 1px solid #725431;
+  background: #392c1e;
+  color: #ffe3c1;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.app-shell .search-provider-error button {
+  min-height: 44px;
+  padding: 5px;
+  text-decoration: underline;
+}
+.app-shell .explorer-empty button {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid #537f91;
+  border-radius: 5px;
+  color: #dbf7ff;
+}
+@media (max-width: 900px) {
+  .app-shell .camera-navigator button {
+    min-width: 86px;
+  }
+}

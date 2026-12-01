@@ -1,0 +1,128 @@
+.cinema-source-health {
+  color: #e6f4fa;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.cinema-source-health .cinema-panel-heading {
+  margin-bottom: 12px;
+}
+
+.cinema-health-section {
+  border: 1px solid #64869e55;
+  border-radius: 7px;
+  background: #102331;
+  padding: 10px;
+  margin-bottom: 8px;
+}
+
+.cinema-health-header,
+.cinema-health-catalogs li > div,
+.cinema-health-details > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.cinema-health-header h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  margin: 0;
+}
+
+.cinema-health-header svg,
+.cinema-health-refresh svg,
+.cinema-health-operator svg {
+  flex-shrink: 0;
+}
+
+.cinema-health-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.cinema-health-badge.working {
+  color: #a2efce;
+}
+.cinema-health-badge.waiting {
+  color: #c3d8e6;
+}
+.cinema-health-badge.problem {
+  color: #ffd49d;
+}
+.cinema-health-badge i {
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.cinema-health-area,
+.cinema-health-note {
+  margin: 6px 0;
+  color: #b7cddc;
+  font-size: 12px;
+}
+
+.cinema-health-details {
+  margin: 5px 0;
+  font-size: 12px;
+}
+.cinema-health-details dt {
+  color: #b7cddc;
+}
+.cinema-health-details dd {
+  margin: 0;
+}
+
+.cinema-health-operator {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #a5e8d7;
+  font-size: 12px;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}
+
+.cinema-source-health .cinema-health-refresh {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 6px;
+  border: 1px solid #64869e77;
+  border-radius: 4px;
+  background: #162d3c;
+  font-size: 12px;
+}
+
+.cinema-health-catalogs {
+  padding: 0;
+  margin: 5px 0 0;
+  list-style: none;
+}
+.cinema-health-catalogs li {
+  border-bottom: 1px solid #64869e44;
+  padding: 6px 0;
+}
+.cinema-health-catalogs li > small {
+  display: block;
+  color: #b7cddc;
+  font-size: 11px;
+}
+
+.cinema-source-health :is(a, button):focus-visible {
+  outline: 2px solid #a2efce;
+  outline-offset: 2px;
+}

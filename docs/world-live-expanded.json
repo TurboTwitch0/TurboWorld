@@ -1,0 +1,15 @@
+{
+  "checks": [
+    "Eight real source connections load with satellite map and pinned desk",
+    "Official continuous WLNG webcam decodes advancing live HLS frames",
+    "Camera detail adds the selected real source to video wall",
+    "Continuous official DW stream advances playback time and decoded video frames",
+    "Country profile renders real dated indicators and visibly discloses partial provider data",
+    "Weather radar fetches an observed frame and renders timestamped overlay",
+    "Live market panel can be added and its configuration persists",
+    "Aircraft category filters are interactive",
+    "Mobile global map, live shortcut, pulse drawer and real live camera work without overflow",
+    "No browser runtime errors during expanded workflows"
+  ],
+  "errors": []
+}

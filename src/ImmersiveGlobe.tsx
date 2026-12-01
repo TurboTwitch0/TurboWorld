@@ -1,0 +1,1216 @@
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import * as Cesium from "cesium";
+import type { FeatureCollection } from "geojson";
+import type { Observation } from "./types";
+import { createMotionTracks, sampleAircraft } from "./motion.js";
+import { imageryForDate } from "./satelliteImagery";
+import { effectiveGlobeQuality, globePixelRatio } from "./globeQuality.js";
+import { aircraftSprite } from "./aircraftSprite";
+import { observedFlightSegments } from "./observedFlightTrail.js";
+import { attachGlobeBasemap, type BasemapStatus } from "./globeBasemap";
+import {
+  circleCoordinates,
+  flightCoverageOutline,
+  flightRadiusKm,
+} from "./map-geometry";
+import "cesium/Build/Cesium/Widgets/widgets.css";
+import "./immersive-globe.css";
+
+export type GlobeView = {
+  lon: number;
+  lat: number;
+  height: number;
+  heading: number;
+  pitch: number;
+};
+export type ImmersiveGlobeHandle = {
+  flyTo: (view: GlobeView & { duration?: number }) => void;
+  getView: () => GlobeView | undefined;
+  getMapCenter: () => { lat: number; lon: number } | undefined;
+  zoomBy: (factor: number) => void;
+  retryImagery: () => void;
+};
+export type GlobeQuality = "4k" | "native" | "speed" | "auto";
+export type ImmersiveGlobeProps = {
+  items: Observation[];
+  selectedId?: string;
+  onSelect: (observation: Observation) => void;
+  mode: "orbit" | "follow" | "cockpit";
+  quality?: GlobeQuality;
+  track?: Observation[];
+  coverageCenter?: { lat: number; lon: number };
+  imageryDate?: string;
+  imageryCompareDate?: string;
+  imagerySplit?: number;
+  stormData?: FeatureCollection;
+  onReady?: () => void;
+  onViewChange?: (view: GlobeView) => void;
+  onMoveStart?: () => void;
+  onMoveEnd?: (view: GlobeView) => void;
+  onError?: (message: string) => void;
+  onBasemapStatus?: (status: BasemapStatus) => void;
+};
+
+type FlightTrack =
+  ReturnType<typeof createMotionTracks> extends Map<string, infer T>
+    ? T
+    : never;
+type Marker = {
+  observation: Observation;
+  sampledObservation?: Observation;
+  sampledTrack?: FlightTrack;
+  sample?: ReturnType<typeof pointPosition>;
+} & (
+  | { kind: "aircraft"; primitive: Cesium.Billboard }
+  | { kind: "point"; primitive: Cesium.PointPrimitive }
+);
+type AircraftModel = {
+  entity: Cesium.Entity;
+  position: Cesium.ConstantPositionProperty;
+  orientation: Cesium.ConstantProperty;
+  sample?: Marker["sample"];
+};
+const elevationService =
+  "https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer";
+const modelUrl = "/models/turboworld-aircraft.glb";
+const kindColors: Record<string, string> = {
+  flights: "#ffe58a",
+  cameras: "#65e6c1",
+  earthquakes: "#ff956e",
+  events: "#ffb777",
+  iss: "#baacff",
+  airports: "#9ebdf5",
+  countries: "#76b6ca",
+};
+function markerColors(hex: string) {
+  const color = Cesium.Color.fromCssColorString(hex);
+  return { fresh: color.withAlpha(0.98), stale: color.withAlpha(0.58) };
+}
+const colors = new Map(
+  Object.entries(kindColors).map(([kind, hex]) => [kind, markerColors(hex)]),
+);
+const defaultColors = markerColors("#91cfe7");
+const selectedColors = markerColors("#ffffff");
+
+function reportHeight(item: Observation) {
+  const altitude = item.details?.altitude;
+  return typeof altitude === "number" && Number.isFinite(altitude)
+    ? Math.max(0, altitude * 0.3048)
+    : 0;
+}
+function viewOf(viewer: Cesium.Viewer): GlobeView {
+  const location = viewer.camera.positionCartographic;
+  return {
+    lon: Cesium.Math.toDegrees(location.longitude),
+    lat: Cesium.Math.toDegrees(location.latitude),
+    height: location.height,
+    heading: Cesium.Math.toDegrees(viewer.camera.heading),
+    pitch: Cesium.Math.toDegrees(viewer.camera.pitch),
+  };
+}
+function pickMapCenter(viewer: Cesium.Viewer) {
+  const { camera, scene } = viewer;
+  const center = new Cesium.Cartesian2(
+    scene.canvas.clientWidth / 2,
+    scene.canvas.clientHeight / 2,
+  );
+  const ray = camera.getPickRay(center);
+  return (
+    ray &&
+    (scene.globe.pick(ray, scene) ??
+      camera.pickEllipsoid(center, scene.globe.ellipsoid))
+  );
+}
+function pointPosition(item: Observation, now: number, track?: FlightTrack) {
+  if (track) {
+    const sampled = sampleAircraft(track, now);
+    return { ...sampled, height: reportHeight(item) };
+  }
+  return {
+    lon: item.lon,
+    lat: item.lat,
+    heading: 0,
+    height:
+      item.kind === "iss"
+        ? 420000
+        : item.kind === "flights"
+          ? reportHeight(item)
+          : 150,
+    mode: "observed" as const,
+  };
+}
+function samePose(
+  previous: Marker["sample"],
+  next: NonNullable<Marker["sample"]>,
+) {
+  return (
+    previous &&
+    previous.lon === next.lon &&
+    previous.lat === next.lat &&
+    previous.height === next.height &&
+    previous.heading === next.heading
+  );
+}
+function historicalImagery(date: string) {
+  const imagery = imageryForDate(date);
+  if (!imagery) return undefined;
+  return new Cesium.UrlTemplateImageryProvider({
+    url: imagery.url,
+    tilingScheme: new Cesium.WebMercatorTilingScheme(),
+    maximumLevel: 9,
+    tileWidth: 256,
+    tileHeight: 256,
+    credit: imagery.attribution,
+  });
+}
+function addAircraftModel(
+  viewer: Cesium.Viewer,
+  options: Cesium.Entity.ConstructorOptions,
+): AircraftModel {
+  const position = new Cesium.ConstantPositionProperty();
+  const orientation = new Cesium.ConstantProperty();
+  return {
+    entity: viewer.entities.add({ ...options, position, orientation }),
+    position,
+    orientation,
+  };
+}
+
+const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
+  function ImmersiveGlobe(props, ref) {
+    const host = useRef<HTMLDivElement>(null);
+    const hoverLabel = useRef<HTMLDivElement>(null);
+    const viewerRef = useRef<Cesium.Viewer | null>(null);
+    const latest = useRef(props);
+    latest.current = props;
+    const markers = useRef(new Map<string, Marker>());
+    const tracks = useRef(new Map<string, FlightTrack>());
+    const pointCollection = useRef<Cesium.PointPrimitiveCollection | null>(
+      null,
+    );
+    const aircraftCollection = useRef<Cesium.BillboardCollection | null>(null);
+    const spriteImage = useRef<HTMLCanvasElement | null>(null);
+    const nearbyAircraft = useRef(new Map<string, AircraftModel>());
+    const applyQuality = useRef<(() => void) | null>(null);
+    const selectedModel = useRef<AircraftModel | null>(null);
+    const flightTrail = useRef<Cesium.PolylineCollection | null>(null);
+    const stormSource = useRef<Cesium.GeoJsonDataSource | null>(null);
+    const lastMode = useRef(props.mode);
+    const [ready, setReady] = useState(false);
+    const [failure, setFailure] = useState("");
+    const [terrainState, setTerrainState] = useState("Loading terrain");
+    const [tilesLoading, setTilesLoading] = useState(true);
+    const basemap = useRef<ReturnType<typeof attachGlobeBasemap> | undefined>(
+      undefined,
+    );
+    const [adaptiveMarkers, setAdaptiveMarkers] = useState(false);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        retryImagery() {
+          void basemap.current?.retry();
+        },
+        flyTo(view) {
+          const viewer = viewerRef.current;
+          if (!viewer || viewer.isDestroyed()) return;
+          viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+          viewer.camera.flyTo({
+            destination: Cesium.Cartesian3.fromDegrees(
+              view.lon,
+              view.lat,
+              Math.max(30, view.height),
+            ),
+            orientation: {
+              heading: Cesium.Math.toRadians(view.heading),
+              pitch: Cesium.Math.toRadians(view.pitch),
+              roll: 0,
+            },
+            duration: view.duration ?? 1.6,
+          });
+          viewer.scene.requestRender();
+        },
+        getView() {
+          const viewer = viewerRef.current;
+          return viewer && !viewer.isDestroyed() ? viewOf(viewer) : undefined;
+        },
+        getMapCenter() {
+          const viewer = viewerRef.current;
+          if (!viewer || viewer.isDestroyed()) return;
+          const point = pickMapCenter(viewer);
+          if (!point) return;
+          const location =
+            viewer.scene.globe.ellipsoid.cartesianToCartographic(point);
+          if (!location) return;
+          return {
+            lat: Cesium.Math.toDegrees(location.latitude),
+            lon: Cesium.Math.toDegrees(location.longitude),
+          };
+        },
+        zoomBy(factor) {
+          const viewer = viewerRef.current;
+          if (
+            !viewer ||
+            viewer.isDestroyed() ||
+            !Number.isFinite(factor) ||
+            factor <= 0 ||
+            factor === 1
+          )
+            return;
+          const { camera, scene } = viewer;
+          const target = pickMapCenter(viewer);
+          const range = target
+            ? Cesium.Cartesian3.distance(camera.positionWC, target)
+            : Math.max(0, camera.positionCartographic.height);
+          const { minimumZoomDistance, maximumZoomDistance } =
+            scene.screenSpaceCameraController;
+          const nextRange = Cesium.Math.clamp(
+            range / factor,
+            Math.min(range, minimumZoomDistance),
+            Math.max(range, maximumZoomDistance),
+          );
+          camera.cancelFlight();
+          camera.moveForward(range - nextRange);
+          scene.requestRender();
+        },
+      }),
+      [],
+    );
+
+    useEffect(() => {
+      if (!host.current) return;
+      let viewer: Cesium.Viewer;
+      let disposed = false;
+      let updateMotion: (() => void) | undefined;
+      const clock = new Cesium.Clock();
+      // Register before the viewer, which also listens to this clock to
+      // update its model and label visualizers before drawing a frame.
+      const stopMotion = clock.onTick.addEventListener(() => updateMotion?.());
+      const clockViewModel = new Cesium.ClockViewModel(clock);
+      let resize: ResizeObserver | undefined;
+      let stopTileListener: (() => void) | undefined;
+      let stopHover: (() => void) | undefined;
+      let stopMoveStart: (() => void) | undefined;
+      let stopMoveEnd: (() => void) | undefined;
+      let cameraMoving = false;
+      let qualitySettleTimer: ReturnType<typeof setTimeout> | undefined;
+      const resizeQuality = () => applyQuality.current?.();
+      Cesium.Ion.defaultAccessToken = "";
+      try {
+        viewer = new Cesium.Viewer(host.current, {
+          clockViewModel,
+          animation: false,
+          timeline: false,
+          baseLayerPicker: false,
+          geocoder: false,
+          homeButton: false,
+          sceneModePicker: false,
+          navigationHelpButton: false,
+          fullscreenButton: false,
+          selectionIndicator: false,
+          infoBox: false,
+          baseLayer: false,
+          requestRenderMode: true,
+          maximumRenderTimeChange: Infinity,
+          terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+          contextOptions: {
+            webgl: {
+              alpha: false,
+              antialias: false,
+              preserveDrawingBuffer: false,
+            },
+          },
+        });
+        viewerRef.current = viewer;
+        const gl =
+          viewer.scene.canvas.getContext("webgl2") ||
+          viewer.scene.canvas.getContext("webgl");
+        const rendererInfo = gl?.getExtension("WEBGL_debug_renderer_info");
+        const renderer =
+          rendererInfo && gl
+            ? String(gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL))
+            : "";
+        const softwareRenderer = /swiftshader|llvmpipe|software/i.test(
+          renderer,
+        );
+        const adaptiveModel = /swiftshader/i.test(renderer);
+        setAdaptiveMarkers(adaptiveModel);
+        if (host.current)
+          host.current.dataset.renderingMode = softwareRenderer
+            ? "adaptive-software"
+            : "hardware";
+        if (host.current)
+          host.current.dataset.aircraftModel = adaptiveModel
+            ? "plane-icons"
+            : "3d-model";
+        viewer.useBrowserRecommendedResolution = false;
+        const maximumDimension = gl
+          ? Math.min(
+              gl.getParameter(gl.MAX_TEXTURE_SIZE),
+              gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+              ...Array.from(
+                gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array,
+              ),
+            )
+          : 4096;
+        applyQuality.current = () => {
+          if (!host.current || viewer.isDestroyed()) return;
+          const { quality = "4k", mode } = latest.current;
+          const effective = effectiveGlobeQuality(quality, mode, cameraMoving);
+          const { clientWidth, clientHeight } = viewer.scene.canvas;
+          const ratio = globePixelRatio(
+            clientWidth,
+            clientHeight,
+            window.devicePixelRatio || 1,
+            effective,
+            maximumDimension,
+          );
+          viewer.resolutionScale = ratio / (window.devicePixelRatio || 1);
+          viewer.scene.globe.maximumScreenSpaceError =
+            effective === "speed" ? 3 : 1.5;
+          viewer.resize();
+          // A fractional device scale can round each framebuffer axis by a
+          // different amount. Keep the camera aspect tied to the CSS viewport
+          // in Auto so quality restoration cannot register as another move.
+          const frustum = viewer.camera.frustum;
+          if (
+            quality === "auto" &&
+            clientWidth &&
+            clientHeight &&
+            frustum instanceof Cesium.PerspectiveFrustum
+          )
+            frustum.aspectRatio = clientWidth / clientHeight;
+          host.current.dataset.effectiveQuality = effective;
+          viewer.scene.requestRender();
+        };
+        applyQuality.current();
+        viewer.targetFrameRate = softwareRenderer ? 15 : 30;
+        viewer.scene.globe.baseColor =
+          Cesium.Color.fromCssColorString("#10212c");
+        viewer.scene.globe.depthTestAgainstTerrain = true;
+        viewer.scene.globe.tileCacheSize = 256;
+        viewer.scene.globe.loadingDescendantLimit = 4;
+        viewer.scene.globe.preloadAncestors = false;
+        stopTileListener =
+          viewer.scene.globe.tileLoadProgressEvent.addEventListener(
+            (pending: number) => {
+              if (!disposed) setTilesLoading(pending > 0);
+            },
+          );
+        viewer.scene.postProcessStages.fxaa.enabled = false;
+        viewer.scene.fog.renderable = false;
+        viewer.scene.highDynamicRange = false;
+        viewer.scene.msaaSamples = 1;
+        viewer.scene.screenSpaceCameraController.minimumZoomDistance = 30;
+        viewer.scene.screenSpaceCameraController.maximumZoomDistance = 30000000;
+        viewer.scene.screenSpaceCameraController.enableCollisionDetection = true;
+        viewer.cesiumWidget.creditDisplay.addStaticCredit(
+          new Cesium.Credit(
+            "Aircraft data · adsb.fi / adsb.lol · display estimates stop after 15 seconds",
+          ),
+        );
+        viewer.camera.setView({
+          destination: Cesium.Cartesian3.fromDegrees(-28, 25, 21000000),
+          orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
+        });
+        pointCollection.current = viewer.scene.primitives.add(
+          new Cesium.PointPrimitiveCollection(),
+        );
+        aircraftCollection.current = viewer.scene.primitives.add(
+          new Cesium.BillboardCollection(),
+        );
+        flightTrail.current = viewer.scene.primitives.add(
+          new Cesium.PolylineCollection(),
+        );
+        selectedModel.current = addAircraftModel(viewer, {
+          id: "turboworld-selected-aircraft",
+          show: false,
+          model: {
+            show: !adaptiveModel,
+            uri: modelUrl,
+            minimumPixelSize: 72,
+            maximumScale: 12,
+            scale: 1,
+            shadows: Cesium.ShadowMode.DISABLED,
+          },
+          label: {
+            text: "",
+            font: "13px Inter, sans-serif",
+            fillColor: Cesium.Color.WHITE,
+            outlineColor: Cesium.Color.BLACK,
+            outlineWidth: 3,
+            style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+            pixelOffset: new Cesium.Cartesian2(0, -38),
+            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(
+              0,
+              250000,
+            ),
+            disableDepthTestDistance: Infinity,
+          },
+        });
+        let renderCount = 0;
+        viewer.scene.postRender.addEventListener(() => {
+          renderCount++;
+        });
+        basemap.current = attachGlobeBasemap(viewer, (status) => {
+          if (!disposed) latest.current.onBasemapStatus?.(status);
+        });
+        Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(elevationService)
+          .then((provider) => {
+            if (disposed) return;
+            viewer.terrainProvider = provider;
+            viewer.scene.requestRender();
+            setTerrainState("3D terrain");
+          })
+          .catch(() => {
+            if (!disposed)
+              setTerrainState("Globe surface · elevation unavailable");
+          });
+        const canvas = viewer.canvas;
+        function pickObservation(position: Cesium.Cartesian2) {
+          // Cesium measures the pick rectangle in drawing buffer pixels.
+          const pixelRatio =
+            viewer.scene.drawingBufferWidth / Math.max(1, canvas.clientWidth);
+          const pickSize = Math.max(7, Math.round(13 * pixelRatio));
+          const id = viewer.scene.pick(position, pickSize, pickSize)?.id;
+          if (typeof id === "string")
+            return markers.current.get(id)?.observation;
+          if (typeof id?.id === "string" && id.id.startsWith("aircraft-model:"))
+            return markers.current.get(id.id.slice("aircraft-model:".length))
+              ?.observation;
+          if (id === selectedModel.current?.entity)
+            return markers.current.get(latest.current.selectedId || "")
+              ?.observation;
+        }
+        viewer.screenSpaceEventHandler.setInputAction(
+          (event: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
+            const observation = pickObservation(event.position);
+            if (observation) latest.current.onSelect(observation);
+          },
+          Cesium.ScreenSpaceEventType.LEFT_CLICK,
+        );
+        let hoverTimer = 0;
+        function dismissHover() {
+          window.clearTimeout(hoverTimer);
+          canvas.style.cursor = "";
+          if (hoverLabel.current) hoverLabel.current.hidden = true;
+        }
+        function inspectHover(event: PointerEvent) {
+          dismissHover();
+          if (
+            event.pointerType !== "mouse" ||
+            event.buttons ||
+            !markers.current.size
+          )
+            return;
+          const bounds = canvas.getBoundingClientRect();
+          const x = event.clientX - bounds.left;
+          const y = event.clientY - bounds.top;
+          // Pick after the pointer settles so panning never drives a picking pass per frame.
+          hoverTimer = window.setTimeout(() => {
+            if (disposed || !hoverLabel.current) return;
+            const item = pickObservation(new Cesium.Cartesian2(x, y));
+            if (!item) return;
+            const label = hoverLabel.current;
+            label.textContent = item.title;
+            label.hidden = false;
+            label.style.left = `${Math.min(x + 14, Math.max(6, canvas.clientWidth - label.offsetWidth - 6))}px`;
+            label.style.top = `${Math.max(6, y - label.offsetHeight - 10)}px`;
+            canvas.style.cursor = "pointer";
+          }, 110);
+        }
+        canvas.addEventListener("pointermove", inspectHover);
+        canvas.addEventListener("pointerleave", dismissHover);
+        canvas.addEventListener("pointerdown", dismissHover);
+        stopHover = () => {
+          dismissHover();
+          canvas.removeEventListener("pointermove", inspectHover);
+          canvas.removeEventListener("pointerleave", dismissHover);
+          canvas.removeEventListener("pointerdown", dismissHover);
+        };
+        let lastCameraEmit = 0;
+        viewer.camera.changed.addEventListener(() => {
+          if (!hoverLabel.current?.hidden) dismissHover();
+          if (Date.now() - lastCameraEmit < 500) return;
+          lastCameraEmit = Date.now();
+          latest.current.onViewChange?.(viewOf(viewer));
+        });
+        stopMoveStart = viewer.camera.moveStart.addEventListener(() => {
+          if (qualitySettleTimer !== undefined)
+            clearTimeout(qualitySettleTimer);
+          qualitySettleTimer = undefined;
+          if (!cameraMoving) {
+            cameraMoving = true;
+            if (
+              latest.current.quality === "auto" &&
+              latest.current.mode === "orbit"
+            )
+              applyQuality.current?.();
+          }
+          latest.current.onMoveStart?.();
+        });
+        stopMoveEnd = viewer.camera.moveEnd.addEventListener(() => {
+          if (
+            latest.current.quality === "auto" &&
+            latest.current.mode === "orbit"
+          ) {
+            qualitySettleTimer = setTimeout(() => {
+              qualitySettleTimer = undefined;
+              cameraMoving = false;
+              if (!disposed && latest.current.quality === "auto")
+                applyQuality.current?.();
+            }, 300);
+          } else cameraMoving = false;
+          latest.current.onMoveEnd?.(viewOf(viewer));
+        });
+        viewer.scene.renderError.addEventListener(
+          (_scene: Cesium.Scene, error: Error) => {
+            if (disposed) return;
+            latest.current.onError?.(
+              error?.message || "The 3D scene could not render on this device.",
+            );
+          },
+        );
+        resize = new ResizeObserver(() => {
+          if (!disposed) {
+            applyQuality.current?.();
+          }
+        });
+        resize.observe(host.current);
+        window.addEventListener("resize", resizeQuality);
+        const cartesianScratch = new Cesium.Cartesian3();
+        const orientationScratch = new Cesium.Quaternion();
+        const modelAngles = new Cesium.HeadingPitchRoll();
+        const followOffset = new Cesium.HeadingPitchRange(0, -0.3, 380);
+        const cockpitAngles = {
+          heading: 0,
+          pitch: Cesium.Math.toRadians(-2),
+          roll: 0,
+        };
+        const selectedLabel = new Cesium.ConstantProperty("");
+        if (selectedModel.current.entity.label)
+          selectedModel.current.entity.label.text = selectedLabel;
+        let lastTickDiagnostic = 0;
+        let lastModelSelection = -Infinity;
+        let lastSelectedId: string | undefined;
+        let renderModelChanges = false;
+        function updateModel(model: AircraftModel, marker?: Marker) {
+          const sample = marker?.sample;
+          const shouldShow = Boolean(marker && sample);
+          if (model.entity.show !== shouldShow) {
+            model.entity.show = shouldShow;
+            renderModelChanges = true;
+          }
+          if (!marker || !sample || samePose(model.sample, sample)) return;
+          model.sample = sample;
+          const position = marker.primitive.position;
+          model.position.setValue(position);
+          modelAngles.heading = Cesium.Math.toRadians(
+            (sample.heading ?? 0) - 90,
+          );
+          model.orientation.setValue(
+            Cesium.Transforms.headingPitchRollQuaternion(
+              position,
+              modelAngles,
+              undefined,
+              undefined,
+              orientationScratch,
+            ),
+          );
+          renderModelChanges = true;
+        }
+        // Sample on Cesium's frames so every rendered aircraft and the tracking
+        // camera use the same clock, without a second render loop or timers.
+        updateMotion = () => {
+          if (document.hidden || viewer.isDestroyed()) return;
+          const now = Date.now();
+          const { selectedId, mode } = latest.current;
+          const selectionChanged = selectedId !== lastSelectedId;
+          const modeChanged = mode !== lastMode.current;
+          renderModelChanges = false;
+          let changed = false;
+          let selectedMoved = false;
+          const selected = selectedId
+            ? markers.current.get(selectedId)
+            : undefined;
+          for (const [id, marker] of markers.current) {
+            const track = tracks.current.get(id);
+            const prior = marker.sample;
+            if (
+              !prior ||
+              marker.sampledObservation !== marker.observation ||
+              marker.sampledTrack !== track ||
+              (track?.current.sourceTimeMs != null && prior.mode !== "stale")
+            ) {
+              const sample = pointPosition(marker.observation, now, track);
+              marker.sample = sample;
+              marker.sampledObservation = marker.observation;
+              marker.sampledTrack = track;
+              if (!samePose(prior, sample)) {
+                marker.primitive.position = Cesium.Cartesian3.fromDegrees(
+                  sample.lon,
+                  sample.lat,
+                  sample.height,
+                  undefined,
+                  cartesianScratch,
+                );
+                if (marker.kind === "aircraft")
+                  marker.primitive.rotation = -Cesium.Math.toRadians(
+                    sample.heading ?? 0,
+                  );
+                if (marker === selected) selectedMoved = true;
+                changed = true;
+              }
+            }
+            const active = id === selectedId;
+            const show = !active || mode !== "cockpit";
+            const palette = active
+              ? selectedColors
+              : (colors.get(marker.observation.kind) ?? defaultColors);
+            const color =
+              marker.sample?.mode === "stale" ? palette.stale : palette.fresh;
+            if (marker.primitive.show !== show) {
+              marker.primitive.show = show;
+              changed = true;
+            }
+            if (!Cesium.Color.equals(marker.primitive.color, color)) {
+              marker.primitive.color = color;
+              changed = true;
+            }
+          }
+          if (
+            !adaptiveModel &&
+            (selectionChanged || now - lastModelSelection >= 1000)
+          ) {
+            lastModelSelection = now;
+            const candidates: { id: string; distance: number }[] = [];
+            for (const [id, marker] of markers.current) {
+              if (
+                marker.kind !== "aircraft" ||
+                id === selectedId ||
+                !marker.sample?.height
+              )
+                continue;
+              const distance = Cesium.Cartesian3.distanceSquared(
+                viewer.camera.positionWC,
+                marker.primitive.position,
+              );
+              if (distance < 25000 * 25000) candidates.push({ id, distance });
+            }
+            candidates.sort((a, b) => a.distance - b.distance);
+            const visible = candidates.slice(0, 16);
+            const visibleIds = new Set(visible.map(({ id }) => id));
+            for (const [id, model] of nearbyAircraft.current) {
+              if (!visibleIds.has(id)) {
+                viewer.entities.remove(model.entity);
+                nearbyAircraft.current.delete(id);
+                renderModelChanges = true;
+              }
+            }
+            for (const { id } of visible) {
+              if (!nearbyAircraft.current.has(id)) {
+                nearbyAircraft.current.set(
+                  id,
+                  addAircraftModel(viewer, {
+                    id: `aircraft-model:${id}`,
+                    model: {
+                      uri: modelUrl,
+                      minimumPixelSize: 20,
+                      maximumScale: 8,
+                      shadows: Cesium.ShadowMode.DISABLED,
+                    },
+                  }),
+                );
+              }
+            }
+          }
+          for (const [id, marker] of markers.current) {
+            if (marker.kind !== "aircraft") continue;
+            const nearbyModel = nearbyAircraft.current.get(id);
+            if (nearbyModel) updateModel(nearbyModel, marker);
+            const size =
+              id === selectedId
+                ? mode === "follow" && !adaptiveModel
+                  ? 14
+                  : 32
+                : nearbyModel
+                  ? 12
+                  : 24;
+            if (marker.primitive.width !== size) {
+              marker.primitive.width = size;
+              marker.primitive.height = size;
+              changed = true;
+            }
+          }
+          const selectedPosition = selected?.sample;
+          const trackable =
+            selected?.kind === "aircraft" &&
+            selectedPosition &&
+            selectedPosition.height > 0;
+          const model = selectedModel.current;
+          if (model) {
+            const visibleModel =
+              trackable && mode !== "cockpit" ? selected : undefined;
+            updateModel(model, visibleModel);
+            const label = visibleModel?.observation.title ?? "";
+            if (selectedLabel.getValue() !== label) {
+              selectedLabel.setValue(label);
+              renderModelChanges = true;
+            }
+          }
+          if (modeChanged && mode === "orbit")
+            viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+          lastMode.current = mode;
+          lastSelectedId = selectedId;
+          if (
+            trackable &&
+            mode !== "orbit" &&
+            (selectedMoved || modeChanged || selectionChanged)
+          ) {
+            const target = Cesium.Cartesian3.fromDegrees(
+              selectedPosition.lon,
+              selectedPosition.lat,
+              Math.max(40, selectedPosition.height),
+              undefined,
+              cartesianScratch,
+            );
+            const heading = Cesium.Math.toRadians(
+              selectedPosition.heading ?? 0,
+            );
+            if (mode === "cockpit") {
+              if (modeChanged)
+                viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+              cockpitAngles.heading = heading;
+              viewer.camera.setView({
+                destination: target,
+                orientation: cockpitAngles,
+              });
+            } else {
+              followOffset.heading = heading;
+              viewer.camera.lookAt(target, followOffset);
+            }
+            changed = true;
+          }
+          if (changed || renderModelChanges) viewer.scene.requestRender();
+          if (host.current && now - lastTickDiagnostic >= 500) {
+            lastTickDiagnostic = now;
+            const { dataset } = host.current;
+            dataset.renderCount = String(renderCount);
+            dataset.view = JSON.stringify(viewOf(viewer));
+            dataset.bufferWidth = String(viewer.scene.drawingBufferWidth);
+            dataset.bufferHeight = String(viewer.scene.drawingBufferHeight);
+            dataset.quality = latest.current.quality || "4k";
+            dataset.nearbyModels = String(nearbyAircraft.current.size);
+            dataset.aircraftIcons = String(
+              aircraftCollection.current?.length || 0,
+            );
+            dataset.tilesLoaded = String(viewer.scene.globe.tilesLoaded);
+            dataset.aircraft = String(tracks.current.size);
+            dataset.cameraMode = mode;
+            const selectedTrack = selectedId && tracks.current.get(selectedId);
+            if (selectedTrack && selectedPosition && selected) {
+              const cartesian = selected.primitive.position;
+              let screen: Cesium.Cartesian2 | undefined;
+              if (
+                mode !== "cockpit" &&
+                Cesium.Cartesian3.distanceSquared(
+                  cartesian,
+                  viewer.camera.positionWC,
+                ) > 1
+              ) {
+                try {
+                  screen = Cesium.SceneTransforms.worldToWindowCoordinates(
+                    viewer.scene,
+                    cartesian,
+                  );
+                } catch {
+                  // Diagnostic projection can be undefined during camera transitions.
+                }
+              }
+              dataset.motionSample = JSON.stringify({
+                id: selectedId,
+                lon: selectedPosition.lon,
+                lat: selectedPosition.lat,
+                sourceLon: selectedTrack.current.lon,
+                sourceLat: selectedTrack.current.lat,
+                sourceTime: selectedTrack.current.sourceTimeMs,
+                mode: selectedPosition.mode,
+                screenX: screen?.x,
+                screenY: screen?.y,
+              });
+            } else delete dataset.motionSample;
+          }
+        };
+        setReady(true);
+        latest.current.onReady?.();
+      } catch (error) {
+        setFailure(
+          error instanceof Error
+            ? error.message
+            : "3D rendering is unavailable on this device.",
+        );
+        latest.current.onError?.("3D rendering is unavailable on this device.");
+      }
+      return () => {
+        disposed = true;
+        basemap.current?.dispose();
+        basemap.current = undefined;
+        stopMotion();
+        resize?.disconnect();
+        stopTileListener?.();
+        stopHover?.();
+        stopMoveStart?.();
+        stopMoveEnd?.();
+        if (qualitySettleTimer !== undefined) clearTimeout(qualitySettleTimer);
+        window.removeEventListener("resize", resizeQuality);
+        pointCollection.current = null;
+        aircraftCollection.current = null;
+        spriteImage.current = null;
+        nearbyAircraft.current.clear();
+        applyQuality.current = null;
+        selectedModel.current = null;
+        flightTrail.current = null;
+        markers.current.clear();
+        tracks.current.clear();
+        if (viewerRef.current && !viewerRef.current.isDestroyed())
+          viewerRef.current.destroy();
+        viewerRef.current = null;
+        clockViewModel.destroy();
+      };
+    }, []);
+
+    useEffect(() => {
+      const viewer = viewerRef.current;
+      const points = pointCollection.current;
+      const aircraft = aircraftCollection.current;
+      if (!ready || !viewer || !points || !aircraft) return;
+      const sprite =
+        spriteImage.current || (spriteImage.current = aircraftSprite());
+      const located = props.items.filter(
+        (item) =>
+          Number.isFinite(item.lon) &&
+          Number.isFinite(item.lat) &&
+          Math.abs(item.lat) <= 90 &&
+          Math.abs(item.lon) <= 180,
+      );
+      const flights = located.filter((item) => item.kind === "flights");
+      tracks.current = createMotionTracks(tracks.current, flights, Date.now());
+      const ids = new Set(located.map((item) => item.id));
+      for (const [id, marker] of markers.current) {
+        if (!ids.has(id)) {
+          if (marker.kind === "aircraft") aircraft.remove(marker.primitive);
+          else points.remove(marker.primitive);
+          markers.current.delete(id);
+        }
+      }
+      for (const item of located) {
+        const existing = markers.current.get(item.id);
+        if (existing) {
+          existing.observation = item;
+          continue;
+        }
+        const position = Cesium.Cartesian3.fromDegrees(
+          item.lon,
+          item.lat,
+          reportHeight(item),
+        );
+        if (item.kind === "flights") {
+          const primitive = aircraft.add({
+            id: item.id,
+            image: sprite,
+            position,
+            width: 24,
+            height: 24,
+            color: colors.get("flights")?.fresh,
+            alignedAxis: Cesium.Cartesian3.UNIT_Z,
+            rotation: -Cesium.Math.toRadians(
+              Number(item.details?.heading) || 0,
+            ),
+            disableDepthTestDistance: 0,
+            scaleByDistance: new Cesium.NearFarScalar(
+              500000,
+              1.15,
+              6000000,
+              0.75,
+            ),
+          });
+          markers.current.set(item.id, {
+            kind: "aircraft",
+            observation: item,
+            primitive,
+          });
+          continue;
+        }
+        const primitive = points.add({
+          id: item.id,
+          position,
+          pixelSize: item.kind === "cameras" ? 14 : 6,
+          color: (colors.get(item.kind) ?? defaultColors).fresh,
+          outlineColor: Cesium.Color.fromCssColorString("#08141d"),
+          outlineWidth: item.kind === "cameras" ? 2.5 : 1.5,
+          disableDepthTestDistance: 250000,
+          scaleByDistance: new Cesium.NearFarScalar(1000, 1.5, 18000000, 0.8),
+        });
+        markers.current.set(item.id, {
+          kind: "point",
+          observation: item,
+          primitive,
+        });
+      }
+      viewer.scene.requestRender();
+    }, [props.items, ready]);
+
+    useEffect(() => {
+      applyQuality.current?.();
+    }, [props.quality, props.mode, ready]);
+
+    const coverageLat = props.coverageCenter?.lat;
+    const coverageLon = props.coverageCenter?.lon;
+    useEffect(() => {
+      const viewer = viewerRef.current;
+      if (
+        !ready ||
+        !viewer ||
+        coverageLat === undefined ||
+        coverageLon === undefined
+      )
+        return;
+      const outline = flightCoverageOutline({
+        lat: coverageLat,
+        lon: coverageLon,
+      });
+      const segments = outline.features[0]?.geometry.coordinates;
+      if (!segments?.length) return;
+      const { scene } = viewer;
+      if (!Cesium.GroundPolylinePrimitive.isSupported(scene)) return;
+      const ring = scene.groundPrimitives.add(
+        new Cesium.GroundPolylinePrimitive({
+          geometryInstances: segments.map(
+            (segment) =>
+              new Cesium.GeometryInstance({
+                geometry: new Cesium.GroundPolylineGeometry({
+                  positions: segment.map(([lon, lat]) =>
+                    Cesium.Cartesian3.fromDegrees(lon, lat),
+                  ),
+                  width: 3,
+                }),
+              }),
+          ),
+          appearance: new Cesium.PolylineMaterialAppearance({
+            material: Cesium.Material.fromType(
+              Cesium.Material.PolylineOutlineType,
+              {
+                color:
+                  Cesium.Color.fromCssColorString("#98eef6").withAlpha(0.78),
+                outlineColor:
+                  Cesium.Color.fromCssColorString("#102835").withAlpha(0.75),
+                outlineWidth: 1,
+              },
+            ),
+          }),
+          allowPicking: false,
+          classificationType: Cesium.ClassificationType.TERRAIN,
+        }),
+      );
+      const boundary = circleCoordinates(
+        coverageLat,
+        coverageLon,
+        flightRadiusKm,
+      );
+      const [labelLon, labelLat] = boundary[Math.floor(boundary.length / 4)];
+      const label = viewer.entities.add({
+        position: Cesium.Cartesian3.fromDegrees(labelLon, labelLat),
+        label: {
+          text: "250 nm scan",
+          font: "500 12px Inter, sans-serif",
+          fillColor: Cesium.Color.fromCssColorString("#b2f3ff"),
+          outlineColor: Cesium.Color.fromCssColorString("#071823"),
+          outlineWidth: 3,
+          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+          horizontalOrigin: Cesium.HorizontalOrigin.RIGHT,
+          pixelOffset: new Cesium.Cartesian2(-10, 0),
+          distanceDisplayCondition: new Cesium.DistanceDisplayCondition(
+            250000,
+            7000000,
+          ),
+        },
+      });
+      const element = host.current;
+      if (element)
+        element.dataset.coverageCenter = `${coverageLat},${coverageLon}`;
+      scene.requestRender();
+      return () => {
+        if (element) delete element.dataset.coverageCenter;
+        if (viewer.isDestroyed()) return;
+        scene.groundPrimitives.remove(ring);
+        viewer.entities.remove(label);
+        scene.requestRender();
+      };
+    }, [coverageLat, coverageLon, ready]);
+
+    useEffect(() => {
+      const viewer = viewerRef.current;
+      const trail = flightTrail.current;
+      if (!ready || !viewer || !trail) return;
+      trail.removeAll();
+      const segments =
+        props.track && props.selectedId
+          ? observedFlightSegments(props.track, props.selectedId)
+          : [];
+      for (const segment of segments) {
+        trail.add({
+          positions: segment.map((sample) =>
+            Cesium.Cartesian3.fromDegrees(
+              sample.lon,
+              sample.lat,
+              reportHeight(sample),
+            ),
+          ),
+          width: 3,
+          material: Cesium.Material.fromType("Color", {
+            color: Cesium.Color.fromCssColorString("#65e6c1"),
+          }),
+        });
+      }
+      if (host.current)
+        host.current.dataset.trailSegments = String(segments.length);
+      viewer.scene.requestRender();
+    }, [props.selectedId, props.track, ready]);
+
+    useEffect(() => {
+      const viewer = viewerRef.current;
+      if (!ready || !viewer || !props.selectedId || props.mode !== "orbit")
+        return;
+      const marker = markers.current.get(props.selectedId);
+      if (!marker || marker.kind !== "aircraft") return;
+      const item = marker.observation;
+      viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+      viewer.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(
+          item.lon,
+          item.lat,
+          Math.max(3000, reportHeight(item) + 6500),
+        ),
+        orientation: {
+          heading: Cesium.Math.toRadians(Number(item.details?.heading) || 0),
+          pitch: Cesium.Math.toRadians(-40),
+          roll: 0,
+        },
+        duration: 1.4,
+      });
+    }, [props.selectedId, ready]);
+
+    useEffect(() => {
+      const viewer = viewerRef.current;
+      if (!ready || !viewer) return;
+      const added: Cesium.ImageryLayer[] = [];
+      const historical =
+        props.imageryDate && historicalImagery(props.imageryDate);
+      if (historical) {
+        const primary = viewer.imageryLayers.addImageryProvider(historical);
+        primary.splitDirection = props.imageryCompareDate
+          ? Cesium.SplitDirection.LEFT
+          : Cesium.SplitDirection.NONE;
+        added.push(primary);
+        const comparison =
+          props.imageryCompareDate &&
+          historicalImagery(props.imageryCompareDate);
+        if (comparison) {
+          const secondary = viewer.imageryLayers.addImageryProvider(comparison);
+          secondary.splitDirection = Cesium.SplitDirection.RIGHT;
+          added.push(secondary);
+        }
+      }
+      viewer.scene.requestRender();
+      return () => {
+        if (!viewer.isDestroyed())
+          for (const layer of added) viewer.imageryLayers.remove(layer);
+      };
+    }, [props.imageryDate, props.imageryCompareDate, ready]);
+
+    useEffect(() => {
+      const viewer = viewerRef.current;
+      if (viewer && ready) {
+        viewer.scene.splitPosition = Math.min(
+          1,
+          Math.max(0, props.imagerySplit ?? 0.5),
+        );
+        viewer.scene.requestRender();
+      }
+    }, [props.imagerySplit, ready]);
+
+    useEffect(() => {
+      const viewer = viewerRef.current;
+      if (!ready || !viewer) return;
+      let stopped = false;
+      if (stormSource.current) {
+        viewer.dataSources.remove(stormSource.current, true);
+        stormSource.current = null;
+      }
+      if (props.stormData?.features.length) {
+        Cesium.GeoJsonDataSource.load(props.stormData, {
+          stroke: Cesium.Color.fromCssColorString("#ffbb77"),
+          strokeWidth: 3,
+          fill: Cesium.Color.fromCssColorString("#ffac62").withAlpha(0.18),
+          markerColor: Cesium.Color.fromCssColorString("#ffd6ab"),
+          markerSize: 18,
+          clampToGround: true,
+        })
+          .then((source) => {
+            if (stopped || viewer.isDestroyed()) return;
+            stormSource.current = source;
+            viewer.dataSources.add(source);
+            viewer.scene.requestRender();
+          })
+          .catch(() => {
+            if (!stopped)
+              latest.current.onError?.("Storm geometry could not be drawn.");
+          });
+      }
+      return () => {
+        stopped = true;
+      };
+    }, [props.stormData, ready]);
+
+    return (
+      <div
+        className="immersive-globe"
+        ref={host}
+        aria-label="TurboWorld 3D satellite globe"
+      >
+        <div
+          className="immersive-marker-label"
+          ref={hoverLabel}
+          aria-hidden="true"
+          hidden
+        />
+        {!ready && !failure && (
+          <div className="immersive-globe-loading">
+            <i />
+            Loading satellite globe…
+          </div>
+        )}
+        {failure && (
+          <div className="immersive-globe-failure" role="alert">
+            <strong>3D scene unavailable</strong>
+            <p>{failure}</p>
+          </div>
+        )}
+        {ready && (
+          <span className="immersive-terrain-status">
+            {tilesLoading ? "Loading detailed imagery…" : terrainState}
+            {adaptiveMarkers && " · adaptive aircraft markers"}
+          </span>
+        )}
+      </div>
+    );
+  },
+);
+export default ImmersiveGlobe;

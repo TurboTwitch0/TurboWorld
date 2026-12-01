@@ -1,0 +1,232 @@
+{
+  "deploymentId": "dpl_5cYcdZopU9sscvhB9tFL8VPWMcpB",
+  "publicUrl": "https://prompt-juniper-zxawiz4-turbo-twitch.vercel.app",
+  "checkedAt": "2026-11-16T14:47:24Z",
+  "authentication": "Anonymous requests with a distinct Origin, no credentials or bypass headers",
+  "nyPollSpacing": "At least8.2seconds after each prior response",
+  "preflight": {
+    "path": "/api/feed?kind=flights",
+    "method": "OPTIONS",
+    "status": 204,
+    "ms": 440,
+    "headers": {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+      "Access-Control-Expose-Headers": "Retry-After",
+      "Access-Control-Allow-Credentials": null,
+      "Cache-Control": "no-store",
+      "Retry-After": null,
+      "x-vercel-cache": "MISS"
+    }
+  },
+  "newYorkPolls": [
+    {
+      "path": "/api/feed?kind=flights&lat=40.7&lon=-74",
+      "method": "GET",
+      "status": 200,
+      "ms": 827,
+      "headers": {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Expose-Headers": "Retry-After",
+        "Access-Control-Allow-Credentials": null,
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "Retry-After": null,
+        "x-vercel-cache": "MISS"
+      },
+      "feedStatus": "live",
+      "source": "adsb.fi community ADS-B network",
+      "sourceUrl": "https://adsb.fi/",
+      "provider": "adsb-fi",
+      "providerUpdatedAt": "2026-11-16T14:47:02.001Z",
+      "updatedAt": "2026-11-16T14:47:03.029Z",
+      "items": 821,
+      "fallbackUsed": false,
+      "positionsOmitted": 2,
+      "dataTerms": "Public regional API: personal/noncommercial use; attribution required; maximum one request per second.",
+      "poll": 1
+    },
+    {
+      "path": "/api/feed?kind=flights&lat=40.7&lon=-74",
+      "method": "GET",
+      "status": 200,
+      "ms": 674,
+      "headers": {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Expose-Headers": "Retry-After",
+        "Access-Control-Allow-Credentials": null,
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "Retry-After": null,
+        "x-vercel-cache": "MISS"
+      },
+      "feedStatus": "live",
+      "source": "adsb.fi community ADS-B network",
+      "sourceUrl": "https://adsb.fi/",
+      "provider": "adsb-fi",
+      "providerUpdatedAt": "2026-11-16T14:47:10.001Z",
+      "updatedAt": "2026-11-16T14:47:11.908Z",
+      "items": 810,
+      "fallbackUsed": false,
+      "positionsOmitted": 4,
+      "dataTerms": "Public regional API: personal/noncommercial use; attribution required; maximum one request per second.",
+      "poll": 2
+    },
+    {
+      "path": "/api/feed?kind=flights&lat=40.7&lon=-74",
+      "method": "GET",
+      "status": 200,
+      "ms": 871,
+      "headers": {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Expose-Headers": "Retry-After",
+        "Access-Control-Allow-Credentials": null,
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "Retry-After": null,
+        "x-vercel-cache": "MISS"
+      },
+      "feedStatus": "live",
+      "source": "adsb.fi community ADS-B network",
+      "sourceUrl": "https://adsb.fi/",
+      "provider": "adsb-fi",
+      "providerUpdatedAt": "2026-11-16T14:47:20.001Z",
+      "updatedAt": "2026-11-16T14:47:20.732Z",
+      "items": 809,
+      "fallbackUsed": false,
+      "positionsOmitted": 1,
+      "dataTerms": "Public regional API: personal/noncommercial use; attribution required; maximum one request per second.",
+      "poll": 3
+    }
+  ],
+  "coordinateChanges": [
+    {
+      "fromPoll": 1,
+      "toPoll": 2,
+      "sharedAircraft": 806,
+      "changedCoordinates": 718,
+      "examples": [
+        {
+          "id": "010288",
+          "title": "MSR985",
+          "from": [
+            -73.015442,
+            40.704163
+          ],
+          "to": [
+            -73.026373,
+            40.696618
+          ],
+          "beforeTime": "2026-11-16T14:47:01.829Z",
+          "afterTime": "2026-11-16T14:47:09.717Z"
+        },
+        {
+          "id": "0c605f",
+          "title": "BWA527",
+          "from": [
+            -73.120131,
+            40.265824
+          ],
+          "to": [
+            -73.104919,
+            40.258209
+          ],
+          "beforeTime": "2026-11-16T14:47:01.930Z",
+          "afterTime": "2026-11-16T14:47:09.781Z"
+        }
+      ]
+    },
+    {
+      "fromPoll": 2,
+      "toPoll": 3,
+      "sharedAircraft": 802,
+      "changedCoordinates": 724,
+      "examples": [
+        {
+          "id": "010288",
+          "title": "MSR985",
+          "from": [
+            -73.026373,
+            40.696618
+          ],
+          "to": [
+            -73.042725,
+            40.689835
+          ],
+          "beforeTime": "2026-11-16T14:47:09.717Z",
+          "afterTime": "2026-11-16T14:47:20.001Z"
+        },
+        {
+          "id": "0c605f",
+          "title": "BWA527",
+          "from": [
+            -73.104919,
+            40.258209
+          ],
+          "to": [
+            -73.085674,
+            40.248599
+          ],
+          "beforeTime": "2026-11-16T14:47:09.781Z",
+          "afterTime": "2026-11-16T14:47:19.735Z"
+        }
+      ]
+    }
+  ],
+  "otherRegions": [
+    {
+      "path": "/api/feed?kind=flights&lat=51.5&lon=-0.12",
+      "method": "GET",
+      "status": 200,
+      "ms": 546,
+      "headers": {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Expose-Headers": "Retry-After",
+        "Access-Control-Allow-Credentials": null,
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "Retry-After": null,
+        "x-vercel-cache": "MISS"
+      },
+      "feedStatus": "live",
+      "source": "adsb.fi community ADS-B network",
+      "sourceUrl": "https://adsb.fi/",
+      "provider": "adsb-fi",
+      "providerUpdatedAt": "2026-11-16T14:47:22.001Z",
+      "updatedAt": "2026-11-16T14:47:22.730Z",
+      "items": 812,
+      "fallbackUsed": false,
+      "positionsOmitted": 0,
+      "dataTerms": "Public regional API: personal/noncommercial use; attribution required; maximum one request per second.",
+      "region": "london"
+    },
+    {
+      "path": "/api/feed?kind=flights&lat=35.68&lon=139.69",
+      "method": "GET",
+      "status": 200,
+      "ms": 490,
+      "headers": {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Expose-Headers": "Retry-After",
+        "Access-Control-Allow-Credentials": null,
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "Retry-After": null,
+        "x-vercel-cache": "MISS"
+      },
+      "feedStatus": "live",
+      "source": "adsb.fi community ADS-B network",
+      "sourceUrl": "https://adsb.fi/",
+      "provider": "adsb-fi",
+      "providerUpdatedAt": "2026-11-16T14:47:24.001Z",
+      "updatedAt": "2026-11-16T14:47:24.485Z",
+      "items": 47,
+      "fallbackUsed": false,
+      "positionsOmitted": 0,
+      "dataTerms": "Public regional API: personal/noncommercial use; attribution required; maximum one request per second.",
+      "region": "tokyo"
+    }
+  ],
+  "passed": true,
+  "limits": "These are measured source observations. Provider availability can vary; no fabricated or receive-time-substituted positions are allowed."
+}

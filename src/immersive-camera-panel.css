@@ -1,0 +1,135 @@
+.cinema-camera-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cinema-camera-filters label {
+  min-width: 0;
+  color: #b7cddc;
+  font-size: 12px;
+}
+
+.cinema-camera-filters select {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 6px;
+  border: 1px solid #64869e55;
+  border-radius: 4px;
+  background-color: #102331;
+  color: #dcf0f9;
+}
+
+.cinema-camera-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.cinema-camera-count {
+  margin: 9px 0;
+  color: #b7cddc;
+  font-size: 12px;
+}
+
+.cinema-camera-results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.cinema-camera-discovery .cinema-camera-saved-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  min-height: 44px;
+  flex-shrink: 0;
+  border: 1px solid #64869e77;
+  border-radius: 4px;
+  color: #b7cddc;
+  background: #102331;
+  font-size: 12px;
+}
+
+.cinema-camera-discovery .cinema-camera-saved-filter[aria-pressed="true"] {
+  color: #bcffed;
+  border-color: #6ea99b;
+  background: #123d37;
+}
+
+.cinema-camera-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border-top: 1px solid #67869740;
+}
+
+.cinema-camera-discovery .cinema-camera-row-select {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  min-height: 64px;
+  padding: 8px 4px;
+}
+
+.cinema-camera-row-select > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.cinema-camera-row-select > svg {
+  flex-shrink: 0;
+}
+
+.cinema-camera-discovery .cinema-camera-row-select.active,
+.cinema-camera-discovery .cinema-camera-bookmark[aria-pressed="true"] {
+  color: #a2efce;
+}
+
+.cinema-camera-discovery .cinema-camera-bookmark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  color: #b7cddc;
+}
+
+.cinema-camera-discovery .cinema-camera-bookmark:hover {
+  background: #102331;
+  border-radius: 4px;
+}
+
+.cinema-camera-discovery .cinema-camera-list strong {
+  overflow-wrap: anywhere;
+}
+
+.cinema-camera-discovery .cinema-camera-list .cinema-camera-media {
+  flex-shrink: 0;
+  color: #bdd3e5;
+}
+
+.cinema-camera-discovery .cinema-camera-list .cinema-camera-media.live {
+  color: #a2efce;
+}
+
+.cinema-camera-discovery .cinema-camera-list .cinema-camera-media.snapshot {
+  color: #f0d49c;
+}
+
+.cinema-camera-more {
+  margin-top: 8px;
+}
+
+.cinema-camera-empty button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #64869e77;
+  border-radius: 4px;
+}

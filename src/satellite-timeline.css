@@ -1,0 +1,132 @@
+.satellite-timeline {
+  color: #dceff5;
+  font-family: Inter, sans-serif;
+}
+.satellite-source-options,
+.satellite-date-presets {
+  display: grid;
+  gap: 6px;
+}
+.satellite-source-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.satellite-date-presets {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 9px;
+}
+.satellite-timeline button[type="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 7px 6px;
+  border: 1px solid #486a7a;
+  border-radius: 6px;
+  background: #132d3c;
+  color: #deedf4;
+  font:
+    500 12px Inter,
+    sans-serif;
+  cursor: pointer;
+}
+.satellite-timeline button svg {
+  flex-shrink: 0;
+}
+.satellite-timeline button[aria-pressed="true"] {
+  border-color: #77d3bc;
+  background: #19483f;
+  color: #b9ffe8;
+}
+.satellite-timeline button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.satellite-timeline button:hover:enabled {
+  border-color: #b2dce9;
+}
+.satellite-date-controls {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 7px;
+  align-items: end;
+  margin-top: 10px;
+}
+.satellite-timeline label {
+  display: block;
+  min-width: 0;
+  color: #b5d1dd;
+  font:
+    12px/1.5 Inter,
+    sans-serif;
+}
+.satellite-timeline input[type="date"] {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid #486a7a;
+  border-radius: 6px;
+  background: #0a202d;
+  color: #ebf6fc;
+  color-scheme: dark;
+  font:
+    14px Inter,
+    sans-serif;
+}
+.satellite-timeline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+.satellite-timeline-actions button {
+  flex: 1;
+  white-space: nowrap;
+}
+.satellite-compare-controls {
+  display: grid;
+  gap: 9px;
+  margin-top: 10px;
+}
+.satellite-divider-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: end;
+}
+.satellite-divider-row label span {
+  margin-left: 6px;
+  color: #a6f3de;
+  font-variant-numeric: tabular-nums;
+}
+.satellite-timeline input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 4px 0 0;
+  accent-color: #81dec4;
+}
+.satellite-timeline p {
+  margin: 10px 0 0;
+  color: #a6c2d0;
+  font:
+    12px/1.6 Inter,
+    sans-serif;
+}
+.satellite-timeline :focus-visible {
+  outline: 2px solid #9cead8;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .satellite-timeline input[type="date"] {
+    font-size: 16px;
+  }
+  .satellite-date-controls {
+    gap: 5px;
+  }
+}

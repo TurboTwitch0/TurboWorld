@@ -1,0 +1,107 @@
+{
+  "deploymentId": "dpl_HmxwdhgAvWsKKKZTaDXDgo43oPho",
+  "url": "https://prompt-juniper-zxawiz4-turbo-twitch.vercel.app",
+  "observedAtUTC": "2026-11-16T04:49:22Z",
+  "status": "rendered-motion-demonstrated",
+  "actions": [
+    "Disabled public auto-scan while choosing a real aircraft to keep the observed coverage area stable.",
+    "Selected a genuine moving aircraft through the public Aircraft activity list; selection centres the map at zoom7.",
+    "Clicked public Zoom in control twice with500ms settling; no private map API was used."
+  ],
+  "sameSourceMovingRenderedFeaturePair": {
+    "first": {
+      "at": 1794804554013,
+      "counters": {
+        "pixelRatio": "0.65",
+        "renderingMode": "auto-software",
+        "softwareRenderer": "true",
+        "renderCount": "167",
+        "motionUpdates": "32",
+        "staticUpdates": "2",
+        "motionErrors": "0",
+        "issUpdates": "2",
+        "renderedMotionSample": "{\"id\":\"aa4587\",\"lon\":-78.95633697509766,\"lat\":41.00626517402608,\"heading\":70.98000000000002,\"mode\":\"estimated\",\"screenX\":430.3607896898383,\"screenY\":325.26660141318644,\"source\":\"rendered\"}",
+        "trackedAircraft": "234",
+        "catalogLoaded": "true",
+        "lastMotionAt": "1794804553073",
+        "motionSample": "{\"id\":\"aa4587\",\"lon\":-78.95611308555044,\"lat\":41.00633320244439,\"mode\":\"estimated\",\"sourceLon\":-78.971252,\"sourceLat\":41.002396,\"sourceTime\":1794804545974,\"speedKnots\":466.5,\"heading\":70.98000000000002,\"ageMs\":7099,\"screenX\":430.5238210827927,\"screenY\":325.20095825876206}"
+      },
+      "motion": {
+        "id": "aa4587",
+        "lon": -78.95611308555044,
+        "lat": 41.00633320244439,
+        "mode": "estimated",
+        "sourceLon": -78.971252,
+        "sourceLat": 41.002396,
+        "sourceTime": 1794804545974,
+        "speedKnots": 466.5,
+        "heading": 70.98000000000002,
+        "ageMs": 7099,
+        "screenX": 430.5238210827927,
+        "screenY": 325.20095825876206
+      },
+      "rendered": {
+        "id": "aa4587",
+        "lon": -78.95633697509766,
+        "lat": 41.00626517402608,
+        "heading": 70.98000000000002,
+        "mode": "estimated",
+        "screenX": 430.3607896898383,
+        "screenY": 325.26660141318644,
+        "source": "rendered"
+      }
+    },
+    "second": {
+      "at": 1794804554430,
+      "counters": {
+        "pixelRatio": "0.65",
+        "renderingMode": "auto-software",
+        "softwareRenderer": "true",
+        "renderCount": "195",
+        "motionUpdates": "44",
+        "staticUpdates": "2",
+        "motionErrors": "0",
+        "issUpdates": "3",
+        "renderedMotionSample": "{\"id\":\"aa4587\",\"lon\":-78.95333290100098,\"lat\":41.007042422463456,\"heading\":70.98000000000002,\"mode\":\"estimated\",\"screenX\":432.5482896898383,\"screenY\":324.51660141314113,\"source\":\"rendered\"}",
+        "trackedAircraft": "234",
+        "catalogLoaded": "true",
+        "lastMotionAt": "1794804554089",
+        "motionSample": "{\"id\":\"aa4587\",\"lon\":-78.95336576947562,\"lat\":41.00704743871641,\"mode\":\"estimated\",\"sourceLon\":-78.971252,\"sourceLat\":41.002396,\"sourceTime\":1794804545974,\"speedKnots\":466.5,\"heading\":70.98000000000002,\"ageMs\":8115,\"screenX\":432.52435559700143,\"screenY\":324.51176098905495}"
+      },
+      "motion": {
+        "id": "aa4587",
+        "lon": -78.95336576947562,
+        "lat": 41.00704743871641,
+        "mode": "estimated",
+        "sourceLon": -78.971252,
+        "sourceLat": 41.002396,
+        "sourceTime": 1794804545974,
+        "speedKnots": 466.5,
+        "heading": 70.98000000000002,
+        "ageMs": 8115,
+        "screenX": 432.52435559700143,
+        "screenY": 324.51176098905495
+      },
+      "rendered": {
+        "id": "aa4587",
+        "lon": -78.95333290100098,
+        "lat": 41.007042422463456,
+        "heading": 70.98000000000002,
+        "mode": "estimated",
+        "screenX": 432.5482896898383,
+        "screenY": 324.51660141314113,
+        "source": "rendered"
+      }
+    },
+    "renderedScreenDistancePixels": 2.312500000014693,
+    "elapsedMs": 417
+  },
+  "pageErrors": [],
+  "limitations": [
+    "DOM diagnostics describe source-preserving rendered position estimates, not additional actual ADS-B observations.",
+    "Between-poll motion is estimated from source heading/speed and freezes after the configured maximum age.",
+    "Pixel changes can include other moving map elements or late-loading tiles; source-preserving diagnostic changes are the stronger evidence.",
+    "Software WebGL does not reproduce every user device.",
+    "Diagnostics publish approximately once per second; read-to-read times must not be treated as source velocity measurements."
+  ]
+}

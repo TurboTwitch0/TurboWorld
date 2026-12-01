@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { exploreItems, matchesFlightFilter } from '../src/explorer.js';
+
+const now = Date.parse('2026-11-16T12:00:00Z');
+const report = (id, changes = {}) => ({
+  id, kind: 'flights', title: id, description: '', source: 'ADSB.fi', lat: 0, lon: 0,
+  time: new Date(now - 1000).toISOString(), details: { speed: 200, altitude: 10000 }, ...changes,
+});
+const ids = items => items.map(item => item.id);
+
+test('aircraft classifications match map thresholds, flags, and jet prefixes', () => {
+  assert.equal(matchesFlightFilter(report('fast'), 'airborne'), true);
+  for (const details of [{ speed: 40 }, { speed: 200, altitude: 'ground' }, {}, { speed: null }]) {
+    assert.equal(matchesFlightFilter(report('ground', { details }), 'airborne'), false);
+  }
+  assert.equal(matchesFlightFilter(report('mil', { details: { military: true } }), 'military'), true);
+  assert.equal(matchesFlightFilter(report('mil', { details: { military: 'true' } }), 'military'), false);
+  assert.equal(matchesFlightFilter(report('squawk', { details: { emergency: '7700' } }), 'emergency'), true);
+  assert.equal(matchesFlightFilter(report('normal'), 'emergency'), false);
+  for (const aircraftType of ['C25B', 'GLF6', 'FA8X', 'LJ45', 'E55P']) {
+    assert.equal(matchesFlightFilter(report(aircraftType, { details: { aircraftType } }), 'jets'), true);
+  }
+  assert.equal(matchesFlightFilter(report('airliner', { details: { aircraftType: 'B738' } }), 'jets'), false);
+  assert.equal(matchesFlightFilter(report('all'), 'all'), true);
+  assert.equal(matchesFlightFilter(report('unknown'), 'unknown'), false);
+  assert.equal(matchesFlightFilter(report('quake', { kind: 'earthquakes' }), 'military'), true);
+});
+
+test('literal search intersects case/accent-insensitive terms across real record fields', () => {
+  const sao = report('br', { title: 'São Paulo [LIVE]', description: 'Coastal arrival', details: {
+    callsign: 'TAM123', registration: 'PR-ABC', aircraftType: 'A320', country: 'Brasil', operator: 'LATAM', region: 'South America',
+  } });
+  const other = report('other', { title: 'São Paulo', details: { callsign: 'GLO321' } });
+  assert.deepEqual(ids(exploreItems([sao, other], { query: ' SAO  latam ADSB.fi ' })), ['br']);
+  for (const query of ['tám123', 'pr-abc a320', 'brasil america', 'coastal arrival', '[live]']) {
+    assert.deepEqual(ids(exploreItems([sao, other], { query })), ['br']);
+  }
+  assert.deepEqual(exploreItems([sao, other], { query: 'sao missing' }), []);
+  assert.deepEqual(exploreItems([sao], { query: '.*' }), []);
+  assert.deepEqual(exploreItems([sao], { query: 'military' }), []);
+});
+
+test('fresh flights use source-age boundaries and never download-time fallbacks', () => {
+  const reports = [
+    report('now', { time: now }),
+    report('old-boundary', { time: now - 15000 }),
+    report('old', { time: now - 15001 }),
+    report('future-boundary', { time: now + 5000 }),
+    report('future', { time: now + 5001 }),
+    report('missing', { time: undefined, details: { receivedAt: now, updatedAt: now } }),
+    report('invalid', { time: 'invalid' }),
+    report('numeric-string', { time: String(now) }),
+    report('empty', { time: '' }),
+    report('quake', { kind: 'earthquakes', time: now - 86400000 }),
+  ];
+  assert.deepEqual(ids(exploreItems(reports, { onlyFresh: true, now })), ['now', 'old-boundary', 'future-boundary', 'quake']);
+  assert.deepEqual(ids(exploreItems(reports, { onlyFresh: true, now: NaN })), ['quake']);
+});
+
+test('saved filtering intersects search and freshness by stable record ID', () => {
+  const reports = [report('saved'), report('unsaved'), report('old-saved', { time: now - 60000 })];
+  assert.deepEqual(ids(exploreItems(reports, { onlySaved: true, watchIds: ['saved', 'old-saved', 'gone'], onlyFresh: true, query: 'saved', now })), ['saved']);
+  assert.deepEqual(exploreItems(reports, { onlySaved: true }), []);
+});
+
+test('recent sorting uses actual source timestamps and retains order for missing or equal times', () => {
+  const reports = [report('missing', { time: undefined }), report('older', { time: now - 5000 }), report('new'), report('invalid', { time: 'bad' }), report('same')];
+  assert.deepEqual(ids(exploreItems(reports, { sort: 'recent' })), ['new', 'same', 'older', 'missing', 'invalid']);
+  assert.deepEqual(ids(exploreItems([report('epoch', { time: 0 }), report('missing', { time: undefined })], { sort: 'recent' })), ['epoch', 'missing']);
+});
+
+test('nearest sorting validates coordinates and handles the antimeridian', () => {
+  const reports = [report('far', { lon: 160 }), report('missing', { lat: NaN }), report('across', { lon: -179 }), report('near', { lon: 178 }), report('invalid', { lat: 91 })];
+  assert.deepEqual(ids(exploreItems(reports, { sort: 'nearest', center: { lat: 0, lon: 179 } })), ['near', 'across', 'far', 'missing', 'invalid']);
+  assert.deepEqual(ids(exploreItems(reports, { sort: 'nearest', center: { lat: 91, lon: 0 } })), ids(reports));
+  assert.deepEqual(ids(exploreItems(reports, { sort: 'nearest' })), ids(reports));
+});
+
+test('speed sorting keeps missing, null, and invalid values after actual stationary aircraft', () => {
+  const speed = (id, value) => report(id, { details: { speed: value } });
+  const reports = [speed('null', null), speed('zero', 0), speed('slow', 100), speed('fast', '450'), speed('missing', undefined), speed('empty', ''), speed('invalid', Infinity), speed('negative', -1)];
+  assert.deepEqual(ids(exploreItems(reports, { sort: 'speed' })), ['fast', 'slow', 'zero', 'null', 'missing', 'empty', 'invalid', 'negative']);
+});
+
+test('alphabetical sort handles accents and numbered titles without changing equal-title order', () => {
+  const reports = [report('z', { title: 'Zulu' }), report('10', { title: 'Flight 10' }), report('2', { title: 'Flight 2' }), report('a', { title: 'Álpha' }), report('a2', { title: 'alpha' })];
+  assert.deepEqual(ids(exploreItems(reports, { sort: 'az' })), ['a', 'a2', '2', '10', 'z']);
+});
+
+test('every explorer mode returns a new array and preserves frozen input records', () => {
+  const first = Object.freeze({ ...report('z'), details: Object.freeze({ speed: 100 }) });
+  const second = Object.freeze({ ...report('a'), details: Object.freeze({ speed: 300 }) });
+  const reports = Object.freeze([first, second]);
+  for (const sort of ['default', 'recent', 'nearest', 'speed', 'az', 'unknown']) {
+    const result = exploreItems(reports, { sort, center: { lat: 0, lon: 0 } });
+    assert.notEqual(result, reports);
+    assert.equal(result.includes(first), true);
+    assert.equal(result.includes(second), true);
+    assert.deepEqual(ids(reports), ['z', 'a']);
+  }
+});

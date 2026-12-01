@@ -1,0 +1,81 @@
+{
+  "deployment": "dpl_E4yzFJHpkvQnKnHVaVA7XE4A5Lgm",
+  "url": "https://turboworld.vercel.app",
+  "checked": "2026-11-20",
+  "flightMotion": {
+    "browser": "Playwright WebKit",
+    "changedAircraft": 925,
+    "sharedAircraft": 974,
+    "renderedMovementPx": 9.452388917622889,
+    "londonReports": 757,
+    "pageErrors": []
+  },
+  "newCameraPlayback": {
+    "browser": "chromium",
+    "sources": {
+      "live-camps-bay-beach": {
+        "first": {
+          "time": 10.1034,
+          "ready": 4,
+          "frames": 5,
+          "paused": false,
+          "error": null
+        },
+        "second": {
+          "time": 11.8192,
+          "ready": 4,
+          "frames": 23,
+          "paused": false,
+          "error": null
+        },
+        "providerStatus": "IPCamLive player",
+        "passed": true
+      },
+      "live-durban-blue-waters": {
+        "first": {
+          "time": 0.339983,
+          "ready": 4,
+          "frames": 4,
+          "paused": false,
+          "error": null
+        },
+        "second": {
+          "time": 1.964226,
+          "ready": 4,
+          "frames": 46,
+          "paused": false,
+          "error": null
+        },
+        "providerStatus": "Angelcam player",
+        "passed": true
+      },
+      "live-ohope-beach": {
+        "first": {
+          "time": 2.828591,
+          "ready": 4,
+          "frames": 4,
+          "paused": false,
+          "error": null
+        },
+        "second": {
+          "time": 4.643999,
+          "ready": 4,
+          "frames": 27,
+          "paused": false,
+          "error": null
+        },
+        "providerStatus": "Angelcam player",
+        "passed": true
+      }
+    },
+    "pageErrors": []
+  },
+  "publicWebKitWorkflows": [
+    "Desktop coverage panel exposes 21 grouped regions and leaves activity results in view",
+    "Selected aircraft updates its reported time without enabling Follow",
+    "S\u00e3o Paulo preset loaded 99 real reports and coverage toggle works",
+    "A place search opens a real flight scan around that place",
+    "Compact phone flight coverage and map reset fit without horizontal overflow",
+    "Phone camera shows the whole live player with video frames advancing"
+  ]
+}

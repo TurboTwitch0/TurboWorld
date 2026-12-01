@@ -1,0 +1,68 @@
+.cinema-local-weather {
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--cinema-border);
+}
+.cinema-weather-summary,
+.cinema-weather-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d9edf6;
+}
+.cinema-weather-summary > div,
+.cinema-weather-now > span {
+  flex: 1;
+  min-width: 0;
+}
+.cinema-weather-summary small,
+.cinema-weather-now small,
+.cinema-weather-forecast small {
+  display: block;
+  color: var(--cinema-muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+.cinema-weather-summary button,
+.cinema-weather-now button {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  border: 1px solid var(--cinema-border);
+  border-radius: 4px;
+  background: #102331;
+}
+.cinema-weather-now {
+  margin: 8px 0;
+}
+.cinema-weather-now > strong {
+  font-size: 26px;
+  color: #baffec;
+}
+.cinema-weather-forecast {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.cinema-weather-forecast > div {
+  border: 1px solid var(--cinema-border);
+  border-radius: 4px;
+  padding: 6px;
+  text-align: center;
+}
+.cinema-weather-forecast b {
+  display: block;
+  margin-top: 3px;
+}
+.cinema-weather-credit {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--cinema-muted);
+}
+.cinema-weather-credit a {
+  color: #a5e8d7;
+}

@@ -1,0 +1,78 @@
+{
+  "deploymentId": "dpl_9WVQxtDig2rgfvcZeZpAgkd9U7f1",
+  "canonicalUrl": "https://turboworld.vercel.app",
+  "checkedAtUTC": "2026-11-16T15:36:58Z",
+  "engine": "Playwright WebKit26.5/Linux",
+  "localPreview": "http://127.0.0.1:4173",
+  "localHtmlReplies": 16,
+  "publicApiResponses": [
+    {
+      "feed": "markets",
+      "http": 200,
+      "status": "live",
+      "items": 3,
+      "source": "Coinbase Exchange",
+      "cors": "*"
+    },
+    {
+      "feed": "earthquakes",
+      "http": 200,
+      "status": "live",
+      "items": 171,
+      "source": "USGS Earthquake Hazards Program",
+      "cors": "*"
+    },
+    {
+      "feed": "news",
+      "http": 200,
+      "status": "live",
+      "items": 23,
+      "source": "BBC World News",
+      "cors": "*"
+    },
+    {
+      "feed": "iss",
+      "http": 200,
+      "status": "live",
+      "items": 1,
+      "source": "Where the ISS at?",
+      "cors": "*"
+    },
+    {
+      "feed": "cameras:london",
+      "http": 200,
+      "status": "live",
+      "items": 889,
+      "source": "Transport for London JamCams",
+      "cors": "*"
+    },
+    {
+      "feed": "events",
+      "http": 200,
+      "status": "live",
+      "items": 100,
+      "source": "NASA EONET",
+      "cors": "*"
+    },
+    {
+      "feed": "cameras:california",
+      "http": 200,
+      "status": "live",
+      "items": 1638,
+      "source": "Caltrans QuickMap \u00b7 Districts 3, 4, and 7",
+      "cors": "*"
+    },
+    {
+      "feed": "flights",
+      "http": 200,
+      "status": "live",
+      "items": 856,
+      "source": "adsb.fi community ADS-B network",
+      "cors": "*"
+    }
+  ],
+  "sourceButton": "8 feeds connected",
+  "pageErrors": [],
+  "passed": true,
+  "fixture": "Only local API functions are replaced by HTML. Public observation payloads and cross-origin responses are genuine."
+}

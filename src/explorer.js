@@ -1,0 +1,116 @@
+import { haversineKm } from './workspace.js';
+
+/** @typedef {import('./types').Observation} Observation */
+/**
+ * @typedef {Object} ExploreOptions
+ * @property {string} [query] Literal, case/accent-insensitive search terms.
+ * @property {string} [sort] default, recent, nearest, speed, or az.
+ * @property {boolean} [onlyFresh] Apply source-age limits to flights only.
+ * @property {boolean} [onlySaved]
+ * @property {readonly string[]} [watchIds]
+ * @property {{lat: number, lon: number}} [center]
+ * @property {number} [now] Current Unix time in milliseconds.
+ */
+
+const JET_TYPES = /^(C25|C56|C68|CL3|CL6|GLF|G150|G280|GALX|FA[0-9]|BE4|E50|E55|HDJT|LJ)/;
+const SEARCH_DETAILS = ['callsign', 'registration', 'aircraftType', 'country', 'operator', 'region'];
+const titleCollator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
+/**
+ * Share the map's aircraft classifications with the activity explorer.
+ * Other observation kinds always pass; unknown flight filters do not.
+ * @param {Observation} item
+ * @param {string} filter
+ * @returns {boolean}
+ */
+export function matchesFlightFilter(item, filter) {
+  if (item.kind !== 'flights' || filter === 'all') return true;
+  const details = item.details;
+  switch (filter) {
+    case 'airborne': return Number(details?.speed) > 40 && details?.altitude !== 'ground';
+    case 'military': return details?.military === true;
+    case 'emergency': return !!details?.emergency;
+    case 'jets': return JET_TYPES.test(String(details?.aircraftType));
+    default: return false;
+  }
+}
+
+/** @param {unknown} value */
+function normalize(value) {
+  return (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+/** @param {Observation} item */
+function searchableText(item) {
+  return [item.title, item.description, item.source, ...SEARCH_DETAILS.map(key => item.details?.[key])]
+    .map(normalize).join(' ');
+}
+
+/** Read source time only. Never substitute a download or rendering time. @param {unknown} value */
+function sourceTime(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'string' || !value.trim() || /^[+-]?\d+(?:\.\d+)?$/.test(value.trim())) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** @param {unknown} lat @param {unknown} lon */
+function located(lat, lon) {
+  return typeof lat === 'number' && Number.isFinite(lat) && lat >= -90 && lat <= 90 &&
+    typeof lon === 'number' && Number.isFinite(lon) && lon >= -180 && lon <= 180;
+}
+
+/** @param {unknown} value */
+function numericSpeed(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
+  const speed = Number(value);
+  return Number.isFinite(speed) && speed >= 0 ? speed : null;
+}
+
+/** Nulls sort last in either direction. @param {number | null} a @param {number | null} b @param {boolean} descending */
+function compareNumbers(a, b, descending) {
+  if (a === null) return b === null ? 0 : 1;
+  if (b === null) return -1;
+  return descending ? b - a : a - b;
+}
+
+/**
+ * Search, filter, and sort actual loaded records without modifying their data.
+ * Flight freshness includes ages from -5,000 to 15,000 ms (both boundaries).
+ * Other kinds pass freshness unchanged. Missing timestamps never become fresh.
+ * Sort ties retain input order; an invalid nearest center retains input order.
+ *
+ * @template {Observation} T
+ * @param {readonly T[]} items
+ * @param {ExploreOptions} [options]
+ * @returns {T[]}
+ */
+export function exploreItems(items, {
+  query = '', sort = 'default', onlyFresh = false, onlySaved = false,
+  watchIds = [], center, now = Date.now(),
+} = {}) {
+  const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
+  const saved = new Set(watchIds);
+  const filtered = items.filter(item => {
+    if (onlySaved && !saved.has(item.id)) return false;
+    if (onlyFresh && item.kind === 'flights') {
+      const observedAt = sourceTime(item.time);
+      if (observedAt === null || !Number.isFinite(now)) return false;
+      const age = now - observedAt;
+      if (age < -5000 || age > 15000) return false;
+    }
+    if (!terms.length) return true;
+    const text = searchableText(item);
+    return terms.every(term => text.includes(term));
+  });
+
+  if (sort === 'az') return filtered.sort((a, b) => titleCollator.compare(a.title, b.title));
+  if (sort === 'recent') return filtered.sort((a, b) => compareNumbers(sourceTime(a.time), sourceTime(b.time), true));
+  if (sort === 'speed') return filtered.sort((a, b) => compareNumbers(numericSpeed(a.details?.speed), numericSpeed(b.details?.speed), true));
+  if (sort === 'nearest' && center && located(center.lat, center.lon)) {
+    const distances = new Map(filtered.map(item => [item, located(item.lat, item.lon) ? haversineKm(center.lat, center.lon, item.lat, item.lon) : null]));
+    return filtered.sort((a, b) => compareNumbers(distances.get(a) ?? null, distances.get(b) ?? null, false));
+  }
+  return filtered;
+}

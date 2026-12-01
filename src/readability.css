@@ -1,0 +1,1086 @@
+/* Final readable workspace layer. Features share one navigation and map. */
+.app-shell {
+  font:
+    14px/1.45 Inter,
+    Arial,
+    sans-serif;
+  color: #eaf2f8;
+  --muted: #b4c5d2;
+  --border: #344d5c;
+  --panel: #11212c;
+  min-height: 440px;
+}
+.app-shell button,
+.app-shell select,
+.app-shell input,
+.app-shell textarea {
+  font-family: Inter, Arial, sans-serif;
+}
+.app-shell button:focus-visible,
+.app-shell a:focus-visible,
+.app-shell input:focus-visible,
+.app-shell select:focus-visible {
+  outline: 3px solid #83f3df;
+  outline-offset: 3px;
+}
+.app-shell .topbar {
+  height: 76px;
+  min-height: 76px;
+  padding: 0 18px;
+  gap: 20px;
+  background: #0d1c27;
+  z-index: 50;
+}
+.app-shell .brand {
+  width: auto;
+  min-width: 210px;
+  gap: 11px;
+}
+.app-shell .brand strong {
+  font-size: 17px;
+  letter-spacing: 1px;
+}
+.app-shell .brand small {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #b4cbd7;
+}
+.app-shell .header-location,
+.app-shell .free-badge {
+  display: none;
+}
+.app-shell .header-actions {
+  margin-left: auto;
+  gap: 10px;
+}
+.app-shell .header-actions .source-button {
+  font-size: 12px;
+  min-height: 44px;
+  color: #c5e8e4;
+}
+.app-shell .utc-clock {
+  font-size: 12px;
+  color: #c9dbe6;
+}
+.app-shell .utc-clock small {
+  font-size: 12px;
+}
+.app-shell .icon-button,
+.app-shell .avatar {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  color: #d7e8f1;
+}
+.app-shell .avatar {
+  font-size: 14px;
+}
+.app-shell .primary-feature-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.app-shell .primary-feature-nav > button,
+.app-shell .primary-feature-nav > a,
+.app-shell .primary-feature-nav .tools-menu-wrap > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #c0d2df;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-shell .primary-feature-nav button:hover {
+  background: #203a49;
+  color: #fff;
+}
+.app-shell .primary-feature-nav button.active,
+.app-shell .primary-feature-nav button.selected,
+.app-shell .primary-feature-nav button[aria-pressed="true"],
+.app-shell .primary-feature-nav button[aria-expanded="true"] {
+  background: #185349;
+  border-color: #59b9a5;
+  color: #e1fff6;
+}
+.app-shell .tools-menu-wrap {
+  position: relative;
+  z-index: 52;
+}
+.app-shell .tools-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  background: #0006;
+}
+.app-shell .tools-menu {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 60;
+  width: min(340px, calc(100vw - 24px));
+  padding: 8px;
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+  border: 1px solid #5b7d8d;
+  border-radius: 9px;
+  background: #132b38;
+  box-shadow: 0 18px 50px #0008;
+}
+.app-shell .tools-menu button,
+.app-shell .tools-menu a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 5px;
+  font-size: 14px;
+  color: #ecf7fc;
+  text-align: left;
+}
+.app-shell .tools-menu button:hover {
+  background: #294d5d;
+}
+.app-shell .tools-menu small {
+  display: block;
+  font-size: 12px;
+  color: #bfdae6;
+}
+.app-shell .nav-rail {
+  width: 66px;
+  min-width: 66px;
+  padding-top: 12px;
+  background: #0c1a24;
+}
+.app-shell .rail-button,
+.app-shell .rail-bottom .rail-button {
+  min-width: 52px;
+  min-height: 54px;
+  width: 58px;
+  height: auto;
+  padding: 8px 2px;
+  gap: 4px;
+  color: #bfd2df;
+}
+.app-shell .rail-button span {
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: normal;
+}
+.app-shell .rail-button svg {
+  width: 22px;
+  height: 22px;
+}
+.app-shell .version {
+  font-size: 12px;
+  color: #99b5c5;
+}
+
+/* Layers are a drawer at every viewport size. */
+.app-shell .layer-sidebar {
+  display: none;
+}
+.app-shell .layer-sidebar.mobile-open {
+  display: flex;
+  position: fixed;
+  left: 66px;
+  top: 76px;
+  bottom: 32px;
+  width: 310px;
+  min-width: 0;
+  max-width: calc(100vw - 78px);
+  z-index: 40;
+  background: #142633;
+  box-shadow: 16px 0 40px #0007;
+}
+.app-shell .layer-sidebar .sidebar-close {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+.app-shell .sidebar-heading {
+  min-height: 60px;
+  height: 60px;
+  padding: 0 14px;
+  gap: 8px;
+}
+.app-shell .sidebar-heading h2 {
+  font-size: 18px;
+  color: #f0f7fc;
+}
+.app-shell .sidebar-tabs {
+  gap: 18px;
+}
+.app-shell .sidebar-tabs > button {
+  min-height: 44px;
+  padding: 9px 0;
+  font-size: 14px;
+  color: #bfd5e1;
+}
+.app-shell .sidebar-tabs > button span {
+  font-size: 12px;
+  color: #d8e8f0;
+}
+.app-shell .layer-search {
+  min-height: 44px;
+  border-color: #527181;
+  color: #a8cbdc;
+  background: #0b1c27;
+}
+.app-shell .layer-search input {
+  font-size: 14px;
+  color: #f2f8fc;
+}
+.app-shell .layer-search input::placeholder {
+  color: #b0c4d1;
+}
+.app-shell .layer-search > span {
+  font-size: 12px;
+}
+.app-shell .layer-group h3,
+.app-shell .global-catalog-layers h3 {
+  font:
+    600 12px/1.5 Inter,
+    Arial,
+    sans-serif !important;
+  letter-spacing: 0.5px;
+  color: #b7d2df;
+  padding-bottom: 8px;
+}
+.app-shell .layer-row {
+  min-height: 47px;
+  gap: 8px;
+  padding: 8px;
+  color: #c4d8e3;
+}
+.app-shell .layer-row.enabled {
+  color: #f0f8fc;
+}
+.app-shell .layer-name {
+  font-size: 14px;
+  white-space: normal;
+  line-height: 1.3;
+}
+.app-shell .layer-name small {
+  font-size: 12px;
+  padding: 2px 4px;
+  color: #c3dce9;
+}
+.app-shell .layer-count,
+.app-shell .layer-row.enabled .layer-count {
+  font-size: 12px;
+  color: #b5d2e2;
+}
+.app-shell .global-catalog-layers > p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b7cdda;
+}
+.app-shell .connect-label {
+  font-size: 12px;
+  color: #b1c8d8;
+}
+.app-shell .needs-provider {
+  opacity: 1;
+}
+.app-shell .switch {
+  width: 30px;
+  height: 18px;
+}
+.app-shell .switch i {
+  width: 12px;
+  height: 12px;
+  top: 3px;
+  left: 3px;
+}
+.app-shell .switch.on i {
+  left: 15px;
+}
+.app-shell .atlas-layer-controls {
+  padding: 12px 14px;
+  gap: 12px;
+}
+.app-shell .atlas-layer-controls label {
+  font-size: 12px;
+  color: #c1d5e0;
+  letter-spacing: 0.2px;
+  line-height: 1.5;
+}
+.app-shell .atlas-layer-controls select {
+  min-height: 44px;
+  padding: 8px;
+  font-size: 14px;
+  background: #102d3b;
+  border-color: #5a8195;
+  color: #f0f8ff;
+}
+.app-shell .auto-scan-control {
+  min-height: 44px;
+  font-size: 14px !important;
+}
+.app-shell .sidebar-footer {
+  padding: 12px;
+}
+.app-shell .sidebar-footer > div {
+  padding: 0 0 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #c2d6e3;
+}
+.app-shell .sidebar-footer > div button {
+  min-height: 44px;
+  font-size: 13px;
+  color: #ddf3fa;
+}
+.app-shell .extensions-banner {
+  min-height: 60px;
+}
+.app-shell .extensions-banner b {
+  font-size: 14px;
+  color: #e7f7f7;
+}
+.app-shell .extensions-banner small {
+  font-size: 12px;
+  color: #b8d4df;
+}
+
+/* Keep the map clear: only search, essential tools and the selected detail. */
+.app-shell .map-vignette {
+  display: none;
+}
+.app-shell .map-heading,
+.app-shell .atlas-journeys,
+.app-shell .map-top-right,
+.app-shell .motion-readout,
+.app-shell .catalog-summary {
+  display: none !important;
+}
+.app-shell .map-search-wrap {
+  top: 18px;
+  left: 20px;
+  width: min(470px, calc(100% - 105px));
+}
+.app-shell .map-search {
+  min-height: 48px;
+  height: 48px;
+  background: #132937f5;
+  border-color: #60879c;
+  color: #c7e0ed;
+  border-radius: 7px;
+}
+.app-shell .map-search input {
+  font-size: 16px;
+  color: #fff;
+}
+.app-shell .map-search input::placeholder {
+  color: #c5d8e4;
+}
+.app-shell .map-search kbd {
+  font-size: 12px;
+  color: #bad0dd;
+}
+.app-shell .search-results {
+  background: #122b3afc;
+}
+.app-shell .search-results button {
+  min-height: 50px;
+  padding: 10px;
+  font-size: 14px;
+  color: #e1f0f7;
+}
+.app-shell .search-results button small,
+.app-shell .search-results .micro-label {
+  font-size: 12px;
+  color: #b8d1df;
+}
+.app-shell .map-tools {
+  right: 16px;
+  top: 86px;
+  background: #112b39f5;
+  border-color: #5e8193;
+}
+.app-shell .map-tools button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  color: #d7edf8;
+}
+.app-shell .map-tools button svg {
+  width: 22px;
+  height: 22px;
+}
+.app-shell .map-bottom-controls {
+  left: 16px;
+  bottom: 16px;
+  gap: 7px;
+  max-width: calc(100% - 32px);
+  flex-wrap: wrap;
+}
+.app-shell .map-bottom-controls button,
+.app-shell .map-bottom-controls select,
+.app-shell .rendering-control select {
+  min-height: 44px;
+  height: 44px;
+  font-size: 14px;
+  color: #ebf8ff;
+}
+.app-shell .rendering-control select {
+  max-width: 120px;
+  padding: 7px;
+  background: #153341;
+}
+.app-shell .view-switch button {
+  padding: 8px 10px;
+}
+.app-shell .basemap-button,
+.app-shell .scan-button {
+  padding: 8px 10px;
+}
+.app-shell .coordinate-readout {
+  display: none;
+}
+.app-shell .maplibregl-ctrl-attrib {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+  background: #e5eef5e8;
+  color: #1a3444;
+  max-width: calc(100% - 20px);
+}
+.app-shell .maplibregl-ctrl-attrib a {
+  color: #14364c;
+}
+.app-shell .following-chip {
+  font-size: 14px;
+  min-height: 44px;
+  top: 78px;
+  bottom: auto;
+  left: 20px;
+}
+.app-shell .radar-timestamp {
+  color: #c4e4f5;
+  font-size: 11px;
+}
+.app-shell .radar-timestamp span {
+  color: #9ec6db;
+  font-size: 10px;
+}
+.app-shell .connection-status,
+.app-shell .map-error,
+.app-shell .measure-guide {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #e6f2fa;
+}
+.app-shell .map-error button,
+.app-shell .measure-guide button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.app-shell .mobile-layer-toggle,
+.app-shell .mobile-pulse-toggle {
+  display: flex;
+  position: absolute;
+  bottom: 16px;
+  z-index: 8;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 13px;
+  border: 1px solid #668c9f;
+  border-radius: 7px;
+  background: #153745f5;
+  color: #f0faff;
+  font-size: 14px;
+  box-shadow: 0 3px 10px #0004;
+}
+.app-shell .mobile-layer-toggle {
+  left: 16px;
+}
+.app-shell .mobile-pulse-toggle {
+  right: 16px;
+}
+.app-shell .mobile-layer-toggle span {
+  font-size: 12px;
+  color: #d5edf5;
+}
+@media (min-width: 901px) {
+  .app-shell .mobile-layer-toggle {
+    bottom: 72px;
+  }
+  .app-shell .mobile-pulse-toggle {
+    display: none;
+  }
+  .app-shell .map-area > .live-flight-panel {
+    display: none;
+  }
+}
+
+/* A single readable activity/sidebar replaces repeated floating panels. */
+.app-shell .pulse-sidebar {
+  display: flex;
+  width: 334px;
+  min-width: 334px;
+  background: #11232f;
+  border-color: #3e5c6e;
+}
+.app-shell .pulse-subtitle {
+  display: none;
+}
+.app-shell .pulse-title {
+  min-height: 62px;
+  padding: 10px 16px 0;
+}
+.app-shell .pulse-title h2 {
+  font-size: 19px;
+  color: #f0f8ff;
+  letter-spacing: 0;
+}
+.app-shell .pulse-subtitle {
+  margin: 8px 16px 14px;
+  color: #b7cdda;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.app-shell .pulse-stats {
+  display: none;
+}
+.app-shell .activity-tabs {
+  gap: 0;
+  margin: 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.app-shell .activity-tabs button {
+  min-height: 44px;
+  padding: 8px 6px;
+  font-size: 13px;
+  color: #bfd3df;
+}
+.app-shell .activity-tabs button.selected {
+  color: #e4fff8;
+}
+.app-shell .feed-heading {
+  padding: 13px 16px;
+  font-size: 12px;
+  gap: 8px;
+  line-height: 1.5;
+}
+.app-shell .feed-heading span,
+.app-shell .feed-heading span:last-child {
+  font-size: 12px;
+  color: #b9d0df;
+  letter-spacing: 0.2px;
+}
+.app-shell .activity-item {
+  min-height: 100px;
+  padding: 16px;
+  gap: 12px;
+  border-color: #304d5d;
+}
+.app-shell .activity-symbol {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-color: #477080;
+}
+.app-shell .activity-text h3,
+.app-shell .pulse-sidebar .activity-text h3 {
+  font-size: 15px;
+  line-height: 1.5;
+  color: #eef8ff;
+  margin: 7px 0;
+}
+.app-shell .activity-text p,
+.app-shell .pulse-sidebar .activity-text p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #bdcfdd;
+}
+.app-shell .activity-text > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.app-shell .activity-text > div > span,
+.app-shell .activity-text time,
+.app-shell .pulse-sidebar .activity-text > div > span,
+.app-shell .pulse-sidebar .activity-text time {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #b5cedd;
+}
+.app-shell .activity-source,
+.app-shell .pulse-sidebar .activity-source {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #a5d7dc;
+}
+.app-shell .pulse-footer {
+  min-height: 50px;
+  font-size: 12px;
+  color: #bfd3de;
+}
+.app-shell .pulse-footer button {
+  width: 44px;
+  min-height: 44px;
+}
+.app-shell .camera-feed-controls {
+  padding: 12px 16px 4px;
+}
+.app-shell .camera-feed-types {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.app-shell .camera-feed-types > button {
+  min-height: 44px;
+  min-width: 50px;
+  font-size: 13px;
+  padding: 7px 9px;
+}
+.app-shell .camera-feed-controls > p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #bed3df;
+}
+.app-shell .empty-state p,
+.app-shell .activity-loading {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #c4d9e5;
+}
+.app-shell .empty-state button {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: #d3fff4;
+}
+
+/* Keep analysis available without taking the map's default screen area. */
+.app-shell .tw-desk {
+  min-height: 52px;
+}
+.app-shell .tw-desk.is-collapsed {
+  height: 52px;
+}
+.app-shell .tw-desk-header {
+  height: 52px;
+  min-height: 52px;
+  padding: 0 12px;
+  gap: 10px;
+}
+.app-shell .tw-desk-title {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: #d0eee6;
+  gap: 6px;
+}
+.app-shell .tw-desk-title > b,
+.app-shell .tw-desk-title > strong {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.app-shell .tw-desk-title > b {
+  min-width: 20px;
+  height: 20px;
+}
+.app-shell .tw-desk-network {
+  font-size: 12px;
+  color: #b7d4dc;
+}
+.app-shell .tw-desk-header button {
+  min-height: 44px;
+  font-size: 12px;
+  padding: 8px;
+  color: #d2eaf1;
+}
+.app-shell .tw-desk-header-actions {
+  gap: 5px;
+}
+.app-shell .tw-desk-header-actions > button[aria-label] {
+  min-width: 44px;
+}
+.app-shell .tw-desk-panel h3 {
+  font-size: 14px;
+}
+.app-shell .tw-desk-panel {
+  font-size: 13px;
+}
+.app-shell .tw-desk-panel small,
+.app-shell .tw-desk-panel th,
+.app-shell .tw-desk-panel td {
+  font-size: 12px;
+}
+.app-shell .system-bar {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 14px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #b4cedc;
+}
+.app-shell .system-bar span,
+.app-shell .system-bar .system-right {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.app-shell .system-bar .status-dot {
+  width: 7px;
+  height: 7px;
+}
+
+/* Details preserve readable source data and large close/follow controls. */
+.app-shell .rich-card {
+  padding: 18px;
+  background: #112b39fa;
+  border-color: #5c8395;
+}
+.app-shell .rich-card h2 {
+  font:
+    600 22px/1.4 Inter,
+    Arial,
+    sans-serif;
+  color: #f0f8fd;
+  letter-spacing: 0;
+}
+.app-shell .rich-card-header > span {
+  font:
+    600 12px/1.4 Inter,
+    Arial,
+    sans-serif;
+  color: #b4f3e8;
+  letter-spacing: 0.2px;
+}
+.app-shell .detail-description {
+  font-size: 14px !important;
+  line-height: 1.65 !important;
+  color: #c7dbe6 !important;
+}
+.app-shell .detail-tabs {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.app-shell .detail-tabs button {
+  min-height: 44px;
+  padding: 9px 0;
+  font-size: 14px;
+  color: #c3d9e5;
+}
+.app-shell .rich-card button,
+.app-shell .camera-detail-actions a {
+  min-height: 44px;
+  font-size: 14px;
+}
+.app-shell .flight-hero span,
+.app-shell .flight-hero small,
+.app-shell .flight-metrics small,
+.app-shell .country-stats small,
+.app-shell .flight-metrics em,
+.app-shell .observed-trail-note,
+.app-shell .rich-data-list dt,
+.app-shell .rich-data-list dd {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #bed4e0;
+}
+.app-shell .follow-aircraft {
+  min-height: 46px;
+  font-size: 14px;
+  color: #c9fff1;
+}
+.app-shell .tw-camera-playback-heading,
+.app-shell .tw-camera-playback-heading span,
+.app-shell .tw-camera-freshness,
+.app-shell .tw-camera-freshness small,
+.app-shell .tw-camera-provenance,
+.app-shell .tw-camera-controls p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #c5dbe8;
+}
+.app-shell .tw-camera-controls button {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+@media (max-width: 1200px) {
+  .app-shell .topbar {
+    gap: 12px;
+  }
+  .app-shell .brand {
+    min-width: 185px;
+  }
+  .app-shell .brand small {
+    display: none;
+  }
+  .app-shell .utc-clock {
+    display: none;
+  }
+  .app-shell .primary-feature-nav > button,
+  .app-shell .primary-feature-nav .tools-menu-wrap > button {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .app-shell .tw-desk-network {
+    display: none;
+  }
+}
+@media (max-width: 1050px) {
+  .app-shell .header-actions .source-button {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-shell .pulse-sidebar {
+    display: none;
+  }
+  .app-shell .pulse-sidebar.mobile-open {
+    display: flex;
+    position: fixed;
+    top: 76px;
+    bottom: 32px;
+    right: 0;
+    z-index: 40;
+    width: min(350px, calc(100vw - 32px));
+    min-width: 0;
+    box-shadow: -14px 0 40px #0007;
+  }
+  .app-shell .pulse-sidebar .sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .app-shell .flight-view.has-selection > .live-flight-panel {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    min-height: 360px;
+  }
+  .app-shell .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 52px 52px;
+    gap: 0 8px;
+    height: 112px;
+    min-height: 112px;
+    padding: 0 12px 8px;
+  }
+  .app-shell .brand {
+    grid-row: 1;
+    grid-column: 1;
+    min-width: 0;
+    width: auto;
+    gap: 9px;
+  }
+  .app-shell .brand strong {
+    font-size: 15px;
+    letter-spacing: 0.6px;
+  }
+  .app-shell .brand-mark {
+    width: 29px;
+    height: 32px;
+    font-size: 25px;
+  }
+  .app-shell .header-actions {
+    grid-row: 1;
+    grid-column: 2;
+    margin: 0;
+    gap: 4px;
+  }
+  .app-shell .header-actions .source-button,
+  .app-shell .header-actions .utc-clock,
+  .app-shell .header-actions .alerts-button {
+    display: none;
+  }
+  .app-shell .primary-feature-nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+  .app-shell .primary-feature-nav > button,
+  .app-shell .primary-feature-nav > a,
+  .app-shell .primary-feature-nav .tools-menu-wrap > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 6px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .app-shell .primary-feature-nav button svg {
+    width: 17px;
+    height: 17px;
+  }
+  .app-shell .tools-menu {
+    position: fixed;
+    top: 112px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100dvh - 140px);
+  }
+  .app-shell .nav-rail {
+    display: none;
+  }
+  .app-shell .layer-sidebar.mobile-open {
+    left: 0;
+    top: 112px;
+    bottom: 28px;
+    width: min(320px, calc(100vw - 20px));
+    max-width: none;
+  }
+  .app-shell .pulse-sidebar.mobile-open {
+    top: 112px;
+    bottom: 28px;
+    width: min(350px, calc(100vw - 20px));
+  }
+  .app-shell .sidebar-heading > .sidebar-close {
+    display: inline-flex !important;
+  }
+  .app-shell .map-search-wrap {
+    top: 12px;
+    left: 12px;
+    width: calc(100% - 80px);
+  }
+  .app-shell .map-search {
+    height: 46px;
+    min-height: 46px;
+    padding: 0 10px;
+  }
+  .app-shell .map-search input {
+    font-size: 16px;
+  }
+  .app-shell .map-search kbd {
+    display: none;
+  }
+  .app-shell .map-tools {
+    top: 12px;
+    right: 12px;
+  }
+  .app-shell .map-tools button {
+    width: 44px;
+    height: 44px;
+  }
+  .app-shell .map-tools button:nth-of-type(n + 4) {
+    display: none;
+  }
+  .app-shell .map-bottom-controls {
+    display: none;
+  }
+  .app-shell .mobile-layer-toggle {
+    left: 12px;
+    bottom: 16px;
+  }
+  .app-shell .mobile-pulse-toggle {
+    right: 12px;
+    bottom: 16px;
+  }
+  .app-shell .following-chip {
+    top: 70px;
+    left: 12px;
+    right: 68px;
+    font-size: 13px;
+  }
+  .app-shell .rich-card,
+  .app-shell .observation-card,
+  .app-shell .source-detail-card {
+    top: auto;
+    bottom: 76px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 42dvh;
+    padding: 15px;
+    overflow-y: auto;
+  }
+  .app-shell .rich-card h2,
+  .app-shell .source-detail-card h2 {
+    font-size: 21px;
+  }
+  .app-shell .tw-desk-workspace,
+  .app-shell .tw-desk-network {
+    display: none;
+  }
+  .app-shell .tw-desk-title > i {
+    display: none;
+  }
+  .app-shell .tw-desk-title {
+    gap: 5px;
+  }
+  .app-shell .tw-desk-title > strong {
+    font-size: 12px;
+  }
+  .app-shell .tw-desk-title > svg {
+    display: none;
+  }
+  .app-shell .tw-desk-header-actions {
+    gap: 2px;
+  }
+  .app-shell .tw-desk-header button {
+    padding: 6px;
+  }
+  .app-shell .system-bar {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  .app-shell .system-bar > span:not(:first-child) {
+    display: none;
+  }
+  .app-shell .camera-feed-types > button {
+    flex: 1 0 auto;
+  }
+  .app-shell .maplibregl-ctrl-attrib {
+    font-size: 12px !important;
+    max-width: calc(100% - 10px);
+  }
+}
+@media (max-width: 460px) {
+  .app-shell .primary-feature-nav > button,
+  .app-shell .primary-feature-nav .tools-menu-wrap > button:first-child {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 46px;
+    padding: 4px 2px;
+    font-size: 12px;
+  }
+  .app-shell .primary-feature-nav > button svg,
+  .app-shell .primary-feature-nav .tools-menu-wrap > button:first-child svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+  }
+  .app-shell .tools-menu-wrap > button:first-child svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .app-shell .primary-feature-nav > button,
+  .app-shell .primary-feature-nav .tools-menu-wrap > button:first-child {
+    font-size: 11px;
+  }
+  .app-shell .brand strong {
+    font-size: 14px;
+  }
+  .app-shell .tw-desk-title > strong {
+    display: none;
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "deploymentId": "dpl_ARQkjynqmhabnYMQJQ3NaHahGBTd",
+  "regression": {
+    "passed": [
+      "Live feeds rendered with WebGL map",
+      "Layer toggle changes and persists selected layers",
+      "Observation detail opens and saves to watchlist",
+      "Geofence create persists and incoming observations generate area matches",
+      "Geofence matching produces visible deduplicated alerts",
+      "Notebook saves locally",
+      "Observed-only track history populated",
+      "GeoJSON download contains actual geolocated observations",
+      "CSV download succeeds",
+      "GeoJSON imports into persistent map data",
+      "Local assistant answers using actual feed observations",
+      "City search and local weather work with public providers",
+      "2D/globe projection switching renders without errors",
+      "Saved workspace survives reload",
+      "390px mobile has no overflow and working layer/activity drawers",
+      "Mobile extension modal remains usable",
+      "No browser runtime errors in desktop/mobile interactions"
+    ],
+    "errors": []
+  },
+  "expanded": {
+    "checks": [
+      "Eight real source connections load with satellite map and pinned desk",
+      "Official TfL traffic video decodes advancing frames and is labelled recent clip",
+      "Camera detail adds the selected real source to video wall",
+      "Continuous official DW stream advances playback time and decoded video frames",
+      "Country profile renders real dated indicators and visibly discloses partial provider data",
+      "Weather radar fetches an observed frame and renders timestamped overlay",
+      "Live market panel can be added and its configuration persists",
+      "Aircraft category filters are interactive",
+      "Mobile satellite map, network shortcut, pulse drawer and media card work without overflow",
+      "No browser runtime errors during expanded workflows"
+    ],
+    "errors": []
+  }
+}

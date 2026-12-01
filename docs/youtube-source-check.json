@@ -1,0 +1,33 @@
+{
+  "source": "https://www.youtube.com/watch?v=dfVK7ld38Ys",
+  "sourcePage": "https://www.webcamtaxi.com/en/japan/tokyo/shibuya-crossing.html",
+  "metadata": [
+    {
+      "video_id": "dfVK7ld38Ys",
+      "title": "\u3010\u30e9\u30a4\u30d6\u3011\u3044\u307e\u306e\u6e0b\u8c37\u30fb\u30b9\u30af\u30e9\u30f3\u30d6\u30eb\u4ea4\u5dee\u70b9\u3000\u30e9\u30a4\u30d6\u30ab\u30e1\u30e9\u3000Shibuya Scramble Crossing - Tokyo, Japan\u3000 Live Cam",
+      "author": "FNN\u30d7\u30e9\u30a4\u30e0\u30aa\u30f3\u30e9\u30a4\u30f3",
+      "isLive": true,
+      "isPlayable": true,
+      "errorCode": null
+    }
+  ],
+  "decodedPlaybackVerified": false,
+  "playerStatus": {
+    "cameraId": "test-shibuya",
+    "youtubeState": "-1",
+    "youtubeTime": "0",
+    "youtubeObserved": "true",
+    "liveConfirmed": "false"
+  },
+  "observedNetworkResult": "Googlevideo media hosts failed with ERR_TUNNEL_CONNECTION_FAILED in the build environment; no access controls or network policy were changed.",
+  "video": [
+    {
+      "readyState": 0,
+      "time": 0,
+      "paused": false,
+      "frames": 0
+    }
+  ],
+  "runtimeErrors": [],
+  "note": "Source metadata can prove the broadcast is live; the app requires actual PLAYING plus current isLive metadata before showing LIVE. No signed media URL is retained."
+}

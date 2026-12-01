@@ -1,0 +1,79 @@
+{
+  "checkedAtUTC": "2026-11-16T14:26:51Z",
+  "sources": [
+    {
+      "name": "douarnenez",
+      "streamUrl": "https://visionenvironnement.quanteec.com/contents/encodings/live/1f1a5b37-b247-4e15-746c-7561-6665-64-aa5e-d27be2eaf3d7d/master.m3u8",
+      "manifestLive": true,
+      "manifestDateTime": "2026-11-16T14:25:26.591+0000",
+      "before": {
+        "time": 23.797,
+        "frames": 12,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "time": 27.3113,
+        "frames": 83,
+        "width": 1920,
+        "height": 1080
+      },
+      "status": "Live HLS",
+      "passed": true,
+      "playlistRecheck": {
+        "checkedAtUTC": "2026-11-16T14:28:06.641789+00:00",
+        "status": 200,
+        "cors": "*",
+        "sequenceBefore": 4337,
+        "sequenceAfter": 4369,
+        "lastProgramDateTime": "2026-11-16T14:28:00.591+0000",
+        "ended": false
+      },
+      "sourcePage": "https://www.vision-environnement.com/webcam/france/bretagne/85-douarnenez/",
+      "publishedPlayerPage": "https://www.vision-environnement.com/live/player/player.php?id=douarnenez",
+      "coordinates": {
+        "lat": 48.102376,
+        "lon": -4.353041,
+        "precision": "Approximate published Vision-Environnement camera-map coordinates"
+      }
+    },
+    {
+      "name": "penestin",
+      "streamUrl": "https://visionenvironnement.quanteec.com/contents/encodings/live/6c8db124-f44e-4da1-746c-7561-6665-64-a7db-77db9ffc8c43d/master.m3u8",
+      "manifestLive": true,
+      "manifestDateTime": "2026-11-16T14:25:25.107+0000",
+      "before": {
+        "time": 21.5229,
+        "frames": 11,
+        "width": 2688,
+        "height": 1512
+      },
+      "after": {
+        "time": 25.0347,
+        "frames": 99,
+        "width": 2688,
+        "height": 1512
+      },
+      "status": "Live HLS",
+      "passed": true,
+      "playlistRecheck": {
+        "checkedAtUTC": "2026-11-16T14:28:06.850817+00:00",
+        "status": 200,
+        "cors": "*",
+        "sequenceBefore": 1437,
+        "sequenceAfter": 1474,
+        "lastProgramDateTime": "2026-11-16T14:28:02.053+0000",
+        "ended": false
+      },
+      "sourcePage": "https://www.vision-environnement.com/webcam/france/bretagne/3002-penestin/",
+      "publishedPlayerPage": "https://www.vision-environnement.com/live/player/webcams-paris/penestin0.php",
+      "coordinates": {
+        "lat": 47.4671613,
+        "lon": -2.491509,
+        "precision": "Approximate published Vision-Environnement camera-map coordinates"
+      }
+    }
+  ],
+  "pageErrors": [],
+  "method": "Actual existing CameraPlayer with operator-published unsigned HLS; no media or status fixture."
+}
