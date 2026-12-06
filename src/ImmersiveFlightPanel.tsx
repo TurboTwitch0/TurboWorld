@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
   ChevronRight,
@@ -13,19 +13,27 @@ import {
 } from "lucide-react";
 import { exploreItems, matchesFlightFilter } from "./explorer.js";
 import { requestFeed } from "./feedRequest.js";
+import FlightSourceStatus from "./FlightSourceStatus";
 import {
   flightRegions,
-  freshMovingFlights,
   type FlightArea,
 } from "./LiveFlightPanel";
 import type { FeedResult, Observation } from "./types";
+import { haversineKm } from "./workspace.js";
 import "./immersive-flight-panel.css";
 
 const pageSize = 30;
 const preferenceKey = "turboworld.flightListOptions";
+const NearbyAirfields = lazy(() => import("./NearbyAirfields"));
+const searchTypes = [
+  { mode: "aircraft", label: "Aircraft" },
+  { mode: "places", label: "Places" },
+  { mode: "airfields", label: "Airfields" },
+] as const;
+type FlightSearchMode = (typeof searchTypes)[number]["mode"];
 type FlightListOptions = {
   traffic: "airborne" | "all";
-  sort: "default" | "recent" | "speed";
+  sort: "default" | "nearest" | "recent" | "speed";
   onlySaved: boolean;
   onlyFresh: boolean;
   mapMatches: boolean;
@@ -45,7 +53,9 @@ function readFlightListOptions(): FlightListOptions {
     return {
       traffic: saved.traffic === "all" ? "all" : "airborne",
       sort:
-        saved.sort === "recent" || saved.sort === "speed"
+        saved.sort === "nearest" ||
+        saved.sort === "recent" ||
+        saved.sort === "speed"
           ? saved.sort
           : "default",
       onlySaved: saved.onlySaved === true,
@@ -60,6 +70,7 @@ function readFlightListOptions(): FlightListOptions {
 function formatAircraftMeasure(
   flight: Observation,
   sort: FlightListOptions["sort"],
+  center?: FlightArea,
 ) {
   const speed = flight.details?.speed;
   const altitude = flight.details?.altitude;
@@ -74,72 +85,18 @@ function formatAircraftMeasure(
       ? `${Math.round(speed).toLocaleString()} kt`
       : "Speed unreported";
   }
+  if (sort === "nearest" && center) {
+    try {
+      const km = haversineKm(center.lat, center.lon, flight.lat, flight.lon);
+      return `${Math.round(km / 1.852).toLocaleString()} nm from scan center`;
+    } catch {
+      return "Distance unavailable";
+    }
+  }
   if (altitude === "ground") return "On ground";
   return typeof altitude === "number" && Number.isFinite(altitude)
     ? `${altitude.toLocaleString()} ft`
     : "Altitude unreported";
-}
-
-export function flightFeedStatus(
-  feed: FeedResult | undefined,
-  paused: boolean,
-) {
-  if (paused) return "Flights paused";
-  if (!feed) return "Connecting to ADS-B";
-  if (feed.stale) return "Last received positions";
-  if (feed.status === "unavailable") return "Flight source unavailable";
-  if (!feed.items.length) return "No aircraft reported";
-  return "Receiving ADS-B";
-}
-
-function FlightSourceStatus({
-  feed,
-  paused,
-  visible,
-}: {
-  feed?: FeedResult;
-  paused: boolean;
-  visible: boolean;
-}) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (!visible || !feed?.items.length) return;
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [feed?.items.length, visible]);
-  const latest = useMemo(
-    () =>
-      feed?.items.reduce((newest, flight) => {
-        const time = new Date(flight.time || 0).getTime();
-        return Number.isFinite(time) ? Math.max(newest, time) : newest;
-      }, 0) || 0,
-    [feed?.items],
-  );
-  const age = latest ? Math.max(0, Math.floor((now - latest) / 1000)) : null;
-  const fresh =
-    !paused &&
-    !feed?.stale &&
-    feed?.status === "live" &&
-    freshMovingFlights(feed.items, now).length > 0;
-  const label =
-    !paused &&
-    !feed?.stale &&
-    feed?.status === "live" &&
-    age !== null &&
-    age > 15
-      ? "Waiting for fresh reports"
-      : flightFeedStatus(feed, paused);
-
-  return (
-    <div className={`cinema-flight-source ${fresh ? "is-live" : ""}`}>
-      <span role="status">
-        <i />
-        {label}
-      </span>
-      {age !== null && <small>Newest report {age}s ago</small>}
-    </div>
-  );
 }
 
 export default function ImmersiveFlightPanel({
@@ -187,9 +144,7 @@ export default function ImmersiveFlightPanel({
   onRefresh: () => void;
   onMapMatches: (ids: ReadonlySet<string> | undefined) => void;
 }) {
-  const [searchMode, setSearchMode] = useState<"aircraft" | "places">(
-    "aircraft",
-  );
+  const [searchMode, setSearchMode] = useState<FlightSearchMode>("aircraft");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(pageSize);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -203,8 +158,12 @@ export default function ImmersiveFlightPanel({
   const [lookup, setLookup] = useState<FeedResult>();
   const [lookupBusy, setLookupBusy] = useState(false);
   const lookupController = useRef<AbortController | undefined>(undefined);
-  const callsign = query.trim().toUpperCase();
-  const validCallsign = /^[A-Z0-9]{2,8}$/.test(callsign);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const savedFilterButton = useRef<HTMLButtonElement>(null);
+  const regionSelect = useRef<HTMLSelectElement>(null);
+  const terms = query.trim();
+  const callsign = terms.toUpperCase();
+  const validCallsign = /^[A-Za-z0-9]{2,8}$/.test(terms);
   useEffect(() => () => lookupController.current?.abort(), []);
   const currentRegion = flightRegions.find(
     (region) =>
@@ -212,23 +171,61 @@ export default function ImmersiveFlightPanel({
       Math.abs(region.lon - area.lon) < 0.01,
   );
   const savedIds = useMemo(() => new Set(watchIds), [watchIds]);
+  const hasSavedFlights =
+    savedFlightRecords.length > 0 ||
+    (savedIds.size > 0 && flights.some((flight) => savedIds.has(flight.id)));
+  const exactIds = useMemo(() => {
+    if (searchMode !== "aircraft" || !callsign) return new Set<string>();
+    return new Set(
+      flights
+        .filter((flight) =>
+          [flight.title, flight.details?.callsign, flight.details?.registration].some(
+            (identity) =>
+              typeof identity === "string" &&
+              identity.trim().toUpperCase() === callsign,
+          ),
+        )
+        .map((flight) => flight.id),
+    );
+  }, [callsign, flights, searchMode]);
+  const canLookup =
+    searchMode === "aircraft" && validCallsign && !exactIds.size;
   const now = options.onlyFresh ? freshTime : undefined;
-  const matchedFlights = useMemo(
-    () =>
-      exploreItems(
-        flights.filter((flight) =>
-          matchesFlightFilter(flight, options.traffic),
-        ),
-        {
-          query: searchMode === "aircraft" ? query : "",
-          sort: options.sort,
-          onlySaved: options.onlySaved,
-          onlyFresh: options.onlyFresh,
-          watchIds,
-          now,
-        },
-      ),
-    [flights, query, searchMode, options, watchIds, now],
+  const matchedFlights = useMemo(() => {
+    if (!options.mapMatches && (!visible || searchMode !== "aircraft"))
+      return [];
+    const matches = exploreItems(
+      flights.filter((flight) => matchesFlightFilter(flight, options.traffic)),
+      {
+        query: searchMode === "aircraft" ? query : "",
+        sort: options.sort,
+        onlySaved: options.onlySaved,
+        onlyFresh: options.onlyFresh,
+        watchIds,
+        center: { lat: area.lat, lon: area.lon },
+        now,
+      },
+    );
+    if (!exactIds.size) return matches;
+    return matches.sort(
+      (first, second) =>
+        Number(exactIds.has(second.id)) - Number(exactIds.has(first.id)),
+    );
+  }, [
+    area.lat,
+    area.lon,
+    exactIds,
+    flights,
+    now,
+    options,
+    query,
+    searchMode,
+    visible,
+    watchIds,
+  ]);
+  const visibleExactFlights = useMemo(
+    () => matchedFlights.filter((flight) => exactIds.has(flight.id)),
+    [exactIds, matchedFlights],
   );
   const activeFilters =
     Number(options.traffic === "all") +
@@ -237,7 +234,12 @@ export default function ImmersiveFlightPanel({
     Number(options.onlyFresh) +
     Number(options.mapMatches);
   const outsideScan = useMemo(() => {
-    if (!options.onlySaved || options.onlyFresh || searchMode !== "aircraft")
+    if (
+      !visible ||
+      !options.onlySaved ||
+      options.onlyFresh ||
+      searchMode !== "aircraft"
+    )
       return [];
     const currentIds = new Set(flights.map((item) => item.id));
     return exploreItems(
@@ -256,6 +258,7 @@ export default function ImmersiveFlightPanel({
     query,
     savedFlightRecords,
     searchMode,
+    visible,
   ]);
 
   useEffect(() => {
@@ -281,6 +284,13 @@ export default function ImmersiveFlightPanel({
     } catch {
       // Filtering still works when the browser blocks storage.
     }
+  }
+
+  function toggleSavedFlight(flight: Observation) {
+    if (options.onlySaved && savedIds.has(flight.id)) {
+      savedFilterButton.current?.focus({ preventScroll: true });
+    }
+    onToggleSaved(flight);
   }
 
   useEffect(() => {
@@ -325,7 +335,7 @@ export default function ImmersiveFlightPanel({
     setSearchBusy(mode === "places" && value.trim().length >= 2);
   }
   async function searchCallsign() {
-    if (!validCallsign || lookupBusy) return;
+    if (!canLookup || lookupBusy) return;
     const controller = new AbortController();
     lookupController.current?.abort();
     lookupController.current = controller;
@@ -354,6 +364,7 @@ export default function ImmersiveFlightPanel({
     onPlace(place, closeUp);
     setSearchMode("aircraft");
     updateQuery("", "aircraft");
+    regionSelect.current?.focus({ preventScroll: true });
   }
 
   return (
@@ -368,6 +379,7 @@ export default function ImmersiveFlightPanel({
         className={`cinema-area-row${onToggleCoverage ? " cinema-area-row-coverage" : ""}`}
       >
         <select
+          ref={regionSelect}
           aria-label="3D flight region"
           value={currentRegion?.id || "custom"}
           onChange={(event) => {
@@ -419,12 +431,18 @@ export default function ImmersiveFlightPanel({
           />
         </button>
       </div>
-      <FlightSourceStatus feed={feed} paused={paused} visible={visible} />
+      <FlightSourceStatus
+        feed={feed}
+        paused={paused}
+        visible={visible}
+        variant="panel"
+      />
       <div
         className="cinema-segmented cinema-flight-search-tabs"
+        role="group"
         aria-label="Search type"
       >
-        {(["aircraft", "places"] as const).map((mode) => (
+        {searchTypes.map(({ mode, label }) => (
           <button
             key={mode}
             type="button"
@@ -438,46 +456,76 @@ export default function ImmersiveFlightPanel({
               updateQuery("", mode);
             }}
           >
-            {mode === "aircraft" ? "Aircraft" : "Places"}
+            {label}
           </button>
         ))}
       </div>
-      <label className="cinema-search">
-        <Search size={17} />
-        <input
-          aria-label={
-            searchMode === "aircraft" ? "Find aircraft" : "Find a place"
-          }
-          placeholder={
-            searchMode === "aircraft"
-              ? "Callsign, registration, type"
-              : "City, airport, country"
-          }
-          value={query}
-          onChange={(event) => updateQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (
-              event.key === "Enter" &&
-              searchMode === "aircraft" &&
-              validCallsign &&
-              !matchedFlights.length
-            ) {
-              event.preventDefault();
-              void searchCallsign();
+      {searchMode !== "airfields" && (
+        <label className="cinema-search">
+          <Search size={17} />
+          <input
+            ref={searchInput}
+            aria-label={
+              searchMode === "aircraft" ? "Find aircraft" : "Find a place"
             }
-          }}
-        />
-        {query && (
+            placeholder={
+              searchMode === "aircraft"
+                ? "Callsign, registration, type"
+                : "City, airport, country"
+            }
+            value={query}
+            onChange={(event) => updateQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (
+                event.key !== "Enter" ||
+                event.nativeEvent.isComposing ||
+                searchMode !== "aircraft"
+              )
+                return;
+              if (visibleExactFlights.length === 1) {
+                event.preventDefault();
+                onFlight(visibleExactFlights[0]);
+              } else if (canLookup && !matchedFlights.length) {
+                event.preventDefault();
+                void searchCallsign();
+              }
+            }}
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => updateQuery("")}
+              aria-label="Clear 3D search"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </label>
+      )}
+      {visible && searchMode === "airfields" && (
+        <Suspense
+          fallback={
+            <p className="cinema-muted" role="status">Opening airfield search…</p>
+          }
+        >
+          <NearbyAirfields area={area} onPlace={(place) => goToPlace(place, true)} />
+        </Suspense>
+      )}
+      {exactIds.size > 0 && !visibleExactFlights.length && (
+        <div className="cinema-notice cinema-search-retry" role="status">
+          <span>An exact match is hidden by aircraft filters.</span>
           <button
             type="button"
-            onClick={() => updateQuery("")}
-            aria-label="Clear 3D search"
+            onClick={() => {
+              updateOptions({ traffic: "all", onlyFresh: false, onlySaved: false });
+              searchInput.current?.focus({ preventScroll: true });
+            }}
           >
-            <X size={16} />
+            Show matches
           </button>
-        )}
-      </label>
-      {searchMode === "aircraft" && validCallsign && !matchedFlights.length && (
+        </div>
+      )}
+      {canLookup && (
         <div className="cinema-callsign-lookup">
           <button
             type="button"
@@ -488,7 +536,7 @@ export default function ImmersiveFlightPanel({
             <Search size={16} />{" "}
             {lookupBusy
               ? `Looking up ${callsign}…`
-              : `Find ${callsign} outside this scan`}
+              : `Look up callsign ${callsign}`}
           </button>
           {lookup?.status === "unavailable" && (
             <p className="cinema-notice" role="status">
@@ -523,7 +571,7 @@ export default function ImmersiveFlightPanel({
                     className="cinema-flight-bookmark"
                     aria-label={`Save lookup aircraft ${flight.title}`}
                     aria-pressed={savedIds.has(flight.id)}
-                    onClick={() => onToggleSaved(flight)}
+                    onClick={() => toggleSavedFlight(flight)}
                   >
                     <Bookmark
                       size={17}
@@ -597,15 +645,28 @@ export default function ImmersiveFlightPanel({
                 {autoScan ? " · Auto" : ""}
               </small>
             </div>
-            <button
-              type="button"
-              aria-expanded={filtersOpen}
-              aria-controls={filtersId}
-              onClick={() => setFiltersOpen((open) => !open)}
-            >
-              <SlidersHorizontal size={15} /> Filters
-              {activeFilters > 0 ? ` (${activeFilters})` : ""}
-            </button>
+            <div className="cinema-flight-result-actions">
+              {(hasSavedFlights || options.onlySaved) && (
+                <button
+                  ref={savedFilterButton}
+                  type="button"
+                  aria-label="Saved only"
+                  aria-pressed={options.onlySaved}
+                  onClick={() => updateOptions({ onlySaved: !options.onlySaved })}
+                >
+                  <Bookmark size={15} /> Saved
+                </button>
+              )}
+              <button
+                type="button"
+                aria-expanded={filtersOpen}
+                aria-controls={filtersId}
+                onClick={() => setFiltersOpen((open) => !open)}
+              >
+                <SlidersHorizontal size={15} /> Filters
+                {activeFilters > 0 ? ` (${activeFilters})` : ""}
+              </button>
+            </div>
           </div>
           <div
             id={filtersId}
@@ -637,17 +698,11 @@ export default function ImmersiveFlightPanel({
                 }
               >
                 <option value="default">Feed order</option>
+                <option value="nearest">Nearest scan center</option>
                 <option value="recent">Newest report</option>
                 <option value="speed">Fastest</option>
               </select>
             </label>
-            <button
-              type="button"
-              aria-pressed={options.onlySaved}
-              onClick={() => updateOptions({ onlySaved: !options.onlySaved })}
-            >
-              <Bookmark size={15} /> Saved only
-            </button>
             <button
               type="button"
               aria-pressed={options.onlyFresh}
@@ -689,7 +744,7 @@ export default function ImmersiveFlightPanel({
                       <strong>{flight.title}</strong>
                       <small>
                         {String(flight.details?.aircraftType || "Aircraft")} ·{" "}
-                        {formatAircraftMeasure(flight, options.sort)}
+                        {formatAircraftMeasure(flight, options.sort, area)}
                       </small>
                     </span>
                     <ChevronRight size={15} />
@@ -702,7 +757,7 @@ export default function ImmersiveFlightPanel({
                     title={
                       saved ? "Remove from watchlist" : "Save to watchlist"
                     }
-                    onClick={() => onToggleSaved(flight)}
+                    onClick={() => toggleSavedFlight(flight)}
                   >
                     <Bookmark
                       size={17}
@@ -774,7 +829,7 @@ export default function ImmersiveFlightPanel({
                         className="cinema-flight-bookmark"
                         aria-label={`Remove saved aircraft ${item.title}`}
                         aria-pressed="true"
-                        onClick={() => onToggleSaved(item)}
+                        onClick={() => toggleSavedFlight(item)}
                       >
                         <Bookmark size={17} fill="currentColor" />
                       </button>

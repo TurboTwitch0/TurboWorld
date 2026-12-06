@@ -18,6 +18,10 @@ const utcClock = new Intl.DateTimeFormat(undefined, {
   second: "2-digit",
 });
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+const signedNumber = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 0,
+  signDisplay: "exceptZero",
+});
 type Samples = ReturnType<typeof reportedFlightHistory>;
 
 function reportedText(value: unknown) {
@@ -151,6 +155,14 @@ export default function ImmersiveFlightDetails({
   const [open, setOpen] = useState(false);
   const sourceTime = sourceReportTime(aircraft.time);
   const sourceUrl = officialFlightUrl(aircraft.url);
+  const verticalRate = aircraft.details?.verticalRate;
+  const verticalRateSource = aircraft.details?.verticalRateSource;
+  const reportedRate =
+    typeof verticalRate === "number" &&
+    Number.isFinite(verticalRate) &&
+    (verticalRateSource === "barometric" || verticalRateSource === "geometric")
+      ? `${signedNumber.format(verticalRate)} ft/min · ${verticalRateSource}`
+      : "Unreported";
   const samples = useMemo(
     () => (open ? reportedFlightHistory(aircraft, history) : []),
     [aircraft, history, open],
@@ -181,6 +193,14 @@ export default function ImmersiveFlightDetails({
             <div>
               <dt>Aircraft type</dt>
               <dd>{reportedText(aircraft.details?.aircraftType)}</dd>
+            </div>
+            <div>
+              <dt>Vertical rate</dt>
+              <dd>{reportedRate}</dd>
+            </div>
+            <div>
+              <dt>Squawk</dt>
+              <dd>{reportedText(aircraft.details?.squawk)}</dd>
             </div>
           </dl>
           <div className="cinema-flight-attribution">

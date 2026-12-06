@@ -32,14 +32,20 @@ export function attachGlobeBasemap(
   );
   let detail: ImageryLayer | undefined;
   let removeDetailError: (() => void) | undefined;
+  let removePaintListener: (() => void) | undefined;
   let active = true;
   let generation = 0;
   function showPreview() {
     if (!imageryLayers.contains(preview)) imageryLayers.add(preview, 0);
   }
+  function stopWaitingForPaint() {
+    removePaintListener?.();
+    removePaintListener = undefined;
+  }
 
   async function retry() {
     const attempt = ++generation;
+    stopWaitingForPaint();
     onStatus("loading");
     try {
       const provider = await ArcGisMapServerImageryProvider.fromUrl(
@@ -48,17 +54,25 @@ export function attachGlobeBasemap(
       );
       if (!active || attempt !== generation || viewer.isDestroyed()) return;
       removeDetailError?.();
+      showPreview();
       if (detail) imageryLayers.remove(detail);
-      // Let Esri work as the sole base layer in normal operation. Keeping two
-      // active tile grids can delay close-up imagery refinement.
-      imageryLayers.remove(preview, false);
-      detail = imageryLayers.addImageryProvider(provider, 0);
+      detail = imageryLayers.addImageryProvider(provider, 1);
       removeDetailError = provider.errorEvent.addEventListener(() => {
         if (!active || attempt !== generation) return;
+        stopWaitingForPaint();
         showPreview();
         onStatus("partial");
+        scene.requestRender();
       });
-      onStatus("ready");
+      removePaintListener = scene.postRender.addEventListener(() => {
+        // The provider metadata may arrive before its first images. Keep the
+        // overview underneath until a frame draws with its visible tiles ready.
+        if (!scene.globe.tilesLoaded) return;
+        stopWaitingForPaint();
+        imageryLayers.remove(preview, false);
+        onStatus("ready");
+        scene.requestRender();
+      });
       scene.requestRender();
     } catch {
       if (active && attempt === generation && !viewer.isDestroyed()) {
@@ -74,6 +88,7 @@ export function attachGlobeBasemap(
     retry,
     dispose() {
       active = false;
+      stopWaitingForPaint();
       removeDetailError?.();
       if (viewer.isDestroyed()) return;
       if (detail) imageryLayers.remove(detail);

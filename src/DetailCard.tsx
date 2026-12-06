@@ -84,6 +84,10 @@ function reportAge(seconds: number) {
 export default function DetailCard(p: Props) {
   const { item: o } = p;
   const d = o.details || {};
+  const modeledIss = o.kind === "iss" && d.modelBased === true;
+  const elementsEpoch = modeledIss && typeof d.elementsEpoch === "string"
+    ? Date.parse(d.elementsEpoch)
+    : NaN;
   const [tab, setTab] = useState("overview");
   const [country, setCountry] = useState<any>(null);
   const [fetching, setFetching] = useState(false);
@@ -478,9 +482,16 @@ export default function DetailCard(p: Props) {
                       ? "REFERENCE"
                       : o.kind === "weather"
                         ? "MODEL FORECAST"
-                        : "SOURCE OBSERVATION"}
+                        : modeledIss
+                          ? "ORBIT ESTIMATE"
+                          : "SOURCE OBSERVATION"}
                   </span>
                 </div>
+              )}
+              {Number.isFinite(elementsEpoch) && (
+                <p className="detail-description">
+                  Orbit data dated {new Date(elementsEpoch).toUTCString()}
+                </p>
               )}
               {o.kind === "flights" && (
                 <p className="observed-trail-note">

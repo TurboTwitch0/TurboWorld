@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CloudSun, LocateFixed, RefreshCw } from "lucide-react";
+import { ChevronDown, CloudSun, LocateFixed, RefreshCw } from "lucide-react";
 import type { FlightArea } from "./LiveFlightPanel";
 import type { Observation } from "./types";
 import { requestFeed } from "./feedRequest.js";
@@ -9,12 +9,29 @@ const weekday = new Intl.DateTimeFormat(undefined, {
   timeZone: "UTC",
 });
 const unitKey = "turboworld.weatherFahrenheit";
+const refreshInterval = 300_000;
+type ForecastHour = {
+  time: string;
+  temperature?: number | null;
+  precipitationProbability?: number | null;
+  conditions?: string;
+};
 function weatherNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 function degrees(value: unknown, fahrenheit: boolean) {
   if (!weatherNumber(value)) return "—";
   return `${Math.round(fahrenheit ? value * 1.8 + 32 : value)}°${fahrenheit ? "F" : "C"}`;
+}
+function percentage(value: unknown) {
+  return weatherNumber(value) && value >= 0 && value <= 100
+    ? `${Math.round(value)}%`
+    : undefined;
+}
+function speed(value: unknown, fahrenheit: boolean) {
+  return weatherNumber(value) && value >= 0
+    ? `${Math.round(fahrenheit ? value * 0.621371 : value)} ${fahrenheit ? "mph" : "km/h"}`
+    : undefined;
 }
 
 export default function ImmersiveLocalWeather({
@@ -72,6 +89,14 @@ export default function ImmersiveLocalWeather({
       });
     return () => controller.abort();
   }, [target, attempt]);
+  useEffect(() => {
+    if (busy) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible")
+        setAttempt((number) => number + 1);
+    }, refreshInterval);
+    return () => window.clearInterval(timer);
+  }, [busy]);
 
   const detail = result?.details;
   const daily = detail?.daily as
@@ -82,8 +107,21 @@ export default function ImmersiveLocalWeather({
         precipitation_probability_max?: number[];
       }
     | undefined;
-  const observedAt = result?.time ? new Date(result.time) : undefined;
-  const wind = detail?.wind_speed_10m;
+  const modelAt = result?.time ? new Date(result.time) : undefined;
+  const timezone =
+    typeof detail?.timezone === "string" ? detail.timezone : undefined;
+  const localModelTime =
+    typeof detail?.time === "string"
+      ? detail.time.match(/^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})$/)?.[1]
+      : undefined;
+  const wind = speed(detail?.wind_speed_10m, fahrenheit);
+  const gusts = speed(detail?.wind_gusts_10m, fahrenheit);
+  const humidity = percentage(detail?.relative_humidity_2m);
+  const hours: ForecastHour[] = Array.isArray(detail?.hourlyForecast)
+    ? detail.hourlyForecast
+        .slice(0, 6)
+        .filter((hour) => hour && typeof hour.time === "string")
+    : [];
   const days = Array.isArray(daily?.time)
     ? daily.time.slice(0, 3).flatMap((date, index) => {
         const parsed = new Date(`${date}T12:00:00Z`);
@@ -138,7 +176,7 @@ export default function ImmersiveLocalWeather({
       )}
       {busy && (
         <p className="cinema-muted" role="status">
-          Loading local weather…
+          {result ? "Refreshing local weather…" : "Loading local weather…"}
         </p>
       )}
       {error && (
@@ -156,12 +194,7 @@ export default function ImmersiveLocalWeather({
               <small>
                 Feels like {degrees(detail?.apparent_temperature, fahrenheit)}
               </small>
-              {weatherNumber(wind) && (
-                <small>
-                  Wind {Math.round(fahrenheit ? wind * 0.621371 : wind)}{" "}
-                  {fahrenheit ? "mph" : "km/h"}
-                </small>
-              )}
+              {humidity && <small>Humidity {humidity}</small>}
             </span>
             <button
               type="button"
@@ -178,18 +211,25 @@ export default function ImmersiveLocalWeather({
               {fahrenheit ? "°C" : "°F"}
             </button>
           </div>
+          {(wind || gusts) && (
+            <p className="cinema-weather-wind">
+              {wind && <span>Wind {wind}</span>}
+              {gusts && <span>Gusts {gusts}</span>}
+            </p>
+          )}
           {days.length > 0 && (
             <div
               className="cinema-weather-forecast"
               aria-label="Three day forecast"
             >
               {days.map(({ date, parsed, index }) => {
-                const probability =
-                  daily?.precipitation_probability_max?.[index];
+                const probability = percentage(
+                  daily?.precipitation_probability_max?.[index],
+                );
                 return (
                   <div key={date}>
                     <small>
-                      {index === 0 ? "Today" : weekday.format(parsed)}
+                      {index === 0 && !error ? "Today" : weekday.format(parsed)}
                     </small>
                     <b>
                       {degrees(daily?.temperature_2m_max?.[index], fahrenheit)}
@@ -197,23 +237,54 @@ export default function ImmersiveLocalWeather({
                     <small>
                       {degrees(daily?.temperature_2m_min?.[index], fahrenheit)}
                     </small>
-                    {weatherNumber(probability) &&
-                      probability >= 0 &&
-                      probability <= 100 && (
-                        <small>{Math.round(probability)}% precip.</small>
-                      )}
+                    {probability && <small>{probability} precip.</small>}
                   </div>
                 );
               })}
             </div>
           )}
+          {hours.length > 0 && (
+            <details className="cinema-weather-hours">
+              <summary>
+                Hourly forecast <ChevronDown size={16} aria-hidden="true" />
+              </summary>
+              <div
+                className="cinema-weather-forecast"
+                role="group"
+                aria-label="Upcoming local hours"
+              >
+                {hours.map((hour) => {
+                  const label = hour.time.slice(11, 16);
+                  const forecastDay = new Date(
+                    `${hour.time.slice(0, 10)}T12:00:00Z`,
+                  );
+                  const probability = percentage(hour.precipitationProbability);
+                  return (
+                    <div key={hour.time}>
+                      <small>
+                        {Number.isFinite(forecastDay.getTime()) &&
+                          `${weekday.format(forecastDay)} `}
+                        {label}
+                      </small>
+                      <b>{degrees(hour.temperature, fahrenheit)}</b>
+                      {hour.conditions && <small>{hour.conditions}</small>}
+                      {probability && <small>{probability} precip.</small>}
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
+          )}
           <div className="cinema-weather-credit">
             <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
               Open-Meteo ↗
             </a>
-            {observedAt && Number.isFinite(observedAt.getTime()) && (
-              <time dateTime={observedAt.toISOString()}>
-                {observedAt.toISOString().slice(11, 16)} UTC
+            {modelAt && Number.isFinite(modelAt.getTime()) && (
+              <time dateTime={modelAt.toISOString()} title={timezone}>
+                Model ·{" "}
+                {localModelTime
+                  ? `${localModelTime} local`
+                  : `${modelAt.toISOString().slice(11, 16)} UTC`}
               </time>
             )}
           </div>

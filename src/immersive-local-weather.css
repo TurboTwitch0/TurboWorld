@@ -40,6 +40,14 @@
   font-size: 26px;
   color: #baffec;
 }
+.cinema-weather-wind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 6px 0 10px;
+  color: var(--cinema-muted);
+  font-size: 12px;
+}
 .cinema-weather-forecast {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -54,6 +62,39 @@
 .cinema-weather-forecast b {
   display: block;
   margin-top: 3px;
+}
+.cinema-weather-forecast b,
+.cinema-weather-credit time,
+.cinema-weather-wind {
+  font-variant-numeric: tabular-nums;
+}
+.cinema-weather-hours {
+  margin-top: 8px;
+}
+.cinema-weather-hours > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--cinema-border);
+  border-radius: 4px;
+  background: #102331;
+  color: #d9edf6;
+  font-size: 12px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.cinema-weather-hours > summary::-webkit-details-marker {
+  display: none;
+}
+.cinema-weather-hours[open] > summary {
+  margin-bottom: 6px;
+}
+.cinema-weather-hours[open] > summary svg {
+  transform: rotate(180deg);
 }
 .cinema-weather-credit {
   display: flex;

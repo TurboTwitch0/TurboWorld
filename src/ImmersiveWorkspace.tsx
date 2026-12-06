@@ -37,10 +37,15 @@ import type {
   ImmersiveGlobeHandle,
 } from "./ImmersiveGlobe";
 import SatelliteTimeline from "./SatelliteTimeline";
-import ImmersiveFlightPanel, { flightFeedStatus } from "./ImmersiveFlightPanel";
+import ImmersiveFlightPanel from "./ImmersiveFlightPanel";
+import FlightSourceStatus from "./FlightSourceStatus";
 import ImmersiveCameraPanel from "./ImmersiveCameraPanel";
 import ImmersiveSourceHealth from "./ImmersiveSourceHealth";
 import ImmersiveLocalWeather from "./ImmersiveLocalWeather";
+import ImmersiveRadar from "./ImmersiveRadar";
+import { radarFrameTime } from "./radarFrames.js";
+import { useRadarFrames } from "./useRadarFrames";
+import { atlasUnderGlobe, type AtlasView } from "./mapViewHandoff.js";
 import ImmersiveEarthquakePanel from "./ImmersiveEarthquakePanel";
 import ImmersiveFlightDetails from "./ImmersiveFlightDetails";
 import GlobeLoader from "./GlobeLoader";
@@ -82,6 +87,7 @@ const worldView = {
   pitch: -90,
 };
 const regionalHeight = 1050000;
+const compactFlightWidth = 900;
 
 function savedShots(): DirectorScene[] {
   try {
@@ -124,6 +130,8 @@ export default function ImmersiveWorkspace({
   area,
   paused,
   refreshing,
+  radarEnabled,
+  onRadarEnabled,
   onRefresh,
   onRegion,
   onExit,
@@ -143,9 +151,11 @@ export default function ImmersiveWorkspace({
   area: FlightArea;
   paused: boolean;
   refreshing: boolean;
+  radarEnabled: boolean;
+  onRadarEnabled: (enabled: boolean) => void;
   onRefresh: () => void;
   onRegion: (area: FlightArea) => void;
-  onExit: (item?: Observation) => void;
+  onExit: (item?: Observation, view?: AtlasView) => void;
 }) {
   const globe = useRef<ImmersiveGlobeHandle>(null);
   const toolButtons = useRef<Partial<Record<Panel, HTMLButtonElement>>>({});
@@ -200,6 +210,14 @@ export default function ImmersiveWorkspace({
   const [stormMode, setStormMode] = useState<"active" | "archive">("active");
   const [weatherVisible, setWeatherVisible] = useState(false);
   const [weatherVisited, setWeatherVisited] = useState(false);
+  const [radarTime, setRadarTime] = useState<number>();
+  const [radarOpacity, setRadarOpacity] = useState(0.62);
+  const [radarAttempt, setRadarAttempt] = useState(0);
+  const [radarTileError, setRadarTileError] = useState(false);
+  const radar = useRadarFrames(radarEnabled && !date, radarAttempt);
+  const radarFrame =
+    radar.frames.find((frame) => frame.time === radarTime) || radar.frames.at(-1);
+  const visibleRadar = radarEnabled && !date ? radarFrame : undefined;
   const [weatherTab, setWeatherTab] = useState<"conditions" | "earthquakes">(
     "conditions",
   );
@@ -242,6 +260,8 @@ export default function ImmersiveWorkspace({
   const isCameraOpen = Boolean(camera);
   const isShareOpen = Boolean(shareLink);
   const isQuakeOpen = Boolean(selectedQuake);
+  const showFooterFlightStatus =
+    panel === "flights" && !panelOpen && !playing && mode !== "cockpit";
   const selected =
     flights.find((flight) => flight.id === selectedId) ||
     (selectedSnapshot?.id === selectedId ? selectedSnapshot : undefined);
@@ -342,7 +362,7 @@ export default function ImmersiveWorkspace({
     if (isQuakeOpen) quakeClose.current?.focus({ preventScroll: true });
   }, [isQuakeOpen]);
   useEffect(() => {
-    if (selectedId && window.innerWidth <= 700)
+    if (selectedId && window.innerWidth <= compactFlightWidth)
       flightClose.current?.focus({ preventScroll: true });
   }, [selectedId]);
   useEffect(() => {
@@ -461,7 +481,7 @@ export default function ImmersiveWorkspace({
         : "orbit",
     );
     setCamera(undefined);
-    if (window.innerWidth <= 700) setPanelOpen(false);
+    if (window.innerWidth <= compactFlightWidth) setPanelOpen(false);
   }
   function chooseLookupFlight(flight: Observation) {
     cancelAutomaticScan();
@@ -573,6 +593,15 @@ export default function ImmersiveWorkspace({
     setLinkCopied(false);
     setShareKind("view");
     setShareLink(sharedGlobeViewUrl(window.location.origin, view, area));
+  }
+  function openAtlasView() {
+    const item = camera || selected || selectedQuake;
+    const center = item ? undefined : globe.current?.getMapCenter();
+    const view = center ? globe.current?.getView() : undefined;
+    onExit(
+      item,
+      view && center ? atlasUnderGlobe(view, center, window.innerHeight) : undefined,
+    );
   }
   function shareCurrentCamera() {
     if (!camera) return;
@@ -726,6 +755,10 @@ export default function ImmersiveWorkspace({
         imageryDate={date}
         imageryCompareDate={comparison && date ? compareDate : undefined}
         imagerySplit={split}
+        radarUrl={visibleRadar?.url}
+        radarOpacity={radarOpacity}
+        radarAttempt={radarAttempt}
+        onRadarTileError={setRadarTileError}
         stormData={weatherVisible && !quakeMode ? storms?.geojson : undefined}
         onReady={() => {
           setReady(true);
@@ -760,12 +793,7 @@ export default function ImmersiveWorkspace({
             TURBOWORLD<small>GLOBAL OBSERVATION</small>
           </strong>
         </button>
-        <span
-          className={`cinema-header-state ${!paused && feed?.status === "live" && feed.items.length && !feed.stale ? "is-live" : ""}`}
-        >
-          <i />
-          {flightFeedStatus(feed, paused)}
-        </span>
+        <FlightSourceStatus feed={feed} paused={paused} variant="header" />
         <select
           className="cinema-quality"
           aria-label="Map rendering quality"
@@ -792,7 +820,7 @@ export default function ImmersiveWorkspace({
           className="cinema-exit"
           aria-label="Atlas & tools"
           disabled={cameraRecording}
-          onClick={() => onExit(camera || selected || selectedQuake)}
+          onClick={openAtlasView}
         >
           <ArrowLeft size={16} />
           <span className="cinema-exit-full">Atlas & tools</span>
@@ -1127,6 +1155,21 @@ export default function ImmersiveWorkspace({
                 key={`${area.lat},${area.lon}`}
                 area={area}
                 getCenter={() => globe.current?.getMapCenter()}
+              />
+              <ImmersiveRadar
+                enabled={radarEnabled}
+                onEnabled={onRadarEnabled}
+                frames={radar.frames}
+                frame={radarFrame}
+                selectedTime={radarTime}
+                onTime={setRadarTime}
+                opacity={radarOpacity}
+                onOpacity={setRadarOpacity}
+                loading={radar.loading}
+                unavailable={radar.unavailable}
+                tileError={radarTileError}
+                pausedForImagery={Boolean(date)}
+                onRefresh={() => setRadarAttempt((attempt) => attempt + 1)}
               />
               <div className="cinema-panel-heading">
                 <span>
@@ -1596,13 +1639,17 @@ export default function ImmersiveWorkspace({
         </div>
       )}
       <footer className="cinema-footer">
-        <span>
-          <i />
-          {playing
-            ? `DIRECTOR · ${shotIndex + 1} / ${shots.length}`
-            : mode === "cockpit"
-              ? "COCKPIT VIEW"
-              : "3D SATELLITE GLOBE"}
+        <span className={`cinema-footer-view${showFooterFlightStatus ? " has-flight-status" : ""}`}>
+          <span className="cinema-footer-view-label">
+            {playing
+              ? `DIRECTOR · ${shotIndex + 1} / ${shots.length}`
+              : mode === "cockpit"
+                ? "COCKPIT VIEW"
+                : "3D SATELLITE GLOBE"}
+          </span>
+          {showFooterFlightStatus && (
+            <FlightSourceStatus feed={feed} paused={paused} variant="footer" />
+          )}
         </span>
         <span>
           {date
@@ -1613,6 +1660,14 @@ export default function ImmersiveWorkspace({
                 ? "ESRI · NATURAL EARTH"
                 : "NATURAL EARTH PREVIEW"}
         </span>
+        {visibleRadar && ready && (
+          <span className="cinema-footer-radar" aria-label="Rain radar scan">
+            <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">RainViewer</a>
+            <time dateTime={radarFrameTime(visibleRadar.time)}>
+              {radarFrameTime(visibleRadar.time).slice(11, 16)} UTC
+            </time>
+          </span>
+        )}
       </footer>
     </main>
   );

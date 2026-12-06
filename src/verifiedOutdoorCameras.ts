@@ -6,6 +6,34 @@ import type { Camera } from "./types";
  */
 export const verifiedOutdoorCameras: Camera[] = [
   {
+    id: "live-jeju-witseoreum",
+    kind: "cameras",
+    title: "Jeju · Witseoreum alpine view",
+    lat: 33.3607275,
+    lon: 126.5210271,
+    description:
+      "Live view of the Witseoreum area in Hallasan National Park on Jeju Island. The map marks the approximate area.",
+    source: "Jeju government · Hallasan National Park",
+    url: "https://www.jeju.go.kr/tool/hallacctv/#witseoreum",
+    details: {
+      mode: "video",
+      mediaType: "hls",
+      streamUrl:
+        "https://hallacctv.kr/media/api/v1/hls/vurix/194434/100003/0/0",
+      operator: "Jeju government",
+      continuousLive: true,
+      livePlaybackVerified: true,
+      liveVerifiedAt: "2026-12-06T18:18:32Z",
+      verificationMethod:
+        "Advancing 720p HLS video in TurboWorld in desktop Chromium and phone-sized WebKit",
+      locationType: "Outdoor alpine webcam · approximate locality",
+      country: "South Korea",
+      continent: "Asia",
+      region: "south-korea",
+      autoRefresh: false,
+    },
+  },
+  {
     id: "live-douarnenez-beach",
     kind: "cameras",
     title: "Douarnenez · Sables Blancs beach",

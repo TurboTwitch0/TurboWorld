@@ -1,7 +1,13 @@
 import type { Camera } from "./types";
 import { approvedCameraEmbed } from "./providerCameras";
 
-export type CameraFilter = "live" | "youtube" | "clips" | "snapshots" | "all";
+export type CameraFilter =
+  | "live"
+  | "streams"
+  | "youtube"
+  | "clips"
+  | "snapshots"
+  | "all";
 
 /** Source classification; actual playing status is reported by the player. */
 export function isContinuousWebcam(camera: Camera) {
@@ -39,6 +45,7 @@ export function isVerifiedLiveCamera(camera: Camera) {
 export function matchesCameraFilter(camera: Camera, filter: CameraFilter) {
   if (!hasCameraPlayer(camera)) return false;
   if (filter === "live") return isVerifiedLiveCamera(camera);
+  if (filter === "streams") return camera.details?.mediaType === "hls";
   if (filter === "youtube")
     return (
       isContinuousWebcam(camera) && camera.details?.mediaType === "youtube"

@@ -4,6 +4,7 @@ import {
   Camera as CameraIcon,
   ExternalLink,
   RefreshCw,
+  FastForward,
   Circle,
   Square,
 } from "lucide-react";
@@ -154,6 +155,7 @@ function DirectCameraPlayer({
   const [refreshEnabled, setRefreshEnabled] = useState(false);
   const [snapshotTick, setSnapshotTick] = useState(0);
   const [ready, setReady] = useState(false);
+  const [hasLiveWindow, setHasLiveWindow] = useState(false);
   const [useCors, setUseCors] = useState(true);
   const [recording, setRecording] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -161,6 +163,7 @@ function DirectCameraPlayer({
   const [recordingMessage, setRecordingMessage] = useState("");
   const [elapsed, setElapsed] = useState(0);
   const playerRef = useRef<CaptureVideo>(null);
+  const goLive = useRef<(() => void) | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const capturedRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -269,7 +272,7 @@ function DirectCameraPlayer({
     ("captureStream" in HTMLVideoElement.prototype ||
       "mozCaptureStream" in HTMLVideoElement.prototype);
   let snapshotUrl = media;
-  if (!video && refreshEnabled && snapshotTick) {
+  if (media && !video && refreshEnabled && snapshotTick) {
     const url = new URL(media);
     url.searchParams.set("_tw_refresh", String(snapshotTick));
     snapshotUrl = url.href;
@@ -444,6 +447,7 @@ function DirectCameraPlayer({
         }
       }
       setReady(true);
+      setHasLiveWindow(liveManifest === true && player.seekable.length > 0);
       setPlaybackMessage("");
       setPlaybackStatus(
         liveManifest === true
@@ -470,7 +474,10 @@ function DirectCameraPlayer({
       updateMediaTime();
     }
     function onPause() {
-      if (!finished && hasPlayed) setPlaybackStatus("paused");
+      if (!finished && hasPlayed) {
+        setPlaybackStatus("paused");
+        setPlaybackMessage("");
+      }
     }
     function onWaiting() {
       if (!finished && !player.paused) setPlaybackStatus("connecting");
@@ -489,6 +496,7 @@ function DirectCameraPlayer({
     }
 
     setReady(false);
+    setHasLiveWindow(false);
     setLoadedAt(null);
     setPlaybackStatus("connecting");
     if (!transport) {
@@ -530,7 +538,6 @@ function DirectCameraPlayer({
       });
       hls.on(Hls.Events.LEVEL_LOADED, (_event, data) => {
         liveManifest = data.details.live;
-        showPlaying();
       });
       hls.on(Hls.Events.MANIFEST_PARSED, play);
       hls.on(Hls.Events.ERROR, (_event, data) => {
@@ -552,6 +559,19 @@ function DirectCameraPlayer({
       play();
     }
 
+    goLive.current = () => {
+      if (finished || liveManifest !== true || !player.seekable.length) return;
+      const lastRange = player.seekable.length - 1;
+      const start = player.seekable.start(lastRange);
+      const end = player.seekable.end(lastRange);
+      const target = Math.max(
+        start,
+        Math.min(end, hls?.liveSyncPosition ?? end - 2),
+      );
+      if (target > player.currentTime + 0.5) player.currentTime = target;
+      play();
+    };
+
     // Some streams stop supplying data without firing a media error.
     const watchdog = isHls
       ? window.setInterval(() => {
@@ -568,14 +588,21 @@ function DirectCameraPlayer({
             lastTime = player.currentTime;
             lastProgressAt = now;
             showPlaying();
-          } else if (now - lastProgressAt > 20000) {
-            fail("Playback stalled. Reconnect the camera or open its source.");
+          } else {
+            const stalledFor = now - lastProgressAt;
+            if (stalledFor > 20000) {
+              fail("Playback stalled. Reconnect the camera or open its source.");
+            } else if (hasPlayed && stalledFor > 5000) {
+              setPlaybackStatus("connecting");
+              setPlaybackMessage("Waiting for new video from the camera…");
+            }
           }
         }, 1000)
       : undefined;
 
     return () => {
       finished = true;
+      goLive.current = null;
       window.clearInterval(watchdog);
       player.removeEventListener("error", onError);
       player.removeEventListener("loadeddata", onLoaded);
@@ -918,6 +945,21 @@ function DirectCameraPlayer({
               >
                 <Circle size={11} fill="currentColor" />
                 {starting ? "Starting…" : "Start recording"}
+              </button>
+            )}
+            {isHls && hasLiveWindow && !failed && (
+              <button
+                className="tw-camera-reconnect"
+                type="button"
+                disabled={
+                  recording ||
+                  starting ||
+                  finishing ||
+                  playbackStatus === "connecting"
+                }
+                onClick={() => goLive.current?.()}
+              >
+                <FastForward size={13} aria-hidden="true" /> Go live
               </button>
             )}
             {isHls && !failed && (

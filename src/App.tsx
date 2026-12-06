@@ -74,6 +74,7 @@ import LiveFlightPanel, {
 } from "./LiveFlightPanel";
 import { requestFeed } from "./feedRequest.js";
 import { readSharedCameraId, readSharedGlobeView } from "./sharedGlobeView.js";
+import { globeOverAtlas, type AtlasView } from "./mapViewHandoff.js";
 import {
   cameraSourceLabel,
   isContinuousWebcam,
@@ -259,11 +260,7 @@ export default function App() {
   const [rightTab, setRightTab] = useState("flights");
   const [mapMode, setMapMode] = useState<"flights" | "world">("flights");
   const pendingFlightFocus = useRef(false);
-  const [atlasEntry, setAtlasEntry] = useState<{
-    lat: number;
-    lon: number;
-    zoom: number;
-  }>();
+  const [atlasEntry, setAtlasEntry] = useState<AtlasView>();
   const [globeEntry, setGlobeEntry] = useState<Observation>();
   const [sideTab, setSideTab] = useState("layers");
   const [layerQuery, setLayerQuery] = useState("");
@@ -577,7 +574,7 @@ export default function App() {
   useEffect(() => {
     const live = Object.values(feeds)
       .flatMap((f) => (f.status === "live" ? f.items : []))
-      .filter((o) => ["flights", "iss"].includes(o.kind));
+      .filter((o) => ["flights", "iss"].includes(o.kind) && !o.details?.modelBased);
     if (live.length) {
       const next = trackHistory(historyBuffer.current, live);
       historyBuffer.current = next;
@@ -912,8 +909,19 @@ export default function App() {
   }
   function openGlobe(item?: Observation) {
     if (cameraRecording) return;
+    const atlasView = item ? undefined : map.current?.getView();
     setGlobeEntry(item);
-    setSharedGlobeView(undefined);
+    setSharedGlobeView(
+      atlasView
+        ? {
+            view: globeOverAtlas(atlasView, atlasView.height),
+            area: {
+              ...flightCenter,
+              name: flightCenter.name || "Flight scan area",
+            },
+          }
+        : undefined,
+    );
     setSharedCameraId(undefined);
     setImmersive(true);
     setMapReady(false);
@@ -931,12 +939,18 @@ export default function App() {
       });
     }
   }
-  function openAtlas(item?: Observation) {
+  function openAtlas(item?: Observation, view?: AtlasView) {
     setImmersive(false);
     setGlobeEntry(undefined);
     save("viewMode", "atlas");
     if (!item || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) {
-      pendingFlightFocus.current = mapMode === "flights";
+      setAtlasEntry(view);
+      if (view) {
+        selectionSequence.current++;
+        setSelected(null);
+        setFollowId(null);
+      }
+      pendingFlightFocus.current = !view && mapMode === "flights";
       return;
     }
     select(item, false);
@@ -1138,6 +1152,10 @@ export default function App() {
           paused={paused}
           refreshing={refreshing}
           onRefresh={() => void refresh(false)}
+          radarEnabled={Boolean(enabled.radar)}
+          onRadarEnabled={(radar) =>
+            setEnabled((layers) => ({ ...layers, radar }))
+          }
           onRegion={(area) => {
             setFlightCenter(area);
             void refresh(false, area);

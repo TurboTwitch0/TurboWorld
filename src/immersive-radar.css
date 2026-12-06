@@ -1,0 +1,70 @@
+.cinema-radar-controls {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--cinema-border);
+}
+.cinema-radar-row {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  margin: 8px 0;
+}
+.cinema-radar-row label {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+.cinema-radar-row label,
+.cinema-radar-opacity > span,
+.cinema-radar-controls > a {
+  font-size: 12px;
+  color: #b8d4e2;
+}
+.cinema-radar-row select,
+.cinema-radar-row button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--cinema-border);
+  border-radius: 5px;
+  background: #102331;
+}
+.cinema-radar-row select {
+  width: 100%;
+  padding: 0 7px;
+  color: #dceef7;
+  font-size: 16px;
+}
+.cinema-radar-row button {
+  display: grid;
+  place-items: center;
+}
+.cinema-radar-opacity {
+  display: grid;
+  gap: 2px;
+  margin: 9px 0;
+}
+.cinema-radar-opacity > span {
+  display: flex;
+  justify-content: space-between;
+}
+.cinema-radar-opacity input {
+  min-height: 44px;
+  width: 100%;
+}
+.cinema-radar-controls > a,
+.cinema-footer-radar a {
+  color: #a5e8d7;
+}
+.cinema-footer-radar {
+  font-size: 10px;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .cinema-footer-radar {
+    font-size: 9px;
+  }
+  .cinema-footer-radar a {
+    letter-spacing: 0;
+  }
+}

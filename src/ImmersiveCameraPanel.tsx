@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
   Camera as CameraIcon,
@@ -21,6 +21,7 @@ const pageSize = 24;
 const noSavedCameras: readonly string[] = [];
 const cameraTypes: { id: CameraFilter; label: string }[] = [
   { id: "live", label: "Verified live" },
+  { id: "streams", label: "Streaming video" },
   { id: "youtube", label: "YouTube live" },
   { id: "snapshots", label: "Snapshots" },
   { id: "clips", label: "Recent clips" },
@@ -75,36 +76,53 @@ export default function ImmersiveCameraPanel({
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(pageSize);
   const [onlySaved, setOnlySaved] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const resultSummary = useRef<HTMLParagraphElement>(null);
+  const cameraList = useRef<HTMLDivElement>(null);
+  const focusResultIndex = useRef<number | undefined>(undefined);
   const savedIds = useMemo(() => new Set(watchIds), [watchIds]);
+  const savedFilter = onlySaved ? savedIds : undefined;
+  const selectedType = onlySaved ? "all" : type;
   const eligible = useMemo(() => {
     const found = new Set<string>();
     return cameras.filter((camera) => {
-      if (found.has(camera.id) || !matchesCameraFilter(camera, type))
+      if (
+        found.has(camera.id) ||
+        (savedFilter && !savedFilter.has(camera.id)) ||
+        !matchesCameraFilter(camera, selectedType)
+      )
         return false;
       found.add(camera.id);
       return true;
     });
-  }, [cameras, type]);
+  }, [cameras, savedFilter, selectedType]);
   const areas = useMemo(
     () =>
       [...new Set(eligible.map(cameraArea))].sort((a, b) => a.localeCompare(b)),
     [eligible],
   );
-  const selectedArea = areas.includes(area) ? area : "";
-  const savedFilter = onlySaved ? savedIds : undefined;
+  const selectedArea = !onlySaved && areas.includes(area) ? area : "";
   const matches = useMemo(
     () =>
       exploreItems(
-        eligible.filter(
-          (camera) =>
-            (!selectedArea || cameraArea(camera) === selectedArea) &&
-            (!savedFilter || savedFilter.has(camera.id)),
-        ),
+        selectedArea
+          ? eligible.filter((camera) => cameraArea(camera) === selectedArea)
+          : eligible,
         { query },
       ),
-    [eligible, query, savedFilter, selectedArea],
+    [eligible, query, selectedArea],
   );
   useEffect(() => onVisibleCameras?.(matches), [matches, onVisibleCameras]);
+  useLayoutEffect(() => {
+    const index = focusResultIndex.current;
+    if (index === undefined) return;
+    focusResultIndex.current = undefined;
+    const rows = cameraList.current?.querySelectorAll<HTMLButtonElement>(
+      ".cinema-camera-row-select",
+    );
+    if (rows?.length) rows[Math.min(index, rows.length - 1)].focus();
+    else resultSummary.current?.focus({ preventScroll: true });
+  }, [limit, matches]);
 
   function clearSearch() {
     setQuery("");
@@ -112,8 +130,12 @@ export default function ImmersiveCameraPanel({
   }
 
   const waitingForCatalog =
-    catalogPending && ["clips", "snapshots", "all"].includes(type);
+    catalogPending &&
+    (onlySaved || ["streams", "clips", "snapshots", "all"].includes(type));
   const showing = Math.min(limit, matches.length);
+  const canBroaden = Boolean(
+    !onlySaved && (type !== "all" || selectedArea) && query.trim(),
+  );
 
   return (
     <div className="cinema-camera-discovery">
@@ -122,7 +144,7 @@ export default function ImmersiveCameraPanel({
           <CameraIcon size={17} /> CAMERAS
         </span>
       </div>
-      <div className="cinema-camera-filters">
+      <div className="cinema-camera-filters" hidden={onlySaved}>
         <label>
           <span>Type</span>
           <select
@@ -164,6 +186,7 @@ export default function ImmersiveCameraPanel({
         <Search size={17} aria-hidden="true" />
         <input
           type="search"
+          ref={searchInput}
           aria-label="Find a camera"
           placeholder="Place, camera, or operator"
           autoComplete="off"
@@ -176,25 +199,39 @@ export default function ImmersiveCameraPanel({
         {query && (
           <button
             type="button"
-            onClick={clearSearch}
+            onClick={() => {
+              clearSearch();
+              searchInput.current?.focus({ preventScroll: true });
+            }}
             aria-label="Clear camera search"
           >
             <X size={16} />
           </button>
         )}
       </div>
-      {waitingForCatalog && (
+      {waitingForCatalog && matches.length > 0 && (
         <p className="cinema-camera-count" role="status">
           Loading traffic camera directories…
         </p>
       )}
       <div className="cinema-camera-results">
-        <p className="cinema-camera-count" role="status">
-          {showing < matches.length
-            ? `Showing ${showing.toLocaleString()} of `
-            : ""}
-          {matches.length.toLocaleString()}{" "}
-          {matches.length === 1 ? "camera" : "cameras"}
+        <p
+          className="cinema-camera-count"
+          role="status"
+          ref={resultSummary}
+          tabIndex={-1}
+        >
+          {waitingForCatalog && matches.length === 0 ? (
+            "Loading traffic camera directories…"
+          ) : (
+            <>
+              {showing < matches.length &&
+                `Showing ${showing.toLocaleString()} of `}
+              {matches.length.toLocaleString()}{" "}
+              {onlySaved && "saved "}
+              {matches.length === 1 ? "camera" : "cameras"}
+            </>
+          )}
         </p>
         {onToggleSaved && (
           <button
@@ -212,8 +249,8 @@ export default function ImmersiveCameraPanel({
       </div>
       {matches.length > 0 && (
         <>
-          <div className="cinema-camera-list">
-            {matches.slice(0, limit).map((item) => {
+          <div className="cinema-camera-list" ref={cameraList}>
+            {matches.slice(0, limit).map((item, index) => {
               const { icon: Icon, label, tone } = cameraMedia(item);
               const operator = item.details?.operator;
               const subtitle = [
@@ -255,7 +292,10 @@ export default function ImmersiveCameraPanel({
                       title={
                         saved ? "Remove from watchlist" : "Save to watchlist"
                       }
-                      onClick={() => onToggleSaved(item)}
+                      onClick={() => {
+                        if (onlySaved) focusResultIndex.current = index;
+                        onToggleSaved(item);
+                      }}
                     >
                       <Bookmark
                         size={17}
@@ -272,7 +312,10 @@ export default function ImmersiveCameraPanel({
             <button
               className="cinema-primary cinema-camera-more"
               type="button"
-              onClick={() => setLimit((count) => count + pageSize)}
+              onClick={() => {
+                focusResultIndex.current = showing;
+                setLimit((count) => count + pageSize);
+              }}
             >
               Show more cameras
             </button>
@@ -283,22 +326,40 @@ export default function ImmersiveCameraPanel({
         <div className="cinema-camera-empty">
           <p className="cinema-muted" role="status">
             {onlySaved
-              ? "No saved cameras match these filters."
+              ? eligible.length
+                ? "No saved cameras match your search."
+                : "No saved cameras yet. Save a camera with its bookmark button."
               : eligible.length
                 ? "No cameras match these filters."
                 : "No cameras of this type are available."}
           </p>
-          {(query || selectedArea) && (
-            <button
-              type="button"
-              onClick={() => {
-                clearSearch();
-                setArea("");
-              }}
-            >
-              Clear filters
-            </button>
-          )}
+          <div className="cinema-camera-empty-actions">
+            {canBroaden && (
+              <button
+                type="button"
+                onClick={() => {
+                  setType("all");
+                  setArea("");
+                  setLimit(pageSize);
+                  resultSummary.current?.focus({ preventScroll: true });
+                }}
+              >
+                Search all cameras
+              </button>
+            )}
+            {(query || selectedArea) && (
+              <button
+                type="button"
+                onClick={() => {
+                  clearSearch();
+                  setArea("");
+                  resultSummary.current?.focus({ preventScroll: true });
+                }}
+              >
+                {onlySaved ? "Clear search" : "Clear filters"}
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

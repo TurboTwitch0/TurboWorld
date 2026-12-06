@@ -17,6 +17,9 @@ import type { Observation, Fence } from "./types";
 import type { Feature, FeatureCollection, Point } from "geojson";
 import { createMotionTracks, sampleAircraft } from "./motion.js";
 import { circleCoordinates, flightCoverageOutline } from "./map-geometry";
+import { radarFrameTime, radarTileMaxZoom } from "./radarFrames.js";
+import { useRadarFrames } from "./useRadarFrames";
+import type { AtlasView } from "./mapViewHandoff.js";
 import {
   addCatalog,
   catalogLayerIds,
@@ -72,6 +75,7 @@ export type MapDiagnostics = {
   } | null;
 };
 export type MapHandle = {
+  getView: () => (AtlasView & { height: number }) | undefined;
   flyTo: (
     lng: number,
     lat: number,
@@ -99,7 +103,7 @@ type Props = {
   performanceMode?: "auto" | "quality" | "performance";
   catalog?: boolean;
   catalogKinds?: CatalogKind[];
-  initialView?: { lat: number; lon: number; zoom: number };
+  initialView?: AtlasView;
   flightCoverage?: { lat: number; lon: number };
   onCatalogSelect?: (item: Observation) => void;
   onMotionStatus?: (status: MotionStatus) => void;
@@ -316,10 +320,10 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   const [catalogProblem, setCatalogProblem] = useState<"failed" | "retrying">();
   const points = useRef<number[][]>([]);
   const hoveredCountry = useRef<string | number | null>(null);
-  const [radarFrame, setRadarFrame] = useState<{
-    url: string;
-    time: string;
-  } | null>(null);
+  const { frames: radarFrames, unavailable: radarUnavailable } = useRadarFrames(
+    props.radar,
+  );
+  const radarFrame = radarFrames.at(-1);
   const observationsById = useRef(new Map<string, Observation>());
   const staticCache = useRef<{
     items: Observation[];
@@ -765,6 +769,17 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     }
   }
   useImperativeHandle(ref, () => ({
+    getView() {
+      const current = map.current;
+      if (!current || current.getCanvas().clientHeight <= 0) return;
+      const center = current.getCenter().wrap();
+      return {
+        lat: center.lat,
+        lon: center.lng,
+        zoom: current.getZoom(),
+        height: current.getCanvas().clientHeight,
+      };
+    },
     flyTo(lng, lat, zoom = 6, offset = [0, 0]) {
       map.current?.flyTo({
         center: [lng, lat],
@@ -1740,43 +1755,16 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     }
   }, [props.catalog, props.catalogKinds, loaded]);
   useEffect(() => {
-    if (!props.radar) return;
-    let active = true;
-    const load = async () => {
-      try {
-        const r = await fetch(
-          "https://api.rainviewer.com/public/weather-maps.json",
-        );
-        if (!r.ok) throw new Error();
-        const data = await r.json();
-        const frame = data.radar?.past?.at(-1);
-        if (
-          data.host !== "https://tilecache.rainviewer.com" ||
-          !/^\/v2\/radar\/[a-zA-Z0-9_-]+$/.test(frame?.path || "")
-        )
-          throw new Error();
-        if (active) {
-          const time = new Date(frame.time * 1000).toISOString();
-          setRadarFrame({
-            url: `${data.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`,
-            time,
-          });
-          latest.current.onRadarInfo(time);
-        }
-      } catch {
-        if (active)
-          latest.current.onMapError(
-            "Weather radar is unavailable. Other layers are still active.",
-          );
-      }
-    };
-    void load();
-    const t = setInterval(load, 300000);
-    return () => {
-      active = false;
-      clearInterval(t);
-    };
-  }, [props.radar]);
+    latest.current.onRadarInfo(
+      props.radar && radarFrame ? radarFrameTime(radarFrame.time) : "",
+    );
+  }, [props.radar, radarFrame?.time]);
+  useEffect(() => {
+    if (radarUnavailable)
+      latest.current.onMapError(
+        "Weather radar is unavailable. Other layers are still active.",
+      );
+  }, [radarUnavailable]);
   useEffect(() => {
     const m = map.current;
     if (!m?.getSource("observations")) return;
@@ -1787,7 +1775,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         type: "raster",
         tiles: [radarFrame.url],
         tileSize: 256,
-        maxzoom: 7,
+        maxzoom: radarTileMaxZoom,
         attribution:
           'Radar © <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>',
       });

@@ -1,11 +1,21 @@
 # TurboWorld production
 
 - One canonical site: **https://turboworld.vercel.app**
-- Production deployment: `dpl_54eGtFjEm2h3ZU8ZYXkycWMzwyTZ` (READY).
+- Production deployment: `dpl_F2bWUeK98rKwsGXAPwhNqxTvdbsR` (READY).
 - Project: `turboworld` in the existing `turbo-twitch` scope; project ID unchanged.
-- Verified anonymously: 2026-12-01 UTC.
+- Verified anonymously: 2026-12-06 UTC.
 
 The requested Vercel subdomain is verified and attached to the project, so future production deployments follow it. It is public under the existing production visibility policy; individual deployment URLs remain protected. The previous owned production address permanently redirects with HTTP 308, preserving paths and queries, including API requests. Historical JSON evidence retains the URLs where those earlier tests ran. No environment configuration was republished.
+
+## December 6 update
+
+RainViewer radar carries between Atlas and the globe. The globe can select an earlier observed scan and adjust opacity. Switching maps also preserves the visible location and approximate map scale. Open-Meteo provides six upcoming forecast hours in local time alongside the existing forecast.
+
+The globe shares a marker texture across aircraft, with a second texture for a selected aircraft. Natural Earth stays visible until detailed imagery is ready. WebKit verified a 3840×2160 desktop buffer, detailed city imagery and a 1170×2532 Retina phone buffer. The Airfields tab reads only the reference archive ranges around the current flight scan. Flight status uses position timestamps and clearly indicates held reports.
+
+The camera directory can search beyond the current filter, browse video streams and show saved entries across types. The Witseoreum webcam in Hallasan National Park played at 720p in desktop Chromium and phone-sized WebKit. Compatible HLS players offer a Go live button and report when video stops advancing.
+
+If the primary ISS tracker is unavailable, TurboWorld estimates the position from fresh public CelesTrak orbital elements. The details card shows the element epoch and labels the position as an orbit estimate. The 180 deterministic checks and the production build passed.
 
 ## December 1 update
 

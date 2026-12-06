@@ -1,6 +1,7 @@
 import { fetch, EnvHttpProxyAgent } from 'undici';
 import { loadAircraft, lookupAircraft } from '../lib/aircraft.js';
 import { ProviderBackoffError } from '../lib/provider-backoff.js';
+import { loadSpaceStation } from '../lib/space-station.js';
 
 // Public upstreams are fixed below. Caller input can never select a destination.
 const cache = new Map();
@@ -8,6 +9,10 @@ const pendingByStorage = new WeakMap();
 const MAX_CACHE_ENTRIES = 256;
 const MAX_IN_FLIGHT = 64;
 const MAX_FLIGHT_SNAPSHOT_AGE_MS = 120_000;
+const WEATHER_HOURS = 6;
+// A fractional timezone offset can put both the previous local hour and the
+// current local hour at the start of Open-Meteo's forecast_hours window.
+const REQUESTED_WEATHER_HOURS = WEATHER_HOURS + 2;
 const proxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy;
 const dispatcher = proxy ? new EnvHttpProxyAgent() : undefined;
 const TTL = { earthquakes: 60_000, events: 300_000, flights: 5_000, flightLookup: 5_000, iss: 5_000, weather: 300_000, search: 300_000, news: 300_000, cameras: 300_000 };
@@ -76,6 +81,7 @@ export function createUpstream({ fetchRequest = fetch, now = Date.now, cooldowns
       try {
         const response = await fetchRequest(url, {
           dispatcher, signal: AbortSignal.timeout(timeoutMs),
+          redirect: options.redirect === 'error' ? 'error' : 'follow',
           headers: { 'User-Agent': 'TurboWorld/1.0 (public-data dashboard)', Accept: type === 'json' ? 'application/json' : 'application/rss+xml, application/xml, text/xml' },
         });
         if (!response.ok) {
@@ -130,15 +136,40 @@ function aircraftResult(kind, received, details) {
   });
 }
 function weatherText(code) {
-  if (code === 0) return 'Clear sky';
-  if (code <= 3) return ['Clear sky', 'Mainly clear', 'Partly cloudy', 'Overcast'][code];
-  if (code <= 48) return 'Fog';
-  if (code <= 57) return 'Drizzle';
-  if (code <= 67) return 'Rain';
-  if (code <= 77) return 'Snow';
-  if (code <= 82) return 'Rain showers';
-  if (code <= 86) return 'Snow showers';
-  return 'Thunderstorms';
+  if (!Number.isInteger(code)) return undefined;
+  if (code >= 0 && code <= 3) return ['Clear sky', 'Mainly clear', 'Partly cloudy', 'Overcast'][code];
+  if (code === 45 || code === 48) return 'Fog';
+  if ([51, 53, 55].includes(code)) return 'Drizzle';
+  if ([56, 57].includes(code)) return 'Freezing drizzle';
+  if ([61, 63, 65].includes(code)) return 'Rain';
+  if ([66, 67].includes(code)) return 'Freezing rain';
+  if ([71, 73, 75, 77].includes(code)) return 'Snow';
+  if ([80, 81, 82].includes(code)) return 'Rain showers';
+  if ([85, 86].includes(code)) return 'Snow showers';
+  if ([95, 96, 99].includes(code)) return 'Thunderstorms';
+  return undefined;
+}
+function nextWeatherHours(hourly, currentTime) {
+  if (!Array.isArray(hourly?.time) || typeof currentTime !== 'string') return [];
+  const hours = [];
+  for (const [index, time] of hourly.time.slice(0, REQUESTED_WEATHER_HOURS).entries()) {
+    // The feed supplies local wall-clock times. Skip the current hour and
+    // preserve the provider's times across midnight without shifting zones.
+    if (typeof time !== 'string' || time <= (hours.at(-1)?.time || currentTime)) continue;
+    if (!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) continue;
+    const temperature = hourly.temperature_2m?.[index];
+    const chance = hourly.precipitation_probability?.[index];
+    const conditions = weatherText(hourly.weather_code?.[index]);
+    const precipitationProbability = Number.isFinite(chance) && chance >= 0 && chance <= 100 ? chance : null;
+    if (!Number.isFinite(temperature) && precipitationProbability === null && !conditions) continue;
+    hours.push({
+      time,
+      temperature: Number.isFinite(temperature) ? temperature : null,
+      precipitationProbability,
+      conditions,
+    });
+  }
+  return hours.slice(0, WEATHER_HOURS);
 }
 function decodeXml(text = '') {
   return text.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).trim();
@@ -272,14 +303,54 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
       total: received.items.length,
     });
   } else if (kind === 'iss') {
-    const raw = await request('https://api.wheretheiss.at/v1/satellites/25544');
-    if (!validPoint(raw.longitude, raw.latitude)) throw new Error('Provider returned no valid position');
-    data = result(kind, [item(kind, { id: 'iss-25544', title: 'International Space Station', lat: raw.latitude, lon: raw.longitude, description: `${Math.round(raw.altitude)} km altitude · ${Math.round(raw.velocity).toLocaleString('en-US')} km/h`, time: iso(raw.timestamp * 1000), details: { altitude: raw.altitude, velocity: raw.velocity, visibility: raw.visibility, noradId: 25544, footprint: raw.footprint }, url: 'https://spotthestation.nasa.gov/' })], { coverage: 'Current ISS position' });
+    const position = await loadSpaceStation({ request, now });
+    const { data: raw, provider, lat, lon, positionAt, reportedAt, fallbackUsed } = position;
+    const altitude = Number.isFinite(raw.altitude) ? raw.altitude : undefined;
+    const velocity = Number.isFinite(raw.velocity) ? raw.velocity : undefined;
+    const summary = [
+      altitude !== undefined ? `${Math.round(altitude)} km altitude` : '',
+      velocity !== undefined ? `${Math.round(velocity).toLocaleString('en-US')} km/h` : '',
+    ].filter(Boolean).join(' · ');
+    data = result(kind, [item(kind, {
+      id: 'iss-25544', title: 'International Space Station', lat, lon,
+      description: fallbackUsed ? `Orbital estimate · ${summary}` : (summary || 'Current position from the public ISS tracker.'),
+      time: iso(positionAt), source: provider.name, sourceUrl: provider.url,
+      details: { altitude, velocity, visibility: raw.visibility, noradId: 25544, footprint: raw.footprint,
+        ...(fallbackUsed ? { modelBased: true, elementsEpoch: iso(reportedAt) } : {}) },
+      url: 'https://www.nasa.gov/international-space-station/',
+    })], {
+      coverage: fallbackUsed ? 'Estimated current ISS orbit' : 'Current ISS position', source: provider.name, sourceUrl: provider.url,
+      provider: provider.id, providerUpdatedAt: iso(reportedAt), fallbackUsed,
+    });
   } else if (kind === 'weather') {
-    const raw = await request(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&forecast_days=5&timezone=auto`);
+    const forecast = new URLSearchParams({
+      latitude: String(lat), longitude: String(lon), timezone: 'auto',
+      current: 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m',
+      hourly: 'temperature_2m,precipitation_probability,weather_code',
+      forecast_hours: String(REQUESTED_WEATHER_HOURS),
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max',
+      forecast_days: '5',
+    });
+    const raw = await request(`https://api.open-meteo.com/v1/forecast?${forecast}`);
     const c = raw.current;
     if (!c) throw new Error('Provider returned no current forecast');
-    data = result(kind, [item(kind, { id: `weather-${lat}-${lon}`, title: weatherText(c.weather_code), lat, lon, description: `${c.temperature_2m} °C · feels like ${c.apparent_temperature} °C · wind ${c.wind_speed_10m} km/h`, time: iso(Date.parse(c.time + 'Z') - Number(raw.utc_offset_seconds || 0) * 1000), details: { ...c, units: raw.current_units, daily: raw.daily, dailyUnits: raw.daily_units, timezone: raw.timezone, elevation: raw.elevation, modelBased: true } })], { coverage: 'Model-based forecast for selected location', timezone: raw.timezone });
+    data = result(kind, [item(kind, {
+      id: `weather-${lat}-${lon}`,
+      title: weatherText(c.weather_code) || 'Conditions unavailable',
+      lat, lon,
+      description: `${c.temperature_2m} °C · feels like ${c.apparent_temperature} °C · wind ${c.wind_speed_10m} km/h`,
+      time: iso(Date.parse(c.time + 'Z') - Number(raw.utc_offset_seconds || 0) * 1000),
+      details: {
+        ...c,
+        units: raw.current_units,
+        daily: raw.daily,
+        dailyUnits: raw.daily_units,
+        hourlyForecast: nextWeatherHours(raw.hourly, c.time),
+        timezone: raw.timezone,
+        elevation: raw.elevation,
+        modelBased: true,
+      },
+    })], { coverage: 'Model-based forecast for selected location', timezone: raw.timezone });
   } else if (kind === 'search') {
     const raw = await request(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=8&language=en&format=json`);
     const items = (raw.results || []).filter(r => validPoint(r.longitude, r.latitude)).map(r => item(kind, { id: String(r.id), title: r.name, lat: r.latitude, lon: r.longitude, description: [r.admin1, r.country].filter(Boolean).join(', '), details: { country: r.country, countryCode: r.country_code, region: r.admin1, population: r.population, timezone: r.timezone, elevation: r.elevation } }));

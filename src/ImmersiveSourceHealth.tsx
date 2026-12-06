@@ -1,11 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, ArrowUpRight, Camera, Plane, RefreshCw } from "lucide-react";
+import { flightSourceState, newestFlightReport } from "./flightSourceState.js";
 import type { FlightArea } from "./LiveFlightPanel";
 import type { FeedResult } from "./types";
 import "./immersive-source-health.css";
 
 type CameraCatalog = FeedResult & { partial?: boolean };
 type Status = { label: string; tone: "working" | "waiting" | "problem" };
+
+const flightStatuses: Record<ReturnType<typeof flightSourceState>, Status> = {
+  paused: { label: "Paused", tone: "waiting" },
+  connecting: { label: "Connecting", tone: "waiting" },
+  retained: { label: "Last known reports", tone: "problem" },
+  unavailable: { label: "Unavailable", tone: "problem" },
+  empty: { label: "Area checked", tone: "working" },
+  live: { label: "Receiving reports", tone: "working" },
+  waiting: { label: "Waiting for fresh reports", tone: "waiting" },
+};
 
 const cameraOperators = [
   {
@@ -33,24 +44,6 @@ function timeValue(time: string | number | undefined) {
   return typeof time === "number"
     ? new Date(time).getTime()
     : Date.parse(time || "");
-}
-
-function flightStatus(
-  feed: FeedResult | undefined,
-  paused: boolean,
-  age: number,
-): Status {
-  if (paused) return { label: "Paused", tone: "waiting" };
-  if (!feed) return { label: "Connecting", tone: "waiting" };
-  if (feed.stale && feed.items.length)
-    return { label: "Last known reports", tone: "problem" };
-  if (feed.status === "unavailable")
-    return { label: "Unavailable", tone: "problem" };
-  if (!feed.items.length) return { label: "Area checked", tone: "working" };
-  if (feed.status === "live" && age <= 15000 && age >= -5000) {
-    return { label: "Receiving reports", tone: "working" };
-  }
-  return { label: "Waiting for fresh reports", tone: "waiting" };
 }
 
 function catalogStatus(
@@ -117,19 +110,10 @@ export default function ImmersiveSourceHealth({
     return () => window.clearInterval(timer);
   }, []);
 
-  const newestReport = useMemo(() => {
-    let latest = 0;
-    for (const item of feed?.items ?? []) {
-      const at = timeValue(item.time);
-      if (Number.isFinite(at)) latest = Math.max(latest, at);
-    }
-    return latest;
-  }, [feed?.items]);
-  const sourceStatus = flightStatus(
-    feed,
-    paused,
-    newestReport ? now - newestReport : Infinity,
-  );
+  const newestReport = useMemo(() => newestFlightReport(feed?.items), [feed?.items]);
+  const sourceStatus = flightStatuses[
+    flightSourceState(feed, paused, newestReport ? now - newestReport : Infinity)
+  ];
   const center =
     area.name || `${area.lat.toFixed(2)}°, ${area.lon.toFixed(2)}°`;
   const lastCheck = timeValue(feed?.lastAttemptAt || feed?.updatedAt);

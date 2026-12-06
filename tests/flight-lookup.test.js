@@ -58,6 +58,26 @@ test("case variants coalesce on the same provider and preserve reported time and
   assert.equal(first.result.center, undefined);
 });
 
+test("vertical rate preserves reported zero and signed values with their measurement source", async () => {
+  const rows = [
+    { baro_rate: 0, geom_rate: 384 },
+    { baro_rate: -960, geom_rate: -896 },
+    { baro_rate: null, geom_rate: 1280 },
+    { baro_rate: "256", geom_rate: Infinity },
+  ];
+  const raw = fixture();
+  raw.ac = rows.map((rates, index) => ({ ...raw.ac[0], hex: `abc12${index}`, ...rates }));
+  const data = await loadFeed("flightLookup", base, {
+    storage: new Map(), now, request: async () => raw,
+  });
+  assert.deepEqual(data.items.map(({ details }) => [details.verticalRate, details.verticalRateSource]), [
+    [0, "barometric"],
+    [-960, "barometric"],
+    [1280, "geometric"],
+    [null, null],
+  ]);
+});
+
 test("lookup never substitutes unrelated or positionless aircraft for a matching callsign", async () => {
   const requests = [];
   const data = await loadFeed("flightLookup", base, {

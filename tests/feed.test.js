@@ -229,6 +229,38 @@ test('weather observation time accounts for provider timezone offset', async () 
   const data = await loadFeed('weather', {}, { storage: new Map(), request: async () => ({ current: { time: '2026-11-15T20:00', temperature_2m: 12, apparent_temperature: 10, wind_speed_10m: 5, weather_code: 0 }, utc_offset_seconds: -18000, timezone: 'America/New_York', daily: {} }) });
   assert.equal(data.items[0].time, '2026-11-16T01:00:00.000Z');
   assert.equal(data.items[0].details.modelBased, true);
+  assert.deepEqual(data.items[0].details.hourlyForecast, []);
+});
+
+test('hourly weather keeps upcoming model times, valid values, and a bounded horizon', async () => {
+  const data = await loadFeed('weather', { lat: 27.717, lon: 85.324 }, {
+    storage: new Map(),
+    request: async url => {
+      const query = new URL(url).searchParams;
+      assert.equal(query.get('timezone'), 'auto');
+      assert.equal(query.get('forecast_hours'), '8');
+      assert.equal(query.get('forecast_days'), '5');
+      return {
+        current: { time: '2026-12-07T00:00', temperature_2m: 5, apparent_temperature: 3, wind_speed_10m: 8, weather_code: null },
+        utc_offset_seconds: 20700,
+        timezone: 'Asia/Kathmandu',
+        hourly: {
+          time: ['2026-12-06T23:00', '2026-12-07T00:00', '2026-12-07T01:00', '2026-12-07T02:00', '2026-12-07T03:00', '2026-12-07T04:00', '2026-12-07T05:00', '2026-12-07T06:00', '2026-12-07T07:00'],
+          temperature_2m: [5, 4, 3, null, 1, 0, 1, 3, 4],
+          precipitation_probability: [3, 4, 0, 120, 15, 1, 0, 0, 1],
+          weather_code: [3, 66, 67, null, 45, 2, 1, 0, 0],
+        },
+      };
+    },
+  });
+  const weather = data.items[0];
+  assert.equal(weather.time, '2026-12-06T18:15:00.000Z');
+  assert.equal(weather.title, 'Conditions unavailable');
+  assert.equal(weather.details.hourlyForecast.length, 5);
+  assert.deepEqual(weather.details.hourlyForecast[0], {
+    time: '2026-12-07T01:00', temperature: 3, precipitationProbability: 0, conditions: 'Freezing rain',
+  });
+  assert.equal(weather.details.hourlyForecast.at(-1).time, '2026-12-07T06:00');
 });
 
 const caltransCamera = (overrides = {}) => ({
@@ -331,7 +363,53 @@ function deferred() {
   return { promise, resolve, reject };
 }
 const flightFixture = () => ({ now: FLIGHT_NOW, ac: [{ hex: 'abc123', flight: 'TW123', lat: 40, lon: -73, alt_baro: 12000, gs: 250, track: 45, seen_pos: 0 }] });
-const issFixture = () => ({ latitude: 1, longitude: 2, altitude: 420, velocity: 27500, timestamp: 1794787200 });
+const issFixture = () => ({ latitude: 1, longitude: 2, altitude: 420, velocity: 27500, timestamp: Math.floor(FLIGHT_NOW / 1000) });
+const issElements = {
+  NORAD_CAT_ID: 25544, EPOCH: '2026-12-06T11:42:48.070368', MEAN_MOTION: 15.4975101,
+  ECCENTRICITY: 0.0007282, INCLINATION: 51.63, RA_OF_ASC_NODE: 167.3732,
+  ARG_OF_PERICENTER: 101.3387, MEAN_ANOMALY: 258.842, BSTAR: 0.0001746,
+  MEAN_MOTION_DOT: 0.0000944, MEAN_MOTION_DDOT: 0,
+};
+
+test('ISS falls back to a labeled estimate from fresh published elements and reuses the elements', async () => {
+  const paths = [];
+  let clock = Date.parse('2026-12-06T18:28:38Z');
+  const options = {
+    storage: new Map(), now: () => clock,
+    async request(address, type, options) {
+      paths.push(address);
+      assert.equal(type, 'json');
+      assert.deepEqual(options, { timeoutMs: 3000, attempts: 1, redirect: 'error' });
+      if (address.startsWith('https://api.wheretheiss.at/')) return { ...issFixture(), timestamp: clock / 1000 - 60 };
+      return [issElements];
+    },
+  };
+  const result = await loadFeed('iss', {}, options);
+  assert.deepEqual(paths, ['https://api.wheretheiss.at/v1/satellites/25544', 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=JSON']);
+  assert.equal(result.provider, 'celestrak');
+  assert.equal(result.fallbackUsed, true);
+  assert.equal(result.providerUpdatedAt, '2026-12-06T11:42:48.070Z');
+  const [item] = result.items;
+  assert.equal(item.details.modelBased, true);
+  assert.equal(item.details.elementsEpoch, result.providerUpdatedAt);
+  assert.equal(item.time, '2026-12-06T18:28:38.000Z');
+  assert.ok(Math.abs(item.lat - 34.7013) < .002);
+  assert.ok(Math.abs(item.lon - -39.7740) < .002);
+  assert.ok(Math.abs(item.details.altitude - 415.55) < .2);
+  clock += 5001;
+  const advanced = await loadFeed('iss', {}, options);
+  assert.equal(paths.length, 3);
+  assert.notEqual(advanced.items[0].lon, item.lon);
+});
+
+test('ISS rejects missing coordinates and old orbital elements', async () => {
+  await assert.rejects(loadFeed('iss', {}, {
+    storage: new Map(), now: () => Date.parse('2026-12-08T12:00:00Z'),
+    request: async (address) => address.startsWith('https://api.wheretheiss.at/')
+      ? { ...issFixture(), longitude: null }
+      : [issElements],
+  }), /old or invalid ISS orbital elements/);
+});
 
 test('concurrent polls for the same flight area share one provider request', async () => {
   const waiting = deferred(), storage = new Map();
@@ -444,7 +522,8 @@ for (const [kind, fixture] of [['flights', flightFixture], ['iss', issFixture]])
     const next = await loadFeed(kind, {}, options);
     assert.equal(requests, 2);
     assert.equal(next.items[0].time, observedTime);
-    assert.equal(observedTime, kind === 'flights' ? new Date(FLIGHT_NOW).toISOString() : '2026-11-16T00:00:00.000Z');
+    const reportedAt = kind === 'flights' ? FLIGHT_NOW : Math.floor(FLIGHT_NOW / 1000) * 1000;
+    assert.equal(observedTime, new Date(reportedAt).toISOString());
   });
 }
 

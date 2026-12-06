@@ -5,6 +5,10 @@
   margin-bottom: 8px;
 }
 
+.cinema-camera-filters[hidden] {
+  display: none;
+}
+
 .cinema-camera-filters label {
   min-width: 0;
   color: #b7cddc;
@@ -24,6 +28,10 @@
 
 .cinema-camera-search input::-webkit-search-cancel-button {
   display: none;
+}
+
+.cinema-camera-search:focus-within {
+  border-color: #a2efce;
 }
 
 .cinema-camera-count {
@@ -127,7 +135,13 @@
   margin-top: 8px;
 }
 
-.cinema-camera-empty button {
+.cinema-camera-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cinema-camera-empty-actions button {
   min-height: 44px;
   padding: 6px 12px;
   border: 1px solid #64869e77;

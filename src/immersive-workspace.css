@@ -125,7 +125,8 @@
   box-shadow: 0 0 8px #70f8cb77;
 }
 .cinema-header-state:not(.is-live) i,
-.cinema-flight-source:not(.is-live) i {
+.cinema-flight-source:not(.is-live) i,
+.cinema-footer-flight-status:not(.is-live) i {
   background: #e4bb78;
   box-shadow: none;
 }
@@ -789,6 +790,9 @@
   gap: 8px;
   align-items: center;
 }
+.cinema-footer .cinema-footer-flight-status {
+  display: none;
+}
 .cinema-loading {
   display: grid;
   place-content: center;
@@ -842,9 +846,25 @@
   .cinema-header-state {
     display: none;
   }
+  .cinema-footer-view.has-flight-status .cinema-footer-view-label {
+    display: none;
+  }
+  .cinema-footer .cinema-footer-flight-status {
+    display: inline-flex;
+    color: #ffe1ad;
+    font-size: 10px;
+    letter-spacing: 0.2px;
+  }
+  .cinema-footer .cinema-footer-flight-status.is-live {
+    color: #aafbe4;
+  }
   .cinema-flight-hud {
     width: 290px;
     right: 16px;
+  }
+  .cinema-flight-hud:not(.cinema-quake-hud) > div:first-child > strong {
+    font-size: 16px;
+    letter-spacing: 0.2px;
   }
 }
 @media (max-width: 700px) {
@@ -904,13 +924,18 @@
   .cinema-map-zoom {
     top: calc(134px + var(--cinema-safe-top));
     right: var(--cinema-edge-right);
+    grid-auto-flow: column;
+  }
+  .cinema-map-zoom button + button {
+    border-top: 0;
+    border-left: 1px solid var(--cinema-border);
   }
   .cinema-share-panel {
-    top: calc(134px + var(--cinema-safe-top));
-    right: calc(54px + var(--cinema-edge-right));
+    top: calc(185px + var(--cinema-safe-top));
+    right: var(--cinema-edge-right);
     width: min(
       330px,
-      calc(100% - 54px - var(--cinema-edge-left) - var(--cinema-edge-right))
+      calc(100% - var(--cinema-edge-left) - var(--cinema-edge-right))
     );
   }
   .cinema-panel {
@@ -921,7 +946,7 @@
     width: auto;
     max-height: min(
       44dvh,
-      calc(100dvh - 230px - var(--cinema-safe-top) - var(--cinema-safe-bottom))
+      calc(100dvh - 287px - var(--cinema-safe-top) - var(--cinema-safe-bottom))
     );
     padding: 13px;
   }
@@ -1095,7 +1120,7 @@
     border-left: 1px solid var(--cinema-border);
   }
   .cinema-share-panel {
-    top: calc(109px + var(--cinema-safe-top));
+    top: calc(159px + var(--cinema-safe-top));
     right: var(--cinema-edge-right);
     width: min(330px, 49vw);
     max-height: calc(

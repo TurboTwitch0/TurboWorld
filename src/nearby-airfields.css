@@ -1,0 +1,48 @@
+.cinema-airfield-filters {
+  display: grid;
+  gap: 4px;
+  margin: 9px 0;
+  color: var(--cinema-muted);
+  font-size: 12px;
+}
+.cinema-airfield-results {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+.cinema-airfield-results button,
+.cinema-airfield-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 9px;
+  border: 1px solid var(--cinema-border);
+  border-radius: 5px;
+  background: #102331;
+  color: #dceef7;
+  text-align: left;
+}
+.cinema-airfield-results svg {
+  flex: none;
+  color: #a8d7ff;
+}
+.cinema-airfield-results span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cinema-airfield-results small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--cinema-muted);
+}
+.cinema-airfield-credit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 12px;
+  color: #a5e8d7;
+}
