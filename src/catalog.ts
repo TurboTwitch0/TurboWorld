@@ -79,6 +79,14 @@ export const layerGroups: LayerGroup[] = [
         mode: "live",
       },
       {
+        id: "flightTrails",
+        label: "Regional flight trails",
+        color: "#65c7d4",
+        description:
+          "Show paths from recent ADS-B reports for visible aircraft. Trails build as new positions arrive.",
+        mode: "live",
+      },
+      {
         id: "iss",
         label: "Space station",
         color: "#a99df5",

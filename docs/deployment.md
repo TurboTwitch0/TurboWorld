@@ -1,11 +1,17 @@
 # TurboWorld production
 
 - One canonical site: **https://turboworld.vercel.app**
-- Production deployment: `dpl_F2bWUeK98rKwsGXAPwhNqxTvdbsR` (READY).
+- Production deployment: `dpl_CoHm7QSePcuQrddkRY1Fz3DxEKeb` (READY).
 - Project: `turboworld` in the existing `turbo-twitch` scope; project ID unchanged.
-- Verified anonymously: 2026-12-06 UTC.
+- Verified anonymously: December 7, 2026 (Central time).
 
 The requested Vercel subdomain is verified and attached to the project, so future production deployments follow it. It is public under the existing production visibility policy; individual deployment URLs remain protected. The previous owned production address permanently redirects with HTTP 308, preserving paths and queries, including API requests. Historical JSON evidence retains the URLs where those earlier tests ran. No environment configuration was republished.
+
+## December 7 update
+
+Space on the 3D globe shows the ISS position with the source and timestamp. Its optional dashed ground track covers the next 45 minutes, calculated with satellite.js and dated CelesTrak elements. Resium manages the on-demand station marker, label, and track. A phone-sized WebKit check verified the drawn track and position, as well as keyboard focus when Locate ISS closes the controls to clear the map.
+
+Atlas can show regional trails from received ADS-B positions. deck.gl uses the existing map canvas in 2D. MapLibre draws the same trails in Atlas globe projection and if the optional renderer fails. Chromium verified 327 real aircraft paths with deck.gl and checked the native fallback when the deck.gl module or its WebGL2 context was unavailable. RainViewer and plane selection remained usable. All 189 deterministic tests passed.
 
 ## December 6 update
 

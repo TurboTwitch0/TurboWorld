@@ -1028,6 +1028,14 @@
     bottom: auto;
   }
 }
+
+@media (max-width: 365px) {
+  .cinema-nav {
+    left: max(3px, env(safe-area-inset-left, 0px));
+    right: max(3px, env(safe-area-inset-right, 0px));
+    gap: 1px;
+  }
+}
 @media (max-width: 360px) {
   .cinema-header {
     gap: 5px;

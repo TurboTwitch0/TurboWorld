@@ -1,0 +1,118 @@
+.cinema-satellite-panel h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #edf6fb;
+}
+
+.cinema-satellite-toggle {
+  min-height: 44px;
+}
+
+.cinema-satellite-orbit {
+  margin: 0 0 10px;
+  color: #d1baff;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cinema-satellite-orbit span {
+  display: block;
+  color: #aec5d2;
+}
+
+.cinema-satellite-orbit a {
+  color: #8dd0ea;
+}
+
+.cinema-satellite-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cinema-satellite-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--cinema-border);
+  background: #102532;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.cinema-satellite-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0;
+  color: #b2c9d5;
+  font-size: 12px;
+}
+
+.cinema-satellite-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cinema-satellite-status.current {
+  color: #7be4bd;
+}
+.cinema-satellite-status.estimate {
+  color: #d1baff;
+}
+.cinema-satellite-status.held,
+.cinema-satellite-status.unavailable {
+  color: #f4c69e;
+}
+
+.cinema-satellite-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.cinema-satellite-details > div {
+  min-width: 0;
+  padding: 7px 8px;
+  background: #0d2736;
+  border: 1px solid #1b3a49;
+  border-radius: 4px;
+}
+
+.cinema-satellite-details dt {
+  color: #aec5d2;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.cinema-satellite-details dd {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.cinema-satellite-time {
+  grid-column: 1 / -1;
+}
+
+.cinema-satellite-source {
+  color: #a9c2ce;
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.cinema-satellite-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 4px;
+  color: #8dd0ea;
+}

@@ -1,7 +1,7 @@
 import { fetch, EnvHttpProxyAgent } from 'undici';
 import { loadAircraft, lookupAircraft } from '../lib/aircraft.js';
 import { ProviderBackoffError } from '../lib/provider-backoff.js';
-import { loadSpaceStation } from '../lib/space-station.js';
+import { loadSpaceStation, predictSpaceStationOrbit } from '../lib/space-station.js';
 
 // Public upstreams are fixed below. Caller input can never select a destination.
 const cache = new Map();
@@ -15,14 +15,14 @@ const WEATHER_HOURS = 6;
 const REQUESTED_WEATHER_HOURS = WEATHER_HOURS + 2;
 const proxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy;
 const dispatcher = proxy ? new EnvHttpProxyAgent() : undefined;
-const TTL = { earthquakes: 60_000, events: 300_000, flights: 5_000, flightLookup: 5_000, iss: 5_000, weather: 300_000, search: 300_000, news: 300_000, cameras: 300_000 };
+const TTL = { earthquakes: 60_000, events: 300_000, flights: 5_000, flightLookup: 5_000, iss: 5_000, issOrbit: 60_000, weather: 300_000, search: 300_000, news: 300_000, cameras: 300_000 };
 const SOURCES = {
   earthquakes: 'USGS Earthquake Hazards Program', events: 'NASA EONET', flights: 'Public community ADS-B networks', flightLookup: 'Public ADS-B callsign lookup',
-  iss: 'Where the ISS at?', weather: 'Open-Meteo', search: 'Open-Meteo Geocoding · GeoNames', news: 'BBC World News', cameras: 'Caltrans QuickMap · Transport for London',
+  iss: 'Where the ISS at?', issOrbit: 'CelesTrak · predicted ground track', weather: 'Open-Meteo', search: 'Open-Meteo Geocoding · GeoNames', news: 'BBC World News', cameras: 'Caltrans QuickMap · Transport for London',
 };
 const INFO_URLS = {
   earthquakes: 'https://earthquake.usgs.gov/', events: 'https://eonet.gsfc.nasa.gov/', flights: 'https://adsb.fi/', flightLookup: 'https://adsb.fi/',
-  iss: 'https://wheretheiss.at/', weather: 'https://open-meteo.com/', search: 'https://open-meteo.com/', news: 'https://www.bbc.com/news/world', cameras: 'https://quickmap.dot.ca.gov/',
+  iss: 'https://wheretheiss.at/', issOrbit: 'https://celestrak.org/NORAD/documentation/gp-data-formats.php', weather: 'https://open-meteo.com/', search: 'https://open-meteo.com/', news: 'https://www.bbc.com/news/world', cameras: 'https://quickmap.dot.ca.gov/',
 };
 
 class InputError extends Error {}
@@ -247,7 +247,7 @@ function normalizeTfl(raw, metadataUrl) {
 }
 
 export async function loadFeed(kind, params = {}, { request = upstream, storage = cache, now = Date.now } = {}) {
-  if (!Object.hasOwn(TTL, kind)) throw new InputError('Unknown feed. Choose earthquakes, events, flights, flightLookup, iss, weather, search, news, or cameras.');
+  if (!Object.hasOwn(TTL, kind)) throw new InputError('Unknown feed. Choose earthquakes, events, flights, flightLookup, iss, issOrbit, weather, search, news, or cameras.');
   const lat = coordinate(params.lat, 'Latitude', 40.7, -90, 90);
   const lon = coordinate(params.lon, 'Longitude', -74, -180, 180);
   const query = kind === 'flightLookup' && typeof params.q !== 'string' ? '' : String(params.q || '').trim();
@@ -321,6 +321,19 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
     })], {
       coverage: fallbackUsed ? 'Estimated current ISS orbit' : 'Current ISS position', source: provider.name, sourceUrl: provider.url,
       provider: provider.id, providerUpdatedAt: iso(reportedAt), fallbackUsed,
+    });
+  } else if (kind === 'issOrbit') {
+    const { orbitPath, epoch, provider } = await predictSpaceStationOrbit({ request, now });
+    const [start] = orbitPath;
+    const elementsEpoch = iso(epoch);
+    data = result(kind, [item(kind, {
+      id: 'iss-orbit-25544', title: 'ISS predicted ground track',
+      lat: start.lat, lon: start.lon, time: start.time,
+      description: 'Predicted ground track for the next 45 minutes from published orbital elements.',
+      details: { orbitPath, elementsEpoch, modelBased: true },
+    })], {
+      coverage: 'ISS predicted ground track · next 45 minutes',
+      provider: provider.id, providerUpdatedAt: elementsEpoch,
     });
   } else if (kind === 'weather') {
     const forecast = new URLSearchParams({

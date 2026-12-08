@@ -2,6 +2,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -20,6 +21,8 @@ import { circleCoordinates, flightCoverageOutline } from "./map-geometry";
 import { radarFrameTime, radarTileMaxZoom } from "./radarFrames.js";
 import { useRadarFrames } from "./useRadarFrames";
 import type { AtlasView } from "./mapViewHandoff.js";
+import { atlasFlightPaths } from "./atlasFlightPaths.js";
+import type { attachDeckFlightTrails } from "./deckFlightTrails";
 import {
   addCatalog,
   catalogLayerIds,
@@ -109,7 +112,8 @@ type Props = {
   onMotionStatus?: (status: MotionStatus) => void;
   onCountry: (id: string) => void;
   onRadarInfo: (time: string) => void;
-  track: Observation[];
+  track?: Observation[];
+  showFlightTrails?: boolean;
   onSelect: (o: Observation) => void;
   onLocation: (lat: number, lon: number) => void;
   onMove: (lat: number, lon: number, zoom: number) => void;
@@ -317,6 +321,27 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   const latest = useRef(props);
   latest.current = props;
   const [loaded, setLoaded] = useState(0);
+  const [deckReady, setDeckReady] = useState(false);
+  const deckTrails = useRef<ReturnType<typeof attachDeckFlightTrails> | undefined>(
+    undefined,
+  );
+  const deckLoading = useRef<LibreMap | undefined>(undefined);
+  const deckFailed = useRef(false);
+  const visibleTrailItems = props.showFlightTrails ? props.items : undefined;
+  const flightPaths = useMemo(() => {
+    if (!props.track?.length) return [];
+    const visibleFlights = new Set<string>();
+    for (const item of visibleTrailItems ?? []) {
+      if (item.kind === "flights") visibleFlights.add(item.id);
+    }
+    return atlasFlightPaths(props.track, visibleFlights, props.selectedId);
+  }, [props.track, props.selectedId, visibleTrailItems]);
+  const wantsDeck = Boolean(
+    props.showFlightTrails && !props.globe && flightPaths.length,
+  );
+  const trailInput = useRef({ wantsDeck, flightPaths });
+  trailInput.current = { wantsDeck, flightPaths };
+  const drawingDeckTrails = wantsDeck && deckReady;
   const [catalogProblem, setCatalogProblem] = useState<"failed" | "retrying">();
   const points = useRef<number[][]>([]);
   const hoveredCountry = useRef<string | number | null>(null);
@@ -1174,9 +1199,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         type: "line",
         source: "track",
         paint: {
-          "line-color": "#42ead7",
-          "line-width": 2,
-          "line-opacity": 0.8,
+          "line-color": ["case", ["get", "selected"], "#73ffe6", "#65c7d4"],
+          "line-width": ["case", ["get", "selected"], 2.5, 1.15],
+          "line-opacity": ["case", ["get", "selected"], 0.92, 0.41],
         },
       });
       m.addSource("observations", { type: "geojson", data: emptyPoints() });
@@ -1566,6 +1591,10 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       observer.disconnect();
       if (hoverTimer) clearTimeout(hoverTimer);
       tooltip.remove();
+      deckTrails.current?.destroy();
+      deckTrails.current = undefined;
+      deckLoading.current = undefined;
+      deckFailed.current = false;
       m.remove();
       map.current = null;
       motionTask.current++;
@@ -1792,33 +1821,73 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   }, [props.radar, radarFrame, loaded]);
   useEffect(() => {
     const m = map.current;
-    if (!m?.getSource("track")) return;
-    const good = props.track.filter(
-      (o) => Number.isFinite(o.lat) && Number.isFinite(o.lon),
-    );
-    (m.getSource("track") as maplibregl.GeoJSONSource).setData({
+    const source = m?.getSource<maplibregl.GeoJSONSource>("track");
+    if (!m || !source || !m.getLayer("observed-track")) return;
+    const visibility = drawingDeckTrails ? "none" : "visible";
+    if ((m.getLayoutProperty("observed-track", "visibility") ?? "visible") !== visibility)
+      m.setLayoutProperty("observed-track", "visibility", visibility);
+    if (drawingDeckTrails) return;
+    source.setData({
       type: "FeatureCollection",
-      features:
-        good.length > 1
-          ? [
-              {
-                type: "Feature",
-                properties: {},
-                geometry: {
-                  type: "LineString",
-                  coordinates: good.map((o) => [o.lon, o.lat]),
-                },
-              },
-            ]
-          : [],
+      features: flightPaths.map(({ path, selected }) => ({
+        type: "Feature",
+        properties: { selected },
+        geometry: { type: "LineString", coordinates: path },
+      })),
     });
-  }, [props.track, loaded]);
+  }, [flightPaths, loaded, drawingDeckTrails]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m?.getLayer("observed-track")) return;
+    const controller = deckTrails.current;
+    if (!wantsDeck) {
+      controller?.setPaths([]);
+      setDeckReady(false);
+      return;
+    }
+    if (controller) {
+      controller.setPaths(flightPaths);
+      return;
+    }
+    if (deckFailed.current || deckLoading.current === m) return;
+    function useNativeTrails() {
+      if (map.current !== m) return;
+      deckFailed.current = true;
+      deckTrails.current = undefined;
+      setDeckReady(false);
+    }
+    try {
+      if (!m.getCanvas().getContext("webgl2")) {
+        useNativeTrails();
+        return;
+      }
+    } catch {
+      useNativeTrails();
+      return;
+    }
+    deckLoading.current = m;
+    void import("./deckFlightTrails")
+      .then(({ attachDeckFlightTrails }) => {
+        if (map.current !== m || !trailInput.current.wantsDeck) return;
+        const renderer = attachDeckFlightTrails(m, () => {
+          if (map.current === m && trailInput.current.wantsDeck) setDeckReady(true);
+        }, useNativeTrails);
+        deckTrails.current = renderer;
+        renderer.setPaths(trailInput.current.flightPaths);
+      })
+      .catch(useNativeTrails)
+      .finally(() => {
+        if (deckLoading.current === m) deckLoading.current = undefined;
+      });
+  }, [flightPaths, wantsDeck, loaded]);
   return (
     <>
       <div
         ref={container}
         className="world-map"
         aria-label="Interactive world map"
+        data-flight-paths={flightPaths.length}
+        data-flight-trail-renderer={drawingDeckTrails ? "deck.gl" : "maplibre"}
       />
       {props.catalog && catalogProblem && (
         <div className="atlas-catalog-recovery" role="status">

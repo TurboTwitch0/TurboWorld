@@ -14,6 +14,7 @@ import { effectiveGlobeQuality, globePixelRatio } from "./globeQuality.js";
 import { aircraftSprite } from "./aircraftSprite";
 import { observedFlightSegments } from "./observedFlightTrail.js";
 import { attachGlobeBasemap, type BasemapStatus } from "./globeBasemap";
+import { orbitEntityId, type OrbitPoint } from "./satellitePosition.js";
 import { radarTileMaxZoom } from "./radarFrames.js";
 import {
   circleCoordinates,
@@ -22,6 +23,8 @@ import {
 } from "./map-geometry";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 import "./immersive-globe.css";
+
+type OrbitOverlay = typeof import("./GlobeOrbitOverlay").default;
 
 export type GlobeView = {
   lon: number;
@@ -53,6 +56,9 @@ export type ImmersiveGlobeProps = {
   radarOpacity?: number;
   radarAttempt?: number;
   onRadarTileError?: (error: boolean) => void;
+  satellitePosition?: Observation;
+  satelliteHeld?: boolean;
+  orbitPath?: OrbitPoint[];
   stormData?: FeatureCollection;
   onReady?: () => void;
   onViewChange?: (view: GlobeView) => void;
@@ -252,6 +258,27 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       undefined,
     );
     const [adaptiveMarkers, setAdaptiveMarkers] = useState(false);
+    const [OrbitOverlay, setOrbitOverlay] = useState<OrbitOverlay>();
+    const [orbitOverlayUnavailable, setOrbitOverlayUnavailable] =
+      useState(false);
+    const showOrbitOverlay =
+      ready && Boolean(props.satellitePosition || props.orbitPath);
+
+    useEffect(() => {
+      if (!showOrbitOverlay || OrbitOverlay) return;
+      let active = true;
+      setOrbitOverlayUnavailable(false);
+      void import("./GlobeOrbitOverlay")
+        .then(({ default: Overlay }) => {
+          if (active) setOrbitOverlay(() => Overlay);
+        })
+        .catch(() => {
+          if (active) setOrbitOverlayUnavailable(true);
+        });
+      return () => {
+        active = false;
+      };
+    }, [OrbitOverlay, showOrbitOverlay]);
 
     useImperativeHandle(
       ref,
@@ -523,6 +550,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           const id = viewer.scene.pick(position, pickSize, pickSize)?.id;
           if (typeof id === "string")
             return markers.current.get(id)?.observation;
+          if (id?.id === orbitEntityId) return latest.current.satellitePosition;
           if (typeof id?.id === "string" && id.id.startsWith("aircraft-model:"))
             return markers.current.get(id.id.slice("aircraft-model:".length))
               ?.observation;
@@ -548,7 +576,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           if (
             event.pointerType !== "mouse" ||
             event.buttons ||
-            !markers.current.size
+            (!markers.current.size && !latest.current.satellitePosition)
           )
             return;
           const bounds = canvas.getBoundingClientRect();
@@ -1311,6 +1339,14 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             Loading satellite globe…
           </div>
         )}
+        {showOrbitOverlay && OrbitOverlay && viewerRef.current && (
+          <OrbitOverlay
+            viewer={viewerRef.current}
+            position={props.satellitePosition}
+            held={props.satelliteHeld ?? false}
+            orbitPath={props.orbitPath}
+          />
+        )}
         {failure && (
           <div className="immersive-globe-failure" role="alert">
             <strong>3D scene unavailable</strong>
@@ -1319,7 +1355,11 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         )}
         {ready && (
           <span className="immersive-terrain-status">
-            {tilesLoading ? "Loading detailed imagery…" : terrainState}
+            {showOrbitOverlay && orbitOverlayUnavailable
+              ? "Space overlay unavailable"
+              : tilesLoading
+                ? "Loading detailed imagery…"
+                : terrainState}
             {adaptiveMarkers && " · adaptive aircraft markers"}
           </span>
         )}

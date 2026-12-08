@@ -23,6 +23,7 @@ import {
   Plus,
   Radar,
   Route,
+  Satellite,
   Server,
   Share2,
   Trash2,
@@ -48,6 +49,8 @@ import { useRadarFrames } from "./useRadarFrames";
 import { atlasUnderGlobe, type AtlasView } from "./mapViewHandoff.js";
 import ImmersiveEarthquakePanel from "./ImmersiveEarthquakePanel";
 import ImmersiveFlightDetails from "./ImmersiveFlightDetails";
+import SatellitePanel from "./SatellitePanel";
+import { useSatelliteTracking } from "./useSatelliteTracking";
 import GlobeLoader from "./GlobeLoader";
 import { fetchStorms, type StormSnapshot } from "./storms";
 import { createId } from "./id";
@@ -76,6 +79,7 @@ type Panel =
   | "flights"
   | "imagery"
   | "weather"
+  | "space"
   | "director"
   | "cameras"
   | "sources";
@@ -210,6 +214,8 @@ export default function ImmersiveWorkspace({
   const [stormMode, setStormMode] = useState<"active" | "archive">("active");
   const [weatherVisible, setWeatherVisible] = useState(false);
   const [weatherVisited, setWeatherVisited] = useState(false);
+  const [spaceVisited, setSpaceVisited] = useState(false);
+  const satellite = useSatelliteTracking(spaceVisited, paused);
   const [radarTime, setRadarTime] = useState<number>();
   const [radarOpacity, setRadarOpacity] = useState(0.62);
   const [radarAttempt, setRadarAttempt] = useState(0);
@@ -492,6 +498,25 @@ export default function ImmersiveWorkspace({
     });
     chooseFlight(flight);
   }
+  function locateStation(position: Observation) {
+    cancelAutomaticScan();
+    setPlaying(false);
+    setMode("orbit");
+    setSelectedId(undefined);
+    setSelectedQuake(undefined);
+    setCamera(undefined);
+    if (window.innerWidth <= compactFlightWidth) {
+      setPanelOpen(false);
+      toolButtons.current.space?.focus({ preventScroll: true });
+    }
+    globe.current?.flyTo({
+      ...worldView,
+      lat: position.lat,
+      lon: position.lon,
+      height: 5_500_000,
+      duration: 1.25,
+    });
+  }
   function goToPlace(place: FlightArea & { title?: string }, closeUp: boolean) {
     setPlaying(false);
     setMode("orbit");
@@ -728,6 +753,7 @@ export default function ImmersiveWorkspace({
   const tabs: { id: Panel; label: string; icon: typeof Plane }[] = [
     { id: "flights", label: "Flights", icon: Plane },
     { id: "imagery", label: "Imagery", icon: Layers3 },
+    { id: "space", label: "Space", icon: Satellite },
     { id: "weather", label: "Weather", icon: CloudLightning },
     { id: "director", label: "Director", icon: Clapperboard },
     { id: "cameras", label: "Cameras", icon: Camera },
@@ -738,12 +764,25 @@ export default function ImmersiveWorkspace({
       <GlobeLoader
         ref={globe}
         items={globeItems}
+        satellitePosition={satellite.position}
+        satelliteHeld={
+          satellite.state === "held" || satellite.state === "paused"
+        }
+        orbitPath={satellite.orbitPath}
         selectedId={quakeMode ? selectedQuake?.id : selectedId}
         track={showTrack && mode !== "cockpit" ? selectedTrack : undefined}
         onSelect={(item) => {
           if (item.kind === "flights") chooseFlight(item);
           if (item.kind === "cameras") chooseCamera(item);
           if (item.kind === "earthquakes") chooseQuake(item);
+          if (item.kind === "iss") {
+            setPanel("space");
+            setPanelOpen(true);
+            setSpaceVisited(true);
+            setCamera(undefined);
+            setSelectedQuake(undefined);
+            setShareLink("");
+          }
         }}
         mode={mode}
         quality={quality}
@@ -855,6 +894,7 @@ export default function ImmersiveWorkspace({
               setPanelOpen(panel !== id || !panelOpen);
               setPanel(id);
               setShareLink("");
+              if (id === "space") setSpaceVisited(true);
               if (id === "weather" && !weatherVisited) {
                 setWeatherVisible(true);
                 setWeatherVisited(true);
@@ -892,6 +932,9 @@ export default function ImmersiveWorkspace({
             className="cinema-panel"
             aria-label={`${tabs.find((tab) => tab.id === panel)?.label} controls`}
           >
+            {panel === "space" && (
+              <SatellitePanel tracking={satellite} onLocate={locateStation} />
+            )}
             {panel === "imagery" && (
               <>
                 <div className="cinema-panel-heading">

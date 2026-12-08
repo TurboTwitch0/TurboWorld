@@ -42,6 +42,7 @@ import {
   Plus,
   Radio,
   RefreshCw,
+  Route,
   Ruler,
   Search,
   Send,
@@ -152,6 +153,7 @@ const iconByKind: Record<string, typeof Activity> = {
   earthquakes: Activity,
   events: Flame,
   flights: Plane,
+  flightTrails: Route,
   iss: Globe2,
   cameras: CameraIcon,
   airports: Plane,
@@ -1621,24 +1623,26 @@ export default function App() {
                                 <span className="layer-count">
                                   {layer.id === "radar"
                                     ? "RADAR"
-                                    : layer.id === "cameras"
-                                      ? n(
-                                          cameras.filter(
-                                            (camera) =>
-                                              matchesCameraFilter(
-                                                camera,
-                                                cameraFilter,
-                                              ) &&
-                                              (cameraRegion === "all" ||
-                                                camera.details?.region ===
-                                                  cameraRegion),
-                                          ).length,
-                                        )
-                                      : n(
-                                          observations.filter(
-                                            (o) => o.kind === layer.id,
-                                          ).length,
-                                        )}
+                                    : layer.id === "flightTrails"
+                                      ? "ADS-B"
+                                      : layer.id === "cameras"
+                                        ? n(
+                                            cameras.filter(
+                                              (camera) =>
+                                                matchesCameraFilter(
+                                                  camera,
+                                                  cameraFilter,
+                                                ) &&
+                                                (cameraRegion === "all" ||
+                                                  camera.details?.region ===
+                                                    cameraRegion),
+                                            ).length,
+                                          )
+                                        : n(
+                                            observations.filter(
+                                              (o) => o.kind === layer.id,
+                                            ).length,
+                                          )}
                                 </span>
                                 <span
                                   className={`switch ${enabled[layer.id] ? "on" : ""}`}
@@ -1875,10 +1879,11 @@ export default function App() {
                   if (o) select(o, false);
                 }}
                 onRadarInfo={setRadarTime}
+                showFlightTrails={Boolean(enabled.flightTrails)}
                 track={
-                  selected?.kind === "flights"
-                    ? trackSamples.filter((o) => o.id === selected.id)
-                    : []
+                  enabled.flightTrails || selected?.kind === "flights"
+                    ? trackSamples
+                    : undefined
                 }
                 onSelect={(o) => select(o, false)}
                 onLocation={location}

@@ -411,6 +411,51 @@ test('ISS rejects missing coordinates and old orbital elements', async () => {
   }), /old or invalid ISS orbital elements/);
 });
 
+test('the ISS ground track uses published elements for ordered predictions only', async () => {
+  const start = Date.parse('2026-12-06T18:28:38Z');
+  const report = await loadFeed('issOrbit', {}, {
+    storage: new Map(), now: () => start,
+    request: async (address) => {
+      assert.equal(address, 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=JSON');
+      return [issElements];
+    },
+  });
+  assert.equal(report.providerUpdatedAt, '2026-12-06T11:42:48.070Z');
+  const { modelBased, orbitPath, elementsEpoch } = report.items[0].details;
+  assert.equal(modelBased, true);
+  assert.equal(elementsEpoch, report.providerUpdatedAt);
+  assert.equal(orbitPath.length, 46);
+  for (const [minute, point] of orbitPath.entries()) {
+    assert.equal(Date.parse(point.time), start + minute * 60_000);
+    assert.ok(Number.isFinite(point.lat) && Math.abs(point.lat) <= 90);
+    assert.ok(Number.isFinite(point.lon) && Math.abs(point.lon) <= 180);
+  }
+  assert.ok(Math.abs(orbitPath[0].lat - 34.7013) < .002);
+  assert.notEqual(orbitPath.at(-1).lat, orbitPath[0].lat);
+});
+
+test('an ISS track and a position fallback share a pending elements request', async () => {
+  const waiting = deferred();
+  const start = Date.parse('2026-12-06T18:28:38Z');
+  let elementRequests = 0;
+  const options = {
+    storage: new Map(), now: () => start,
+    async request(address) {
+      if (address.startsWith('https://api.wheretheiss.at/')) throw new Error('Unavailable');
+      elementRequests++;
+      await waiting.promise;
+      return [issElements];
+    },
+  };
+  const track = loadFeed('issOrbit', {}, options);
+  const position = loadFeed('iss', {}, options);
+  waiting.resolve();
+  const [ground, estimated] = await Promise.all([track, position]);
+  assert.equal(elementRequests, 1);
+  assert.equal(ground.items[0].lat, estimated.items[0].lat);
+  assert.equal(ground.items[0].lon, estimated.items[0].lon);
+});
+
 test('concurrent polls for the same flight area share one provider request', async () => {
   const waiting = deferred(), storage = new Map();
   let requests = 0;
