@@ -35,10 +35,12 @@ export type GlobeView = {
   heading: number;
   pitch: number;
 };
+export type GlobeTraffic = { shown: number; inView: number; nearest: Observation[] };
 export type ImmersiveGlobeHandle = {
   flyTo: (view: GlobeView & { duration?: number }) => void;
   getView: () => GlobeView | undefined;
   getMapCenter: () => { lat: number; lon: number } | undefined;
+  getTraffic: () => GlobeTraffic | undefined;
   zoomBy: (factor: number) => void;
   retryImagery: () => void;
 };
@@ -277,6 +279,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
     const aircraftCollection = useRef<Cesium.BillboardCollection | null>(null);
     const cameraHalos = useRef<Cesium.BillboardCollection | null>(null);
     const revealAircraft = useRef<() => void>(() => {});
+    const trafficSnapshot = useRef<GlobeTraffic | undefined>(undefined);
     const nearbyAircraft = useRef(new Map<string, AircraftModel>());
     const applyQuality = useRef<(() => void) | null>(null);
     const selectedModel = useRef<AircraftModel | null>(null);
@@ -354,6 +357,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             lat: Cesium.Math.toDegrees(location.latitude),
             lon: Cesium.Math.toDegrees(location.longitude),
           };
+        },
+        getTraffic() {
+          return trafficSnapshot.current;
         },
         zoomBy(factor) {
           const viewer = viewerRef.current;
@@ -578,6 +584,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               setTerrainState("Globe surface · elevation unavailable");
           });
         const canvas = viewer.canvas;
+        const occluder = new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid);
+        const screenPoint = new Cesium.Cartesian2();
+        let pointerType = "mouse";
         function pickObservation(position: Cesium.Cartesian2) {
           // Cesium measures the pick rectangle in drawing buffer pixels.
           const pixelRatio =
@@ -596,11 +605,28 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         }
         viewer.screenSpaceEventHandler.setInputAction(
           (event: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
-            const observation = pickObservation(event.position);
+            const observation = pickObservation(event.position) ||
+              (pointerType === "touch" && nearestTouchTarget(event.position));
             if (observation) latest.current.onSelect(observation);
           },
           Cesium.ScreenSpaceEventType.LEFT_CLICK,
         );
+        function nearestTouchTarget(position: Cesium.Cartesian2) {
+          let closest: Observation | undefined;
+          let bestDistance = 22 * 22;
+          occluder.cameraPosition = viewer.camera.positionWC;
+          for (const { primitive, observation } of markers.current.values()) {
+            if (!primitive.show || !occluder.isPointVisible(primitive.position)) continue;
+            const point = viewer.scene.cartesianToCanvasCoordinates(primitive.position, screenPoint);
+            if (!point) continue;
+            const distance = Cesium.Cartesian2.distanceSquared(position, point);
+            if (distance < bestDistance) {
+              bestDistance = distance;
+              closest = observation;
+            }
+          }
+          return closest;
+        }
         let hoverTimer = 0;
         function dismissHover() {
           window.clearTimeout(hoverTimer);
@@ -633,12 +659,16 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         }
         canvas.addEventListener("pointermove", inspectHover);
         canvas.addEventListener("pointerleave", dismissHover);
-        canvas.addEventListener("pointerdown", dismissHover);
+        function startPointer(event: PointerEvent) {
+          pointerType = event.pointerType;
+          dismissHover();
+        }
+        canvas.addEventListener("pointerdown", startPointer);
         stopHover = () => {
           dismissHover();
           canvas.removeEventListener("pointermove", inspectHover);
           canvas.removeEventListener("pointerleave", dismissHover);
-          canvas.removeEventListener("pointerdown", dismissHover);
+          canvas.removeEventListener("pointerdown", startPointer);
         };
         let lastCameraEmit = 0;
         viewer.camera.changed.addEventListener(() => {
@@ -707,8 +737,6 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         let lastSelectedId: string | undefined;
         let lastDensityUpdate = -Infinity;
         let visibleAircraft = new Set<string>();
-        const occluder = new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid);
-        const screenPoint = new Cesium.Cartesian2();
         revealAircraft.current = () => { lastDensityUpdate = -Infinity; };
         function updateDensity(now: number, selectedId?: string) {
           const { canvas, camera, scene } = viewer;
@@ -733,6 +761,20 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             maxVisible: overview ? (compact ? 18 : 42) : (compact ? 55 : 145),
             selectedId,
           });
+          const shown = candidates.filter(({ id }) => visibleAircraft.has(id));
+          const centerX = width / 2;
+          const centerY = height / 2;
+          const distance = ({ x, y }: { x: number; y: number }) =>
+            (x - centerX) ** 2 + (y - centerY) ** 2;
+          trafficSnapshot.current = {
+            shown: shown.length,
+            inView: candidates.length,
+            nearest: shown.sort((a, b) => distance(a) - distance(b)).slice(0, 8)
+              .flatMap(({ id }) => {
+                const item = aircraftMarkers.current.get(id)?.observation;
+                return item ? [item] : [];
+              }),
+          };
           if (host.current) {
             host.current.dataset.shownAircraft = String(visibleAircraft.size);
             host.current.dataset.inViewAircraft = String(candidates.length);
@@ -1018,6 +1060,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         pointCollection.current = null;
         aircraftCollection.current = null;
         cameraHalos.current = null;
+        trafficSnapshot.current = undefined;
         revealAircraft.current = () => {};
         aircraftMarkers.current.clear();
         nearbyAircraft.current.clear();

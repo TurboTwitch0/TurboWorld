@@ -1,7 +1,7 @@
 # TurboWorld production
 
 - One canonical site: **https://turboworld.vercel.app**
-- Production deployment: `dpl_GvA55S7ps8AVFx7dbyMPUMikTGWH` (READY).
+- Production deployment: `dpl_B68gddjJrxWbg98z7hFkmH7XNWaG` (READY).
 - Project: `turboworld` in the existing `turbo-twitch` scope; project ID unchanged.
 - Verified anonymously: December 8, 2026 (Central time).
 
@@ -12,6 +12,8 @@ The requested Vercel subdomain is verified and attached to the project, so futur
 Both maps use wider aircraft spacing at wide zoom and reveal nearby planes as the user zooms in. Selected and followed flights retain priority. The live source and searchable flight list keep the full scan. Plane icons have stronger silhouettes, and camera markers distinguish continuous sources with a green glow and other sources with a blue glow.
 
 Portrait phones start with the map open and tools at the bottom. Camera Browse all opens the complete directory. A 320-pixel WebKit check verified 2,573 listings, the player above the navigation dock, and advancing video from the Holwerd waterfront webcam. All 192 automated tests passed.
+
+The globe also offers a Planes in view picker and more forgiving targets on touchscreens. Closing a selected plane returns to the previous view. The Cameras panel opens at the current map position, and Nearby sorts the current results by distance from the chosen center. Browser checks covered both workflows at 320 pixels wide.
 
 ## December 7 update
 

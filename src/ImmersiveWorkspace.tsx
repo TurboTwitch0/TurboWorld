@@ -34,6 +34,7 @@ import type { Camera as CameraSource, FeedResult, Observation } from "./types";
 import type { FlightArea } from "./LiveFlightPanel";
 import type {
   GlobeQuality,
+  GlobeTraffic,
   GlobeView,
   ImmersiveGlobeHandle,
 } from "./ImmersiveGlobe";
@@ -168,10 +169,15 @@ export default function ImmersiveWorkspace({
   const cameraClose = useRef<HTMLButtonElement>(null);
   const quakeClose = useRef<HTMLButtonElement>(null);
   const flightClose = useRef<HTMLButtonElement>(null);
+  const trafficButton = useRef<HTMLButtonElement>(null);
+  const trafficClose = useRef<HTMLButtonElement>(null);
+  const viewBeforeSelection = useRef<GlobeView | undefined>(undefined);
   const [panel, setPanel] = useState<Panel>("flights");
   const [panelOpen, setPanelOpen] = useState(
     () => !window.matchMedia("(max-width: 700px) and (orientation: portrait)").matches,
   );
+  const [trafficOpen, setTrafficOpen] = useState(false);
+  const [traffic, setTraffic] = useState<GlobeTraffic>();
   const [ready, setReady] = useState(false);
   const [quality, setQuality] = useState<GlobeQuality>(() => {
     try {
@@ -369,6 +375,24 @@ export default function ImmersiveWorkspace({
     if (isQuakeOpen) quakeClose.current?.focus({ preventScroll: true });
   }, [isQuakeOpen]);
   useEffect(() => {
+    if (!trafficOpen) return;
+    trafficClose.current?.focus({ preventScroll: true });
+    const refreshTraffic = () => {
+      const next = globe.current?.getTraffic();
+      if (!next) return;
+      setTraffic((prior) =>
+        prior && prior.shown === next.shown && prior.inView === next.inView &&
+        prior.nearest.length === next.nearest.length &&
+        prior.nearest.every((plane, index) => plane === next.nearest[index])
+          ? prior
+          : next,
+      );
+    };
+    refreshTraffic();
+    const refreshTimer = window.setInterval(refreshTraffic, 1500);
+    return () => window.clearInterval(refreshTimer);
+  }, [trafficOpen]);
+  useEffect(() => {
     if (selectedId && window.innerWidth <= compactFlightWidth)
       flightClose.current?.focus({ preventScroll: true });
   }, [selectedId]);
@@ -378,6 +402,9 @@ export default function ImmersiveWorkspace({
       if (shareLink) {
         setShareLink("");
         shareButton.current?.focus({ preventScroll: true });
+      } else if (trafficOpen) {
+        setTrafficOpen(false);
+        trafficButton.current?.focus({ preventScroll: true });
       } else if (selectedQuake) {
         setSelectedQuake(undefined);
         setPanelOpen(true);
@@ -390,9 +417,7 @@ export default function ImmersiveWorkspace({
           loadCameraCatalogs();
         toolButtons.current.cameras?.focus({ preventScroll: true });
       } else if (selectedId) {
-        setSelectedId(undefined);
-        setMode("orbit");
-        toolButtons.current.flights?.focus({ preventScroll: true });
+        clearFlight();
       } else if (panelOpen) {
         setPanelOpen(false);
         toolButtons.current[panel]?.focus({ preventScroll: true });
@@ -410,6 +435,7 @@ export default function ImmersiveWorkspace({
     panel,
     panelOpen,
     shareLink,
+    trafficOpen,
   ]);
   useEffect(() => {
     return () => {
@@ -477,6 +503,9 @@ export default function ImmersiveWorkspace({
     flight: Observation,
     nextMode: "follow" | "cockpit" = "follow",
   ) {
+    if (!selectedId && mode === "orbit")
+      viewBeforeSelection.current = globe.current?.getView();
+    setTrafficOpen(false);
     setPlaying(false);
     setSelectedId(flight.id);
     setSelectedSnapshot(flight);
@@ -490,6 +519,17 @@ export default function ImmersiveWorkspace({
     setCamera(undefined);
     if (window.innerWidth <= compactFlightWidth) setPanelOpen(false);
   }
+  function restoreBeforeSelection() {
+    const view = viewBeforeSelection.current;
+    viewBeforeSelection.current = undefined;
+    if (view) globe.current?.flyTo({ ...view, duration: 0.65 });
+  }
+  function clearFlight() {
+    setMode("orbit");
+    setSelectedId(undefined);
+    restoreBeforeSelection();
+    toolButtons.current.flights?.focus({ preventScroll: true });
+  }
   function chooseLookupFlight(flight: Observation) {
     cancelAutomaticScan();
     onRegion({
@@ -498,6 +538,7 @@ export default function ImmersiveWorkspace({
       name: `${flight.title} report area`,
     });
     chooseFlight(flight);
+    viewBeforeSelection.current = undefined;
   }
   function locateStation(position: Observation) {
     cancelAutomaticScan();
@@ -824,6 +865,8 @@ export default function ImmersiveWorkspace({
             setPlaying(false);
             setSelectedId(undefined);
             setCamera(undefined);
+            setTrafficOpen(false);
+            viewBeforeSelection.current = undefined;
             globe.current?.flyTo({ ...worldView, duration: 1 });
           }}
           aria-label="TurboWorld globe overview"
@@ -895,6 +938,7 @@ export default function ImmersiveWorkspace({
               setPanelOpen(panel !== id || !panelOpen);
               setPanel(id);
               setShareLink("");
+              setTrafficOpen(false);
               if (id === "space") setSpaceVisited(true);
               if (id === "weather" && !weatherVisited) {
                 setWeatherVisible(true);
@@ -916,7 +960,7 @@ export default function ImmersiveWorkspace({
                 setMode("orbit");
                 setSelectedId(undefined);
                 setPlaying(false);
-                globe.current?.flyTo({ ...worldView, duration: 0.7 });
+                if (selectedId) restoreBeforeSelection();
               }
             }}
           >
@@ -1366,6 +1410,7 @@ export default function ImmersiveWorkspace({
             catalogPending={cameraCatalogLoading}
             onSelect={chooseCamera}
             onVisibleCameras={setVisibleCameras}
+            getNearbyCenter={() => globe.current?.getMapCenter()}
           />
           {!cameraCatalogLoading &&
             cameraCatalogs.some(
@@ -1404,14 +1449,76 @@ export default function ImmersiveWorkspace({
             ref={shareButton}
             title="Share map view"
             aria-expanded={Boolean(shareLink)}
-            onClick={shareLink ? () => setShareLink("") : shareView}
+            onClick={() => {
+              setTrafficOpen(false);
+              if (shareLink) setShareLink("");
+              else shareView();
+            }}
           >
             <Share2 size={17} />
           </button>
         </div>
       )}
       {ready && !camera && !selected && panel === "flights" && flights.length > 0 && (
-        <div className="cinema-map-key">Zoom in to reveal more planes</div>
+        <button
+          type="button"
+          className="cinema-map-key cinema-traffic-toggle"
+          ref={trafficButton}
+          aria-expanded={trafficOpen}
+          onClick={() => {
+            setShareLink("");
+            setPanelOpen(false);
+            setTrafficOpen((open) => !open);
+          }}
+        >
+          <Plane size={16} aria-hidden="true" /> Planes in view
+        </button>
+      )}
+      {trafficOpen && !selected && panel === "flights" && (
+        <section className="cinema-traffic-popup" aria-label="Planes in view">
+          <header>
+            <div>
+              <strong>Planes in view</strong>
+              {traffic && traffic.inView > 0 && (
+                <p>{traffic.shown} shown · {traffic.inView} reports in view</p>
+              )}
+            </div>
+            <button
+              type="button"
+              ref={trafficClose}
+              aria-label="Close planes in view"
+              onClick={() => {
+                setTrafficOpen(false);
+                trafficButton.current?.focus({ preventScroll: true });
+              }}
+            >
+              <X size={17} />
+            </button>
+          </header>
+          {traffic?.nearest.length ? (
+            <ul>
+              {traffic.nearest.map((plane) => (
+                <li key={plane.id}>
+                  <button type="button" onClick={() => chooseFlight(plane)}>
+                    <Plane size={16} aria-hidden="true" />
+                    <strong>{plane.title}</strong>
+                    <small>{telemetry(plane.details?.altitude, "ft")}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="cinema-muted">No flight reports in this view.</p>
+          )}
+          <button type="button" className="cinema-traffic-scan" onClick={() => {
+            setTrafficOpen(false);
+            setPanelOpen(true);
+            scanAircraftHere();
+            toolButtons.current.flights?.focus({ preventScroll: true });
+          }}>
+            <Crosshair size={16} aria-hidden="true" /> Scan this area
+          </button>
+        </section>
       )}
       {ready && !camera && panel === "cameras" && (
         <div className="cinema-map-key cinema-camera-key" aria-label="Camera map legend">
@@ -1531,12 +1638,9 @@ export default function ImmersiveWorkspace({
             )}
             <button
               aria-label="Clear selected 3D aircraft"
+              title="Back to map"
               ref={flightClose}
-              onClick={() => {
-                setMode("orbit");
-                setSelectedId(undefined);
-                toolButtons.current.flights?.focus({ preventScroll: true });
-              }}
+              onClick={clearFlight}
             >
               <X size={17} />
             </button>

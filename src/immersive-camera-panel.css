@@ -42,6 +42,7 @@
 
 .cinema-camera-results {
   display: flex;
+  flex-wrap: wrap-reverse;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -54,6 +55,24 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+
+.cinema-camera-result-actions {
+  flex-wrap: wrap;
+}
+
+.cinema-camera-distance-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #b7cddc;
+  font-size: 12px;
+}
+
+.cinema-camera-distance-controls .cinema-camera-saved-filter {
+  justify-content: center;
+  min-width: 44px;
 }
 
 .cinema-camera-row-meta small:last-child {
@@ -180,6 +199,7 @@
 
   .cinema-camera-results {
     margin: 4px 0;
+    gap: 2px 8px;
   }
 
   .cinema-camera-discovery .cinema-camera-row-select {

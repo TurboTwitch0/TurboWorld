@@ -5,6 +5,8 @@ import {
   ChevronRight,
   Globe2,
   Image,
+  LocateFixed,
+  MapPin,
   Search,
   Video,
   X,
@@ -15,6 +17,7 @@ import {
   type CameraFilter,
 } from "./cameras";
 import { exploreItems } from "./explorer.js";
+import { haversineKm } from "./workspace.js";
 import type { Camera } from "./types";
 import "./immersive-camera-panel.css";
 
@@ -28,6 +31,22 @@ const cameraTypes: { id: CameraFilter; label: string }[] = [
   { id: "clips", label: "Recent clips" },
   { id: "all", label: "All cameras" },
 ];
+
+type CameraCenter = { lat: number; lon: number };
+
+function located({ lat, lon }: CameraCenter) {
+  return (
+    Number.isFinite(lat) &&
+    Math.abs(lat) <= 90 &&
+    Number.isFinite(lon) &&
+    Math.abs(lon) <= 180
+  );
+}
+
+function cameraDistance(km: number) {
+  if (km < 1) return `${Math.round(km * 1000).toLocaleString()} m`;
+  return `${Math.round(km).toLocaleString()} km`;
+}
 
 function cameraArea(camera: Camera) {
   const region = camera.details?.region;
@@ -63,6 +82,7 @@ export default function ImmersiveCameraPanel({
   onSelect,
   onToggleSaved,
   onVisibleCameras,
+  getNearbyCenter,
 }: {
   cameras: Camera[];
   selectedId?: string;
@@ -71,12 +91,15 @@ export default function ImmersiveCameraPanel({
   onSelect: (camera: Camera) => void;
   onToggleSaved?: (camera: Camera) => void;
   onVisibleCameras?: (cameras: Camera[]) => void;
+  getNearbyCenter?: () => CameraCenter | undefined;
 }) {
   const [type, setType] = useState<CameraFilter>("live");
   const [area, setArea] = useState("");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(pageSize);
   const [onlySaved, setOnlySaved] = useState(false);
+  const [nearbyCenter, setNearbyCenter] = useState<CameraCenter>();
+  const [centerMissing, setCenterMissing] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const resultSummary = useRef<HTMLParagraphElement>(null);
   const cameraList = useRef<HTMLDivElement>(null);
@@ -103,16 +126,36 @@ export default function ImmersiveCameraPanel({
     [eligible],
   );
   const selectedArea = !onlySaved && areas.includes(area) ? area : "";
-  const matches = useMemo(
-    () =>
-      exploreItems(
-        selectedArea
-          ? eligible.filter((camera) => cameraArea(camera) === selectedArea)
-          : eligible,
-        { query },
-      ),
-    [eligible, query, selectedArea],
-  );
+  const { matches, distances } = useMemo(() => {
+    const matches = exploreItems(
+      selectedArea
+        ? eligible.filter((camera) => cameraArea(camera) === selectedArea)
+        : eligible,
+      { query },
+    );
+    const distances = new Map<string, number>();
+    if (nearbyCenter) {
+      for (const camera of matches) {
+        if (located(camera)) {
+          distances.set(
+            camera.id,
+            haversineKm(
+              nearbyCenter.lat,
+              nearbyCenter.lon,
+              camera.lat,
+              camera.lon,
+            ),
+          );
+        }
+      }
+      matches.sort(
+        (a, b) =>
+          (distances.get(a.id) ?? Number.MAX_VALUE) -
+          (distances.get(b.id) ?? Number.MAX_VALUE),
+      );
+    }
+    return { matches, distances };
+  }, [eligible, nearbyCenter, query, selectedArea]);
   useEffect(() => onVisibleCameras?.(matches), [matches, onVisibleCameras]);
   useLayoutEffect(() => {
     const index = focusResultIndex.current;
@@ -135,6 +178,17 @@ export default function ImmersiveCameraPanel({
     setArea("");
     setLimit(pageSize);
     resultSummary.current?.focus({ preventScroll: true });
+  }
+
+  function sortNearCenter() {
+    const center = getNearbyCenter?.();
+    if (!center || !located(center)) {
+      setCenterMissing(true);
+      return;
+    }
+    setNearbyCenter({ lat: center.lat, lon: center.lon });
+    setCenterMissing(false);
+    setLimit(pageSize);
   }
 
   const waitingForCatalog =
@@ -235,13 +289,28 @@ export default function ImmersiveCameraPanel({
             <>
               {showing < matches.length &&
                 `Showing ${showing.toLocaleString()} of `}
-              {matches.length.toLocaleString()}{" "}
-              {onlySaved && "saved "}
+              {matches.length.toLocaleString()} {onlySaved && "saved "}
               {matches.length === 1 ? "camera" : "cameras"}
             </>
           )}
         </p>
         <div className="cinema-camera-result-actions">
+          {getNearbyCenter && (
+            <button
+              className="cinema-camera-saved-filter"
+              type="button"
+              aria-pressed={Boolean(nearbyCenter)}
+              onClick={() => {
+                if (nearbyCenter) {
+                  setNearbyCenter(undefined);
+                  setCenterMissing(false);
+                  setLimit(pageSize);
+                } else sortNearCenter();
+              }}
+            >
+              <MapPin size={15} aria-hidden="true" /> Nearby
+            </button>
+          )}
           {!onlySaved && (type !== "all" || selectedArea) && (
             <button
               className="cinema-camera-saved-filter"
@@ -268,13 +337,34 @@ export default function ImmersiveCameraPanel({
           )}
         </div>
       </div>
+      {nearbyCenter && (
+        <div className="cinema-camera-distance-controls">
+          <span>Distance from the selected map center</span>
+          <button
+            className="cinema-camera-saved-filter"
+            type="button"
+            aria-label="Use current map center"
+            title="Use current map center"
+            onClick={sortNearCenter}
+          >
+            <LocateFixed size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      {centerMissing && (
+        <p className="cinema-muted" role="status">
+          Center the globe on land or water, then try again.
+        </p>
+      )}
       {matches.length > 0 && (
         <>
           <div className="cinema-camera-list" ref={cameraList}>
             {matches.slice(0, limit).map((item, index) => {
               const { icon: Icon, label, tone } = cameraMedia(item);
               const operator = item.details?.operator;
+              const distance = distances.get(item.id);
               const subtitle = [
+                distance === undefined ? "" : cameraDistance(distance),
                 cameraArea(item),
                 typeof operator === "string" ? operator : "",
               ]
@@ -358,10 +448,7 @@ export default function ImmersiveCameraPanel({
           </p>
           <div className="cinema-camera-empty-actions">
             {canBroaden && (
-              <button
-                type="button"
-                onClick={browseAll}
-              >
+              <button type="button" onClick={browseAll}>
                 Search all cameras
               </button>
             )}

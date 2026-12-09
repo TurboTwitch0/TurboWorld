@@ -47,7 +47,7 @@ The default 3D workspace includes satellite terrain, aircraft follow and cockpit
 - Observed aircraft/ISS history collected during this session, retained locally for 24 hours (up to 5,000 observations). No historical data is invented or extrapolated.
 - GeoJSON point import and GeoJSON/CSV export, with input validation and spreadsheet formula escaping.
 - A deterministic local observation-search assistant. It is **not an AI model** and does not claim generated intelligence.
-- The portrait globe starts with an open map and a bottom tool bar. The Cameras directory can browse the full library, and glow colors distinguish continuous video sources from other cameras. Maps, tools, and extensions are free to use.
+- The portrait globe starts with an open map and a bottom tool bar. **Planes in view** offers a short list near the map center. **Cameras → Nearby** sorts the current camera matches by distance, and **Browse all** opens the full library. Maps, tools, and extensions are free to use.
 
 ## Scope and remaining integrations
 
