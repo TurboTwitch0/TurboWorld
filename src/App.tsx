@@ -1853,6 +1853,7 @@ export default function App() {
                 items={visible}
                 fences={fences}
                 selectedId={selected?.id}
+                followedId={followId ?? undefined}
                 globe={globe}
                 basemap={basemap}
                 measure={measure}

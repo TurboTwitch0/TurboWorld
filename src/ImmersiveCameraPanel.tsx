@@ -3,6 +3,7 @@ import {
   Bookmark,
   Camera as CameraIcon,
   ChevronRight,
+  Globe2,
   Image,
   Search,
   Video,
@@ -129,6 +130,13 @@ export default function ImmersiveCameraPanel({
     setLimit(pageSize);
   }
 
+  function browseAll() {
+    setType("all");
+    setArea("");
+    setLimit(pageSize);
+    resultSummary.current?.focus({ preventScroll: true });
+  }
+
   const waitingForCatalog =
     catalogPending &&
     (onlySaved || ["streams", "clips", "snapshots", "all"].includes(type));
@@ -233,19 +241,32 @@ export default function ImmersiveCameraPanel({
             </>
           )}
         </p>
-        {onToggleSaved && (
-          <button
-            className="cinema-camera-saved-filter"
-            type="button"
-            aria-pressed={onlySaved}
-            onClick={() => {
-              setOnlySaved((saved) => !saved);
-              setLimit(pageSize);
-            }}
-          >
-            <Bookmark size={15} aria-hidden="true" /> Saved only
-          </button>
-        )}
+        <div className="cinema-camera-result-actions">
+          {!onlySaved && (type !== "all" || selectedArea) && (
+            <button
+              className="cinema-camera-saved-filter"
+              type="button"
+              onClick={browseAll}
+            >
+              <Globe2 size={15} aria-hidden="true" /> Browse all
+            </button>
+          )}
+          {onToggleSaved && (
+            <button
+              className="cinema-camera-saved-filter"
+              type="button"
+              aria-label="Saved only"
+              aria-pressed={onlySaved}
+              onClick={() => {
+                setOnlySaved((saved) => !saved);
+                setLimit(pageSize);
+              }}
+            >
+              <Bookmark size={15} aria-hidden="true" />
+              <span>Saved</span>
+            </button>
+          )}
+        </div>
       </div>
       {matches.length > 0 && (
         <>
@@ -275,11 +296,13 @@ export default function ImmersiveCameraPanel({
                     />
                     <span>
                       <strong>{item.title}</strong>
-                      <small>{subtitle}</small>
-                      <small className={`cinema-camera-media ${tone}`}>
-                        {label}
-                        {item.details?.status === "offline" && " · Offline"}
-                      </small>
+                      <span className="cinema-camera-row-meta">
+                        <small className={`cinema-camera-media ${tone}`}>
+                          {label}
+                          {item.details?.status === "offline" && " · Offline"}
+                        </small>
+                        <small title={subtitle}>{subtitle}</small>
+                      </span>
                     </span>
                     <ChevronRight size={16} aria-hidden="true" />
                   </button>
@@ -337,12 +360,7 @@ export default function ImmersiveCameraPanel({
             {canBroaden && (
               <button
                 type="button"
-                onClick={() => {
-                  setType("all");
-                  setArea("");
-                  setLimit(pageSize);
-                  resultSummary.current?.focus({ preventScroll: true });
-                }}
+                onClick={browseAll}
               >
                 Search all cameras
               </button>

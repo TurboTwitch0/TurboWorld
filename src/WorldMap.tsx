@@ -17,6 +17,11 @@ import "./atlas-catalog-recovery.css";
 import type { Observation, Fence } from "./types";
 import type { Feature, FeatureCollection, Point } from "geojson";
 import { createMotionTracks, sampleAircraft } from "./motion.js";
+import {
+  aircraftPriority,
+  aircraftSpacing,
+  selectMapAircraft,
+} from "./aircraftDensity.js";
 import { circleCoordinates, flightCoverageOutline } from "./map-geometry";
 import { radarFrameTime, radarTileMaxZoom } from "./radarFrames.js";
 import { useRadarFrames } from "./useRadarFrames";
@@ -97,6 +102,7 @@ type Props = {
   items: Observation[];
   fences: Fence[];
   selectedId?: string;
+  followedId?: string;
   globe: boolean;
   basemap: string;
   measure: boolean;
@@ -362,6 +368,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   const ratioGuard = useRef(false);
   const flightItems = useRef<Observation[]>([]);
   const tracks = useRef<ReturnType<typeof createMotionTracks>>(new Map());
+  const visibleAircraft = useRef(new Set<string>());
   const renderedAircraft = useRef(new Map<string, PointFeature>());
   const catalogSelection = useRef<Observation | null>(null);
   const pendingMotion = useRef(false);
@@ -558,6 +565,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       el.dataset.softwareRenderer = String(d.softwareRenderer);
       el.dataset.renderedMotionSample = JSON.stringify(d.renderedMotionSample);
       el.dataset.trackedAircraft = String(d.trackedAircraft);
+      el.dataset.visibleAircraft = String(renderedAircraft.current.size);
       el.dataset.estimatedAircraft = String(d.estimatedAircraft);
       el.dataset.staleAircraft = String(d.staleAircraft);
       el.dataset.reducedMotion = String(reducedMotion.current);
@@ -575,12 +583,61 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       });
     }
   }
-  function renderAircraft(now: number, full = false) {
+  function aircraftForView(m: LibreMap, now: number) {
+    const { clientWidth: width, clientHeight: height } = m.getCanvas();
+    const zoom = m.getZoom();
+    const compact = width <= 700;
+    const inset = 30;
+    const candidates = [];
+    for (const flight of flightItems.current) {
+      // Keep each icon's place in the grid tied to its report, not each frame
+      // of estimated movement. This avoids swapping nearby planes mid-flight.
+      const report = tracks.current.get(flight.id)?.current;
+      if (!report) continue;
+      const location = new maplibregl.LngLat(report.lon, report.lat);
+      if (latest.current.globe && m.transform.isLocationOccluded(location))
+        continue;
+      const { x, y } = m.project(location);
+      candidates.push({
+        id: flight.id,
+        x: x + inset,
+        y: y + inset,
+        priority: aircraftPriority(flight, now),
+      });
+    }
+    return selectMapAircraft(candidates, {
+      width: width + inset * 2,
+      height: height + inset * 2,
+      spacing: aircraftSpacing(zoom, compact),
+      maxVisible: Math.round(
+        Math.min(
+          compact ? 105 : 185,
+          (compact ? 10 : 20) + Math.max(0, zoom - 2) * (compact ? 10 : 16),
+        ),
+      ),
+      selectedId: latest.current.selectedId,
+      followedId: latest.current.followedId,
+    });
+  }
+  function refreshAircraftView() {
+    const m = map.current;
+    if (!m?.getSource("aircraft")) return;
+    const now = Date.now();
+    const visible = aircraftForView(m, now);
+    if (
+      visible.size !== visibleAircraft.current.size ||
+      [...visible].some((id) => !visibleAircraft.current.has(id))
+    ) {
+      renderAircraft(now, true, visible);
+    }
+  }
+  function renderAircraft(now: number, full = false, visible?: Set<string>) {
     const m = map.current,
       source = m?.getSource("aircraft") as maplibregl.GeoJSONSource | undefined;
     if (!m || !source || (!full && (pendingMotion.current || m.isMoving())))
       return;
     full = full || needsAircraftReset.current;
+    if (full) visibleAircraft.current = visible ?? aircraftForView(m, now);
     if (!full && !flightBatchCanChange.current) {
       publishDiagnostics(now);
       return;
@@ -607,7 +664,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const sampleDiagnostics = full || now - lastStatusAt.current >= 1000;
     const width = m.getContainer().clientWidth,
       height = m.getContainer().clientHeight;
-    for (const [id, track] of tracks.current) {
+    for (const id of visibleAircraft.current) {
+      const track = tracks.current.get(id);
+      if (!track) continue;
       const sampled = sampleAircraft(track, now, {
         maxEstimateMs: 15000,
         interpolationDelayMs: 1500,
@@ -717,7 +776,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     // Held positions and reports without source times cannot change between
     // arrivals. Keep the low-frequency diagnostics without resampling them.
     flightBatchCanChange.current = flightBatchCanStillChange;
-    diagnostics.current.trackedAircraft = next.size;
+    diagnostics.current.trackedAircraft = tracks.current.size;
     diagnostics.current.estimatedAircraft = estimated;
     diagnostics.current.staleAircraft = stale;
     if (sampleDiagnostics)
@@ -774,21 +833,16 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       type: "FeatureCollection",
       features: feature,
     });
+    const highlighted = props.selectedId || props.followedId;
     for (const layer of [
       "aircraft-selection-ring",
       "aircraft-selection-backdrop",
     ]) {
       if (m.getLayer(layer))
-        m.setFilter(layer, [
-          "==",
-          ["get", "id"],
-          props.selectedId || "__none__",
-        ]);
+        m.setFilter(layer, ["==", ["get", "id"], highlighted || "__none__"]);
     }
     if (m.getLayer("aircraft")) {
-      for (const [name, value] of Object.entries(
-        aircraftIcons(props.selectedId),
-      )) {
+      for (const [name, value] of Object.entries(aircraftIcons(highlighted))) {
         m.setLayoutProperty("aircraft", name, value);
       }
     }
@@ -1213,7 +1267,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         paint: {
           "circle-color": ["get", "color"],
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 11, 6, 15],
-          "circle-opacity": 0.4,
+          "circle-opacity": ["match", ["get", "kind"], "cameras", 0.58, 0.4],
           "circle-blur": 0.8,
         },
       });
@@ -1237,9 +1291,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         filter: ["==", ["get", "liveCamera"], true],
         paint: {
           "circle-color": "#3cffb4",
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 15, 6, 21],
-          "circle-opacity": 0.62,
-          "circle-blur": 0.82,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 19, 6, 24],
+          "circle-opacity": 0.78,
+          "circle-blur": 0.72,
         },
       });
       m.addLayer({
@@ -1252,8 +1306,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           "circle-color": "#092e29",
           "circle-opacity": 0.28,
           "circle-stroke-color": "#90ffdb",
-          "circle-stroke-opacity": 0.85,
-          "circle-stroke-width": 1.2,
+          "circle-stroke-opacity": 0.98,
+          "circle-stroke-width": 1.55,
         },
       });
       m.addLayer({
@@ -1550,8 +1604,19 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       tooltip.remove();
       hoveredCatalog = "";
     });
+    let aircraftViewTimer: ReturnType<typeof setTimeout> | undefined;
+    m.on("move", () => {
+      if (ratioGuard.current || aircraftViewTimer !== undefined) return;
+      aircraftViewTimer = setTimeout(() => {
+        aircraftViewTimer = undefined;
+        refreshAircraftView();
+      }, 160);
+    });
     m.on("moveend", () => {
       if (ratioGuard.current) return;
+      clearTimeout(aircraftViewTimer);
+      aircraftViewTimer = undefined;
+      refreshAircraftView();
       const p = m.getCenter();
       latest.current.onMove(p.lat, p.lng, m.getZoom());
       if (hoverPoint && !hoverTimer) hoverTimer = setTimeout(updateHover, 60);
@@ -1585,10 +1650,12 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const observer = new ResizeObserver(() => {
       applyRenderingMode();
       m.resize();
+      refreshAircraftView();
     });
     observer.observe(container.current);
     return () => {
       observer.disconnect();
+      clearTimeout(aircraftViewTimer);
       if (hoverTimer) clearTimeout(hoverTimer);
       tooltip.remove();
       deckTrails.current?.destroy();
@@ -1673,7 +1740,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   }, [props.performanceMode, loaded]);
   useEffect(() => {
     selectedStatic();
-  }, [props.selectedId, loaded]);
+    refreshAircraftView();
+  }, [props.selectedId, props.followedId, loaded]);
   useEffect(() => {
     if (!loaded || props.paused) return;
     let frame = 0,
@@ -1742,6 +1810,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       if (projectionRef.current !== props.globe && m.getZoom() < 2)
         showWorld(m);
       projectionRef.current = props.globe;
+      refreshAircraftView();
     }
   }, [props.globe, loaded]);
   useEffect(() => {

@@ -48,6 +48,22 @@
   margin: 6px 0;
 }
 
+.cinema-camera-result-actions,
+.cinema-camera-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cinema-camera-row-meta small:last-child {
+  color: #a8c1d1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .cinema-camera-discovery .cinema-camera-saved-filter {
   display: inline-flex;
   align-items: center;
@@ -127,6 +143,10 @@
   color: #a2efce;
 }
 
+.cinema-camera-discovery .cinema-camera-list svg.cinema-camera-media.live {
+  filter: drop-shadow(0 0 5px #5dffd4a0);
+}
+
 .cinema-camera-discovery .cinema-camera-list .cinema-camera-media.snapshot {
   color: #f0d49c;
 }
@@ -146,4 +166,70 @@
   padding: 6px 12px;
   border: 1px solid #64869e77;
   border-radius: 4px;
+}
+
+@media (max-width: 700px) {
+  .cinema-camera-discovery .cinema-panel-heading,
+  .cinema-camera-filters label > span {
+    display: none;
+  }
+
+  .cinema-camera-filters select {
+    margin-top: 0;
+  }
+
+  .cinema-camera-results {
+    margin: 4px 0;
+  }
+
+  .cinema-camera-discovery .cinema-camera-row-select {
+    min-height: 54px;
+    padding-block: 5px;
+  }
+
+  .cinema-camera-row-select > svg:last-child {
+    display: none;
+  }
+
+  .cinema-camera-player.cinema-camera-player {
+    padding: 10px;
+  }
+
+  .cinema-camera-player > header {
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .cinema-camera-player .cinema-camera-navigation {
+    margin: 0 0 6px;
+  }
+
+  .cinema-camera-player .tw-camera-controls button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .cinema-camera-player.cinema-camera-player {
+    --camera-player-bottom: var(
+      --cinema-dock-top,
+      calc(36px + var(--cinema-safe-bottom))
+    );
+    top: auto;
+    bottom: var(--camera-player-bottom);
+    max-height: calc(
+      100dvh - 76px - var(--cinema-safe-top) - var(--camera-player-bottom)
+    );
+  }
+
+  .cinema-camera-player > header {
+    position: sticky;
+    top: -10px;
+    z-index: 1;
+    background: #0b1d27;
+  }
+
+  .cinema-workspace:has(.cinema-camera-player) .cinema-view-controls {
+    visibility: hidden;
+  }
 }

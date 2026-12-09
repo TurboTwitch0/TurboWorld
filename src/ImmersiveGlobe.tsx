@@ -12,6 +12,8 @@ import { createMotionTracks, sampleAircraft } from "./motion.js";
 import { imageryForDate } from "./satelliteImagery";
 import { effectiveGlobeQuality, globePixelRatio } from "./globeQuality.js";
 import { aircraftSprite } from "./aircraftSprite";
+import { aircraftPriority, aircraftSpacing, selectMapAircraft } from "./aircraftDensity.js";
+import { isContinuousWebcam } from "./cameras";
 import { observedFlightSegments } from "./observedFlightTrail.js";
 import { attachGlobeBasemap, type BasemapStatus } from "./globeBasemap";
 import { orbitEntityId, type OrbitPoint } from "./satellitePosition.js";
@@ -78,6 +80,7 @@ type PointMarker = {
   observation: Observation;
   primitive: Cesium.PointPrimitive;
   sample: PositionSample;
+  halo?: Cesium.Billboard;
 };
 type AircraftMarker = {
   kind: "aircraft";
@@ -99,6 +102,24 @@ const elevationService =
 const modelUrl = "/models/turboworld-aircraft.glb";
 const ordinaryAircraftImage = () => aircraftSprite();
 const selectedAircraftImage = () => aircraftSprite(true);
+function cameraHalo() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  const glow = ctx.createRadialGradient(48, 48, 6, 48, 48, 46);
+  glow.addColorStop(0, "rgba(255,255,255,0.65)");
+  glow.addColorStop(0.42, "rgba(255,255,255,0.38)");
+  glow.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 96, 96);
+  ctx.beginPath();
+  ctx.arc(48, 48, 19, 0, Math.PI * 2);
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+  return canvas;
+}
 function setAircraftImage(billboard: Cesium.Billboard, selected: boolean) {
   const key = selected ? "selected-aircraft-plane" : "aircraft-plane";
   if (billboard.image === key) return false;
@@ -110,7 +131,7 @@ function setAircraftImage(billboard: Cesium.Billboard, selected: boolean) {
   return true;
 }
 const kindColors: Record<string, string> = {
-  flights: "#ffe58a",
+  flights: "#ffe9a4",
   cameras: "#65e6c1",
   earthquakes: "#ff956e",
   events: "#ffb777",
@@ -127,22 +148,32 @@ const colors = new Map(
 );
 const defaultColors = markerColors("#91cfe7");
 const selectedColors = markerColors("#ffffff");
+const liveCameraColors = markerColors("#69ffbc");
+const otherCameraColors = markerColors("#91dcff");
 
 function updateMarkerAppearance(
   marker: Marker,
   active: boolean,
   mode: ImmersiveGlobeProps["mode"],
+  eligible = true,
 ) {
-  const show = !active || mode !== "cockpit";
+  const show = eligible && (!active || mode !== "cockpit");
   const palette = active
     ? selectedColors
-    : (colors.get(marker.observation.kind) ?? defaultColors);
+    : marker.observation.kind === "cameras"
+      ? isContinuousWebcam(marker.observation) ? liveCameraColors : otherCameraColors
+      : (colors.get(marker.observation.kind) ?? defaultColors);
   const color = marker.sample?.mode === "stale" ? palette.stale : palette.fresh;
   const { primitive } = marker;
   if (primitive.show === show && Cesium.Color.equals(primitive.color, color))
     return false;
   primitive.show = show;
   primitive.color = color;
+  if (marker.kind === "point" && marker.halo) {
+    marker.halo.show = show;
+    marker.halo.color = color;
+    marker.halo.width = marker.halo.height = active ? 46 : 35;
+  }
   return true;
 }
 
@@ -244,6 +275,8 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       null,
     );
     const aircraftCollection = useRef<Cesium.BillboardCollection | null>(null);
+    const cameraHalos = useRef<Cesium.BillboardCollection | null>(null);
+    const revealAircraft = useRef<() => void>(() => {});
     const nearbyAircraft = useRef(new Map<string, AircraftModel>());
     const applyQuality = useRef<(() => void) | null>(null);
     const selectedModel = useRef<AircraftModel | null>(null);
@@ -494,6 +527,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         aircraftCollection.current = viewer.scene.primitives.add(
           new Cesium.BillboardCollection(),
         );
+        cameraHalos.current = viewer.scene.primitives.add(
+          new Cesium.BillboardCollection(),
+        );
         flightTrail.current = viewer.scene.primitives.add(
           new Cesium.PolylineCollection(),
         );
@@ -669,6 +705,39 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         let lastTickDiagnostic = 0;
         let lastModelSelection = -Infinity;
         let lastSelectedId: string | undefined;
+        let lastDensityUpdate = -Infinity;
+        let visibleAircraft = new Set<string>();
+        const occluder = new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid);
+        const screenPoint = new Cesium.Cartesian2();
+        revealAircraft.current = () => { lastDensityUpdate = -Infinity; };
+        function updateDensity(now: number, selectedId?: string) {
+          const { canvas, camera, scene } = viewer;
+          const width = canvas.clientWidth;
+          const height = canvas.clientHeight;
+          const compact = width <= 700;
+          const zoom = Math.log2(28_000_000 / Math.max(30, camera.positionCartographic.height));
+          occluder.cameraPosition = camera.positionWC;
+          const candidates = [];
+          for (const [id, marker] of aircraftMarkers.current) {
+            const position = marker.primitive.position;
+            if (!occluder.isPointVisible(position)) continue;
+            const point = scene.cartesianToCanvasCoordinates(position, screenPoint);
+            if (!point || point.x < 0 || point.y < 0 || point.x > width || point.y > height) continue;
+            candidates.push({ id, x: point.x, y: point.y, priority: aircraftPriority(marker.observation, now) });
+          }
+          const overview = zoom < 5.5;
+          visibleAircraft = selectMapAircraft(candidates, {
+            width,
+            height,
+            spacing: aircraftSpacing(zoom, compact),
+            maxVisible: overview ? (compact ? 18 : 42) : (compact ? 55 : 145),
+            selectedId,
+          });
+          if (host.current) {
+            host.current.dataset.shownAircraft = String(visibleAircraft.size);
+            host.current.dataset.inViewAircraft = String(candidates.length);
+          }
+        }
         let renderModelChanges = false;
         function updateModel(model: AircraftModel, marker?: Marker) {
           const sample = marker?.sample;
@@ -739,8 +808,10 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
                 changed = true;
               }
             }
-            if (updateMarkerAppearance(marker, id === selectedId, mode))
-              changed = true;
+          }
+          if (selectionChanged || modeChanged || now - lastDensityUpdate >= 250) {
+            lastDensityUpdate = now;
+            updateDensity(now, selectedId);
           }
           if (selectionChanged && lastSelectedId) {
             const previous = markers.current.get(lastSelectedId);
@@ -769,7 +840,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             lastModelSelection = now;
             const candidates: { id: string; distance: number }[] = [];
             for (const [id, marker] of aircraftMarkers.current) {
-              if (id === selectedId || !marker.sample?.height) continue;
+              if (id === selectedId || !visibleAircraft.has(id) || !marker.sample?.height) continue;
               const distance = Cesium.Cartesian3.distanceSquared(
                 viewer.camera.positionWC,
                 marker.primitive.position,
@@ -804,8 +875,11 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             }
           }
           for (const [id, marker] of aircraftMarkers.current) {
+            const active = id === selectedId;
+            const visible = active || visibleAircraft.has(id);
+            if (updateMarkerAppearance(marker, active, mode, visible)) changed = true;
             const nearbyModel = nearbyAircraft.current.get(id);
-            if (nearbyModel) updateModel(nearbyModel, marker);
+            if (nearbyModel) updateModel(nearbyModel, visible ? marker : undefined);
             const size =
               id === selectedId
                 ? showSelectedIcon
@@ -813,7 +887,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
                   : 14
                 : nearbyModel
                   ? 12
-                  : 24;
+                  : 26;
             if (marker.primitive.width !== size) {
               marker.primitive.width = size;
               marker.primitive.height = size;
@@ -943,6 +1017,8 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         window.removeEventListener("resize", resizeQuality);
         pointCollection.current = null;
         aircraftCollection.current = null;
+        cameraHalos.current = null;
+        revealAircraft.current = () => {};
         aircraftMarkers.current.clear();
         nearbyAircraft.current.clear();
         applyQuality.current = null;
@@ -961,7 +1037,8 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       const viewer = viewerRef.current;
       const points = pointCollection.current;
       const aircraft = aircraftCollection.current;
-      if (!ready || !viewer || !points || !aircraft) return;
+      const halos = cameraHalos.current;
+      if (!ready || !viewer || !points || !aircraft || !halos) return;
       const now = Date.now();
       const { selectedId, mode } = latest.current;
       const cartesianScratch = new Cesium.Cartesian3();
@@ -982,7 +1059,10 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           if (marker.kind === "aircraft") {
             aircraft.remove(marker.primitive);
             aircraftMarkers.current.delete(id);
-          } else points.remove(marker.primitive);
+          } else {
+            points.remove(marker.primitive);
+            if (marker.halo) halos.remove(marker.halo);
+          }
           markers.current.delete(id);
         }
       }
@@ -1002,6 +1082,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
                 cartesianScratch,
               );
               existing.sample = sample;
+              if (existing.halo) existing.halo.position = existing.primitive.position;
             }
             updateMarkerAppearance(existing, item.id === selectedId, mode);
           }
@@ -1015,8 +1096,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               item.lat,
               reportHeight(item),
             ),
-            width: 24,
-            height: 24,
+            width: 26,
+            height: 26,
+            show: item.id === selectedId,
             color: colors.get("flights")?.fresh,
             alignedAxis: Cesium.Cartesian3.UNIT_Z,
             rotation: -Cesium.Math.toRadians(
@@ -1048,10 +1130,10 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             sample.lat,
             sample.height,
           ),
-          pixelSize: item.kind === "cameras" ? 14 : 6,
+          pixelSize: item.kind === "cameras" ? 7 : 6,
           color: (colors.get(item.kind) ?? defaultColors).fresh,
           outlineColor: Cesium.Color.fromCssColorString("#08141d"),
-          outlineWidth: item.kind === "cameras" ? 2.5 : 1.5,
+          outlineWidth: 1.5,
           disableDepthTestDistance: 250000,
           scaleByDistance: new Cesium.NearFarScalar(1000, 1.5, 18000000, 0.8),
         });
@@ -1061,9 +1143,22 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           primitive,
           sample,
         };
+        if (item.kind === "cameras") {
+          const halo = halos.add({
+            id: item.id,
+            position: primitive.position,
+            width: 35,
+            height: 35,
+            color: (isContinuousWebcam(item) ? liveCameraColors : otherCameraColors).fresh,
+            scaleByDistance: new Cesium.NearFarScalar(1000, 1.1, 18000000, 0.7),
+          });
+          halo.setImage("camera-glow-ring", cameraHalo);
+          marker.halo = halo;
+        }
         updateMarkerAppearance(marker, item.id === selectedId, mode);
         markers.current.set(item.id, marker);
       }
+      revealAircraft.current();
       viewer.scene.requestRender();
     }, [props.items, ready]);
 

@@ -169,7 +169,9 @@ export default function ImmersiveWorkspace({
   const quakeClose = useRef<HTMLButtonElement>(null);
   const flightClose = useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<Panel>("flights");
-  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(
+    () => !window.matchMedia("(max-width: 700px) and (orientation: portrait)").matches,
+  );
   const [ready, setReady] = useState(false);
   const [quality, setQuality] = useState<GlobeQuality>(() => {
     try {
@@ -289,7 +291,7 @@ export default function ImmersiveWorkspace({
   );
   const globeItems = useMemo(() => {
     if (quakeMode) return visibleQuakes;
-    if (panel === "cameras" && (panelOpen || camera)) {
+    if (panel === "cameras") {
       if (camera && !visibleCameras.some((item) => item.id === camera.id))
         return [...visibleCameras, camera];
       return visibleCameras;
@@ -305,7 +307,6 @@ export default function ImmersiveWorkspace({
     visibleCameras,
     flights,
     panel,
-    panelOpen,
     selected,
     quakeMode,
     visibleQuakes,
@@ -769,7 +770,7 @@ export default function ImmersiveWorkspace({
           satellite.state === "held" || satellite.state === "paused"
         }
         orbitPath={satellite.orbitPath}
-        selectedId={quakeMode ? selectedQuake?.id : selectedId}
+        selectedId={quakeMode ? selectedQuake?.id : panel === "cameras" ? camera?.id : selectedId}
         track={showTrack && mode !== "cockpit" ? selectedTrack : undefined}
         onSelect={(item) => {
           if (item.kind === "flights") chooseFlight(item);
@@ -1409,6 +1410,15 @@ export default function ImmersiveWorkspace({
           </button>
         </div>
       )}
+      {ready && !camera && !selected && panel === "flights" && flights.length > 0 && (
+        <div className="cinema-map-key">Zoom in to reveal more planes</div>
+      )}
+      {ready && !camera && panel === "cameras" && (
+        <div className="cinema-map-key cinema-camera-key" aria-label="Camera map legend">
+          <span><i /> Continuous live</span>
+          <span><i /> Other cameras</span>
+        </div>
+      )}
       {shareLink && (
         <section
           className="cinema-share-panel"
@@ -1452,7 +1462,7 @@ export default function ImmersiveWorkspace({
           </button>
         </section>
       )}
-      <div className="cinema-view-controls" aria-label="3D camera controls">
+      <div className={`cinema-view-controls${selected ? " has-aircraft" : ""}`} aria-label="3D camera controls">
         <button
           className={mode === "orbit" ? "active" : ""}
           aria-pressed={mode === "orbit"}

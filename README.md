@@ -27,7 +27,7 @@ The default 3D workspace includes satellite terrain, aircraft follow and cockpit
 
 
 - Worldwide continuous webcam sources on a globe-wide initial/reset map, with bright green webcam rings and visible observation glows in every rendering mode. Camera filters keep continuous streams, recent clips and still snapshots separate. Official YouTube embeds and public HLS report actual player status; static source labels never imply that video is playing.
-- Clear dark interactive 2D map and 3D globe; dark/light basemaps and satellite imagery, zoom, global reset, distance measurement and fullscreen. Dense reference layers are optional.
+- Clear dark interactive 2D map and 3D globe; dark/light basemaps and satellite imagery, zoom, global reset, distance measurement and fullscreen. Wide views show a spaced subset of aircraft. Zooming in reveals more nearby planes, and the flight list retains the full scan. Dense reference layers are optional.
 - Search each activity feed, sort actual reports by speed, distance or source time, filter saved observations, and load additional results in batches. Aircraft classifications stay consistent between the map and activity list.
 - Live public USGS earthquakes, NASA EONET open natural events, community ADS-B aircraft within 250 nautical miles of the selected scan area, ISS position, Open-Meteo city search/weather and BBC world headlines.
 - Open **Space** on the globe to locate the ISS or display its predicted ground track for the next 45 minutes. The live marker uses the public tracker when available and a labeled estimate from CelesTrak during an outage. Resium manages the globe's marker and dashed track. The track uses satellite.js and shows the date of the published orbital elements.
@@ -47,7 +47,7 @@ The default 3D workspace includes satellite terrain, aircraft follow and cockpit
 - Observed aircraft/ISS history collected during this session, retained locally for 24 hours (up to 5,000 observations). No historical data is invented or extrapolated.
 - GeoJSON point import and GeoJSON/CSV export, with input validation and spreadsheet formula escaping.
 - A deterministic local observation-search assistant. It is **not an AI model** and does not claim generated intelligence.
-- Responsive mobile layers/activity drawers and extension tools; no subscription gates.
+- The portrait globe starts with an open map and a bottom tool bar. The Cameras directory can browse the full library, and glow colors distinguish continuous video sources from other cameras. Maps, tools, and extensions are free to use.
 
 ## Scope and remaining integrations
 
@@ -138,4 +138,4 @@ The current interface has larger text/controls, a clear map, muted optional refe
 
 ## Feed explorer and recovery checks
 
-`npm test` covers 189 deterministic checks. `python tests/product-polish-check.py` checks aircraft search and sorting, shared map filters, Follow, decoded live HLS camera switching, and phone navigation. `python tests/polish-recovery-check.py` checks same-region retention, new-region isolation, and place-search recovery. Its outage fixtures return no observations. Successful reports and timestamps come from the providers. Set `TURBOWORLD_TEST_URL` and `TURBOWORLD_TEST_OUTPUT` to check a production deployment and choose an evidence directory.
+`npm test` covers 192 deterministic checks. `python tests/product-polish-check.py` checks aircraft search and sorting, shared map filters, Follow, decoded live HLS camera switching, and phone navigation. `python tests/polish-recovery-check.py` checks same-region retention, new-region isolation, and place-search recovery. Its outage fixtures return no observations. Successful reports and timestamps come from the providers. Set `TURBOWORLD_TEST_URL` and `TURBOWORLD_TEST_OUTPUT` to check a production deployment and choose an evidence directory.

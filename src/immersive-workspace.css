@@ -383,6 +383,40 @@
 .cinema-map-zoom button + button {
   border-top: 1px solid var(--cinema-border);
 }
+.cinema-map-key {
+  position: absolute;
+  right: 26px;
+  top: 252px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  max-width: calc(100% - 24px);
+  padding: 6px 9px;
+  border: 1px solid #7dabbd55;
+  border-radius: 5px;
+  background: #06141cef;
+  color: #e2f0f6;
+  font-size: 12px;
+  pointer-events: none;
+}
+.cinema-camera-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cinema-camera-key i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #69ffbc;
+  box-shadow: 0 0 7px #69ffbc;
+}
+.cinema-camera-key span + span i {
+  background: #91dcff;
+  box-shadow: 0 0 7px #91dcff;
+}
 .cinema-share-panel {
   position: absolute;
   z-index: 6;
@@ -1036,6 +1070,62 @@
     gap: 1px;
   }
 }
+@media (max-width: 700px) and (orientation: portrait) {
+  .cinema-workspace {
+    --cinema-dock-top: calc(91px + var(--cinema-safe-bottom));
+  }
+  .cinema-nav {
+    top: auto;
+    bottom: calc(33px + var(--cinema-safe-bottom));
+  }
+  .cinema-nav button {
+    background: #071720f7;
+    color: #e4f0f6;
+  }
+  .cinema-nav button.active {
+    background: #15483f;
+  }
+  .cinema-map-zoom,
+  .cinema-error {
+    top: calc(72px + var(--cinema-safe-top));
+  }
+  .cinema-map-key {
+    top: calc(72px + var(--cinema-safe-top));
+    left: var(--cinema-edge-left);
+    right: auto;
+    max-width: calc(100% - 160px);
+    font-size: 11px;
+  }
+  .cinema-share-panel {
+    top: calc(124px + var(--cinema-safe-top));
+  }
+  .cinema-panel {
+    bottom: var(--cinema-dock-top);
+    max-height: min(51dvh, calc(100dvh - 235px - var(--cinema-safe-top) - var(--cinema-safe-bottom)));
+    background: #08151efa;
+    border-color: #527585;
+  }
+  .cinema-view-controls:not(.has-aircraft) {
+    display: none;
+  }
+  .cinema-view-controls {
+    bottom: var(--cinema-dock-top);
+  }
+  .cinema-flight-hud {
+    top: auto;
+    bottom: calc(var(--cinema-dock-top) + 58px);
+    max-height: min(34dvh, 230px);
+    overflow: auto;
+    background: #071923fa;
+  }
+  .cinema-quake-hud {
+    bottom: var(--cinema-dock-top);
+  }
+  .cinema-camera-player {
+    top: calc(72px + var(--cinema-safe-top));
+    max-height: calc(100dvh - 167px - var(--cinema-safe-top) - var(--cinema-safe-bottom));
+  }
+}
 @media (max-width: 360px) {
   .cinema-header {
     gap: 5px;
@@ -1122,6 +1212,10 @@
     top: calc(109px + var(--cinema-safe-top));
     right: var(--cinema-edge-right);
     grid-auto-flow: column;
+  }
+  .cinema-map-key {
+    top: calc(162px + var(--cinema-safe-top));
+    right: var(--cinema-edge-right);
   }
   .cinema-map-zoom button + button {
     border-top: 0;
