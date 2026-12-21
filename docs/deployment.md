@@ -1,8 +1,22 @@
 # TurboWorld release status
 
-The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch`. The December 21 source revision is [6c25b26](https://github.com/TurboTwitch0/TurboWorld/commit/6c25b26a3ec521bff570a26b749b86a55e7f1b36). The [main branch history](https://github.com/TurboTwitch0/TurboWorld/commits/main/) records source updates. Check the Vercel deployment status and the public endpoints separately before treating a build as live.
+The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch` (project ID `prj_KFd1zTDL2tlp281rnchs4AYsAbSG`). The release source is branch `fix/webm-alpha-playback` based on `main` at `5a2e9aa`, with recording repair `fbf5045`, final QA fixes `5ffe0f7` and release documentation updates.
 
-Before the GitHub handoff, anonymous requests returned HTTP 200 for the canonical site and HTTP 308 from the former production address to that site. The public version still returned HTTP 400 for the new air-quality feed. The URL of the previously reported HTTP 403 was unavailable for comparison. A protected deployment preview can require authentication even while the production domain is public. There was no change to deployment protection, project configuration, aliases or domain ownership.
+## Release audit status — 21 December 2026
+
+Local release checks passed: `npm ci`, TypeScript, 290 of 290 automated tests, production build, catalogue validation (323,540 records), 23 of 23 live endpoint checks, fresh Chromium/WebKit recording playback tests, browser smoke checks and the final endurance session check. See [verification](verification-2026-12-21.md), [audit evidence](qa/2026-12-21-audit/README.md) and [recording compatibility](recording-compatibility.md). No critical application defect was found in the verified scope; software-rendering, provider and Linux WebKit limitations are listed in the audit.
+
+## Production state and deployment blocker
+
+Anonymous checks at 17:21 UTC on 21 December 2026 found the canonical site returning HTTP 200 with the old build assets `assets/index-CbplDdEB.js` and `assets/index-B7k5DP7k.css`. The local production build produces `assets/index-D3WtwVVJ.js` (395.50 kB) and `assets/index-Ba3YygDs.css`. The production `/api/feed?kind=airQuality` and `/api/feed?kind=spaceWeather` routes return HTTP 400 (`Unknown feed`), while `flights`, `markets` and `country` return HTTP 200 and `/catalog.pmtiles` returns HTTP 206 for `Range: bytes=0-1023` with `Content-Range: bytes 0-1023/19314481`. The public site is therefore serving an older client bundle and older serverless handler that predate the new feeds.
+
+Release deployment could not be performed in this environment:
+
+- `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are not set; `npx vercel whoami` reports logged out and no `.vercel` project configuration exists.
+- The GitHub repository is public and `main` is the default branch, but the GitHub API returned no deployments and no commit statuses for `main` (`5a2e9aa`). No repository-level evidence of an active Vercel Git integration was found from anonymous GitHub reads; a Git integration that does not report back cannot be ruled out without Vercel access.
+- Vercel project settings, production branch, build configuration, deployment history and logs require Vercel authentication and could not be inspected. No new Vercel project, alias, domain or protection setting was created or changed, and the previous production deployment remains untouched for rollback.
+
+To deploy, an authorized token for the existing `turbo-twitch` scope must be saved as the project secret `VERCEL_TOKEN` (Freebuff Settings → Project settings → Secrets), then the verified `main` commit must be deployed with the existing project. After deployment, check that the canonical site serves the new asset hash and that air quality and space weather return genuine data before treating the build as live.
 
 ## Before releasing
 

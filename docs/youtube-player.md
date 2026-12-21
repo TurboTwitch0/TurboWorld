@@ -4,7 +4,7 @@ TurboWorld uses the official privacy-enhanced iframe. It validates a complete vi
 
 A listing describes a potential camera source. **Live YouTube** requires a playing state, the provider's current `videoData.isLive` flag and observed advancement of the media clock. The recorded-video label also requires a moving clock. After pausing, buffering, an error or a channel switching broadcasts, the player must demonstrate fresh progress. Catalogue metadata, a loaded iframe and a single unchanging timestamp cannot establish playback. The app checks both the message origin and the exact window of the active iframe.
 
-Pausing, buffering, an ended broadcast, autoplay denial and an embedding restriction have separate messages. A stalled player reports no progress after 20 seconds in the foreground. Repeated metadata with the same time cannot clear the stall. A user can reconnect or follow the operator link. Hidden pages pause an active player where the iframe permits it.
+Pausing, buffering, an ended broadcast, autoplay denial and a provider refusal have separate messages. YouTube error codes 101 and 150 use a neutral message because YouTube reports them for embedding restrictions, sign-in checks and unavailable streams. A stalled player reports no progress after 20 seconds in the foreground. Repeated metadata with the same time cannot clear the stall. A user can reconnect or follow the operator link. Hidden pages pause an active player where the iframe permits it.
 
 ## Reproduce both levels of testing
 

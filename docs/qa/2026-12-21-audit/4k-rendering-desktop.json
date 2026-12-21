@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:4173",
+  "engine": "WebKit",
+  "screens": {
+    "desktop4k": {
+      "cssWidth": 1920,
+      "cssHeight": 1080,
+      "width": 3840,
+      "height": 2160,
+      "dpr": 2,
+      "renderingMode": "hardware",
+      "aircraftModel": "3d-model",
+      "effectiveQuality": "4k",
+      "basemap": "ready",
+      "cameraMarkers": "0",
+      "cameraClusters": "0",
+      "shownAircraft": "73",
+      "inViewAircraft": "726",
+      "renderCount": "34",
+      "view": "{\"lon\":-74,\"lat\":40.70000000000007,\"height\":1049999.9999980798,\"heading\":360,\"pitch\":-90}",
+      "bufferWidth": "3840",
+      "bufferHeight": "2160",
+      "quality": "4k",
+      "nearbyModels": "0",
+      "aircraftIcons": "757",
+      "tilesLoaded": "true",
+      "aircraft": "757",
+      "cameraMode": "orbit",
+      "selectedVisual": "none",
+      "terrainGrid": "full",
+      "trailSegments": "0"
+    }
+  },
+  "errors": [],
+  "passed": false
+}

@@ -312,7 +312,7 @@ export default function YouTubePlayer({
         setLiveConfirmed(false);
         setMessage(
           [101, 150].includes(code)
-            ? "The operator does not allow this stream to be embedded. Watch it on YouTube."
+            ? "YouTube did not allow this stream to play here, or it is no longer available. Watch it on YouTube."
             : code === 100
               ? "This stream is no longer available or is private. Check the operator on YouTube."
               : code === 153

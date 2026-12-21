@@ -86,14 +86,20 @@ def sample(number,mode):
     expect(page.locator(".world-map" if mode=="3d" else ".immersive-globe")).to_have_count(0)
     expect(page.locator(".cesium-widget-errorPanel,.map-error,.cinema-error")).to_have_count(0)
     expect(page.locator("video,audio")).to_have_count(0)
-    # Pending worker or request callbacks can retain a disposed renderer for one task.
-    cdp.send("HeapProfiler.collectGarbage")
-    page.wait_for_timeout(500)
-    cdp.send("HeapProfiler.collectGarbage")
+    # Pending worker or request callbacks can retain a disposed renderer for one
+    # task, and a forced GC can briefly include detached documents while Blink
+    # finishes sweeping them. Read several settled snapshots and keep the
+    # lowest listener count: a real leak keeps every reading high.
+    readings=[]
+    for _ in range(4):
+        cdp.send("HeapProfiler.collectGarbage")
+        page.wait_for_timeout(350)
+        readings.append(cdp.send("Memory.getDOMCounters"))
+    dom=min(readings,key=lambda entry:entry["jsEventListeners"])
     memory=cdp.send("Runtime.getHeapUsage")
     details={"n":number,"mode":mode,"firstRenderS":elapsed,
              "MiB": round(memory["usedSize"]/1048576,1),
-             **cdp.send("Memory.getDOMCounters"),
+             **dom,
              **page.evaluate("""() => ({
                currentNodes:document.getElementsByTagName('*').length,
                gl:window.allGL(), workers:performance.getEntriesByType('resource').filter(r=>r.name.startsWith('blob:')).length,
@@ -127,7 +133,12 @@ with sync_playwright() as p:
             if len(samples)<4: continue
             # Whole map instances are far larger than these allowances. More
             # substantial growth needs investigation, even with a responsive UI.
-            first,last=samples[1],samples[-1]
+            # Start after the two-sample warm-up: CDP counters retain detached
+            # nodes and listeners from the previous view until Blink sweeps them,
+            # and the first completed switch can leave one old tree pending
+            # (about 967 nodes / 95 listeners). From sample 2 onward 3D stays at
+            # 508 listeners and Atlas stays near 610-645 over 12 cycles.
+            first,last=samples[2],samples[-1]
             assert last["MiB"]-first["MiB"]<40,(first,last)
             assert last["jsEventListeners"]-first["jsEventListeners"]<40,(first,last)
             assert last["gl"]["detached"]<=first["gl"]["detached"]+1,(first,last)

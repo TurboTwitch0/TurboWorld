@@ -1,0 +1,151 @@
+{
+  "date": "2026-12-21",
+  "baseline": "5a2e9aa",
+  "environment": {
+    "recorder": "Chromium 151.0.7922.34 (Playwright chromium-1234)",
+    "webkit": "Playwright WebKit 26.5 (WPE WebKit 2.53.3, webkit-2336)",
+    "ffprobe": "6.1.1-3ubuntu5",
+    "gstreamer": "1.24.2 (Ubuntu 24.04 packages)"
+  },
+  "beforeFix": {
+    "recordedFrom": "built app at baseline 5a2e9aa",
+    "directorGlobe": {
+      "bytes": 818327,
+      "alphaMode": "1",
+      "videoPackets": 31,
+      "lastVideoPts": 12.79,
+      "duplicateVideoPts": 0,
+      "audioPackets": 0,
+      "webkitPlayback": "load error code 4 (MEDIA_ERR_SRC_NOT_SUPPORTED), readyState 0, duration NaN, no picture"
+    },
+    "atlasCamera": {
+      "bytes": 821195,
+      "alphaMode": "1",
+      "videoPackets": 70,
+      "lastVideoPts": 4.078,
+      "duplicateVideoPts": 2,
+      "audioPackets": 72,
+      "lastAudioPts": 4.261
+    },
+    "globe3DCamera": {
+      "bytes": 399843,
+      "alphaMode": "1",
+      "videoPackets": 37,
+      "lastVideoPts": 1.541,
+      "duplicateVideoPts": 0,
+      "audioPackets": 36,
+      "lastAudioPts": 2.112
+    },
+    "cameraWall": {
+      "bytes": 1414641,
+      "alphaMode": "1",
+      "videoPackets": 102,
+      "lastVideoPts": 8.265,
+      "duplicateVideoPts": 8,
+      "audioPackets": 157,
+      "lastAudioPts": 9.36
+    }
+  },
+  "repairOfSameFiles": {
+    "method": "prepareRecordingBlob(blob, {opaqueSource: true}) from src/webmRecording.js",
+    "directorGlobe": {
+      "bytes": 818327,
+      "alphaMode": null,
+      "videoPackets": 31,
+      "lastVideoPts": 12.79,
+      "duplicateVideoPts": 0,
+      "webkitPlayback": "ended at 12.79 s after 12.80 s wall time",
+      "chromiumPlayback": "ended at 12.79 s, 31 frames"
+    },
+    "atlasCamera": {
+      "bytes": 817315,
+      "alphaMode": null,
+      "videoPackets": 70,
+      "lastVideoPts": 4.078,
+      "duplicateVideoPts": 0,
+      "audioPackets": 68,
+      "lastAudioPts": 4.026,
+      "webkitPlayback": "ended at 4.09 s",
+      "chromiumPlayback": "ended at 4.08 s, 70 frames"
+    },
+    "globe3DCamera": {
+      "bytes": 390167,
+      "alphaMode": null,
+      "videoPackets": 37,
+      "lastVideoPts": 1.541,
+      "duplicateVideoPts": 0,
+      "audioPackets": 26,
+      "lastAudioPts": 1.514,
+      "webkitPlayback": "ended at 1.57 s",
+      "chromiumPlayback": "ended at 1.54 s, 37 frames"
+    },
+    "cameraWall": {
+      "bytes": 1396271,
+      "alphaMode": null,
+      "videoPackets": 102,
+      "lastVideoPts": 8.265,
+      "duplicateVideoPts": 0,
+      "audioPackets": 138,
+      "lastAudioPts": 8.229,
+      "webkitPlayback": "ended at 8.29 s",
+      "chromiumPlayback": "ended at 8.27 s, 102 frames"
+    }
+  },
+  "freshAppDownloadsAfterFix": {
+    "directorGlobe": {
+      "videoPackets": 33,
+      "lastVideoPts": 10.561,
+      "alphaMode": null,
+      "chromiumPlayback": "ended at 10.56 s, 33 frames",
+      "webkitPlayback": "ended at 10.56 s, 32 decoded frames"
+    },
+    "atlasCamera": {
+      "videoPackets": 96,
+      "lastVideoPts": 3.586,
+      "lastAudioPts": 3.477,
+      "duplicateVideoPts": 0,
+      "alphaMode": null,
+      "chromiumPlayback": "ended at 3.59 s, 96 frames",
+      "webkitPlayback": "ended at 3.62 s, 96 decoded frames"
+    },
+    "globe3DCamera": {
+      "videoPackets": 57,
+      "lastVideoPts": 1.9,
+      "lastAudioPts": 1.813,
+      "duplicateVideoPts": 0,
+      "alphaMode": null,
+      "chromiumPlayback": "ended at 1.90 s, 57 frames",
+      "webkitPlayback": "ended at 1.90 s, 56 decoded frames"
+    },
+    "cameraWall": {
+      "videoPackets": 111,
+      "lastVideoPts": 7.923,
+      "lastAudioPts": 7.872,
+      "duplicateVideoPts": 0,
+      "alphaMode": null,
+      "chromiumPlayback": "ended at 7.92 s, 111 frames",
+      "webkitPlayback": "ended at 7.93 s, 110 decoded frames"
+    },
+    "cameraWallCanvasFallback": {
+      "videoPackets": 58,
+      "lastVideoPts": 9.05,
+      "audioPackets": 0,
+      "alphaMode": null,
+      "chromiumPlayback": "ended at 9.05 s, 58 frames",
+      "webkitPlayback": "ended at 9.05 s, 57 decoded frames"
+    }
+  },
+  "suiteResults": {
+    "npm test": "290 passed, 0 failed",
+    "npx tsc --noEmit": "exit 0",
+    "npm run build": "success",
+    "node scripts/verify_catalog.js --lookup dist": "exit 0, 323540 records, 486321 aliases, 2039 buckets",
+    "python3 scripts/verify_live.py": "exit 0",
+    "director-edit-record-check.py (Chromium recording + Chromium/WebKit playback)": "exit 0",
+    "camera-recording-check.py (Chromium recording + Chromium/WebKit playback)": "exit 0",
+    "camera-recording-check.py at 320x568": "exit 0",
+    "camera-wall-check.py (Chromium recording + Chromium/WebKit playback)": "exit 0",
+    "camera-wall-check.py with TW_CANVAS_RECORD=1": "exit 0",
+    "camera-wall-check.py with TW_ENGINE=webkit": "failed before recording: native live HLS video did not advance in this headless WPE/GStreamer environment; WebKit has no MediaRecorder so the recording path is not exercised"
+  }
+}

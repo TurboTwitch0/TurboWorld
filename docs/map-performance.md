@@ -1,12 +1,27 @@
 # Map performance and catalogue validation
 
-[December verification](verification-2026-12-21.md) · [Data and licensing](catalog-sources.md)
+[December verification](verification-2026-12-21.md) · [Audit evidence](qa/2026-12-21-audit/README.md) · [Data and licensing](catalog-sources.md)
 
 The PMTiles archive contains **323,540 unique records**, including 237,174 GeoNames populated places and 86,366 OurAirports records. Zooms 0–5 use aggregates and zoom 6 stores the individual features. Original coordinates remain in properties. Run `node scripts/verify_catalog.js --lookup dist` after building to verify the checksum, decoded totals and generated aliases. Search fetches a routing table and the appropriate name bucket, retaining up to five recent buckets. The full index stays off the startup path.
 
 Aircraft icons use observed positions, true heading when available and ground track otherwise. Short forward estimates use reported track and speed and stop after 15 seconds of source age. History and alerts use the observations. Flights and ISS target eight-second polls with five-second server caches. Inactive tabs suspend automatic work. Lighting, terrain and resolution depend on the renderer. Adaptive reduces geometry work on software renderers. Detail and 4K remain selectable.
 
-## Local comparison on December 21
+## Final audit comparison (21 December 2026)
+
+The release audit measured baseline `ab34461` against the updated build on Chromium 151 with SwiftShader at 1440×1000 (1040×840 map), using local API replay with 704 captured initial aircraft and network map tiles. The order was baseline, update, update, baseline; values are means of two runs per version, measured at 13:54 UTC. [Machine-readable result](qa/2026-12-21-audit/compare-atlas.json).
+
+| Measurement | ab34461 | Updated build |
+| --- | ---: | ---: |
+| Animation callbacks per second | 10.84 | 19.57 |
+| Main-thread tasks over 50 ms | 144.5 | 141 |
+| Combined long-task duration | 14,186.5 ms | 9,432 ms |
+| Warm JS heap | 14.64 MB | 14.91 MB |
+| Sampled peak JS heap | 56.18 MB | 53.33 MB |
+| Settled JS heap after collection | 17.30 MB | 20.03 MB |
+
+Scheduling improved and long-task time fell; settled heap increased by 2.73 MB. These are software-renderer scheduling measurements, not presented GPU frame rates. The final 12-cycle switching run (12 s dwell, 582.2 s total) reported 0 errors, 3D heap 43.2 → 44.2 MB with listeners 508 → 508 and constant DOM nodes, Atlas heap 43.7 → 43.7 MB with listeners 611 → 622 and constant DOM nodes, and 1 connected / 0 active detached GL context in each view ([session evidence](qa/2026-12-21-audit/session.json)).
+
+## Earlier development comparison on December 21
 
 Two runs per version used Chromium 156 with SwiftShader, the same 1440×1000 viewport and 1040×840 map, a captured initial set of 460 real aircraft and subsequent provider responses. The order was baseline, update, update, baseline. A common replay clock preserved observation ages. Tiles still used the network. Values are means for a 15-second sequence of three pans and two zooms. The updated build was measured during development, before the last recovery and validation changes.
 

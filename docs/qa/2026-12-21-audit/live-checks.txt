@@ -1,0 +1,23 @@
+flights {'ok': True, 'source': 'adsb.fi community ADS-B network', 'status': 'live', 'updatedAt': '2026-12-21T16:23:54.771Z', 'providerUpdatedAt': '2026-12-21T16:23:54.000Z', 'fallbackUsed': False, 'count': 759, 'headings': {'track': 647, 'true': 104, 'missing': 8}, 'durationMs': 1502}
+iss {'ok': True, 'source': 'Where the ISS at?', 'status': 'live', 'updatedAt': '2026-12-21T16:23:55.557Z', 'providerUpdatedAt': '2026-12-21T16:23:55.000Z', 'fallbackUsed': False, 'count': 1, 'modelBased': False, 'durationMs': 522}
+issOrbit {'ok': True, 'source': 'CelesTrak · predicted ground track', 'status': 'live', 'updatedAt': '2026-12-21T16:23:56.314Z', 'providerUpdatedAt': '2026-12-20T19:15:34.786Z', 'count': 1, 'points': 46, 'epoch': '2026-12-20T19:15:34.786Z', 'durationMs': 764}
+ships {'ok': True, 'source': 'Fintraffic / Digitraffic', 'status': 'live', 'updatedAt': '2026-12-21T16:23:56.730Z', 'providerUpdatedAt': '2026-12-21T16:22:38.000Z', 'partial': False, 'count': 605, 'durationMs': 498}
+lookup {'ok': True, 'source': 'adsb.fi community ADS-B network', 'status': 'live', 'updatedAt': '2026-12-21T16:23:57.204Z', 'providerUpdatedAt': '2026-12-21T16:23:56.000Z', 'fallbackUsed': False, 'count': 1, 'headings': {'track': 1}, 'durationMs': 403}
+weather {'ok': True, 'source': 'Open-Meteo', 'status': 'available', 'updatedAt': '2026-12-21T16:23:57.839Z', 'providerUpdatedAt': '2026-12-21T16:15:00.000Z', 'partial': False, 'count': 1, 'forecastHours': 6, 'days': 5, 'durationMs': 624}
+openMeteoForecast {'ok': True, 'fields': 10, 'hours': 6, 'days': 5, 'durationMs': 336}
+airQuality {'ok': True, 'source': 'Open-Meteo · CAMS', 'status': 'available', 'updatedAt': '2026-12-21T16:23:58.858Z', 'providerUpdatedAt': '2026-12-21T16:00:00.000Z', 'partial': False, 'count': 1, 'forecastHours': 24, 'categories': ['Moderate', 'Fair'], 'durationMs': 677}
+spaceWeather {'ok': True, 'source': 'NOAA Space Weather Prediction Center', 'status': 'available', 'updatedAt': '2026-12-21T16:23:59.186Z', 'providerUpdatedAt': '2026-12-21T12:00:00.000Z', 'partial': False, 'count': 1, 'current': {'time': '2026-12-21T12:00:00.000Z', 'kp': 1.33, 'type': 'observed', 'scale': None, 'stations': 7}, 'predictedIntervals': 17, 'peak': {'time': '2026-12-22T03:00:00.000Z', 'kp': 3.67, 'type': 'predicted', 'scale': None}, 'durationMs': 341}
+earthquakes {'ok': True, 'source': 'USGS Earthquake Hazards Program', 'status': 'live', 'updatedAt': '2026-12-21T16:23:59.519Z', 'providerUpdatedAt': '2026-12-21T16:23:36.000Z', 'count': 197, 'durationMs': 397}
+events {'ok': True, 'source': 'NASA EONET', 'status': 'live', 'updatedAt': '2026-12-21T16:22:19.687Z', 'cached': True, 'count': 100, 'durationMs': 97}
+news {'ok': True, 'source': 'BBC World News', 'status': 'live', 'updatedAt': '2026-12-21T16:22:08.663Z', 'cached': True, 'count': 30, 'durationMs': 14}
+markets {'ok': True, 'source': 'Coinbase Exchange', 'status': 'live', 'updatedAt': '2026-12-21T16:23:59.719Z', 'partial': False, 'count': 3, 'symbols': ['BTC', 'ETH', 'SOL'], 'durationMs': 1045}
+search {'ok': True, 'source': 'Open-Meteo Geocoding · GeoNames', 'status': 'live', 'updatedAt': '2026-12-21T16:24:01.766Z', 'count': 8, 'durationMs': 1032}
+country {'ok': True, 'status': 'available', 'updatedAt': '2026-12-21T16:24:01.830Z', 'years': {'SP.POP.TOTL': 2025, 'NY.GDP.MKTP.CD': 2025, 'NY.GDP.PCAP.CD': 2025, 'SP.DYN.LE00.IN': 2024, 'IT.NET.USER.ZS': 2024, 'FP.CPI.TOTL.ZG': 2024}, 'partial': False, 'durationMs': 999}
+london {'ok': True, 'source': 'Transport for London JamCams', 'status': 'live', 'updatedAt': '2026-12-21T16:22:10.355Z', 'partial': False, 'cached': True, 'count': 889, 'types': {'clip': 889}, 'durationMs': 591}
+california {'ok': True, 'source': 'Caltrans QuickMap · Districts 3, 4, and 7', 'status': 'live', 'updatedAt': '2026-12-21T16:22:15.746Z', 'partial': False, 'cached': True, 'count': 1665, 'types': {'hls': 954, 'snapshot': 711}, 'durationMs': 226}
+storms {'ok': True, 'source': 'NOAA National Hurricane Center', 'status': 'live', 'updatedAt': '2026-12-21T16:24:03.612Z', 'storms': 0, 'features': 0, 'durationMs': 322}
+archive {'ok': True, 'source': 'NOAA NHC · IDB Hurricane Melissa GIS Data © 2025', 'status': 'available', 'updatedAt': '2026-12-21T16:24:03.940Z', 'storms': 1, 'features': 65, 'durationMs': 674}
+radar {'ok': True, 'time': '2026-12-21T16:20:00+00:00', 'pngBytes': 840, 'durationMs': 2685}
+openMeteo {'ok': True, 'fields': 9, 'hours': 24, 'durationMs': 860}
+noaa {'ok': True, 'observations': 7, 'forecasts': 17, 'durationMs': 291}
+worldBank {'ok': True, 'series': 6, 'durationMs': 508}

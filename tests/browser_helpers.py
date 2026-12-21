@@ -1,5 +1,8 @@
 """Shared Playwright entry points for the production preview and WebKit runs."""
+import json
 import os
+import subprocess
+import sys
 from shutil import which
 from pathlib import Path
 from playwright.sync_api import expect
@@ -90,6 +93,74 @@ def assert_video_advances(video, min_frames=12, timeout=35000):
       }
       sample();
     })""", {"min":min_frames,"timeout":timeout})
+
+
+def probe_recording(path):
+    """Read stream metadata and packet timestamps from a downloaded recording."""
+    if not which("ffprobe"):
+        return None
+    def probe(args):
+        output = subprocess.check_output(["ffprobe", "-v", "error", *args, "-of", "json", str(path)], text=True)
+        return json.loads(output)
+    streams = probe(["-show_streams"])["streams"]
+    video = next((stream for stream in streams if stream["codec_type"] == "video"), None)
+    audio = next((stream for stream in streams if stream["codec_type"] == "audio"), None)
+    def packets(selector):
+        rows = probe(["-select_streams", selector, "-show_entries", "packet=pts_time"]).get("packets", [])
+        return [float(row["pts_time"]) for row in rows if row.get("pts_time") not in (None, "N/A")]
+    video_pts = packets("v:0") if video else []
+    audio_pts = packets("a:0") if audio else []
+    return {
+        "video": video,
+        "audio": audio,
+        "videoPts": video_pts,
+        "audioPts": audio_pts,
+        "alphaMode": (video or {}).get("tags", {}).get("alpha_mode"),
+        "videoDuration": video_pts[-1] if video_pts else None,
+        "audioDuration": audio_pts[-1] if audio_pts else None,
+        "videoFrames": len(video_pts),
+        "audioPackets": len(audio_pts),
+    }
+
+
+def assert_recording_compatible(path, label="recording"):
+    """Assert a downloaded WebM has correct alpha metadata and aligned timestamps."""
+    info = probe_recording(path)
+    if info is None:
+        print("SKIP recording metadata checks: ffprobe is not installed", flush=True)
+        return None
+    video = info["video"]
+    assert video, f"{label}: no video stream"
+    if video["codec_name"] in ("vp8", "vp9"):
+        assert info["alphaMode"] in (None, "0"), f"{label}: false alpha metadata alpha_mode={info['alphaMode']}"
+    times = info["videoPts"]
+    assert times, f"{label}: no video packets"
+    # Repeated video timestamps make some players jump or stall. They must move forward.
+    duplicates = [index for index in range(1, len(times)) if times[index] <= times[index - 1]]
+    assert not duplicates, f"{label}: duplicate or out-of-order video timestamps at packets {duplicates[:5]}"
+    if info["audioPts"]:
+        assert info["audioPts"][-1] <= times[-1] + 0.05, (
+            f"{label}: audio continues to {info['audioPts'][-1]}s after the last video frame at {times[-1]}s")
+    return info
+
+
+def play_downloaded_clip(path, engine="chromium", timeout_ms=45000):
+    """Play a downloaded clip in a fresh process and browser from a real HTTP server.
+
+    A subprocess is used because the test scripts already run inside Playwright's
+    sync event loop, which cannot be nested in the same thread.
+    """
+    path = Path(path)
+    script = str(Path(__file__).with_name("recording-playback.py"))
+    completed = subprocess.run([sys.executable, script, str(path), engine, str(timeout_ms)],
+                               capture_output=True, text=True)
+    try:
+        result = json.loads(completed.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        result = None
+    assert completed.returncode == 0 and result and result.get("ok"), (
+        f"{engine}: {path.name} playback check failed: {result or completed.stderr[-1200:]}")
+    return result
 
 
 def wait_for_globe(page, timeout=90000, stable_ms=800):

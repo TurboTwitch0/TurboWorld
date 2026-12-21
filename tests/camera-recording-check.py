@@ -5,7 +5,8 @@ import subprocess
 
 from playwright.sync_api import expect, sync_playwright
 from browser_helpers import (BASE, OUTPUT, assert_video_advances, by_button, extension,
-                             launch, new_page, wait_for_globe)
+                             launch, new_page, wait_for_globe,
+                             assert_recording_compatible, play_downloaded_clip)
 
 width = int(os.getenv("TW_WIDTH","1280"))
 height = int(os.getenv("TW_HEIGHT","860"))
@@ -63,6 +64,15 @@ def finish(panel, stop, view):
         capture_output=True,check=True,text=True)
     info = json.loads(decoded.stdout)["streams"][0]
     assert int(info["nb_read_frames"]) > 15 and info["width"] and info["height"], info
+    compat = assert_recording_compatible(clip, view + " camera recording")
+    info["alpha_mode"] = compat["alphaMode"] if compat else None
+    info["playback"] = {}
+    for playback_engine in ("chromium", "webkit"):
+        played = play_downloaded_clip(clip, playback_engine)
+        info["playback"][playback_engine] = {
+            "endTime": round(played["endTime"], 2), "duration": round(played["duration"], 2),
+            "frames": played["frames"], "samples": len(played["samples"])}
+        passed(f"{view} clip plays start to end in {playback_engine}: {info['playback'][playback_engine]}")
     report["clips"][view] = info
     passed(f"{view} downloaded and decoded {info}")
     expect(by_button(panel,"Start recording " + name)).to_be_enabled()

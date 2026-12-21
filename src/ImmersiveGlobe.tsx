@@ -269,6 +269,15 @@ function addAircraftModel(
   };
 }
 
+/** Cesium's CreditDisplay appends its credit CSS to <head> for every viewer
+ * without removing it on destroy. Keep one identical copy per document. */
+function keepOneCreditStyle() {
+  const styles = Array.from(document.head.querySelectorAll("style")).filter(
+    (style) => style.textContent?.includes(".cesium-credit-lightbox-overlay"),
+  );
+  for (const duplicate of styles.slice(1)) duplicate.remove();
+}
+
 const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
   function ImmersiveGlobe(props, ref) {
     const host = useRef<HTMLDivElement>(null);
@@ -492,6 +501,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           },
         });
         viewerRef.current = viewer;
+        keepOneCreditStyle();
         document.addEventListener("visibilitychange", visibilityChanged);
         if (document.hidden) visibilityChanged();
         const gl =

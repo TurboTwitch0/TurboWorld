@@ -1,0 +1,224 @@
+{
+  "note": "Per-frame text captured from the official youtube-nocookie embeds after 24 s in the production preview; no provider restrictions were bypassed. Request URLs and tracking parameters are omitted.",
+  "frames": [
+    {
+      "index": 0,
+      "id": "live-sydney-harbour",
+      "iframeText": "Sign in to confirm you\u2019re not a bot This helps protect our community Sign in Learn more",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 1,
+      "id": "live-airlie-beach",
+      "iframeText": "Video unavailable This live stream recording is not available.",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 2,
+      "id": "live-auckland-viaduct",
+      "iframeText": "Sign in to confirm you\u2019re not a bot This helps protect our community Sign in Learn more",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 3,
+      "id": "live-knysna-yacht-club",
+      "iframeText": "Sign in to confirm you\u2019re not a bot This helps protect our community Sign in Learn more",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 4,
+      "id": "live-naledi-dam",
+      "iframeText": "Sign in to confirm you\u2019re not a bot This helps protect our community Sign in Learn more",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 5,
+      "id": "live-natal-panorama",
+      "iframeText": "Video unavailable This video is unavailable",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 6,
+      "id": "live-buenos-aires-obelisco",
+      "iframeText": "Video unavailable This live stream recording is not available.",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 7,
+      "id": "live-koh-samui-bang-po",
+      "iframeText": "Video unavailable This live stream recording is not available.",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 8,
+      "id": "live-vancouver-english-bay",
+      "iframeText": "Sign in to confirm you\u2019re not a bot This helps protect our community Sign in Learn more",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 9,
+      "id": "live-toronto-skyline",
+      "iframeText": "Sign in to confirm you\u2019re not a bot This helps protect our community Sign in Learn more",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 10,
+      "id": "live-nazare-coast",
+      "iframeText": "Sign in to confirm you\u2019re not a bot This helps protect our community Sign in Learn more",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 11,
+      "id": "live-ol-donyo-waterhole",
+      "iframeText": "Sign in to confirm you\u2019re not a bot This helps protect our community Sign in Learn more",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 12,
+      "id": "live-kalahari-desert",
+      "iframeText": "Sign in to confirm you\u2019re not a bot This helps protect our community Sign in Learn more",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 13,
+      "id": "live-shibuya-crossing",
+      "iframeText": "Sign in to confirm you\u2019re not a bot This helps protect our community Sign in Learn more",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 14,
+      "id": "live-funchal-marina",
+      "iframeText": "Video unavailable This video has been removed by the uploader",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    },
+    {
+      "index": 15,
+      "id": "live-fort-myers-beach",
+      "iframeText": "Sign in to confirm you\u2019re not a bot This helps protect our community Sign in Learn more",
+      "video": {
+        "readyState": 0,
+        "paused": true,
+        "ended": false,
+        "currentTime": 0,
+        "videoWidth": 0,
+        "error": null
+      }
+    }
+  ],
+  "hostRequestCounts": {
+    "www.youtube-nocookie.com": 206,
+    "server.arcgisonline.com": 70,
+    "127.0.0.1": 44,
+    "fonts.gstatic.com": 16,
+    "www.google.com": 16,
+    "jnn-pa.googleapis.com": 16,
+    "ssl.gstatic.com": 2,
+    "": 1
+  },
+  "pageErrors": []
+}
