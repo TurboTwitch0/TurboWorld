@@ -1,0 +1,33 @@
+{
+  "verified": [],
+  "errors": [],
+  "count": 16,
+  "elapsed": 30.2,
+  "frames": {},
+  "labels": {
+    "live-sydney-harbour": "Stream unavailable",
+    "live-airlie-beach": "Stream unavailable",
+    "live-auckland-viaduct": "Stream unavailable",
+    "live-knysna-yacht-club": "Stream unavailable",
+    "live-naledi-dam": "Stream unavailable",
+    "live-natal-panorama": "Stream unavailable",
+    "live-buenos-aires-obelisco": "Stream unavailable",
+    "live-koh-samui-bang-po": "Stream unavailable",
+    "live-vancouver-english-bay": "Stream unavailable",
+    "live-toronto-skyline": "Stream unavailable",
+    "live-nazare-coast": "Stream unavailable",
+    "live-ol-donyo-waterhole": "Stream unavailable",
+    "live-kalahari-desert": "Stream unavailable",
+    "live-shibuya-crossing": "Stream unavailable",
+    "live-funchal-marina": "Stream unavailable",
+    "live-fort-myers-beach": "Stream unavailable"
+  },
+  "failures": [
+    [
+      "www.youtube-nocookie.com",
+      "net::ERR_ABORTED"
+    ]
+  ],
+  "claimedLive": 0,
+  "summary": "16 / 16 sources\n0 playing \u00b7 0 live"
+}

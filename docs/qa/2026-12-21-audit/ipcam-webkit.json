@@ -1,0 +1,21 @@
+{
+  "engine": "WebKit 26.5 (WPE MiniBrowser)",
+  "urlsChecked": [
+    {
+      "camera": "live-camps-bay-beach",
+      "url": "https://g2.ipcamlive.com/player/player.php?alias=cbbsb&autoplay=1",
+      "result": "Poster shown with BUFFERING overlay; video readyState 0, currentTime 0, videoWidth 0; HLS stream URL assigned; no console errors or failed requests"
+    },
+    {
+      "camera": "live-camps-bay-beach",
+      "url": "https://g2.ipcamlive.com/player/player.php?alias=cbbsb&autoplay=1&mute=1",
+      "result": "Same buffering state; mute parameter does not change WebKit result"
+    },
+    {
+      "camera": "live-portillo-laguna-del-inca",
+      "url": "https://g3.ipcamlive.com/player/player.php?alias=laguna&autoplay=1&mute=1",
+      "result": "Same buffering state; video readyState 0, currentTime 0, videoWidth 0; no console errors or failed requests"
+    }
+  ],
+  "conclusion": "The IPCamLive player embeds load their poster and HLS source, then remain at BUFFERING in WPE WebKit. Both cameras play with advancing frames in Chromium (camera-provider-audit-chromium.json). This is a WebKit/WPE media limitation, not an app markup defect."
+}

@@ -1,0 +1,750 @@
+{
+  "checkedAt": "2026-12-21T15:03:59.871025+00:00",
+  "browser": "chromium",
+  "version": "151.0.7922.34",
+  "entries": [
+    {
+      "index": 0,
+      "id": "live-jeju-witseoreum",
+      "type": "hls",
+      "title": "Jeju \u00b7 Witseoreum alpine view",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 0.657284,
+        "frames": 18,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "last": {
+        "seconds": 1.892873,
+        "frames": 55,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "failures": [
+        "hallacctv.kr net::ERR_ABORTED"
+      ],
+      "elapsed": 4.54
+    },
+    {
+      "index": 1,
+      "id": "live-douarnenez-beach",
+      "type": "hls",
+      "title": "Douarnenez \u00b7 Sables Blancs beach",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 23.509865,
+        "frames": 6,
+        "width": 1920,
+        "height": 1080,
+        "mse": true
+      },
+      "last": {
+        "seconds": 24.844579,
+        "frames": 30,
+        "width": 1920,
+        "height": 1080,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 3.26
+    },
+    {
+      "index": 2,
+      "id": "live-penestin-beach",
+      "type": "hls",
+      "title": "P\u00e9nestin \u00b7 Brittany coast",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 21.508615,
+        "frames": 9,
+        "width": 2688,
+        "height": 1512,
+        "mse": true
+      },
+      "last": {
+        "seconds": 22.803136,
+        "frames": 41,
+        "width": 2688,
+        "height": 1512,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 3.27
+    },
+    {
+      "index": 3,
+      "id": "live-tybee-beach",
+      "type": "hls",
+      "title": "Tybee Island \u00b7 Beach and pier",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 0.285061,
+        "frames": 13,
+        "width": 1920,
+        "height": 1080,
+        "mse": true
+      },
+      "last": {
+        "seconds": 1.585741,
+        "frames": 51,
+        "width": 1920,
+        "height": 1080,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 2.59
+    },
+    {
+      "index": 5,
+      "id": "live-holwerd-waterfront",
+      "type": "hls",
+      "title": "Holwerd \u00b7 Wadden Sea waterfront",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 0.068116,
+        "frames": 5,
+        "width": 1284,
+        "height": 720,
+        "mse": true
+      },
+      "last": {
+        "seconds": 1.396687,
+        "frames": 39,
+        "width": 1284,
+        "height": 720,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 3.25
+    },
+    {
+      "index": 6,
+      "id": "live-earnewald-waterfront",
+      "type": "hls",
+      "title": "Earnew\u00e2ld \u00b7 Friesland waterway",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 0.214769,
+        "frames": 8,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "last": {
+        "seconds": 1.516526,
+        "frames": 39,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 2.64
+    },
+    {
+      "index": 7,
+      "id": "live-wlng-studio",
+      "type": "hls",
+      "title": "Sag Harbor \u00b7 WLNG studio webcam",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 13.10036,
+        "frames": 30,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "last": {
+        "seconds": 14.355368,
+        "frames": 68,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 1.87
+    },
+    {
+      "index": 8,
+      "id": "live-camps-bay-beach",
+      "type": "embed",
+      "title": "Cape Town \u00b7 Camps Bay beach",
+      "result": "advancing frames",
+      "label": "IPCamLive player",
+      "first": {
+        "seconds": 15.330855,
+        "frames": 8,
+        "width": 1920,
+        "height": 1080,
+        "mse": true
+      },
+      "last": {
+        "seconds": 16.624638,
+        "frames": 19,
+        "width": 1920,
+        "height": 1080,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 4.11
+    },
+    {
+      "index": 9,
+      "id": "live-durban-blue-waters",
+      "type": "embed",
+      "title": "Durban \u00b7 Blue Waters beachfront",
+      "result": "advancing frames",
+      "label": "Angelcam player",
+      "first": {
+        "seconds": 1.946658,
+        "frames": 16,
+        "width": 1920,
+        "height": 1080,
+        "mse": true
+      },
+      "last": {
+        "seconds": 3.194187,
+        "frames": 47,
+        "width": 1920,
+        "height": 1080,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 4.51
+    },
+    {
+      "index": 10,
+      "id": "live-ohope-beach",
+      "type": "embed",
+      "title": "\u014chope \u00b7 Bay of Plenty beach",
+      "result": "advancing frames",
+      "label": "Angelcam player",
+      "first": {
+        "seconds": 1.465602,
+        "frames": 7,
+        "width": 640,
+        "height": 360,
+        "mse": true
+      },
+      "last": {
+        "seconds": 2.813959,
+        "frames": 24,
+        "width": 640,
+        "height": 360,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 3.89
+    },
+    {
+      "index": 11,
+      "id": "live-portillo-laguna-del-inca",
+      "type": "embed",
+      "title": "Portillo \u00b7 Laguna del Inca",
+      "result": "advancing frames",
+      "label": "IPCamLive player",
+      "first": {
+        "seconds": 6.238054,
+        "frames": 9,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "last": {
+        "seconds": 7.496799,
+        "frames": 41,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 2.57
+    },
+    {
+      "index": 28,
+      "id": "live-jeju-wanggwalleung",
+      "type": "hls",
+      "title": "Jeju \u00b7 Wanggwanneung ridge",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 0.354472,
+        "frames": 17,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "last": {
+        "seconds": 1.637097,
+        "frames": 55,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 3.19
+    },
+    {
+      "index": 29,
+      "id": "live-jeju-eoseungsaengak",
+      "type": "hls",
+      "title": "Jeju \u00b7 Eoseungsaengak overlook",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 0.356573,
+        "frames": 15,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "last": {
+        "seconds": 1.651662,
+        "frames": 54,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 2.56
+    },
+    {
+      "index": 30,
+      "id": "live-jeju-road1100",
+      "type": "hls",
+      "title": "Jeju \u00b7 1100 Road highlands",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 0.548844,
+        "frames": 20,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "last": {
+        "seconds": 1.817245,
+        "frames": 58,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 2.53
+    },
+    {
+      "index": 31,
+      "id": "noaa-brw",
+      "type": "snapshot",
+      "title": "Utqia\u0121vik \u00b7 Arctic observatory",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 1920,
+        "imageHeight": 1080
+      },
+      "failures": [],
+      "elapsed": 0.64
+    },
+    {
+      "index": 32,
+      "id": "noaa-spo",
+      "type": "snapshot",
+      "title": "South Pole \u00b7 Amundsen\u2013Scott Station",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 1280,
+        "imageHeight": 960
+      },
+      "failures": [],
+      "elapsed": 0.62
+    },
+    {
+      "index": 33,
+      "id": "geonet-raoulisland",
+      "type": "snapshot",
+      "title": "Rangit\u0101hua / Raoul Island",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 640,
+        "imageHeight": 480
+      },
+      "failures": [],
+      "elapsed": 0.63
+    },
+    {
+      "index": 34,
+      "id": "geonet-whakatane",
+      "type": "snapshot",
+      "title": "Whakat\u0101ne \u00b7 Whakaari / White Island",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 640,
+        "imageHeight": 480
+      },
+      "failures": [],
+      "elapsed": 0.62
+    },
+    {
+      "index": 35,
+      "id": "geonet-tekaha",
+      "type": "snapshot",
+      "title": "Te Kaha \u00b7 Whakaari / White Island",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 640,
+        "imageHeight": 480
+      },
+      "failures": [],
+      "elapsed": 0.63
+    },
+    {
+      "index": 36,
+      "id": "geonet-tongarirotemaaricrater",
+      "type": "snapshot",
+      "title": "Tongariro \u00b7 Te Maari crater",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 640,
+        "imageHeight": 480
+      },
+      "failures": [],
+      "elapsed": 0.62
+    },
+    {
+      "index": 37,
+      "id": "geonet-ruapehunorth",
+      "type": "snapshot",
+      "title": "Ruapehu \u00b7 North view",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 640,
+        "imageHeight": 480
+      },
+      "failures": [],
+      "elapsed": 0.64
+    },
+    {
+      "index": 38,
+      "id": "geonet-tongariro",
+      "type": "snapshot",
+      "title": "Tongariro \u00b7 Mountain view",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 640,
+        "imageHeight": 480
+      },
+      "failures": [],
+      "elapsed": 0.63
+    },
+    {
+      "index": 39,
+      "id": "geonet-ngauruhoe",
+      "type": "snapshot",
+      "title": "Ngauruhoe \u00b7 Summit",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 640,
+        "imageHeight": 480
+      },
+      "failures": [],
+      "elapsed": 0.64
+    },
+    {
+      "index": 40,
+      "id": "geonet-ruapehueast",
+      "type": "snapshot",
+      "title": "Ruapehu \u00b7 East view",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 640,
+        "imageHeight": 480
+      },
+      "failures": [],
+      "elapsed": 0.62
+    },
+    {
+      "index": 41,
+      "id": "geonet-ngauruhoetongariro",
+      "type": "snapshot",
+      "title": "Ngauruhoe and Tongariro",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 640,
+        "imageHeight": 480
+      },
+      "failures": [],
+      "elapsed": 0.63
+    },
+    {
+      "index": 42,
+      "id": "geonet-ruapehusouth",
+      "type": "snapshot",
+      "title": "Ruapehu \u00b7 South view",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 640,
+        "imageHeight": 480
+      },
+      "failures": [],
+      "elapsed": 0.67
+    },
+    {
+      "index": 43,
+      "id": "geonet-taranaki",
+      "type": "snapshot",
+      "title": "Taranaki Maunga",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 640,
+        "imageHeight": 480
+      },
+      "failures": [],
+      "elapsed": 0.63
+    },
+    {
+      "index": 44,
+      "id": "noaa-mlo-northcam",
+      "type": "snapshot",
+      "title": "Mauna Loa \u00b7 Observatory grounds",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 1920,
+        "imageHeight": 1080
+      },
+      "failures": [],
+      "elapsed": 0.62
+    },
+    {
+      "index": 45,
+      "id": "noaa-mlo-mkcam",
+      "type": "snapshot",
+      "title": "Mauna Kea \u00b7 View of Mauna Loa",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 1024,
+        "imageHeight": 768
+      },
+      "failures": [],
+      "elapsed": 0.63
+    },
+    {
+      "index": 46,
+      "id": "fintraffic-C1453301",
+      "type": "snapshot",
+      "title": "Nuorgam \u00b7 Tana Valley",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 1280,
+        "imageHeight": 720
+      },
+      "failures": [],
+      "elapsed": 0.64
+    },
+    {
+      "index": 47,
+      "id": "fintraffic-C1453501",
+      "type": "snapshot",
+      "title": "Kilpisj\u00e4rvi \u00b7 Arctic highway",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 1280,
+        "imageHeight": 720
+      },
+      "failures": [],
+      "elapsed": 0.63
+    },
+    {
+      "index": 48,
+      "id": "fintraffic-C1452601",
+      "type": "snapshot",
+      "title": "Rovaniemi \u00b7 Arctic Circle",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 1280,
+        "imageHeight": 720
+      },
+      "failures": [],
+      "elapsed": 0.63
+    },
+    {
+      "index": 49,
+      "id": "fintraffic-C1250901",
+      "type": "snapshot",
+      "title": "Kuusamo \u00b7 Ruka",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 1280,
+        "imageHeight": 720
+      },
+      "failures": [],
+      "elapsed": 0.63
+    },
+    {
+      "index": 50,
+      "id": "fintraffic-C0355801",
+      "type": "snapshot",
+      "title": "Lappeenranta \u00b7 Saimaa Canal",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 1280,
+        "imageHeight": 720
+      },
+      "failures": [],
+      "elapsed": 0.62
+    },
+    {
+      "index": 51,
+      "id": "fintraffic-C0151301",
+      "type": "snapshot",
+      "title": "Helsinki \u00b7 Pakila",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 1280,
+        "imageHeight": 720
+      },
+      "failures": [],
+      "elapsed": 0.62
+    },
+    {
+      "index": 52,
+      "id": "fintraffic-C0252900",
+      "type": "snapshot",
+      "title": "Turku \u00b7 Jaani",
+      "result": "snapshot",
+      "label": "Snapshot",
+      "first": null,
+      "last": {
+        "imageWidth": 1280,
+        "imageHeight": 720
+      },
+      "failures": [],
+      "elapsed": 0.62
+    },
+    {
+      "index": 53,
+      "id": "broadcast-dw-english",
+      "type": "hls",
+      "title": "DW English \u00b7 Live TV",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 1782.438971,
+        "frames": 23,
+        "width": 480,
+        "height": 270,
+        "mse": true
+      },
+      "last": {
+        "seconds": 1783.703465,
+        "frames": 86,
+        "width": 480,
+        "height": 270,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 1.9
+    },
+    {
+      "index": 54,
+      "id": "tfl-JamCams_00002.00865",
+      "type": "clip",
+      "title": "A406 Billet Upass E",
+      "result": "advancing frames",
+      "label": "Recent clip",
+      "first": {
+        "seconds": 0.275419,
+        "frames": 11,
+        "width": 352,
+        "height": 288,
+        "mse": false
+      },
+      "last": {
+        "seconds": 1.514418,
+        "frames": 42,
+        "width": 352,
+        "height": 288,
+        "mse": false
+      },
+      "failures": [
+        "s3-eu-west-1.amazonaws.com net::ERR_ABORTED"
+      ],
+      "elapsed": 1.86
+    },
+    {
+      "index": 55,
+      "id": "caltrans-7-1",
+      "type": "hls",
+      "title": "I-110 : (196) Avenue 26 Off Ramp",
+      "result": "advancing frames",
+      "label": "Live HLS",
+      "first": {
+        "seconds": 0.602272,
+        "frames": 14,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "last": {
+        "seconds": 1.860005,
+        "frames": 33,
+        "width": 1280,
+        "height": 720,
+        "mse": true
+      },
+      "failures": [],
+      "elapsed": 2.51
+    }
+  ],
+  "pageErrors": []
+}

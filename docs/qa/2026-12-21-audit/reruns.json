@@ -1,0 +1,112 @@
+{
+  "fullSuite": {
+    "command": "python3 scripts/browser_suite.py all --endurance",
+    "startedAt": "2026-12-21T13:57:09.523356+00:00",
+    "total": 57,
+    "failed": 10,
+    "note": "Run on fbf5045 before the final CSS, YouTube wording and session-check measurement edits. WebKit runs in the suite lacked the GIO TLS module until the wrapper was fixed."
+  },
+  "reruns": [
+    {
+      "case": "atlas-tiles-check:webkit",
+      "exit": 0,
+      "seconds": 19.4,
+      "note": "After GIO_EXTRA_MODULES TLS fix"
+    },
+    {
+      "case": "globe-imagery-recovery-check",
+      "exit": 0,
+      "seconds": 18.7,
+      "note": "After GIO_EXTRA_MODULES TLS fix"
+    },
+    {
+      "case": "safari-hosted-fallback-check",
+      "exit": 0,
+      "seconds": 40.6,
+      "note": "After GIO_EXTRA_MODULES TLS fix"
+    },
+    {
+      "case": "globe-atlas-handoff-check",
+      "exit": 0,
+      "seconds": 22.9,
+      "note": "After GIO_EXTRA_MODULES TLS fix"
+    },
+    {
+      "case": "tracking-visual-check",
+      "exit": 0,
+      "seconds": 157.6,
+      "note": "After GIO_EXTRA_MODULES TLS fix"
+    },
+    {
+      "case": "mobile-workflows-check:webkit",
+      "exit": 0,
+      "seconds": 100.8,
+      "note": "After GIO_EXTRA_MODULES TLS fix"
+    },
+    {
+      "case": "camera-wall-check:webkit",
+      "exit": 0,
+      "seconds": 55.0,
+      "note": "Recording correctly reported unavailable without MediaRecorder/captureStream"
+    },
+    {
+      "case": "terrain-performance (Mesa llvmpipe)",
+      "exit": 0,
+      "seconds": 56.1,
+      "note": "TURBOWORLD_CHROMIUM_GL=mesa; 401 imagery / 40 terrain tiles; peak 869,460 indices; renderRate 1.4"
+    },
+    {
+      "case": "terrain-performance (default SwiftShader)",
+      "exit": 1,
+      "seconds": 85.0,
+      "note": "Fixed viewport did not settle; ~1 fps software rendering; see terrain-swiftshader.json"
+    },
+    {
+      "case": "4k-rendering-check",
+      "exit": 1,
+      "seconds": 114.6,
+      "note": "WebKit software 4K DPR2 buffer 3840x2160 and basemap ready observed; places click timed out waiting for a stable element; full-suite attempt timed out before wait_for_globe completed"
+    },
+    {
+      "case": "youtube-player-check (Chromium + WebKit)",
+      "exit": 0,
+      "seconds": null,
+      "note": "After neutral error wording; both engines passed"
+    }
+  ],
+  "servers": {
+    "preview": "http://127.0.0.1:4173",
+    "dev": "http://127.0.0.1:4175",
+    "baseline": "http://127.0.0.1:4177 (ab34461 worktree)"
+  },
+  "finalVerificationAfterEdits": [
+    {
+      "check": "npx tsc --noEmit",
+      "result": "exit 0"
+    },
+    {
+      "check": "npm test",
+      "result": "290/290 passed"
+    },
+    {
+      "check": "npm run build",
+      "result": "exit 0"
+    },
+    {
+      "check": "youtube-player-check (Chromium and WebKit, dev server)",
+      "result": "both passed with neutral error wording"
+    },
+    {
+      "check": "3D nav label fit at 320/360/390/430 px",
+      "result": "no label overflow; minimum gap 8.7 px at 360 and 9.8 px at 390"
+    },
+    {
+      "check": "Cesium credit style dedupe over 3 switches",
+      "result": "creditStyles constant 1; DOM nodes flat at 644 (3D) and 1467 (Atlas)"
+    },
+    {
+      "check": "session-check final (12 round trips, 12 s dwell)",
+      "result": "exit 0; 582.2 s; see session.json"
+    }
+  ]
+}

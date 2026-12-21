@@ -1,0 +1,57 @@
+{
+  "uniqueRecords": 323540,
+  "bytes": 19314481,
+  "totals": [
+    {
+      "zoom": 0,
+      "tiles": 1,
+      "places": 237174,
+      "airports": 86366
+    },
+    {
+      "zoom": 1,
+      "tiles": 4,
+      "places": 237174,
+      "airports": 86366
+    },
+    {
+      "zoom": 2,
+      "tiles": 16,
+      "places": 237174,
+      "airports": 86366
+    },
+    {
+      "zoom": 3,
+      "tiles": 52,
+      "places": 237174,
+      "airports": 86366
+    },
+    {
+      "zoom": 4,
+      "tiles": 151,
+      "places": 237174,
+      "airports": 86366
+    },
+    {
+      "zoom": 5,
+      "tiles": 413,
+      "places": 237174,
+      "airports": 86366
+    },
+    {
+      "zoom": 6,
+      "tiles": 1146,
+      "places": 237174,
+      "airports": 86366
+    }
+  ],
+  "lookup": {
+    "records": 323540,
+    "aliases": 486321,
+    "buckets": 2039,
+    "bytes": 52026308,
+    "medianBytes": 22694,
+    "maxBytes": 118602
+  },
+  "auditMs": 8718
+}

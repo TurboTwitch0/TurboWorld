@@ -1833,6 +1833,9 @@
 }
 .cinema-workspace .cinema-camera-player .tw-camera-provenance { color: #90e1df }
 
+@media (max-width: 430px) {
+  .cinema-nav button { font-size: 11px; letter-spacing: -0.2px; padding-inline: 0 }
+}
 @media (max-width: 375px) {
   .cinema-brand strong { font-size: 12px; letter-spacing: -0.65px }
   .cinema-brand > span { width: 22px; height: 27px; font-size: 20px }

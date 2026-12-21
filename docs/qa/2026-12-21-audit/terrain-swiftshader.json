@@ -1,0 +1,2205 @@
+{
+ "pageErrors": [],
+ "console": [],
+ "status": [
+  {
+   "time": 1662.2000000011176,
+   "frames": 0,
+   "last": null,
+   "renderer": null,
+   "grid": null,
+   "loaded": false,
+   "basemap": null,
+   "camera": null,
+   "size": [
+    null,
+    null
+   ],
+   "terrain": null,
+   "elapsed": 1.68
+  },
+  {
+   "time": 3075.800000000745,
+   "frames": 3,
+   "last": {
+    "end": 2833.800000000745,
+    "dt": 377.59999999962747,
+    "draws": 5,
+    "vertices": 4536,
+    "counts": {}
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "912",
+    "613"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 3.09
+  },
+  {
+   "time": 4553.700000001118,
+   "frames": 9,
+   "last": {
+    "end": 4261,
+    "dt": 458,
+    "draws": 5,
+    "vertices": 4536,
+    "counts": {}
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 4.57
+  },
+  {
+   "time": 6315.5,
+   "frames": 14,
+   "last": {
+    "end": 5639.10000000149,
+    "dt": 569.8000000007451,
+    "draws": 17,
+    "vertices": 15264,
+    "counts": {
+     "6912": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 6.33
+  },
+  {
+   "time": 8029.800000000745,
+   "frames": 17,
+   "last": {
+    "end": 7481.300000000745,
+    "dt": 583.8000000007451,
+    "draws": 8,
+    "vertices": 404700,
+    "counts": {
+     "6912": 1,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 8.05
+  },
+  {
+   "time": 9774.700000001118,
+   "frames": 20,
+   "last": {
+    "end": 9186,
+    "dt": 571.5,
+    "draws": 8,
+    "vertices": 404700,
+    "counts": {
+     "6912": 1,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 9.79
+  },
+  {
+   "time": 11463.10000000149,
+   "frames": 23,
+   "last": {
+    "end": 10882.200000001118,
+    "dt": 523.5,
+    "draws": 8,
+    "vertices": 404700,
+    "counts": {
+     "6912": 1,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 11.47
+  },
+  {
+   "time": 13103.200000001118,
+   "frames": 25,
+   "last": {
+    "end": 12304.400000000373,
+    "dt": 839.1999999992549,
+    "draws": 9,
+    "vertices": 411612,
+    "counts": {
+     "6912": 2,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 13.15
+  },
+  {
+   "time": 15057.5,
+   "frames": 27,
+   "last": {
+    "end": 14331.10000000149,
+    "dt": 1227.2000000011176,
+    "draws": 9,
+    "vertices": 411624,
+    "counts": {
+     "6912": 2,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 15.07
+  },
+  {
+   "time": 16411.800000000745,
+   "frames": 29,
+   "last": {
+    "end": 15690.60000000149,
+    "dt": 632.2000000011176,
+    "draws": 9,
+    "vertices": 411624,
+    "counts": {
+     "6912": 2,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 16.43
+  },
+  {
+   "time": 17991,
+   "frames": 31,
+   "last": {
+    "end": 17198.700000001118,
+    "dt": 786.5,
+    "draws": 13,
+    "vertices": 477672,
+    "counts": {
+     "6912": 4,
+     "26112": 2,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 18.0
+  },
+  {
+   "time": 19708.700000001118,
+   "frames": 33,
+   "last": {
+    "end": 18891.60000000149,
+    "dt": 900.3000000007451,
+    "draws": 13,
+    "vertices": 477672,
+    "counts": {
+     "6912": 4,
+     "26112": 2,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 19.73
+  },
+  {
+   "time": 21368.10000000149,
+   "frames": 35,
+   "last": {
+    "end": 20559,
+    "dt": 842,
+    "draws": 13,
+    "vertices": 477672,
+    "counts": {
+     "6912": 4,
+     "26112": 2,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 21.41
+  },
+  {
+   "time": 23023.5,
+   "frames": 37,
+   "last": {
+    "end": 22207.900000000373,
+    "dt": 839.4000000003725,
+    "draws": 13,
+    "vertices": 477672,
+    "counts": {
+     "6912": 4,
+     "26112": 2,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 23.04
+  },
+  {
+   "time": 24968.60000000149,
+   "frames": 39,
+   "last": {
+    "end": 24166.60000000149,
+    "dt": 1142.7000000011176,
+    "draws": 13,
+    "vertices": 477672,
+    "counts": {
+     "6912": 4,
+     "26112": 2,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 24.99
+  },
+  {
+   "time": 26348.10000000149,
+   "frames": 41,
+   "last": {
+    "end": 25842.800000000745,
+    "dt": 870.5,
+    "draws": 13,
+    "vertices": 477672,
+    "counts": {
+     "6912": 4,
+     "26112": 2,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 26.36
+  },
+  {
+   "time": 28293.400000000373,
+   "frames": 44,
+   "last": {
+    "end": 27338.60000000149,
+    "dt": 390.40000000037253,
+    "draws": 13,
+    "vertices": 477672,
+    "counts": {
+     "6912": 4,
+     "26112": 2,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 28.31
+  },
+  {
+   "time": 30283.60000000149,
+   "frames": 46,
+   "last": {
+    "end": 29151,
+    "dt": 857.3999999985099,
+    "draws": 17,
+    "vertices": 582120,
+    "counts": {
+     "6912": 4,
+     "26112": 6,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 30.31
+  },
+  {
+   "time": 31663.10000000149,
+   "frames": 47,
+   "last": {
+    "end": 30284.400000000373,
+    "dt": 1133.4000000003725,
+    "draws": 17,
+    "vertices": 582120,
+    "counts": {
+     "6912": 4,
+     "26112": 6,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 31.71
+  },
+  {
+   "time": 33747.5,
+   "frames": 49,
+   "last": {
+    "end": 32821.60000000149,
+    "dt": 1158.1000000014901,
+    "draws": 17,
+    "vertices": 582120,
+    "counts": {
+     "6912": 4,
+     "26112": 6,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 33.77
+  },
+  {
+   "time": 35555.10000000149,
+   "frames": 51,
+   "last": {
+    "end": 34655.60000000149,
+    "dt": 907.9000000003725,
+    "draws": 17,
+    "vertices": 582120,
+    "counts": {
+     "6912": 4,
+     "26112": 6,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 35.57
+  },
+  {
+   "time": 37559.800000000745,
+   "frames": 53,
+   "last": {
+    "end": 36464.90000000037,
+    "dt": 909.5,
+    "draws": 17,
+    "vertices": 582120,
+    "counts": {
+     "6912": 4,
+     "26112": 6,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 37.64
+  },
+  {
+   "time": 39164.20000000112,
+   "frames": 54,
+   "last": {
+    "end": 37560.40000000037,
+    "dt": 1095.5,
+    "draws": 17,
+    "vertices": 582120,
+    "counts": {
+     "6912": 4,
+     "26112": 6,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 39.18
+  },
+  {
+   "time": 40543.800000000745,
+   "frames": 55,
+   "last": {
+    "end": 39169,
+    "dt": 1608.5999999996275,
+    "draws": 17,
+    "vertices": 582120,
+    "counts": {
+     "6912": 4,
+     "26112": 6,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 40.56
+  },
+  {
+   "time": 42178.20000000112,
+   "frames": 57,
+   "last": {
+    "end": 41390.40000000037,
+    "dt": 846.1999999992549,
+    "draws": 17,
+    "vertices": 582120,
+    "counts": {
+     "6912": 4,
+     "26112": 6,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 42.19
+  },
+  {
+   "time": 43512.90000000037,
+   "frames": 58,
+   "last": {
+    "end": 42178.60000000149,
+    "dt": 788.2000000011176,
+    "draws": 17,
+    "vertices": 582120,
+    "counts": {
+     "6912": 4,
+     "26112": 6,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 43.53
+  },
+  {
+   "time": 45756.20000000112,
+   "frames": 60,
+   "last": {
+    "end": 44638.5,
+    "dt": 1085.199999999255,
+    "draws": 22,
+    "vertices": 712668,
+    "counts": {
+     "6912": 4,
+     "26112": 11,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 45.78
+  },
+  {
+   "time": 47138,
+   "frames": 61,
+   "last": {
+    "end": 45788.60000000149,
+    "dt": 1150.1000000014901,
+    "draws": 22,
+    "vertices": 712668,
+    "counts": {
+     "6912": 4,
+     "26112": 11,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 47.15
+  },
+  {
+   "time": 48839.90000000037,
+   "frames": 63,
+   "last": {
+    "end": 48018.40000000037,
+    "dt": 874.6999999992549,
+    "draws": 22,
+    "vertices": 712668,
+    "counts": {
+     "6912": 4,
+     "26112": 11,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 48.85
+  },
+  {
+   "time": 51044.20000000112,
+   "frames": 65,
+   "last": {
+    "end": 49666.90000000037,
+    "dt": 826.6999999992549,
+    "draws": 22,
+    "vertices": 712668,
+    "counts": {
+     "6912": 4,
+     "26112": 11,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 51.06
+  },
+  {
+   "time": 52247.800000000745,
+   "frames": 66,
+   "last": {
+    "end": 51045,
+    "dt": 1378.0999999996275,
+    "draws": 22,
+    "vertices": 712668,
+    "counts": {
+     "6912": 4,
+     "26112": 11,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 52.28
+  },
+  {
+   "time": 53462.20000000112,
+   "frames": 67,
+   "last": {
+    "end": 52248.20000000112,
+    "dt": 1203.2000000011176,
+    "draws": 22,
+    "vertices": 712668,
+    "counts": {
+     "6912": 4,
+     "26112": 11,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 53.47
+  },
+  {
+   "time": 55588.90000000037,
+   "frames": 69,
+   "last": {
+    "end": 54400.5,
+    "dt": 938,
+    "draws": 22,
+    "vertices": 712704,
+    "counts": {
+     "6912": 4,
+     "26112": 11,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 55.6
+  },
+  {
+   "time": 57680.40000000037,
+   "frames": 71,
+   "last": {
+    "end": 56340.90000000037,
+    "dt": 751.6999999992549,
+    "draws": 22,
+    "vertices": 712704,
+    "counts": {
+     "6912": 4,
+     "26112": 11,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 57.69
+  },
+  {
+   "time": 60778,
+   "frames": 73,
+   "last": {
+    "end": 58808.800000000745,
+    "dt": 1128.0999999996275,
+    "draws": 28,
+    "vertices": 869376,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 60.79
+  },
+  {
+   "time": 62025.60000000149,
+   "frames": 74,
+   "last": {
+    "end": 60778.40000000037,
+    "dt": 1969.5999999996275,
+    "draws": 28,
+    "vertices": 869376,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 62.04
+  },
+  {
+   "time": 64409,
+   "frames": 76,
+   "last": {
+    "end": 63020.300000000745,
+    "dt": 994.3000000007451,
+    "draws": 28,
+    "vertices": 869376,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 64.42
+  },
+  {
+   "time": 66252.80000000075,
+   "frames": 77,
+   "last": {
+    "end": 64411.5,
+    "dt": 1391.199999999255,
+    "draws": 28,
+    "vertices": 869376,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 66.27
+  },
+  {
+   "time": 68366.80000000075,
+   "frames": 79,
+   "last": {
+    "end": 67265.30000000075,
+    "dt": 1012.1999999992549,
+    "draws": 28,
+    "vertices": 869394,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 68.37
+  },
+  {
+   "time": 69650.20000000112,
+   "frames": 80,
+   "last": {
+    "end": 68367,
+    "dt": 1101.699999999255,
+    "draws": 28,
+    "vertices": 869394,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 69.69
+  },
+  {
+   "time": 71417.80000000075,
+   "frames": 81,
+   "last": {
+    "end": 69650.5,
+    "dt": 1283.5,
+    "draws": 28,
+    "vertices": 869394,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 71.44
+  },
+  {
+   "time": 72734.60000000149,
+   "frames": 82,
+   "last": {
+    "end": 71418.10000000149,
+    "dt": 1767.6000000014901,
+    "draws": 28,
+    "vertices": 869394,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 72.81
+  },
+  {
+   "time": 74139,
+   "frames": 83,
+   "last": {
+    "end": 72735,
+    "dt": 1316.8999999985099,
+    "draws": 28,
+    "vertices": 869394,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 74.18
+  },
+  {
+   "time": 77331.30000000075,
+   "frames": 85,
+   "last": {
+    "end": 75673.40000000037,
+    "dt": 1534.0999999996275,
+    "draws": 28,
+    "vertices": 869394,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 77.35
+  },
+  {
+   "time": 79029.70000000112,
+   "frames": 86,
+   "last": {
+    "end": 77375.5,
+    "dt": 1702.0999999996275,
+    "draws": 28,
+    "vertices": 869382,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 79.05
+  },
+  {
+   "time": 81408.40000000037,
+   "frames": 88,
+   "last": {
+    "end": 80179.10000000149,
+    "dt": 1146.7000000011176,
+    "draws": 28,
+    "vertices": 869382,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 81.42
+  },
+  {
+   "time": 83739.90000000037,
+   "frames": 90,
+   "last": {
+    "end": 82565,
+    "dt": 1155.8999999985099,
+    "draws": 28,
+    "vertices": 869382,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 83.75
+  },
+  {
+   "time": 85789.60000000149,
+   "frames": 92,
+   "last": {
+    "end": 84878.10000000149,
+    "dt": 1131.6000000014901,
+    "draws": 28,
+    "vertices": 869382,
+    "counts": {
+     "6912": 4,
+     "26112": 17,
+     "393216": 1
+    }
+   },
+   "renderer": "adaptive-software",
+   "grid": "reduced",
+   "loaded": false,
+   "basemap": "loading",
+   "camera": "{\"lon\":-73.991,\"lat\":40.730999999999995,\"height\":1099.999999998886,\"heading\":212,\"pitch\":-17.190000000000012}",
+   "size": [
+    "1280",
+    "860"
+   ],
+   "terrain": "Loading detailed imagery\u2026 \u00b7 adaptive aircraft markers",
+   "elapsed": 85.8
+  }
+ ],
+ "requests": {
+  "imagery-200": 411,
+  "terrain-200": 40
+ },
+ "levels": {
+  "0": 1,
+  "1": 1,
+  "2": 1,
+  "3": 2,
+  "4": 2,
+  "5": 2,
+  "6": 2,
+  "7": 3,
+  "8": 5,
+  "9": 2,
+  "14": 4,
+  "10": 2,
+  "13": 6,
+  "11": 3,
+  "12": 4
+ },
+ "frames": [
+  {
+   "end": 2325.60000000149,
+   "dt": 2325.60000000149,
+   "draws": 2,
+   "vertices": 12,
+   "counts": {}
+  },
+  {
+   "end": 2456.2000000011176,
+   "dt": 130.59999999962747,
+   "draws": 1,
+   "vertices": 6,
+   "counts": {}
+  },
+  {
+   "end": 2833.800000000745,
+   "dt": 377.59999999962747,
+   "draws": 5,
+   "vertices": 4536,
+   "counts": {}
+  },
+  {
+   "end": 3113.10000000149,
+   "dt": 279.30000000074506,
+   "draws": 5,
+   "vertices": 4536,
+   "counts": {}
+  },
+  {
+   "end": 3297.10000000149,
+   "dt": 184,
+   "draws": 6,
+   "vertices": 4542,
+   "counts": {}
+  },
+  {
+   "end": 3442.9000000003725,
+   "dt": 145.7999999988824,
+   "draws": 5,
+   "vertices": 4536,
+   "counts": {}
+  },
+  {
+   "end": 3654.2000000011176,
+   "dt": 211.30000000074506,
+   "draws": 5,
+   "vertices": 4536,
+   "counts": {}
+  },
+  {
+   "end": 3803,
+   "dt": 148.7999999988824,
+   "draws": 5,
+   "vertices": 4536,
+   "counts": {}
+  },
+  {
+   "end": 4261,
+   "dt": 458,
+   "draws": 5,
+   "vertices": 4536,
+   "counts": {}
+  },
+  {
+   "end": 4558.5,
+   "dt": 297.5,
+   "draws": 6,
+   "vertices": 4572,
+   "counts": {}
+  },
+  {
+   "end": 4752.800000000745,
+   "dt": 194.30000000074506,
+   "draws": 6,
+   "vertices": 4572,
+   "counts": {}
+  },
+  {
+   "end": 4916.60000000149,
+   "dt": 163.80000000074506,
+   "draws": 6,
+   "vertices": 4572,
+   "counts": {}
+  },
+  {
+   "end": 5069.300000000745,
+   "dt": 152.69999999925494,
+   "draws": 6,
+   "vertices": 4572,
+   "counts": {}
+  },
+  {
+   "end": 5639.10000000149,
+   "dt": 569.8000000007451,
+   "draws": 17,
+   "vertices": 15264,
+   "counts": {
+    "6912": 1
+   }
+  },
+  {
+   "end": 6318.9000000003725,
+   "dt": 679.7999999988824,
+   "draws": 8,
+   "vertices": 404700,
+   "counts": {
+    "6912": 1,
+    "393216": 1
+   }
+  },
+  {
+   "end": 6897.5,
+   "dt": 578.5999999996275,
+   "draws": 8,
+   "vertices": 404700,
+   "counts": {
+    "6912": 1,
+    "393216": 1
+   }
+  },
+  {
+   "end": 7481.300000000745,
+   "dt": 583.8000000007451,
+   "draws": 8,
+   "vertices": 404700,
+   "counts": {
+    "6912": 1,
+    "393216": 1
+   }
+  },
+  {
+   "end": 8048.9000000003725,
+   "dt": 567.5999999996275,
+   "draws": 8,
+   "vertices": 404700,
+   "counts": {
+    "6912": 1,
+    "393216": 1
+   }
+  },
+  {
+   "end": 8614.5,
+   "dt": 565.5999999996275,
+   "draws": 8,
+   "vertices": 404700,
+   "counts": {
+    "6912": 1,
+    "393216": 1
+   }
+  },
+  {
+   "end": 9186,
+   "dt": 571.5,
+   "draws": 8,
+   "vertices": 404700,
+   "counts": {
+    "6912": 1,
+    "393216": 1
+   }
+  },
+  {
+   "end": 9784,
+   "dt": 598,
+   "draws": 8,
+   "vertices": 404700,
+   "counts": {
+    "6912": 1,
+    "393216": 1
+   }
+  },
+  {
+   "end": 10358.700000001118,
+   "dt": 574.7000000011176,
+   "draws": 8,
+   "vertices": 404700,
+   "counts": {
+    "6912": 1,
+    "393216": 1
+   }
+  },
+  {
+   "end": 10882.200000001118,
+   "dt": 523.5,
+   "draws": 8,
+   "vertices": 404700,
+   "counts": {
+    "6912": 1,
+    "393216": 1
+   }
+  },
+  {
+   "end": 11465.200000001118,
+   "dt": 583,
+   "draws": 8,
+   "vertices": 404700,
+   "counts": {
+    "6912": 1,
+    "393216": 1
+   }
+  },
+  {
+   "end": 12304.400000000373,
+   "dt": 839.1999999992549,
+   "draws": 9,
+   "vertices": 411612,
+   "counts": {
+    "6912": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 13103.900000000373,
+   "dt": 799.5,
+   "draws": 9,
+   "vertices": 411612,
+   "counts": {
+    "6912": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 14331.10000000149,
+   "dt": 1227.2000000011176,
+   "draws": 9,
+   "vertices": 411624,
+   "counts": {
+    "6912": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 15058.400000000373,
+   "dt": 727.2999999988824,
+   "draws": 9,
+   "vertices": 411624,
+   "counts": {
+    "6912": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 15690.60000000149,
+   "dt": 632.2000000011176,
+   "draws": 9,
+   "vertices": 411624,
+   "counts": {
+    "6912": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 16412.200000001118,
+   "dt": 721.5999999996275,
+   "draws": 9,
+   "vertices": 411624,
+   "counts": {
+    "6912": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 17198.700000001118,
+   "dt": 786.5,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 17991.300000000745,
+   "dt": 792.5999999996275,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 18891.60000000149,
+   "dt": 900.3000000007451,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 19717,
+   "dt": 825.3999999985099,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 20559,
+   "dt": 842,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 21368.5,
+   "dt": 809.5,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 22207.900000000373,
+   "dt": 839.4000000003725,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 23023.900000000373,
+   "dt": 816,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 24166.60000000149,
+   "dt": 1142.7000000011176,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 24972.300000000745,
+   "dt": 805.6999999992549,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 25842.800000000745,
+   "dt": 870.5,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 26348.400000000373,
+   "dt": 505.59999999962747,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 26948.200000001118,
+   "dt": 599.8000000007451,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 27338.60000000149,
+   "dt": 390.40000000037253,
+   "draws": 13,
+   "vertices": 477672,
+   "counts": {
+    "6912": 4,
+    "26112": 2,
+    "393216": 1
+   }
+  },
+  {
+   "end": 28293.60000000149,
+   "dt": 955,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 29151,
+   "dt": 857.3999999985099,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 30284.400000000373,
+   "dt": 1133.4000000003725,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 31663.5,
+   "dt": 1379.0999999996275,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 32821.60000000149,
+   "dt": 1158.1000000014901,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 33747.70000000112,
+   "dt": 926.0999999996275,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 34655.60000000149,
+   "dt": 907.9000000003725,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 35555.40000000037,
+   "dt": 899.7999999988824,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 36464.90000000037,
+   "dt": 909.5,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 37560.40000000037,
+   "dt": 1095.5,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 39169,
+   "dt": 1608.5999999996275,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 40544.20000000112,
+   "dt": 1375.2000000011176,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 41390.40000000037,
+   "dt": 846.1999999992549,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 42178.60000000149,
+   "dt": 788.2000000011176,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 43553.300000000745,
+   "dt": 1374.699999999255,
+   "draws": 17,
+   "vertices": 582120,
+   "counts": {
+    "6912": 4,
+    "26112": 6,
+    "393216": 1
+   }
+  },
+  {
+   "end": 44638.5,
+   "dt": 1085.199999999255,
+   "draws": 22,
+   "vertices": 712668,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 45788.60000000149,
+   "dt": 1150.1000000014901,
+   "draws": 22,
+   "vertices": 712668,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 47143.70000000112,
+   "dt": 1355.0999999996275,
+   "draws": 22,
+   "vertices": 712668,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 48018.40000000037,
+   "dt": 874.6999999992549,
+   "draws": 22,
+   "vertices": 712668,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 48840.20000000112,
+   "dt": 821.8000000007451,
+   "draws": 22,
+   "vertices": 712668,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 49666.90000000037,
+   "dt": 826.6999999992549,
+   "draws": 22,
+   "vertices": 712668,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 51045,
+   "dt": 1378.0999999996275,
+   "draws": 22,
+   "vertices": 712668,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 52248.20000000112,
+   "dt": 1203.2000000011176,
+   "draws": 22,
+   "vertices": 712668,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 53462.5,
+   "dt": 1214.2999999988824,
+   "draws": 22,
+   "vertices": 712668,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 54400.5,
+   "dt": 938,
+   "draws": 22,
+   "vertices": 712704,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 55589.20000000112,
+   "dt": 1188.7000000011176,
+   "draws": 22,
+   "vertices": 712704,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 56340.90000000037,
+   "dt": 751.6999999992549,
+   "draws": 22,
+   "vertices": 712704,
+   "counts": {
+    "6912": 4,
+    "26112": 11,
+    "393216": 1
+   }
+  },
+  {
+   "end": 57680.70000000112,
+   "dt": 1339.800000000745,
+   "draws": 28,
+   "vertices": 869376,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 58808.800000000745,
+   "dt": 1128.0999999996275,
+   "draws": 28,
+   "vertices": 869376,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 60778.40000000037,
+   "dt": 1969.5999999996275,
+   "draws": 28,
+   "vertices": 869376,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 62026,
+   "dt": 1247.5999999996275,
+   "draws": 28,
+   "vertices": 869376,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 63020.300000000745,
+   "dt": 994.3000000007451,
+   "draws": 28,
+   "vertices": 869376,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 64411.5,
+   "dt": 1391.199999999255,
+   "draws": 28,
+   "vertices": 869376,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 66253.10000000149,
+   "dt": 1841.6000000014901,
+   "draws": 28,
+   "vertices": 869394,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 67265.30000000075,
+   "dt": 1012.1999999992549,
+   "draws": 28,
+   "vertices": 869394,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 68367,
+   "dt": 1101.699999999255,
+   "draws": 28,
+   "vertices": 869394,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 69650.5,
+   "dt": 1283.5,
+   "draws": 28,
+   "vertices": 869394,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 71418.10000000149,
+   "dt": 1767.6000000014901,
+   "draws": 28,
+   "vertices": 869394,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 72735,
+   "dt": 1316.8999999985099,
+   "draws": 28,
+   "vertices": 869394,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 74139.30000000075,
+   "dt": 1404.300000000745,
+   "draws": 28,
+   "vertices": 869394,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 75673.40000000037,
+   "dt": 1534.0999999996275,
+   "draws": 28,
+   "vertices": 869394,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 77375.5,
+   "dt": 1702.0999999996275,
+   "draws": 28,
+   "vertices": 869382,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 79032.40000000037,
+   "dt": 1656.9000000003725,
+   "draws": 28,
+   "vertices": 869382,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 80179.10000000149,
+   "dt": 1146.7000000011176,
+   "draws": 28,
+   "vertices": 869382,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 81409.10000000149,
+   "dt": 1230,
+   "draws": 28,
+   "vertices": 869382,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 82565,
+   "dt": 1155.8999999985099,
+   "draws": 28,
+   "vertices": 869382,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 83746.5,
+   "dt": 1181.5,
+   "draws": 28,
+   "vertices": 869382,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 84878.10000000149,
+   "dt": 1131.6000000014901,
+   "draws": 28,
+   "vertices": 869382,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  },
+  {
+   "end": 85791,
+   "dt": 912.8999999985099,
+   "draws": 28,
+   "vertices": 869382,
+   "counts": {
+    "6912": 4,
+    "26112": 17,
+    "393216": 1
+   }
+  }
+ ],
+ "peak": 869394
+}

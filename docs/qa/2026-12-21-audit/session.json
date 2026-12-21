@@ -1,0 +1,1057 @@
+{
+  "cycles": 12,
+  "dwell": 12.0,
+  "errors": [],
+  "console": [],
+  "samples": [
+    {
+      "n": 0,
+      "mode": "3d",
+      "firstRenderS": 10.7,
+      "MiB": 26.0,
+      "documents": 2,
+      "nodes": 1055,
+      "jsEventListeners": 310,
+      "currentNodes": 634,
+      "gl": {
+        "connected": 1,
+        "detached": 0,
+        "detachedActive": 0,
+        "allocated": 1
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 1,
+      "mode": "atlas",
+      "firstRenderS": 3.91,
+      "MiB": 38.3,
+      "documents": 2,
+      "nodes": 3350,
+      "jsEventListeners": 501,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 2
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 1,
+      "mode": "3d",
+      "firstRenderS": 8.66,
+      "MiB": 43.2,
+      "documents": 2,
+      "nodes": 2058,
+      "jsEventListeners": 416,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 3
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 2,
+      "mode": "atlas",
+      "firstRenderS": 3.94,
+      "MiB": 43.7,
+      "documents": 2,
+      "nodes": 4315,
+      "jsEventListeners": 585,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 4
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 2,
+      "mode": "3d",
+      "firstRenderS": 10.59,
+      "MiB": 46.1,
+      "documents": 2,
+      "nodes": 3023,
+      "jsEventListeners": 508,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 5
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 3,
+      "mode": "atlas",
+      "firstRenderS": 3.97,
+      "MiB": 42.5,
+      "documents": 2,
+      "nodes": 4315,
+      "jsEventListeners": 611,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 6
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 3,
+      "mode": "3d",
+      "firstRenderS": 6.19,
+      "MiB": 49.6,
+      "documents": 2,
+      "nodes": 3023,
+      "jsEventListeners": 508,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 7
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 4,
+      "mode": "atlas",
+      "firstRenderS": 3.39,
+      "MiB": 41.7,
+      "documents": 2,
+      "nodes": 4315,
+      "jsEventListeners": 621,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 8
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 4,
+      "mode": "3d",
+      "firstRenderS": 8.63,
+      "MiB": 45.9,
+      "documents": 2,
+      "nodes": 3023,
+      "jsEventListeners": 508,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 9
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 5,
+      "mode": "atlas",
+      "firstRenderS": 4.36,
+      "MiB": 42.9,
+      "documents": 2,
+      "nodes": 4315,
+      "jsEventListeners": 632,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 10
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 5,
+      "mode": "3d",
+      "firstRenderS": 5.79,
+      "MiB": 45.2,
+      "documents": 2,
+      "nodes": 3023,
+      "jsEventListeners": 508,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 11
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 6,
+      "mode": "atlas",
+      "firstRenderS": 3.83,
+      "MiB": 44.0,
+      "documents": 2,
+      "nodes": 4315,
+      "jsEventListeners": 621,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 12
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 6,
+      "mode": "3d",
+      "firstRenderS": 8.26,
+      "MiB": 44.1,
+      "documents": 2,
+      "nodes": 3023,
+      "jsEventListeners": 508,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 13
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 7,
+      "mode": "atlas",
+      "firstRenderS": 3.06,
+      "MiB": 44.2,
+      "documents": 2,
+      "nodes": 4315,
+      "jsEventListeners": 643,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 14
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 7,
+      "mode": "3d",
+      "firstRenderS": 8.21,
+      "MiB": 44.4,
+      "documents": 2,
+      "nodes": 3023,
+      "jsEventListeners": 508,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 15
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 8,
+      "mode": "atlas",
+      "firstRenderS": 2.93,
+      "MiB": 44.2,
+      "documents": 2,
+      "nodes": 4315,
+      "jsEventListeners": 622,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 16
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 8,
+      "mode": "3d",
+      "firstRenderS": 7.37,
+      "MiB": 49.5,
+      "documents": 2,
+      "nodes": 3023,
+      "jsEventListeners": 508,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 17
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 9,
+      "mode": "atlas",
+      "firstRenderS": 3.82,
+      "MiB": 43.9,
+      "documents": 2,
+      "nodes": 4315,
+      "jsEventListeners": 626,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 18
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 9,
+      "mode": "3d",
+      "firstRenderS": 9.83,
+      "MiB": 45.3,
+      "documents": 2,
+      "nodes": 3023,
+      "jsEventListeners": 508,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 19
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 10,
+      "mode": "atlas",
+      "firstRenderS": 3.34,
+      "MiB": 44.2,
+      "documents": 2,
+      "nodes": 4315,
+      "jsEventListeners": 634,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 20
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 10,
+      "mode": "3d",
+      "firstRenderS": 11.85,
+      "MiB": 46.6,
+      "documents": 2,
+      "nodes": 3023,
+      "jsEventListeners": 508,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 21
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 11,
+      "mode": "atlas",
+      "firstRenderS": 4.22,
+      "MiB": 44.1,
+      "documents": 2,
+      "nodes": 4315,
+      "jsEventListeners": 630,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 22
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 11,
+      "mode": "3d",
+      "firstRenderS": 8.38,
+      "MiB": 45.2,
+      "documents": 2,
+      "nodes": 3023,
+      "jsEventListeners": 508,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 23
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 12,
+      "mode": "atlas",
+      "firstRenderS": 3.29,
+      "MiB": 43.7,
+      "documents": 2,
+      "nodes": 4315,
+      "jsEventListeners": 622,
+      "currentNodes": 1467,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 24
+      },
+      "workers": 0,
+      "hls": 0
+    },
+    {
+      "n": 12,
+      "mode": "3d",
+      "firstRenderS": 6.59,
+      "MiB": 44.2,
+      "documents": 2,
+      "nodes": 3023,
+      "jsEventListeners": 508,
+      "currentNodes": 641,
+      "gl": {
+        "connected": 1,
+        "detached": 1,
+        "detachedActive": 0,
+        "allocated": 25
+      },
+      "workers": 0,
+      "hls": 0
+    }
+  ],
+  "http": [],
+  "api": [
+    [
+      0.71,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      9.02,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      17.1,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      25.48,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      33.53,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      35.01,
+      "/api/feed?kind=news",
+      200
+    ],
+    [
+      35.01,
+      "/api/feed?kind=events",
+      200
+    ],
+    [
+      35.06,
+      "/api/feed?kind=cameras&region=london",
+      200
+    ],
+    [
+      35.06,
+      "/api/feed?kind=cameras&region=california",
+      200
+    ],
+    [
+      35.11,
+      "/api/feed?kind=earthquakes",
+      200
+    ],
+    [
+      35.11,
+      "/api/markets?",
+      200
+    ],
+    [
+      36.33,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      41.31,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      45.06,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      49.46,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      58.21,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      65.96,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      74.69,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      83.23,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      83.79,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      90.88,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      91.1,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      95.18,
+      "/api/feed?kind=earthquakes",
+      200
+    ],
+    [
+      95.18,
+      "/api/markets?",
+      200
+    ],
+    [
+      99.41,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      107.48,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      115.77,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      124.11,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      131.86,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      132.08,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      139.0,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      140.07,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      148.51,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      157.15,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      164.85,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      173.65,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      174.1,
+      "/api/feed?kind=earthquakes",
+      200
+    ],
+    [
+      174.21,
+      "/api/markets?",
+      200
+    ],
+    [
+      174.53,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      181.58,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      183.2,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      189.67,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      198.38,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      206.69,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      214.44,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      221.17,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      222.73,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      229.72,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      230.83,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      234.18,
+      "/api/feed?kind=earthquakes",
+      200
+    ],
+    [
+      234.32,
+      "/api/markets?",
+      200
+    ],
+    [
+      239.14,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      247.55,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      256.15,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      264.63,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      264.74,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      272.39,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      272.9,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      281.74,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      289.83,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      298.32,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      306.58,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      308.42,
+      "/api/feed?kind=earthquakes",
+      200
+    ],
+    [
+      308.42,
+      "/api/markets?",
+      200
+    ],
+    [
+      308.75,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      314.48,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      317.33,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      322.48,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      331.18,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      339.59,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      347.66,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      352.04,
+      "/api/feed?kind=events",
+      200
+    ],
+    [
+      352.09,
+      "/api/feed?kind=news",
+      200
+    ],
+    [
+      352.33,
+      "/api/feed?kind=cameras&region=london",
+      200
+    ],
+    [
+      353.08,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      355.09,
+      "/api/feed?kind=cameras&region=california",
+      200
+    ],
+    [
+      355.6,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      360.46,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      363.63,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      371.81,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      380.7,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      389.02,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      397.65,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      397.67,
+      "/api/feed?kind=earthquakes",
+      200
+    ],
+    [
+      397.81,
+      "/api/markets?",
+      200
+    ],
+    [
+      399.79,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      405.0,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      407.53,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      413.28,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      421.34,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      429.84,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      438.02,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      444.65,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      446.08,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      453.36,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      454.02,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      457.73,
+      "/api/feed?kind=earthquakes",
+      200
+    ],
+    [
+      457.73,
+      "/api/markets?",
+      200
+    ],
+    [
+      462.86,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      471.18,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      479.83,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      487.78,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      495.62,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      496.42,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      503.76,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      505.08,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      512.21,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      520.51,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      529.06,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      537.54,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      540.46,
+      "/api/feed?kind=earthquakes",
+      200
+    ],
+    [
+      540.49,
+      "/api/markets?",
+      200
+    ],
+    [
+      541.5,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      545.59,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      549.0,
+      "/api/feed?kind=iss",
+      200
+    ],
+    [
+      553.43,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      561.78,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      569.98,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ],
+    [
+      578.53,
+      "/api/feed?kind=flights&lat=40.7&lon=-74",
+      200
+    ]
+  ],
+  "elapsed": 582.22
+}
