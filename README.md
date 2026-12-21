@@ -1,6 +1,6 @@
 # TurboWorld
 
-[Open TurboWorld](https://turboworld.vercel.app/) · [Verification](docs/verification-2026-12-21.md) · [Design QA](design-qa.md) · [Data sources](docs/catalog-sources.md) · [Map performance](docs/map-performance.md)
+[Open TurboWorld](https://turboworld.vercel.app/) · [Verification](docs/verification-2026-12-21.md) · [Browser captures](docs/qa-2026-12-21/screens/) · [Design QA](design-qa.md) · [Data sources](docs/catalog-sources.md) · [Map performance](docs/map-performance.md)
 
 TurboWorld is a free global observation workspace. Follow a reported aircraft, explore a region in 3D, compare satellite images, watch public cameras, or use Atlas to investigate a place. The application has no sign-in, premium tiers, paid API keys or hosted account storage. This README describes the working tree. See [deployment status](docs/deployment.md) for what has reached the public site.
 

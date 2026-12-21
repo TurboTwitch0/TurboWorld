@@ -25,8 +25,21 @@ The starting checkout was clean on `work` at `ab34461`. Branches, history, stash
 | Camera wall | A real mix of three advancing HLS sources and 13 images filled 16 slots. The 17th was refused and a removed slot was reusable. Chromium recordings decoded with ffprobe. The controlled YouTube tests passed in [Chromium](qa-2026-12-21/youtube-protocol-chromium.json) and [WebKit](qa-2026-12-21/youtube-protocol-webkit.json). The separate real YouTube audit verified **0 of 16** advancing videos. Googlevideo media connections failed through this network. |
 | [Performance](map-performance.md) | On matched replay, animation callback rate rose from 16.91 to 27.27 per second. Long-task time fell from 13.03 to 4.16 seconds. Sampled peak memory increased. A separate twelve-cycle switching check ran for about eleven minutes. |
 
+## Screenshots from the browser runs
+
+The following Playwright captures show sampled states during the audit. They are stored in WebP at their original capture dimensions. A still image documents the interface. Playback results come from the separate media tests above.
+
+| View | Captures |
+| --- | --- |
+| Globe | [Desktop](qa-2026-12-21/screens/globe-desktop.webp) · [Phone](qa-2026-12-21/screens/globe-phone.webp) · [Landscape](qa-2026-12-21/screens/landscape-globe.webp) · [4K](qa-2026-12-21/screens/desktop-4k.webp) |
+| Atlas | [Desktop](qa-2026-12-21/screens/atlas-desktop.webp) · [Phone](qa-2026-12-21/screens/atlas-phone.webp) · [Landscape](qa-2026-12-21/screens/landscape-atlas.webp) · [Tablet](qa-2026-12-21/screens/tablet.webp) |
+| Aircraft | [Selected](qa-2026-12-21/screens/aircraft.webp) · [Follow](qa-2026-12-21/screens/follow.webp) · [Cockpit](qa-2026-12-21/screens/cockpit.webp) |
+| Cameras | [Directory](qa-2026-12-21/screens/camera-directory.webp) · [Player](qa-2026-12-21/screens/camera-playing.webp) · [Wall](qa-2026-12-21/screens/camera-wall.webp) |
+| Analysis | [Weather and air quality](qa-2026-12-21/screens/weather-and-air.webp) · [Analyst Desk](qa-2026-12-21/screens/analyst-desk.webp) · [Country](qa-2026-12-21/screens/country.webp) |
+| Local tools | [Watch zones](qa-2026-12-21/screens/extensions.webp) · [Backup preview](qa-2026-12-21/screens/backup.webp) |
+
 ## Remaining limits and release
 
 Results span incremental builds. The full browser matrix and endurance run were not repeated on the final commit after the last validation and playback changes. Screenshots document sampled states. These results cannot certify every button on every device, every listed camera, hardware GPU speed, or native iPhone Safari playback and recording. Linux WebKit could exercise HLS.js but lacked native HLS and recording support in this environment.
 
-The canonical domain returned HTTP 200 and the prior production alias redirected to it. The specific earlier protected preview could not be identified. The public version still lacked the new air-quality route. No push, deployment, competing site, domain change or paid integration was made. See [release notes](deployment.md) and [reproduction steps](../design-qa.md).
+Before the GitHub handoff, the canonical domain returned HTTP 200 and the prior production alias redirected to it. The specific earlier protected preview could not be identified. The public version still lacked the new air-quality route. The [tested application commit](https://github.com/TurboTwitch0/TurboWorld/commit/6c25b26a3ec521bff570a26b749b86a55e7f1b36) can be checked out directly from GitHub. The audit introduced no competing site, domain change or paid integration. See [release notes](deployment.md) and [reproduction steps](../design-qa.md).

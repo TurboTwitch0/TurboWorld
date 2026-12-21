@@ -1,8 +1,8 @@
 # TurboWorld release status
 
-The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch`. The December 21 working tree has been tested locally. **It has not been published.**
+The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch`. The December 21 source revision is [6c25b26](https://github.com/TurboTwitch0/TurboWorld/commit/6c25b26a3ec521bff570a26b749b86a55e7f1b36). The [main branch history](https://github.com/TurboTwitch0/TurboWorld/commits/main/) records source updates. Check the Vercel deployment status and the public endpoints separately before treating a build as live.
 
-Anonymous requests during this audit returned HTTP 200 for the canonical site and HTTP 308 from the former production address to that site. The public version still returned HTTP 400 for the new air-quality feed. The URL of the previously reported HTTP 403 was unavailable for comparison. A protected deployment preview can require authentication even while the production domain is public. There was no change to deployment protection, project configuration, aliases or domain ownership.
+Before the GitHub handoff, anonymous requests returned HTTP 200 for the canonical site and HTTP 308 from the former production address to that site. The public version still returned HTTP 400 for the new air-quality feed. The URL of the previously reported HTTP 403 was unavailable for comparison. A protected deployment preview can require authentication even while the production domain is public. There was no change to deployment protection, project configuration, aliases or domain ownership.
 
 ## Before releasing
 
