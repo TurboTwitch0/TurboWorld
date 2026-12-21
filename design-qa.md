@@ -1,8 +1,19 @@
 # TurboWorld design and browser QA
 
-[Current results](docs/verification-2026-12-21.md) · [Performance](docs/map-performance.md) · [Provider coverage](docs/catalog-sources.md) · [Release status](docs/deployment.md)
+[Current results](docs/verification-2026-12-21.md) · [Audit evidence](docs/qa/2026-12-21-audit/README.md) · [Performance](docs/map-performance.md) · [Provider coverage](docs/catalog-sources.md) · [Release status](docs/deployment.md)
 
 The December 2026 audit checks the free TurboWorld application on a local production build. The public Argos Atlas references informed the map-first hierarchy and information density. Its private workspace was outside the comparison. The screenshots and measurements in the current record come from TurboWorld.
+
+## December 21 audit outcome
+
+The final audit of `fix/webm-alpha-playback` is recorded in the [audit evidence](docs/qa/2026-12-21-audit/README.md). On the final source, TypeScript, 290 of 290 Node tests, the production build, catalogue verification (323,540 records), 23 of 23 live endpoint checks and fresh recording tests passed.
+
+- Full Playwright suite on `fbf5045`: 47 of 57 cases passed in the first pass. Seven WebKit failures passed after an environment-only GIO TLS module fix. `terrain-performance` passes with Mesa software GL in 56.1 s and times out under default SwiftShader; `4k-rendering-check` verifies the 3840×2160 buffer before the Places click times out in software WebKit. The corrected `session-check` passed 12 round trips at 12 s dwell in 582.2 s with 0 errors and stable heap, DOM nodes, listeners and GL contexts.
+- Fresh reruns on the final commit passed `browser-smoke`, `expanded-browser-smoke`, Director globe, Atlas and 3D camera recording (desktop and 320×568), camera wall, wall canvas fallback and `globe-tools-check`. Recorded clips play start to end in Chromium and WebKit.
+- Chromium verified 39 of 39 camera sources and WebKit 37 of 39; two IPCamLive embeds stay buffering in WPE WebKit. Real YouTube playback was 0 of 16 because of provider bot checks and unavailable streams; the controlled protocol test passes in both engines.
+- Performance on the local SwiftShader Atlas replay improved from 10.84 to 19.57 animation callbacks per second, with long-task time down from 14,186.5 to 9,432 ms; settled heap rose from 17.30 to 20.03 MB. See [map performance](docs/map-performance.md).
+
+No critical application defect was found in the verified scope. The software-rendering, WPE WebKit and provider limits above remain and are not counted as passed checks.
 
 ## What to inspect
 
@@ -35,7 +46,7 @@ python scripts/browser_suite.py performance --endurance
 python scripts/browser_suite.py youtube
 ```
 
-On Linux, Playwright's system dependencies are also required. Use its documented OS setup for WebKit, including the TLS backend, fonts and GStreamer codecs. Install FFmpeg for ffprobe verification of recorded files. The audit environment used Chromium 156 and Playwright WebKit 26.5 with user-local Debian libraries and GStreamer libav. HTTPS verification was kept enabled. WebKit on Linux cannot certify Safari on Apple hardware.
+On Linux, Playwright's system dependencies are also required. Use its documented OS setup for WebKit, including the TLS backend, fonts and GStreamer codecs. Install FFmpeg for ffprobe verification of recorded files. Earlier runs used Chromium 156; the final audit used Chromium 151.0.7922.34 and Playwright WebKit 26.5 (WPE WebKit 2.53.3/WebKit 26.5) with user-local Debian libraries and GStreamer 1.24.2. HTTPS verification was kept enabled. WebKit on Linux cannot certify Safari on Apple hardware.
 
 The runner supports **all** for all default groups. The real YouTube wall is deliberately separate because it reports a failure when the provider does not deliver advancing frames. Keep the sequential ordering when measuring a software renderer. Each result directory contains a run log, individual evidence and an exit status in the top-level `results.json`. Inspect per-source reports as well as the overall exit code.
 

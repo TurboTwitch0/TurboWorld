@@ -4,6 +4,21 @@
 
 The starting checkout was clean on `work` at `ab34461`. Branches, history, stashes, reflog, available objects and workspace copies did not contain the previously reported uncommitted work. The initial TypeScript check, 192 Node tests and production build passed. This revision builds on that source. No user data was migrated or erased. [Five handoff prompts](freebuff-handoff.md) describe how to repeat the checks.
 
+## Final release verification (21 December 2026, 17:12 UTC)
+
+The verified branch `fix/webm-alpha-playback` contains `fbf5045` (WebM recording repair and initial audit evidence) and `5ffe0f7` (final QA fixes and sanitized evidence) on `main` at `5a2e9aa`. The full diff was reviewed: source fixes, tests, documentation and sanitized evidence; no credentials, private recordings or sensitive user data are committed.
+
+| Final check | Result |
+| --- | --- |
+| Source and build | `npm ci`, `npx tsc --noEmit`, 290 of 290 Node tests, `npm run build` and `node scripts/verify_catalog.js --lookup dist` passed. Catalogue: 323,540 records, 486,321 aliases, 2,039 buckets. |
+| Live providers | `python3 scripts/verify_live.py` passed 23 of 23 checks at 17:13 UTC, including genuine Open-Meteo CAMS air quality (Moderate/Fair categories) and NOAA SWPC space weather (observed Kp 1.33, 17 predicted intervals). |
+| Recording compatibility | Fresh built-app clips passed on the final source: Director globe (32 frames, 14.94 s), Atlas camera (105 frames, 3.58 s), 3D camera (62 frames, 2.43 s), phone Atlas (90 frames, 2.99 s), phone 3D (49 frames, 1.64 s), camera wall (96 frames, 9.91 s) and wall canvas fallback (59 frames, 11.29 s). All reached `ended` with a picture in Chromium and WebKit; ffprobe found no false alpha tag, duplicate timestamps or trailing audio. See [compatibility details](recording-compatibility.md) and [evidence](recording-compat-evidence.json). |
+| Browser regressions | Full `all --endurance` on `fbf5045`: 47 of 57 cases passed initially; seven WebKit failures passed after the environment-only GIO TLS module fix. Two cases remain environment-bound: `terrain-performance` passes with Mesa software GL in 56.1 s, and `4k-rendering-check` verifies the 3840×2160 buffer before the Places click times out in software WebKit. After final edits, fresh runs passed `browser-smoke`, `expanded-browser-smoke`, all recording flows, wall canvas fallback and `globe-tools-check`; the fixed 12×12 s `session-check` passed in 582.2 s with 0 errors and stable heap, DOM nodes, listeners and GL contexts. |
+| Providers and cameras | Chromium 39 of 39 sources verified (17 advancing, 22 snapshots); WebKit 37 of 39 (15 advancing, 22 snapshots; two IPCamLive embeds remain buffering in WPE WebKit). Real YouTube playback: 0 of 16 due provider bot checks and unavailable streams; controlled protocol tests pass in both engines. |
+| Performance | Local SwiftShader Atlas replay: 19.57 animation callbacks/s versus 10.84 at `ab34461`; long-task time 9,432 ms versus 14,186.5 ms; sampled peak heap 53.33 MB versus 56.18 MB; settled heap 20.03 MB versus 17.30 MB. See [map performance](map-performance.md) and [comparison data](qa/2026-12-21-audit/compare-atlas.json). |
+
+Detailed logs, reruns, screenshots and provider reports are in the [audit record](qa/2026-12-21-audit/README.md); fresh final recording and smoke results are summarized in [release-rerun.json](qa/2026-12-21-audit/release-rerun.json).
+
 ## Fixes and additions
 
 - **Globe and Atlas** received adaptive rendering, terrain simplification for software renderers, sharper projected aircraft, screen-space spacing, protected camera clusters, improved navigation, responsive panels, focus handling and context recovery. Fixed a MapLibre retry with no texture and WebKit errors on reload during tile requests. Three repeat WebKit reloads went from up to 32 page errors to zero.
@@ -11,7 +26,7 @@ The starting checkout was clean on `work` at `ab34461`. Branches, history, stash
 - **Environment and analysis** now include Open-Meteo air quality, NOAA space weather, dated World Bank indicators with partial results, inline news and quote details, charts, filters and CSV. The tests include delayed responses, changed locations, stale values, missing hourly fields and the NOAA 9-minus boundary. Search now reaches all indexed places and airfields. Optional regional layers display their coverage and sources.
 - **Cameras and workspace** received HLS on demand, snapshot recovery and timestamps, clearer clip and live labels, a 16-slot wall, recording checks, improved Director handling, grouped alerts, notebook safeguards, imported-point management and validated backup and restore. Fixed the quick watch-zone action failing to persist, stale tabs overwriting edits, interrupted writes and international IDs changing on GeoJSON round trips. Storage tests cover rollback, the 50,000-character limit and 10,000,000-byte limit.
 
-## Evidence
+## Earlier verification (03:02 UTC and during development)
 
 | Check | Result |
 | --- | --- |
@@ -40,6 +55,8 @@ The following Playwright captures show sampled states during the audit. They are
 
 ## Remaining limits and release
 
-Results span incremental builds. The full browser matrix and endurance run were not repeated on the final commit after the last validation and playback changes. Screenshots document sampled states. These results cannot certify every button on every device, every listed camera, hardware GPU speed, or native iPhone Safari playback and recording. Linux WebKit could exercise HLS.js but lacked native HLS and recording support in this environment.
+Results span incremental builds. The full 57-case browser matrix ran on `fbf5045`; after the final QA edits in `5ffe0f7`, targeted browser checks and the 12×12 s endurance run passed, but the full matrix was not run a second time. Screenshots document sampled states. These results cannot certify every button on every device, every listed camera, hardware GPU speed, or native iPhone Safari playback and recording.
 
-Before the GitHub handoff, the canonical domain returned HTTP 200 and the prior production alias redirected to it. The specific earlier protected preview could not be identified. The public version still lacked the new air-quality route. The [tested application commit](https://github.com/TurboTwitch0/TurboWorld/commit/6c25b26a3ec521bff570a26b749b86a55e7f1b36) can be checked out directly from GitHub. The audit introduced no competing site, domain change or paid integration. See [release notes](deployment.md) and [reproduction steps](../design-qa.md).
+No physical GPU was available. Chromium used SwiftShader or Mesa llvmpipe and WebKit used WPE software rendering. Linux WebKit could exercise HLS.js but lacked native HLS and recording support in this environment; two IPCamLive embeds remained in the provider buffer. `4k-rendering-check` timed out at the Places click in software WebKit after verifying the 4K buffer. Real YouTube playback failed 0 of 16 because of provider bot checks and unavailable streams; provider restrictions were not bypassed.
+
+The canonical site and its deployment status are tracked separately in [deployment.md](deployment.md). No competing site, domain change or paid integration was created. Reproduction steps are in [design-qa.md](../design-qa.md).

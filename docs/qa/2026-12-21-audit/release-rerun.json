@@ -1,0 +1,134 @@
+{
+  "date": "2026-12-21",
+  "source": {
+    "branch": "fix/webm-alpha-playback",
+    "sourceCodeCommit": "5ffe0f7",
+    "baseMain": "5a2e9aa"
+  },
+  "build": {
+    "indexJs": "assets/index-D3WtwVVJ.js",
+    "indexJsBytes": 395497,
+    "indexCss": "assets/index-Ba3YygDs.css",
+    "indexCssBytes": 52540
+  },
+  "node": "24.22.1",
+  "runners": {
+    "chromium": "151.0.7922.34 with SwiftShader software rendering",
+    "webkit": "Playwright WebKit 26.5 (WPE WebKit 2.53.3/WebKit 26.5) with GStreamer 1.24.2",
+    "ffprobe": "6.1.1-3ubuntu5"
+  },
+  "sourceChecks": {
+    "npm ci": { "exit": 0 },
+    "npx tsc --noEmit": { "exit": 0 },
+    "npm test": { "passed": 290, "failed": 0, "exit": 0 },
+    "npm run build": { "exit": 0 },
+    "node scripts/verify_catalog.js --lookup dist": {
+      "exit": 0,
+      "records": 323540,
+      "aliases": 486321,
+      "buckets": 2039
+    },
+    "python3 scripts/verify_live.py": {
+      "exit": 0,
+      "passed": 23,
+      "note": "Run at 17:13 UTC; airQuality returned Moderate/Fair categories and spaceWeather returned observed Kp 1.33 with 17 predicted intervals."
+    }
+  },
+  "recordingReruns": [
+    {
+      "flow": "Director globe",
+      "viewport": "desktop",
+      "codec": "vp8",
+      "width": 1418,
+      "height": 1080,
+      "videoFrames": 32,
+      "videoEndSeconds": 14.94,
+      "audioEndSeconds": null,
+      "alphaMode": null,
+      "chromiumPlaybackEndSeconds": 14.94,
+      "webkitPlaybackEndSeconds": 14.94,
+      "exit": 0
+    },
+    {
+      "flow": "Atlas camera",
+      "viewport": "1280x860",
+      "codec": "vp8",
+      "width": 1280,
+      "height": 720,
+      "videoFrames": 105,
+      "videoEndSeconds": 3.58,
+      "chromiumPlaybackEndSeconds": 3.58,
+      "webkitPlaybackEndSeconds": 3.6,
+      "exit": 0
+    },
+    {
+      "flow": "3D globe camera",
+      "viewport": "1280x860",
+      "codec": "vp8",
+      "width": 1280,
+      "height": 720,
+      "videoFrames": 62,
+      "videoEndSeconds": 2.43,
+      "chromiumPlaybackEndSeconds": 2.43,
+      "webkitPlaybackEndSeconds": 2.46,
+      "exit": 0
+    },
+    {
+      "flow": "Atlas camera",
+      "viewport": "320x568",
+      "codec": "vp8",
+      "width": 1280,
+      "height": 720,
+      "videoFrames": 90,
+      "videoEndSeconds": 2.99,
+      "chromiumPlaybackEndSeconds": 2.99,
+      "webkitPlaybackEndSeconds": 2.99,
+      "exit": 0
+    },
+    {
+      "flow": "3D globe camera",
+      "viewport": "320x568",
+      "codec": "vp8",
+      "width": 1280,
+      "height": 720,
+      "videoFrames": 49,
+      "videoEndSeconds": 1.64,
+      "chromiumPlaybackEndSeconds": 1.64,
+      "webkitPlaybackEndSeconds": 1.7,
+      "exit": 0
+    },
+    {
+      "flow": "Camera wall",
+      "viewport": "desktop",
+      "codec": "vp8",
+      "width": 1280,
+      "height": 720,
+      "videoFrames": 96,
+      "videoEndSeconds": 9.91,
+      "chromiumPlaybackEndSeconds": 9.91,
+      "webkitPlaybackEndSeconds": 9.91,
+      "exit": 0
+    },
+    {
+      "flow": "Camera wall, canvas fallback",
+      "viewport": "desktop",
+      "codec": "vp8",
+      "width": 1280,
+      "height": 720,
+      "videoFrames": 59,
+      "videoEndSeconds": 11.29,
+      "chromiumPlaybackEndSeconds": 11.29,
+      "webkitPlaybackEndSeconds": 11.29,
+      "exit": 0
+    }
+  ],
+  "browserReruns": [
+    { "case": "browser-smoke", "engine": "chromium", "checks": 17, "pageErrors": 0, "exit": 0 },
+    { "case": "expanded-browser-smoke", "engine": "chromium", "checks": 10, "pageErrors": 0, "exit": 0 }
+  ],
+  "notes": [
+    "All fresh recording reruns were made against the built preview at http://127.0.0.1:4173 serving index-D3WtwVVJ.js.",
+    "Each downloaded clip passed assert_recording_compatible (no false alpha tag, strictly increasing video timestamps, no trailing audio past the last video frame) and played from real local HTTP in fresh Chromium and WebKit browsers.",
+    "The full 57-case Playwright matrix, endurance session, provider audit and Atlas performance comparison were run on fbf5045/5ffe0f7 and are recorded in the neighboring audit files."
+  ]
+}

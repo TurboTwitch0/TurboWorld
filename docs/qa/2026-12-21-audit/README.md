@@ -71,7 +71,7 @@ Screenshots of the navigation fix at 320, 360, 390 and 430 px are in `screens/na
 
 ## Evidence index
 
-- `suite-all-results.json`, `reruns.json`, `catalog.json`, `live-checks.txt`
+- `suite-all-results.json`, `reruns.json`, `catalog.json`, `live-checks.txt`, `release-rerun.json` (fresh final recording, build and smoke reruns)
 - `compare-atlas.json`, `terrain-mesa.json`, `terrain-swiftshader.json`
 - `camera-provider-audit-chromium.json`, `camera-provider-audit-webkit.json`
 - `youtube-wall.json`, `youtube-diagnostic.json`, `youtube-protocol/chromium.json`, `youtube-protocol/webkit.json`
