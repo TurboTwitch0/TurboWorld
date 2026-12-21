@@ -1,0 +1,219 @@
+"""Exercise the camera wall using real streams, browser playback and saved settings."""
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page, assert_video_advances
+
+engine = os.getenv("TW_ENGINE","chromium")
+out = OUTPUT / ("camera-wall-" + engine)
+out.mkdir(parents=True,exist_ok=True)
+checks = []
+errors = []
+source = Path(__file__).resolve().parent.parent / "src"
+snapshots = ["geonet-"+slug for slug in re.findall(r'slug: "([^"]+)"',(source/"geonetCameras.ts").read_text())] + ["noaa-brw","noaa-spo"]
+assert len(snapshots)>=13
+stream = "live-wlng-studio"
+name = "Sag Harbor · WLNG studio webcam"
+
+
+def record(message):
+    checks.append(message)
+    print("PASS",message,flush=True)
+
+
+def snap(label):
+    page.screenshot(path=out/(label+".png"), scale="css", timeout=40000)
+
+
+def saved(key="wallIds"):
+    return page.evaluate("key => JSON.parse(localStorage.getItem('turboworld.'+key))",key)
+
+
+def run():
+    if os.environ.get("TW_CANVAS_RECORD"):
+        page.add_init_script("""for (const name of ["captureStream","mozCaptureStream"])
+          Object.defineProperty(HTMLVideoElement.prototype,name,{value:undefined,configurable:true})""")
+    page.add_init_script("""if (window === window.top && !localStorage.getItem('turboworld.wallIds'))
+      localStorage.setItem('turboworld.wallIds',JSON.stringify(['live-wlng-studio']));""")
+    page.goto(BASE, wait_until="domcontentloaded")
+    page.wait_for_function("document.querySelector('.world-map')?.dataset.trackedAircraft>1",timeout=65000)
+    assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('/assets/hls-'))")
+    dialog = extension(page,"Camera wall")
+    tile = dialog.locator(".tw-camera-tile")
+    expect(tile).to_have_count(1)
+    expect(tile.locator("strong").first).to_have_text(name)
+    video = tile.locator("video")
+    assert_video_advances(video,timeout=60000)
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("1 playing · 1 live")
+    native = video.evaluate("v=>!!v.canPlayType('application/vnd.apple.mpegurl')")
+    hls = page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('/assets/hls-'))")
+    if not native:
+        assert hls
+    snap("playing")
+    record(f"Real WLNG frame and time progression, native HLS capability {native}, HLS.js fetched {hls}")
+    start = by_button(tile, "Start recording "+name)
+    supported = page.evaluate("!!window.MediaRecorder && (typeof HTMLVideoElement.prototype.captureStream==='function' || typeof HTMLVideoElement.prototype.mozCaptureStream==='function' || typeof HTMLCanvasElement.prototype.captureStream==='function')")
+    if supported:
+        if os.environ.get("TW_CANVAS_RECORD"):
+            expect(tile).to_contain_text("without sound")
+        expect(start).to_be_enabled()
+        start.click()
+        stop = by_button(tile, "Stop recording "+name+" and download")
+        expect(stop).to_be_visible(timeout=10000)
+        expect(by_button(dialog, "One at a time")).to_be_disabled()
+        page.keyboard.press("Escape")
+        expect(dialog).to_be_visible()
+        expect(dialog.get_by_role("alert")).to_contain_text("Stop and download")
+        page.wait_for_timeout(3200)
+        assert_video_advances(video, min_frames=40)
+        snap("recording")
+        with page.expect_download(timeout=35000) as event:
+            stop.click()
+        clip = out/event.value.suggested_filename
+        event.value.save_as(clip)
+        assert clip.stat().st_size > 4000
+        if shutil.which("ffprobe"):
+            check = subprocess.run(["ffprobe","-v","error","-select_streams","v:0","-count_frames",
+                "-show_entries","stream=codec_name,width,height,nb_read_frames","-of","json",str(clip)],
+                capture_output=True,check=True,text=True)
+            data = json.loads(check.stdout)["streams"][0]
+            assert int(data["nb_read_frames"]) >= 6 and data["width"] and data["height"], data
+            record("Protected in-progress recording and decoded downloaded clip "+str(data))
+        else:
+            record("Protected in-progress recording and downloaded a nonempty clip, no ffprobe")
+    else:
+        expect(start).to_be_disabled()
+        record("Recording control reports the missing browser captureStream capability")
+
+    # Exercise a permitted public image URL and deletion, without using an invented camera.
+    custom = dialog.locator(".tw-wall-custom")
+    custom.locator("summary").click()
+    for field,text in [("name","My NOAA view"),("url","http://gml.noaa.gov/"),("lat","71.323"),("lon","-156.611")]:
+        custom.locator(f'input[name="{field}"]').fill(text)
+    by_button(custom,"Add to wall").click()
+    expect(dialog.get_by_role("alert")).to_contain_text("HTTPS")
+    custom.locator('input[name=url]').fill("https://gml.noaa.gov/webdata/brw/webcam/town.jpg")
+    before = [saved("cameras"),saved()]
+    page.evaluate("""() => {
+      const original=Storage.prototype.setItem;
+      window.releaseQuota=()=>{Storage.prototype.setItem=original;};
+      Storage.prototype.setItem=function(k,v) {
+        if(k==='turboworld.cameras') throw new DOMException('full','QuotaExceededError');
+        return original.apply(this,arguments);
+      };
+    }""")
+    by_button(custom,"Add to wall").click()
+    expect(dialog.get_by_role("alert")).to_contain_text("Your previous workspace was preserved")
+    assert before==[saved("cameras"),saved()]
+    expect(tile).to_have_count(1)
+    expect(custom.locator('input[name=name]')).to_have_value("My NOAA view")
+    page.evaluate("releaseQuota()")
+    record("A failed custom-camera write rolls back the new wall slot and preserves the form")
+    by_button(custom,"Add to wall").click()
+    expect(tile).to_have_count(2)
+    custom_id = saved("cameras")[0]["id"]
+    assert custom_id in saved()
+    page.wait_for_function("document.querySelector('.tw-camera-tile img')?.naturalWidth>0",timeout=25000)
+    by_button(dialog,"1 + rest").click()
+    expect(dialog.locator(".wall-hero")).to_be_visible()
+    by_button(dialog,"One at a time").click()
+    expect(tile).to_have_count(1)
+    by_button(dialog,"Next wall camera").click()
+    expect(tile).to_contain_text("My NOAA view")
+    by_button(dialog,"Previous wall camera").click()
+    expect(tile).to_contain_text(name)
+    dialog.get_by_label("Camera rotation interval").select_option("10")
+    if by_button(dialog,"Start rotation").count():
+        by_button(dialog,"Start rotation").click()
+    expect(tile).to_contain_text("My NOAA view",timeout=15500)
+    by_button(dialog,"Pause rotation").click()
+    assert saved("wallSeconds")==10 and saved("wallLayout")=="rotate"
+    snap("rotation")
+    page.reload(wait_until="domcontentloaded")
+    dialog = extension(page,"Camera wall")
+    expect(by_button(dialog,"One at a time")).to_have_attribute("aria-pressed","true")
+    expect(dialog.get_by_label("Camera rotation interval")).to_have_value("10")
+    expect(tile).to_have_count(1)
+    by_button(dialog,"Delete custom camera My NOAA view").click()
+    expect(by_button(dialog,"Delete custom camera My NOAA view")).to_have_count(0)
+    assert saved("cameras")==[] and saved()==[stream]
+    record("Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion")
+
+    by_button(dialog,"Choose cameras").click()
+    picker=dialog.get_by_role("region",name="Choose wall cameras")
+    query=picker.get_by_label("Find a camera")
+    query.fill("South Pole")
+    add=picker.get_by_role("button",name=re.compile("^Add South Pole"))
+    add.click()
+    assert saved()==[stream,"noaa-spo"]
+    query.fill("Utqia")
+    picker.get_by_role("button",name=re.compile("^Add Utqia")).click()
+    by_button(dialog,"Hide chooser").click()
+    by_button(dialog,"Grid").click()
+    expect(tile).to_have_count(3)
+    assert_video_advances(tile.first.locator("video"),timeout=50000)
+    page.wait_for_function("""() => Array.from(document.querySelectorAll(".tw-camera-tile img"))
+        .filter(i=>i.naturalWidth>0).length===2""",timeout=30000)
+    snap("grid")
+    record("Wall chooser, real polar snapshots, video and Grid presentation")
+    page.keyboard.press("Escape")
+    expect(dialog).not_to_be_visible()
+    ids = [stream,"live-jeju-eoseungsaengak","live-jeju-wanggwalleung",*snapshots[:13]]
+    assert len(ids)==16 and len(set(ids))==16
+    page.evaluate("ids=>localStorage.setItem('turboworld.wallIds', JSON.stringify(ids))",ids)
+    page.reload(wait_until="domcontentloaded")
+    dialog = extension(page,"Camera wall")
+    expect(tile).to_have_count(16,timeout=20000)
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("16 / 16 sources")
+    by_button(dialog,"Choose cameras").click()
+    query.fill("1100 Road")
+    seventeenth = picker.get_by_role("button",name=re.compile("^Add Jeju"))
+    seventeenth.click()
+    expect(dialog.locator(".toast")).to_contain_text("16 sources")
+    expect(dialog.locator(".toast")).to_be_in_viewport(ratio=.99)
+    assert saved()==ids
+    by_button(dialog,"Hide chooser").click()
+    # Scroll all tiles into view so native lazy-loaded images can fetch.
+    for i in range(16):
+        tile.nth(i).scroll_into_view_if_needed()
+    page.wait_for_function("""() => document.querySelectorAll('.tw-camera-tile img').length===13 &&
+        Array.from(document.querySelectorAll('.tw-camera-tile img')).every(i=>i.naturalWidth>0)""",timeout=30000)
+    by_button(dialog,"Grid").scroll_into_view_if_needed()
+    for i in range(3):
+        video = tile.nth(i).locator("video")
+        video.scroll_into_view_if_needed()
+        print("Checking video",i+1,video.get_attribute("aria-label"),flush=True)
+        assert_video_advances(video, timeout=45000)
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("3 playing · 3 live")
+    snap("sixteen")
+    record("16 sources, 13 actual images, 3 independent advancing HLS videos, 17th source refused")
+    tile.nth(15).get_by_role("button",name=re.compile("^Remove .* from wall")).click()
+    expect(tile).to_have_count(15)
+    assert saved()==ids[:-1]
+    by_button(dialog,"Choose cameras").click()
+    query.fill("1100 Road")
+    seventeenth.click()
+    expect(tile).to_have_count(16)
+    assert saved()==ids[:-1]+["live-jeju-road1100"]
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    expect(page.locator(".tw-camera-player video")).to_have_count(0)
+    record("Freed wall slot reused without replacing other cameras, unmounted players")
+    assert not errors,errors
+
+
+with sync_playwright() as p:
+    browser=launch(p,engine)
+    page=new_page(browser,1440,960,"atlas",errors)
+    try:
+        run()
+    except Exception:
+        snap("error")
+        raise
+    finally:
+        (out/"wall.json").write_text(json.dumps({"checks":checks,"errors":errors},indent=2))
+        browser.close()

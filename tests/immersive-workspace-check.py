@@ -1,19 +1,25 @@
 import os,json,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
+from browser_helpers import BASE, launch, wait_for_globe
 out=Path(os.environ.get('TW_CINEMA_OUT','/tmp/tw-cinema-smoke'));out.mkdir(parents=True,exist_ok=True)
-base=os.environ.get('TW_CINEMA_URL','http://terminal.local:4193'); engine=os.environ.get('TW_CINEMA_ENGINE','chromium')
-proxy=({'server':os.environ['HTTPS_PROXY'],'bypass':'127.0.0.1,localhost,terminal.local'} if os.environ.get('HTTPS_PROXY') else None)
+base=os.environ.get('TW_CINEMA_URL',BASE); engine=os.environ.get('TW_CINEMA_ENGINE','chromium')
 report={'url':base,'engine':engine,'checks':[],'errors':[],'passed':False}
 with sync_playwright() as p:
- b=(p.webkit.launch(executable_path='/tmp/turboworld-webkit-deps/run-webkit.sh',headless=True,proxy=proxy) if engine=='webkit' else p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,proxy=proxy,args=['--no-sandbox','--enable-unsafe-swiftshader','--host-resolver-rules=MAP terminal.local 127.0.0.1']))
+ b=launch(p,engine)
  page=b.new_page(viewport={'width':1440,'height':1000});page.set_default_timeout(18000);page.on('pageerror',lambda e:report['errors'].append(str(e)))
  try:
+  page.add_init_script('if (!localStorage.getItem("turboworld.renderQuality")) localStorage.setItem("turboworld.renderQuality", JSON.stringify("auto"));')
   page.goto(base,wait_until='domcontentloaded',timeout=90000)
   page.wait_for_function("Number(document.querySelector('.immersive-globe')?.dataset.aircraft)>0",timeout=90000)
-  page.wait_for_timeout(6000);page.screenshot(path=str(out/'globe.png'))
+  wait_for_globe(page)
+  page.screenshot(path=str(out/'globe.png'))
   page.locator('.cesium-widget > canvas').first.wait_for(state='visible',timeout=30000);assert not page.locator('.cinema-error').count(),page.locator('.cinema-error').inner_text()
-  page.locator('.cinema-flight-list button').first.click();page.wait_for_timeout(5000)
+  page.locator('.cinema-flight-row-select').first.click()
+  expect(page.locator('.immersive-globe')).to_have_attribute('data-camera-mode','follow',timeout=30000)
+  page.wait_for_function("JSON.parse(document.querySelector('.immersive-globe').dataset.motionSample || '{}').id")
+  page.wait_for_timeout(1800)
+  page.wait_for_function("Number.isFinite(JSON.parse(document.querySelector('.immersive-globe').dataset.motionSample).screenY)")
   expect(page.locator('.cinema-flight-hud')).to_be_visible();page.screenshot(path=str(out/'follow.png'))
   page.get_by_role('button',name='Cockpit',exact=True).click();page.wait_for_timeout(2000)
   expect(page.locator('.immersive-globe')).to_have_attribute('data-camera-mode','cockpit');page.screenshot(path=str(out/'cockpit.png'))
@@ -48,8 +54,29 @@ with sync_playwright() as p:
   assert len(json.loads((out/'scenes.json').read_text())['shots'])==2
   report['checks'].append('Two Director scenes advance and export valid saved camera positions')
   page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(1000);assert not page.evaluate('document.documentElement.scrollWidth>innerWidth');page.screenshot(path=str(out/'phone.png'))
-  report['checks'].append('Phone controls remain within viewport')
+  for width,height in [(390,844),(320,568),(844,390),(768,1024),(1280,860)]:
+   page.set_viewport_size({'width':width,'height':height})
+   for position in [5,75,95]:
+    nav.get_by_role("button",name="Imagery",exact=True).click()
+    page.get_by_role("slider",name="Satellite comparison divider").fill(str(position))
+    expect(page.locator(".cinema-compare-divider")).to_have_attribute("style",f"left: {position}%;")
+    ok=page.locator(".cinema-compare-dates").evaluate("""el=>{
+      const r=el.getBoundingClientRect();
+      return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight && r.width>0 &&
+        [...document.querySelectorAll('.cinema-map-zoom,.cinema-nav,.cinema-panel:not([hidden]),.cinema-header button,.cinema-quality')].every(other=>{
+          const b=other.getBoundingClientRect();
+          return b.right<=r.left||b.left>=r.right||b.bottom<=r.top||b.top>=r.bottom;
+        })
+    }""")
+    assert ok,(width,height,position)
+    if position==95:page.screenshot(path=out/f"comparison-{width}.png",scale="css")
+    nav.get_by_role("button",name="Director",exact=True).click()
+  report['checks'].append('Phone controls remain within viewport. Comparison dates clear sheets and controls at both slider extremes')
   assert not report['errors'],report['errors'];report['passed']=True
+ except Exception:
+  page.screenshot(path=str(out/"failure.png"),scale="css")
+  (out/"failure.txt").write_text(page.locator("body").aria_snapshot())
+  raise
  finally:
   (out/'report.json').write_text(json.dumps(report,indent=2)+'\n');b.close()
 print(json.dumps(report,indent=2))

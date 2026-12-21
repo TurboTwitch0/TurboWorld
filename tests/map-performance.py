@@ -7,6 +7,7 @@ network/tile state, clock updates and uncached assets affect the result.
 import argparse,json,os,time,math,statistics,re
 from pathlib import Path
 from urllib.parse import urlparse,parse_qs
+from browser_helpers import CHROMIUM
 from playwright.sync_api import sync_playwright
 
 parser=argparse.ArgumentParser();parser.add_argument('--url',default=os.environ.get('TURBOWORLD_TEST_URL','http://terminal.local:4174'));parser.add_argument('--label',default='run');parser.add_argument('--duration',type=float,default=15);parser.add_argument('--cadence-window',type=float,default=35);parser.add_argument('--out',default=os.environ.get('TURBOWORLD_PERF_OUTPUT','/tmp/turboworld-map-performance'));args=parser.parse_args()
@@ -37,11 +38,12 @@ def request_started(request):
   query=parse_qs(parsed.query);api_requests.append({'atMs':elapsed(),'kind':query.get('kind',['unknown'])[0],'region':query.get('region',[None])[0]})
 
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,proxy=({'server':os.environ['HTTPS_PROXY'],'bypass':'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None),args=['--no-sandbox','--enable-unsafe-swiftshader','--host-resolver-rules=MAP terminal.local 127.0.0.1'])
+ browser=p.chromium.launch(executable_path=CHROMIUM,headless=True,proxy=({'server':os.environ['HTTPS_PROXY'],'bypass':'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None),args=['--no-sandbox','--enable-unsafe-swiftshader','--host-resolver-rules=MAP terminal.local 127.0.0.1'])
  context=browser.new_context(viewport={'width':1440,'height':1000},device_scale_factor=1,locale='en-US')
  page=context.new_page();page.on('response',response_received);page.on('request',request_started);page.on('pageerror',lambda error:errors.append(str(error).split('\n')[0]));page.on('requestfailed',lambda request:failures.append({'host':urlparse(request.url).netloc,'path':urlparse(request.url).path[:160],'failure':request.failure}))
  page.add_init_script('''window.__twLongTasks=[];try{new PerformanceObserver(list=>{for(const entry of list.getEntries())window.__twLongTasks.push({startTime:entry.startTime,duration:entry.duration})}).observe({type:'longtask',buffered:true})}catch{};''')
  cdp=context.new_cdp_session(page);cdp.send('Performance.enable')
+ page.add_init_script('localStorage.setItem("turboworld.viewMode", JSON.stringify("atlas"))')
  nav_start=time.monotonic();page.goto(args.url,wait_until='domcontentloaded',timeout=60000)
  source_ready=True
  try:page.wait_for_function("document.querySelector('.source-button')?.textContent?.includes('feeds connected')",timeout=45000)

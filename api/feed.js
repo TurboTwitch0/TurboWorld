@@ -1,4 +1,8 @@
+import { cacheHeader, feedCacheMs as TTL } from '../lib/feedTiming.js';
+import { loadVessels } from '../lib/marine.js';
+import { currentWeather, dailyWeather, validModelTime, weatherText } from '../lib/weather.js';
 import { fetch, EnvHttpProxyAgent } from 'undici';
+import { loadAirQuality, loadSpaceWeather } from '../lib/environment.js';
 import { loadAircraft, lookupAircraft } from '../lib/aircraft.js';
 import { ProviderBackoffError } from '../lib/provider-backoff.js';
 import { loadSpaceStation, predictSpaceStationOrbit } from '../lib/space-station.js';
@@ -15,12 +19,15 @@ const WEATHER_HOURS = 6;
 const REQUESTED_WEATHER_HOURS = WEATHER_HOURS + 2;
 const proxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy;
 const dispatcher = proxy ? new EnvHttpProxyAgent() : undefined;
-const TTL = { earthquakes: 60_000, events: 300_000, flights: 5_000, flightLookup: 5_000, iss: 5_000, issOrbit: 60_000, weather: 300_000, search: 300_000, news: 300_000, cameras: 300_000 };
 const SOURCES = {
+  ships: 'Fintraffic / Digitraffic',
+  airQuality: 'Open-Meteo · CAMS', spaceWeather: 'NOAA Space Weather Prediction Center',
   earthquakes: 'USGS Earthquake Hazards Program', events: 'NASA EONET', flights: 'Public community ADS-B networks', flightLookup: 'Public ADS-B callsign lookup',
   iss: 'Where the ISS at?', issOrbit: 'CelesTrak · predicted ground track', weather: 'Open-Meteo', search: 'Open-Meteo Geocoding · GeoNames', news: 'BBC World News', cameras: 'Caltrans QuickMap · Transport for London',
 };
 const INFO_URLS = {
+  ships: 'https://www.digitraffic.fi/en/marine-traffic/',
+  airQuality: 'https://open-meteo.com/en/docs/air-quality-api', spaceWeather: 'https://www.swpc.noaa.gov/products/planetary-k-index',
   earthquakes: 'https://earthquake.usgs.gov/', events: 'https://eonet.gsfc.nasa.gov/', flights: 'https://adsb.fi/', flightLookup: 'https://adsb.fi/',
   iss: 'https://wheretheiss.at/', issOrbit: 'https://celestrak.org/NORAD/documentation/gp-data-formats.php', weather: 'https://open-meteo.com/', search: 'https://open-meteo.com/', news: 'https://www.bbc.com/news/world', cameras: 'https://quickmap.dot.ca.gov/',
 };
@@ -28,11 +35,17 @@ const INFO_URLS = {
 class InputError extends Error {}
 function coordinate(value, name, fallback, min, max) {
   if (value === undefined || value === null || value === '') return fallback;
-  const number = Number(value);
+  const number = providerNumber(value);
   if (!Number.isFinite(number) || number < min || number > max) throw new InputError(`${name} must be between ${min} and ${max}.`);
   return Math.round(number * 1000) / 1000;
 }
+function providerNumber(value) {
+  if (typeof value === 'number') return value;
+  return typeof value === 'string' && /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(value.trim()) ? Number(value) : NaN;
+}
+
 function iso(value) {
+  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
@@ -82,7 +95,13 @@ export function createUpstream({ fetchRequest = fetch, now = Date.now, cooldowns
         const response = await fetchRequest(url, {
           dispatcher, signal: AbortSignal.timeout(timeoutMs),
           redirect: options.redirect === 'error' ? 'error' : 'follow',
-          headers: { 'User-Agent': 'TurboWorld/1.0 (public-data dashboard)', Accept: type === 'json' ? 'application/json' : 'application/rss+xml, application/xml, text/xml' },
+          headers: {
+            'User-Agent': 'TurboWorld/1.0 (public-data dashboard)',
+            Accept: type === 'json' ? 'application/json' : 'application/rss+xml, application/xml, text/xml',
+            ...(origin === 'https://meri.digitraffic.fi' && {
+              'Digitraffic-User': 'TurboTwitch0/TurboWorld 1.0', 'Accept-Encoding': 'gzip',
+            }),
+          },
         });
         if (!response.ok) {
           await response.body?.cancel();
@@ -135,20 +154,6 @@ function aircraftResult(kind, received, details) {
     ...details,
   });
 }
-function weatherText(code) {
-  if (!Number.isInteger(code)) return undefined;
-  if (code >= 0 && code <= 3) return ['Clear sky', 'Mainly clear', 'Partly cloudy', 'Overcast'][code];
-  if (code === 45 || code === 48) return 'Fog';
-  if ([51, 53, 55].includes(code)) return 'Drizzle';
-  if ([56, 57].includes(code)) return 'Freezing drizzle';
-  if ([61, 63, 65].includes(code)) return 'Rain';
-  if ([66, 67].includes(code)) return 'Freezing rain';
-  if ([71, 73, 75, 77].includes(code)) return 'Snow';
-  if ([80, 81, 82].includes(code)) return 'Rain showers';
-  if ([85, 86].includes(code)) return 'Snow showers';
-  if ([95, 96, 99].includes(code)) return 'Thunderstorms';
-  return undefined;
-}
 function nextWeatherHours(hourly, currentTime) {
   if (!Array.isArray(hourly?.time) || typeof currentTime !== 'string') return [];
   const hours = [];
@@ -156,7 +161,8 @@ function nextWeatherHours(hourly, currentTime) {
     // The feed supplies local wall-clock times. Skip the current hour and
     // preserve the provider's times across midnight without shifting zones.
     if (typeof time !== 'string' || time <= (hours.at(-1)?.time || currentTime)) continue;
-    if (!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) continue;
+    if (!validModelTime(time) || Date.parse(time + 'Z') - Date.parse(currentTime + 'Z') >
+        REQUESTED_WEATHER_HOURS * 3600000) continue;
     const temperature = hourly.temperature_2m?.[index];
     const chance = hourly.precipitation_probability?.[index];
     const conditions = weatherText(hourly.weather_code?.[index]);
@@ -172,7 +178,14 @@ function nextWeatherHours(hourly, currentTime) {
   return hours.slice(0, WEATHER_HOURS);
 }
 function decodeXml(text = '') {
-  return text.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).trim();
+  const entities = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' };
+  return text.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '')
+    .replace(/&(amp|quot|apos|lt|gt|#\d+|#x[\da-fA-F]+);/g, (_, entity) => {
+      if (entity[0] !== '#') return entities[entity];
+      const code = entity[1] === 'x' ? parseInt(entity.slice(2),16) : Number(entity.slice(1));
+      return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
+        ? String.fromCodePoint(code) : '\ufffd';
+    }).trim();
 }
 function xmlField(xml, tag) {
   return decodeXml(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i').exec(xml)?.[1] || '');
@@ -201,9 +214,9 @@ function cameraMediaUrl(value, region) {
 function normalizeCaltrans(raw, metadataUrl) {
   if (!Array.isArray(raw?.data)) throw new Error('Unreadable camera catalogue');
   return raw.data.map(row => {
-    const c = row.cctv, location = c?.location || {}, image = c?.imageData || {};
-    const lat = Number(location.latitude), lon = Number(location.longitude);
-    if (!c || !validPoint(lon, lat)) return null;
+    const c = row?.cctv, location = c?.location || {}, image = c?.imageData || {};
+    const lat = providerNumber(location.latitude), lon = providerNumber(location.longitude);
+    if (!c || !String(c.index ?? '').trim() || !validPoint(lon, lat)) return null;
     const stream = cameraMediaUrl(image.streamingVideoURL, 'california');
     const snapshot = cameraMediaUrl(image.static?.currentImageURL, 'california');
     if (!stream && !snapshot) return null;
@@ -226,13 +239,13 @@ function normalizeCaltrans(raw, metadataUrl) {
 function normalizeTfl(raw, metadataUrl) {
   if (!Array.isArray(raw)) throw new Error('Unreadable camera catalogue');
   return raw.map(c => {
-    if (!validPoint(c.lon, c.lat)) return null;
-    const props = Object.fromEntries((c.additionalProperties || []).map(p => [p.key, p.value]));
+    if (!c?.id || !validPoint(c.lon, c.lat) || !Array.isArray(c.additionalProperties)) return null;
+    const props = Object.fromEntries(c.additionalProperties.filter(p => p?.key).map(p => [p.key, p.value]));
     const clip = cameraMediaUrl(props.videoUrl, 'london');
     const snapshot = cameraMediaUrl(props.imageUrl, 'london');
     if (!clip && !snapshot) return null;
     const status = props.available === 'true' ? 'available' : props.available === 'false' ? 'offline' : 'unknown';
-    const catalogTime = (c.additionalProperties || []).find(p => p.key === 'available')?.modified;
+    const catalogTime = c.additionalProperties.find(p => p?.key === 'available')?.modified;
     return item('cameras', {
       id: `tfl-${c.id}`, title: c.commonName || 'London traffic camera', lat: c.lat, lon: c.lon,
       description: `London · ${props.view || 'Traffic'} view · ${clip ? 'Recent looping traffic clip' : 'Updating traffic image'}`,
@@ -247,7 +260,7 @@ function normalizeTfl(raw, metadataUrl) {
 }
 
 export async function loadFeed(kind, params = {}, { request = upstream, storage = cache, now = Date.now } = {}) {
-  if (!Object.hasOwn(TTL, kind)) throw new InputError('Unknown feed. Choose earthquakes, events, flights, flightLookup, iss, issOrbit, weather, search, news, or cameras.');
+  if (!Object.hasOwn(TTL, kind)) throw new InputError('Unknown feed. Choose earthquakes, events, ships, flights, flightLookup, iss, issOrbit, weather, airQuality, spaceWeather, search, news, or cameras.');
   const lat = coordinate(params.lat, 'Latitude', 40.7, -90, 90);
   const lon = coordinate(params.lon, 'Longitude', -74, -180, 180);
   const query = kind === 'flightLookup' && typeof params.q !== 'string' ? '' : String(params.q || '').trim();
@@ -256,7 +269,7 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
   if (kind === 'cameras' && !Object.hasOwn(CAMERA_REGIONS, cameraRegion)) throw new InputError('Camera region must be california or london.');
   if (kind === 'search' && (query.length < 2 || query.length > 100)) throw new InputError('Search must be between 2 and 100 characters.');
   if (kind === 'flightLookup' && !/^[a-zA-Z0-9]{2,8}$/.test(query)) throw new InputError('Enter a callsign with 2 to 8 letters and numbers.');
-  const key = kind === 'weather' || kind === 'flights' ? `${kind}:${lat}:${lon}` : kind === 'search' ? `${kind}:${query.toLowerCase()}` : kind === 'flightLookup' ? `${kind}:${callsign}` : kind === 'cameras' ? `cameras:${cameraRegion}` : kind;
+  const key = kind === 'weather' || kind === 'airQuality' || kind === 'flights' ? `${kind}:${lat}:${lon}` : kind === 'search' ? `${kind}:${query.toLowerCase()}` : kind === 'flightLookup' ? `${kind}:${callsign}` : kind === 'cameras' ? `cameras:${cameraRegion}` : kind;
   const cached = storage.get(key);
   if (cached && cached.expires > now()) {
     // Touch a hit so bounded eviction retains frequently requested areas.
@@ -273,20 +286,29 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
   if (pending.size >= MAX_IN_FLIGHT) throw keepFlightSnapshot(new ProviderBackoffError(1));
   const operation = (async () => {
   let data;
-  if (kind === 'earthquakes') {
+  if (kind === 'ships') {
+    const { items, ...details } = await loadVessels({ request, now });
+    data = result(kind, items, details);
+  } else if (kind === 'earthquakes') {
     const raw = await request('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson');
-    const items = (raw.features || []).filter(f => validPoint(f.geometry?.coordinates?.[0], f.geometry?.coordinates?.[1])).map(f => {
+    if (!Array.isArray(raw?.features)) throw new Error('Unreadable USGS feed');
+    const items = raw.features.filter(f => typeof f?.id === 'string' && f.id.trim() &&
+      validPoint(f.geometry?.coordinates?.[0], f.geometry?.coordinates?.[1])).map(f => {
       const p = f.properties || {}, c = f.geometry.coordinates;
-      return item(kind, { id: f.id, title: `M ${Number.isFinite(p.mag) ? p.mag.toFixed(1) : '?'} · ${p.place || 'Earthquake'}`, lat: c[1], lon: c[0], description: p.title || p.place || 'USGS earthquake event', time: iso(p.time), url: p.url || INFO_URLS[kind], details: { magnitude: p.mag, depth: c[2], place: p.place, tsunami: p.tsunami === 1, alert: p.alert, status: p.status, significance: p.sig, felt: p.felt, updated: iso(p.updated) } });
+      return item(kind, { id: f.id, title: `M ${Number.isFinite(p.mag) ? p.mag.toFixed(1) : '?'} · ${p.place || 'Earthquake'}`, lat: c[1], lon: c[0], description: p.title || p.place || 'USGS earthquake event', time: iso(p.time), url: p.url || INFO_URLS[kind], details: { magnitude: Number.isFinite(p.mag) ? p.mag : null, depth: Number.isFinite(c[2]) ? c[2] : null, place: p.place, tsunami: p.tsunami === 1 ? true : p.tsunami === 0 ? false : null, alert: p.alert, status: p.status, significance: p.sig, felt: p.felt, updated: iso(p.updated) } });
     });
+    if (raw.features.length && !items.length) throw new Error('No readable USGS observations');
     data = result(kind, items, { providerUpdatedAt: iso(raw.metadata?.generated), coverage: 'Global · past 24 hours' });
   } else if (kind === 'events') {
     const raw = await request('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=100');
-    const items = (raw.events || []).map(e => {
-      const g = e.geometry?.at(-1), cat = e.categories?.[0];
+    if (!Array.isArray(raw?.events)) throw new Error('Unreadable EONET feed');
+    const items = raw.events.map(e => {
+      if (!e?.id || typeof e.title !== 'string' || !Array.isArray(e.geometry)) return null;
+      const g = e.geometry.at(-1), cat = e.categories?.[0];
       if (g?.type !== 'Point' || !validPoint(g.coordinates?.[0], g.coordinates?.[1])) return null;
       return item(kind, { id: e.id, title: e.title, lat: g.coordinates[1], lon: g.coordinates[0], description: e.description || `${cat?.title || 'Natural event'} monitored by NASA EONET.`, time: iso(g.date), url: e.sources?.[0]?.url || e.link || INFO_URLS[kind], details: { category: cat?.id, categoryTitle: cat?.title, magnitude: g.magnitudeValue, magnitudeUnit: g.magnitudeUnit, sources: e.sources || [], closed: e.closed, observations: e.geometry.length } });
     }).filter(Boolean);
+    if (raw.events.length && !items.length) throw new Error('No readable EONET locations');
     data = result(kind, items, { coverage: 'Global · open natural events', note: 'Active events can contain older observations. Each event displays its observation time.' });
   } else if (kind === 'flights') {
     const received = await loadAircraft({ lat, lon, request, now }).catch(error => {
@@ -335,6 +357,18 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
       coverage: 'ISS predicted ground track · next 45 minutes',
       provider: provider.id, providerUpdatedAt: elementsEpoch,
     });
+  } else if (kind === 'airQuality') {
+    const air = await loadAirQuality(lat, lon, request, now);
+    data = result(kind, [item(kind, air)], {
+      status: 'available', center: { lat, lon }, providerUpdatedAt: air.time,
+      coverage: 'Model-based air quality at the selected location', partial: air.details.partial,
+    });
+  } else if (kind === 'spaceWeather') {
+    const space = await loadSpaceWeather(request, now);
+    data = result(kind, [item(kind, space)], {
+      status: 'available', providerUpdatedAt: space.time, coverage: 'Planetary geomagnetic activity',
+      partial: space.details.partial,
+    });
   } else if (kind === 'weather') {
     const forecast = new URLSearchParams({
       latitude: String(lat), longitude: String(lon), timezone: 'auto',
@@ -345,39 +379,64 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
       forecast_days: '5',
     });
     const raw = await request(`https://api.open-meteo.com/v1/forecast?${forecast}`);
-    const c = raw.current;
-    if (!c) throw new Error('Provider returned no current forecast');
+    const c = currentWeather(raw?.current);
+    const offset = raw?.utc_offset_seconds;
+    if (!c || !Number.isFinite(offset) || Math.abs(offset) > 14 * 3600 ||
+        ![c.temperature_2m, c.weather_code, c.wind_speed_10m, c.relative_humidity_2m].some(Number.isFinite))
+      throw new Error('Provider returned no current forecast');
+    const observedAt = Date.parse(c.time + 'Z') - offset * 1000;
+    const age = now() - observedAt;
+    if (!Number.isFinite(age) || age > 3 * 3600_000 || age < -10 * 60_000)
+      throw new Error('Weather observation time is stale or invalid');
+    const hours = nextWeatherHours(raw.hourly, c.time);
+    const daily = dailyWeather(raw.daily, c.time);
+    const partial = ['temperature_2m', 'apparent_temperature', 'weather_code', 'relative_humidity_2m',
+      'cloud_cover', 'wind_speed_10m', 'wind_gusts_10m'].some(key => c[key] === null) ||
+      hours.length < WEATHER_HOURS || hours.some(h => !h.conditions ||
+        h.temperature === null || h.precipitationProbability === null) ||
+      daily?.time.length !== 5 || ['weather_code', 'temperature_2m_max', 'temperature_2m_min',
+        'precipitation_probability_max'].some(key => daily[key].includes(null));
     data = result(kind, [item(kind, {
       id: `weather-${lat}-${lon}`,
       title: weatherText(c.weather_code) || 'Conditions unavailable',
       lat, lon,
-      description: `${c.temperature_2m} °C · feels like ${c.apparent_temperature} °C · wind ${c.wind_speed_10m} km/h`,
-      time: iso(Date.parse(c.time + 'Z') - Number(raw.utc_offset_seconds || 0) * 1000),
+      description: [
+        Number.isFinite(c.temperature_2m) && `${c.temperature_2m} °C`,
+        Number.isFinite(c.apparent_temperature) && `feels like ${c.apparent_temperature} °C`,
+        Number.isFinite(c.wind_speed_10m) && `wind ${c.wind_speed_10m} km/h`,
+      ].filter(Boolean).join(' · ') || 'Model forecast',
+      time: iso(observedAt),
       details: {
         ...c,
         units: raw.current_units,
-        daily: raw.daily,
+        daily,
         dailyUnits: raw.daily_units,
-        hourlyForecast: nextWeatherHours(raw.hourly, c.time),
+        hourlyForecast: hours,
+        partial,
         timezone: raw.timezone,
         elevation: raw.elevation,
         modelBased: true,
       },
-    })], { coverage: 'Model-based forecast for selected location', timezone: raw.timezone });
+    })], { status: 'available', partial, center: { lat, lon }, providerUpdatedAt: iso(observedAt),
+      coverage: 'Model-based forecast for selected location', timezone: raw.timezone });
   } else if (kind === 'search') {
     const raw = await request(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=8&language=en&format=json`);
-    const items = (raw.results || []).filter(r => validPoint(r.longitude, r.latitude)).map(r => item(kind, { id: String(r.id), title: r.name, lat: r.latitude, lon: r.longitude, description: [r.admin1, r.country].filter(Boolean).join(', '), details: { country: r.country, countryCode: r.country_code, region: r.admin1, population: r.population, timezone: r.timezone, elevation: r.elevation } }));
+    if (!Array.isArray(raw?.results) && !Number.isFinite(raw?.generationtime_ms)) throw new Error('Unreadable geocoding response');
+    const items = (raw.results || []).filter(r => r?.id != null && typeof r.name === 'string' && validPoint(r.longitude, r.latitude)).map(r => item(kind, { id: String(r.id), title: r.name, lat: r.latitude, lon: r.longitude, description: [r.admin1, r.country].filter(Boolean).join(', '), details: { country: r.country, countryCode: r.country_code, region: r.admin1, population: r.population, timezone: r.timezone, elevation: r.elevation } }));
     data = result(kind, items, { query });
 
   } else if (kind === 'cameras') {
     const urls = CAMERA_REGIONS[cameraRegion];
     const collected = await Promise.allSettled(urls.map(async url => {
       const raw = await request(url);
-      return cameraRegion === 'california' ? normalizeCaltrans(raw, url) : normalizeTfl(raw, url);
+      const rows = cameraRegion === 'california' ? normalizeCaltrans(raw, url) : normalizeTfl(raw, url);
+      if (!rows.length) throw new Error('Empty camera listing');
+      return rows;
     }));
     const successful = collected.filter(r => r.status === 'fulfilled');
     const items = successful.flatMap(r => r.value);
-    if (!successful.length || !items.length) throw new Error('Camera providers returned no usable cameras');
+    if (!successful.length || !items.length) throw collected.find(r => r.reason instanceof ProviderBackoffError)?.reason ||
+      new Error('Camera providers returned no usable cameras');
     items.sort((a, b) => Number(b.details.status === 'available') - Number(a.details.status === 'available'));
     const source = cameraRegion === 'california' ? 'Caltrans QuickMap · Districts 3, 4, and 7' : 'Transport for London JamCams';
     data = result(kind, items, {
@@ -389,17 +448,17 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
     });
   } else if (kind === 'news') {
     const xml = await request('https://feeds.bbci.co.uk/news/world/rss.xml', 'text');
-    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 30).map((m, i) => {
+    const items = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/g)].slice(0, 30).map((m, i) => {
       const title = xmlField(m[1], 'title'), url = xmlField(m[1], 'link');
-      return item(kind, { id: xmlField(m[1], 'guid') || `bbc-${i}`, title, description: xmlField(m[1], 'description'), time: iso(xmlField(m[1], 'pubDate')), url: url.startsWith('https://') ? url : INFO_URLS[kind], details: { geolocated: false } });
-    });
+      return item(kind, { id: xmlField(m[1], 'guid') || `bbc-${i}`, title, description: xmlField(m[1], 'description'), time: iso(xmlField(m[1], 'pubDate')), url: /^https:\/\/(?:[a-z0-9-]+\.)*bbc\.(?:com|co\.uk)\//i.test(url) ? url : INFO_URLS[kind], details: { geolocated: false } });
+    }).filter(entry => entry.title);
     if (!items.length) throw new Error('Provider returned an unreadable feed');
     data = result(kind, items, { coverage: 'World headlines · not geolocated' });
   }
   const storedAt = now();
   storeBounded(storage, key, {
     value: data,
-    expires: storedAt + TTL[kind],
+    expires: storedAt + (data.partial && kind !== 'ships' ? 30_000 : TTL[kind]),
     ...(kind === 'flights' && data.items.length > 0 ? { staleUntil: storedAt + MAX_FLIGHT_SNAPSHOT_AGE_MS } : {}),
   });
   return data;
@@ -437,8 +496,8 @@ export function createHandler(loader = loadFeed) {
   const kind = String(params.kind || 'earthquakes');
   try {
     const data = await loader(kind, params);
-    const seconds = Math.floor((TTL[kind] || 0) / 1000);
-    res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${seconds}, must-revalidate`);
+    const lifetime = data.partial && kind !== 'ships' ? 30_000 : TTL[kind] || 0;
+    res.setHeader('Cache-Control', cacheHeader(data, lifetime));
     res.statusCode = 200;
     res.end(req.method === 'HEAD' ? '' : JSON.stringify(data));
   } catch (error) {

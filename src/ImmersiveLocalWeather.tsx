@@ -1,107 +1,42 @@
-import { useEffect, useState } from "react";
-import { ChevronDown, CloudSun, LocateFixed, RefreshCw } from "lucide-react";
+import { useWeatherUnits, degrees, percentage, speed, WeatherGlyph } from "./WeatherView";
+import { useState } from "react";
+import { ChevronDown, LocateFixed, RefreshCw } from "lucide-react";
 import type { FlightArea } from "./LiveFlightPanel";
-import type { Observation } from "./types";
-import { requestFeed } from "./feedRequest.js";
+import { useReport, localReportUrl } from "./useReport";
+import { AirQualityPanel } from "./EnvironmentPanels";
 
 const weekday = new Intl.DateTimeFormat(undefined, {
   weekday: "short",
   timeZone: "UTC",
 });
-const unitKey = "turboworld.weatherFahrenheit";
-const refreshInterval = 300_000;
 type ForecastHour = {
   time: string;
   temperature?: number | null;
   precipitationProbability?: number | null;
   conditions?: string;
 };
-function weatherNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
-}
-function degrees(value: unknown, fahrenheit: boolean) {
-  if (!weatherNumber(value)) return "—";
-  return `${Math.round(fahrenheit ? value * 1.8 + 32 : value)}°${fahrenheit ? "F" : "C"}`;
-}
-function percentage(value: unknown) {
-  return weatherNumber(value) && value >= 0 && value <= 100
-    ? `${Math.round(value)}%`
-    : undefined;
-}
-function speed(value: unknown, fahrenheit: boolean) {
-  return weatherNumber(value) && value >= 0
-    ? `${Math.round(fahrenheit ? value * 0.621371 : value)} ${fahrenheit ? "mph" : "km/h"}`
-    : undefined;
-}
-
 export default function ImmersiveLocalWeather({
   area,
+  paused,
   getCenter,
 }: {
   area: FlightArea;
+  paused: boolean;
   getCenter: () => FlightArea | undefined;
 }) {
   const [target, setTarget] = useState(area);
-  const [weather, setWeather] = useState<{
-    target: FlightArea;
-    item: Observation;
-  }>();
-  const result =
-    weather?.target.lat === target.lat && weather?.target.lon === target.lon
-      ? weather.item
-      : undefined;
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(true);
-  const [attempt, setAttempt] = useState(0);
-  const [fahrenheit, setFahrenheit] = useState(() => {
-    try {
-      return localStorage.getItem(unitKey) === "true";
-    } catch {
-      return false;
-    }
-  });
+  const weather = useReport(localReportUrl("weather", target), { paused });
+  const air = useReport(localReportUrl("airQuality", target), { paused });
+  const { error, loading: busy } = weather;
+  const result = weather.data?.items[0];
+  const { fahrenheit, toggle } = useWeatherUnits();
   const [centerError, setCenterError] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setBusy(true);
-    setError("");
-    const search = new URLSearchParams({
-      kind: "weather",
-      lat: String(target.lat),
-      lon: String(target.lon),
-    });
-    requestFeed(`/api/feed?${search}`, { signal: controller.signal })
-      .then(({ result }) => {
-        if (controller.signal.aborted) return;
-        if (result.status === "unavailable" || !result.items[0]) {
-          setError(result.error || "Local weather is unavailable.");
-          return;
-        }
-        setWeather({ target, item: result.items[0] });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setError("Local weather could not connect.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
-      });
-    return () => controller.abort();
-  }, [target, attempt]);
-  useEffect(() => {
-    if (busy) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible")
-        setAttempt((number) => number + 1);
-    }, refreshInterval);
-    return () => window.clearInterval(timer);
-  }, [busy]);
 
   const detail = result?.details;
   const daily = detail?.daily as
     | {
         time?: string[];
+        weather_code?: number[];
         temperature_2m_max?: number[];
         temperature_2m_min?: number[];
         precipitation_probability_max?: number[];
@@ -133,7 +68,7 @@ export default function ImmersiveLocalWeather({
   return (
     <div className="cinema-local-weather">
       <div className="cinema-weather-summary">
-        <CloudSun size={20} aria-hidden="true" />
+        <WeatherGlyph code={detail?.weather_code} isDay={detail?.is_day} size={20} />
         <div>
           <strong>{target.name || "Flight scan area"}</strong>
           <small>
@@ -163,8 +98,8 @@ export default function ImmersiveLocalWeather({
           type="button"
           aria-label="Refresh local weather"
           title="Refresh local weather"
-          disabled={busy}
-          onClick={() => setAttempt((number) => number + 1)}
+          disabled={busy || !!weather.retryAt}
+          onClick={weather.refresh}
         >
           <RefreshCw size={16} />
         </button>
@@ -178,6 +113,9 @@ export default function ImmersiveLocalWeather({
         <p className="cinema-muted" role="status">
           {result ? "Refreshing local weather…" : "Loading local weather…"}
         </p>
+      )}
+      {weather.data?.partial && !error && (
+        <p className="cinema-notice" role="status">Some forecast periods are missing.</p>
       )}
       {error && (
         <p className="cinema-notice" role="status">
@@ -198,15 +136,8 @@ export default function ImmersiveLocalWeather({
             </span>
             <button
               type="button"
-              aria-label={fahrenheit ? "Show Celsius" : "Show Fahrenheit"}
-              onClick={() => {
-                setFahrenheit(!fahrenheit);
-                try {
-                  localStorage.setItem(unitKey, String(!fahrenheit));
-                } catch {
-                  /* Keep the current session choice. */
-                }
-              }}
+              aria-description={fahrenheit ? "Show Celsius" : "Show Fahrenheit"}
+              onClick={toggle}
             >
               {fahrenheit ? "°C" : "°F"}
             </button>
@@ -231,6 +162,7 @@ export default function ImmersiveLocalWeather({
                     <small>
                       {index === 0 && !error ? "Today" : weekday.format(parsed)}
                     </small>
+                    <WeatherGlyph code={daily?.weather_code?.[index]} size={18} />
                     <b>
                       {degrees(daily?.temperature_2m_max?.[index], fahrenheit)}
                     </b>
@@ -290,6 +222,7 @@ export default function ImmersiveLocalWeather({
           </div>
         </>
       )}
+      <AirQualityPanel report={air} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseRadarFrames, radarFrameTime } from "../src/radarFrames.js";
+import { parseRadarFrames, radarFrameTime, radarScanLabel } from "../src/radarFrames.js";
 
 const host = "https://tilecache.rainviewer.com";
 const frame = (time, id) => ({ time, path: `/v2/radar/${id}` });
@@ -49,4 +49,11 @@ test("radar rejects unfamiliar hosts, unsafe paths, and invalid dates", () => {
       }),
     /no radar frames/,
   );
+});
+
+test("ignore implausible future radar records and identify scans from another UTC day", () => {
+  const listing = {host,radar:{past:[frame(1796580600,"valid"),frame(1796581200,"future")]}};
+  assert.equal(parseRadarFrames(listing,1796580720).at(-1).path,"/v2/radar/valid");
+  assert.equal(radarScanLabel(1796580600,Date.parse("2026-12-06T20:00Z")),"18:10 UTC");
+  assert.equal(radarScanLabel(1796580600,Date.parse("2026-12-07T00:01Z")),"12-06 18:10 UTC");
 });

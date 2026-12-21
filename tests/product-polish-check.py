@@ -1,12 +1,13 @@
 import os,json,re
 from pathlib import Path
+from browser_helpers import CHROMIUM
 from playwright.sync_api import sync_playwright,expect
 base=os.environ.get('TURBOWORLD_TEST_URL','http://terminal.local:4173')
 out=Path(os.environ.get('TURBOWORLD_TEST_OUTPUT','/tmp/tw-polish-browser'));out.mkdir(parents=True,exist_ok=True)
 checks=[]
 def passed(t):checks.append(t);print('PASS',t,flush=True)
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,proxy=({'server':os.environ['HTTPS_PROXY'],'bypass':'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None),args=['--no-sandbox','--enable-unsafe-swiftshader','--host-resolver-rules=MAP terminal.local 127.0.0.1'])
+ browser=p.chromium.launch(executable_path=CHROMIUM,headless=True,proxy=({'server':os.environ['HTTPS_PROXY'],'bypass':'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None),args=['--no-sandbox','--enable-unsafe-swiftshader','--host-resolver-rules=MAP terminal.local 127.0.0.1'])
  context=browser.new_context(viewport={'width':1366,'height':768});page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.add_init_script('localStorage.setItem("turboworld.viewMode", JSON.stringify("atlas"))')
  page.goto(base,wait_until='domcontentloaded',timeout=60000)

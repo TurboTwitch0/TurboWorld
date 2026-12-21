@@ -261,3 +261,56 @@ test("a missing preview function with a JSON404 can use the hosted API", async (
   assert.equal(calls, 2);
   assert.equal(result.status, "live");
 });
+
+for (const kind of ["weather", "airQuality", "flights"]) {
+  test(`${kind} rejects a cached report from a different location`, async () => {
+    const address = `/api/feed?kind=${kind}&lat=51.5002&lon=-0.12`;
+    const requested = { lat: 51.5, lon: -0.12 }, wrong = { lat: 40.7, lon: -74 };
+    const options = (center, items) => ({
+      fetchRequest: async () => Response.json({ status: "available", center, items }),
+    });
+    await assert.rejects(requestFeed(address, options(wrong, [wrong])), /different location/);
+    if (kind !== "flights")
+      await assert.rejects(requestFeed(address, options(requested, [wrong])), /different location/);
+    const reply = await requestFeed(address, options(requested, [kind === "flights" ? wrong : requested]));
+    assert.deepEqual(reply.result.center, requested);
+  });
+}
+
+const preview = { pageOrigin: "https://preview.example.test" };
+
+test("HTTP access controls and rate limits never route a query to another server", async () => {
+  for (const status of [401, 403, 429, 502, 503]) {
+    const calls = [];
+    const pending = requestFeed("/api/feed?kind=search&q=private", {
+      ...preview,
+      fetchRequest: async address => {
+        calls.push(address);
+        return new Response("<html>Busy</html>", {
+          status, headers: { "Retry-After": "25" },
+        });
+      },
+    });
+    if (status === 429 || status === 503) {
+      const { result, response } = await pending;
+      assert.equal(result.status, "unavailable");
+      assert.equal(response.headers.get("Retry-After"), "25");
+      assert.equal(response.status, status);
+    } else {
+      await assert.rejects(pending, /unreadable/);
+    }
+    assert.deepEqual(calls, ["/api/feed?kind=search&q=private"]);
+  }
+});
+
+test("a navigation cancellation cannot issue a second cross-origin request", async () => {
+  let calls = 0;
+  await assert.rejects(requestFeed("/api/feed?kind=iss", {
+    ...preview,
+    fetchRequest: async () => {
+      calls++;
+      throw new DOMException("Navigation", "AbortError");
+    },
+  }), { name: "AbortError" });
+  assert.equal(calls, 1);
+});

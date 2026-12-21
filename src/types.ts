@@ -36,6 +36,10 @@ export type FeedResult = {
   coverage?: string;
   center?: { lat: number; lon: number };
   stale?: boolean;
+  partial?: boolean;
+  unavailableSymbols?: string[];
+  incompleteSymbols?: string[];
+  sourceStatuses?: { url: string; status: string; cameras: number }[];
   lastAttemptAt?: string;
 };
 export type ExtensionMode =

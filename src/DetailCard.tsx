@@ -1,4 +1,7 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useWeatherUnits, degrees, percentage, speed, WeatherGlyph } from "./WeatherView";
+import { useDetailFocus } from "./useDetailFocus";
+import { useVisibleTime } from "./useVisibleTime";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Activity,
@@ -6,21 +9,32 @@ import {
   Bookmark,
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
   Clock,
-  CloudSun,
   ExternalLink,
   Globe2,
   MapPin,
   Plane,
+  RefreshCw,
   Target,
   X,
 } from "lucide-react";
 import type { Observation } from "./types";
 import { haversineKm } from "./workspace.js";
+import { useReport, type Report } from "./useReport";
+import { AirQualityPanel } from "./EnvironmentPanels";
 import "./detail-card.css";
 const CameraPlayer = lazy(() => import("./CameraPlayer"));
 type Props = {
   item: Observation;
+  notice?: string;
+  canFollow?: boolean;
+  air: Report;
+  weather: Report;
+  paused?: boolean;
+  compact: boolean;
+  onResizeSheet: () => void;
   items: Observation[];
   watched: boolean;
   following: boolean;
@@ -33,7 +47,13 @@ type Props = {
   onScanFlights?: () => void;
   onOpen3D?: () => void;
   cameraNavigation?: ReactNode;
+  cameraRecording?: boolean;
   onCameraRecordingChange?: (recording: boolean) => void;
+};
+type CountryProfile = {
+  country: { capital: string; region: string; incomeLevel: string };
+  indicators: { id: string; value: number; unit: string; label: string; url: string; year: number }[];
+  warnings?: string[];
 };
 function url(value: unknown) {
   try {
@@ -48,10 +68,11 @@ function url(value: unknown) {
   }
 }
 function age(value?: string | number) {
-  if (!value) return "Reference data";
+  if (value == null) return "Reference data";
   const ms = Date.now() - new Date(value).getTime();
+  if (!Number.isFinite(ms) || ms < -5000) return "Time unconfirmed";
   return ms < 60000
-    ? "Just observed"
+    ? "Under 1 min ago"
     : ms < 3600000
       ? `${Math.floor(ms / 60000)} min ago`
       : ms < 86400000
@@ -83,53 +104,38 @@ function reportAge(seconds: number) {
 }
 export default function DetailCard(p: Props) {
   const { item: o } = p;
+  const closeButton = useDetailFocus(o.id);
   const d = o.details || {};
   const modeledIss = o.kind === "iss" && d.modelBased === true;
   const elementsEpoch = modeledIss && typeof d.elementsEpoch === "string"
     ? Date.parse(d.elementsEpoch)
     : NaN;
   const [tab, setTab] = useState("overview");
-  const [country, setCountry] = useState<any>(null);
-  const [fetching, setFetching] = useState(false);
-  const [error, setError] = useState("");
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (o.kind !== "flights") return;
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [o.kind, o.id]);
-  useEffect(() => {
-    setTab("overview");
-    setCountry(null);
-    setError("");
-    if (o.kind !== "countries" || d.codeType === "natural-earth") return;
-    const c = new AbortController();
-    setFetching(true);
-    fetch(`/api/country?code=${encodeURIComponent(String(d.iso3 || ""))}`, {
-      signal: c.signal,
-    })
-      .then((r) => r.json())
-      .then((r) => {
-        if (r.status === "available") setCountry(r);
-        else setError(r.error || "National statistics unavailable");
-      })
-      .catch((e) => {
-        if (e.name !== "AbortError")
-          setError("National statistics are unavailable right now.");
-      })
-      .finally(() => {
-        if (!c.signal.aborted) setFetching(false);
-      });
-    return () => c.abort();
-  }, [o.id]);
+  const { data: country, loading: fetching, error, retryAt: countryRetryAt, refresh: retryCountry } = useReport<CountryProfile>(
+    o.kind === "countries" && d.codeType !== "natural-earth"
+      ? `/api/country?code=${encodeURIComponent(String(d.iso3 || ""))}` : undefined,
+    { paused: p.paused, interval: 3_600_000 },
+  );
+  const { fahrenheit, toggle } = useWeatherUnits();
+  const local = ["weather", "places", "airports"].includes(o.kind);
+  const forecast = p.weather.data?.items[0];
+  const conditions = forecast?.details;
+  const now = useVisibleTime(["flights", "ships", "iss"].includes(o.kind));
+  const wind = speed(conditions?.wind_speed_10m, fahrenheit);
+  const humidity = percentage(conditions?.relative_humidity_2m);
+  const weatherSummary = [
+    o.kind !== "weather" && degrees(conditions?.temperature_2m, fahrenheit),
+    Number.isFinite(conditions?.apparent_temperature) && `Feels like ${degrees(conditions?.apparent_temperature, fahrenheit)}`,
+    wind && `Wind ${wind}`,
+    humidity && `Humidity ${humidity}`,
+  ].filter(Boolean).join(" · ");
   const nearby = useMemo(
     () =>
       p.items
         .filter(
           (i) =>
             i.id !== o.id &&
-            i.kind !== "countries" &&
+            !["countries", "conflict", "cables"].includes(i.kind) &&
             Number.isFinite(i.lat) &&
             Number.isFinite(i.lon),
         )
@@ -137,11 +143,14 @@ export default function DetailCard(p: Props) {
         .filter((i) => i.km <= 500)
         .sort((a, b) => a.km - b.km)
         .slice(0, 12),
-    [o.id, p.items],
+    [o.id, o.lat, o.lon, p.items],
   );
   const category =
     o.kind === "flights"
       ? "AIRCRAFT"
+      : o.kind === "ships" ? "AIS VESSEL"
+      : o.kind === "conflict" ? "ANNUAL STATISTICS"
+      : o.kind === "cables" ? "CABLE CORRIDORS"
       : o.kind === "countries"
         ? "COUNTRY PROFILE"
         : o.kind === "cameras"
@@ -149,12 +158,23 @@ export default function DetailCard(p: Props) {
           : o.kind === "weather"
             ? "LOCAL WEATHER"
             : o.kind.replaceAll("_", " ").toUpperCase();
-  const indicators: any[] = country?.indicators || [];
+  const indicators = country?.indicators || [];
   const pop = indicators.find((i) => i.id === "SP.POP.TOTL");
   const gdp = indicators.find((i) => i.id === "NY.GDP.MKTP.CD");
   const isCamera = o.kind === "cameras" || o.kind === "broadcasts";
-  const daily = d.daily as any;
-  const reportTime = o.time === undefined ? NaN : new Date(o.time).getTime();
+  const [fold, setFold] = useState(false);
+  const canFold = p.compact && !isCamera;
+  const folded = canFold && fold;
+  const drag = useRef<{x:number; y:number} | undefined>(undefined);
+  function toggleSheet() {
+    setFold(!folded);
+    p.onResizeSheet();
+  }
+  const daily = conditions?.daily as {
+    time?: string[]; temperature_2m_max?: number[]; temperature_2m_min?: number[];
+    precipitation_probability_max?: number[]; weather_code?: number[];
+  } | undefined;
+  const reportTime = o.time == null ? NaN : new Date(o.time).getTime();
   const hasReportTime = Number.isFinite(reportTime);
   const clockAhead = hasReportTime && reportTime > now + 5000;
   const reportSeconds = Math.max(0, Math.floor((now - reportTime) / 1000));
@@ -171,24 +191,46 @@ export default function DetailCard(p: Props) {
   return (
     <article
       className={`observation-card rich-card ${isCamera ? "camera-detail" : ""} ${o.kind === "flights" ? "flight-detail" : ""}`}
+      data-folded={folded || undefined}
       aria-label={`${o.title} details`}
     >
       <div className="card-image-line" />
-      <header className="rich-card-header">
-        <span>
-          {o.kind === "countries" ? (
-            <Globe2 size={13} />
-          ) : o.kind === "flights" ? (
-            <Plane size={13} />
-          ) : isCamera ? (
-            <Camera size={13} />
-          ) : (
-            <Activity size={13} />
-          )}{" "}
-          {category}
-        </span>
+      <header className="rich-card-header"
+        data-foldable={canFold || undefined}
+        onTouchStart={event => {
+          const point = event.touches[0];
+          drag.current = canFold && event.touches.length === 1 &&
+            !(event.target as HTMLElement).closest("button")
+            ? {x:point.clientX,y:point.clientY} : undefined;
+        }}
+        onTouchCancel={() => { drag.current = undefined; }}
+        onTouchEnd={event => {
+          const origin = drag.current;
+          drag.current = undefined;
+          if (!origin || event.touches.length || !event.changedTouches.length) return;
+          const point = event.changedTouches[0];
+          const distance = (point.clientY - origin.y) * (folded ? -1 : 1);
+          if (distance > 28 && distance > 1.5 * Math.abs(point.clientX-origin.x)) toggleSheet();
+        }}>
+        {folded ? (
+          <h2>{p.following && <Target aria-label="Following" size={15} />} {o.title}</h2>
+        ) : isCamera ? <h2>{o.title}</h2> : o.kind === "flights" ? (
+          <span><Plane size={13} /> {category}</span>
+        ) : (
+          <hgroup>
+            <p>{o.kind === "countries" ? <Globe2 size={13} /> : <Activity size={13} />} {category}</p>
+            <h2>{o.title}</h2>
+          </hgroup>
+        )}
         <div>
-          {p.onOpen3D && (
+          {canFold && (
+            <button type="button" className="icon-button" onClick={toggleSheet}
+              aria-label={folded ? "Expand observation" : "Collapse observation"} aria-expanded={!folded}>
+              {folded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            </button>
+          )}
+          {!folded && <>
+          {p.onOpen3D && !isCamera && (
             <button
               className="icon-button"
               type="button"
@@ -208,21 +250,26 @@ export default function DetailCard(p: Props) {
           >
             <Bookmark size={16} fill={p.watched ? "currentColor" : "none"} />
           </button>
+          </>}
           <button
             className="icon-button"
+            ref={closeButton}
             aria-label="Close observation"
+            disabled={p.cameraRecording}
             onClick={p.onClose}
           >
             <X size={16} />
           </button>
         </div>
       </header>
+      {!folded && <>
       {o.kind === "flights" ? (
         <div className="flight-title-row">
           <h2>{o.title}</h2>
           <button
             className={`follow-aircraft ${p.following ? "following" : ""}`}
             onClick={p.onFollow}
+            disabled={!p.following && p.canFollow === false}
             aria-pressed={p.following}
             aria-label={
               p.following
@@ -234,17 +281,10 @@ export default function DetailCard(p: Props) {
             {p.following ? "Unfollow" : "Follow"}
           </button>
         </div>
-      ) : (
-        <h2>{o.title}</h2>
-      )}
-      {p.onScanFlights && (
-        <button className="nearby-flights-action" onClick={p.onScanFlights}>
-          <Plane size={17} /> See flights nearby
-        </button>
-      )}
+      ) : null}
+      {p.notice && <p className="env-warning" role="status">{p.notice}</p>}
       {isCamera ? (
         <>
-          {p.cameraNavigation}
           <Suspense
             fallback={
               <div className="player-loading">
@@ -259,7 +299,13 @@ export default function DetailCard(p: Props) {
               onRecordingChange={p.onCameraRecordingChange}
             />
           </Suspense>
+          {p.cameraNavigation}
           <div className="camera-detail-actions">
+            {p.onOpen3D && (
+              <button type="button" onClick={p.onOpen3D} aria-label="Open in 3D globe">
+                <Globe2 size={16} /> 3D globe
+              </button>
+            )}
             <button onClick={p.onWall}>
               <PlusSign />
               Add to camera wall
@@ -317,10 +363,10 @@ export default function DetailCard(p: Props) {
               </dd>
             </div>
             <div>
-              <dt>Heading</dt>
+              <dt>{d.headingSource === "track" ? "Ground track" : "Heading"}</dt>
               <dd>
                 {finite(d.heading) ? (
-                  `${Math.round(d.heading)}°`
+                  `${Math.round(d.heading) % 360}°`
                 ) : (
                   <span className="flight-missing">Not reported</span>
                 )}
@@ -378,17 +424,21 @@ export default function DetailCard(p: Props) {
         </div>
       ) : o.kind === "weather" ? (
         <div className="weather-hero">
-          <CloudSun size={43} />
+          <WeatherGlyph code={conditions?.weather_code} isDay={conditions?.is_day} size={40} />
           <div>
-            <strong>
-              {typeof d.temperature_2m === "number"
-                ? `${d.temperature_2m}°`
-                : "—"}
-            </strong>
-            <span>{o.description}</span>
+            <strong>{degrees(conditions?.temperature_2m, fahrenheit)}</strong>
+            <span>{forecast?.title || "Model forecast"}</span>
           </div>
+          <button type="button" aria-description={fahrenheit ? "Show Celsius" : "Show Fahrenheit"} onClick={toggle}>
+            {fahrenheit ? "°C" : "°F"}
+          </button>
         </div>
       ) : null}
+      {p.onScanFlights && (
+        <button className="nearby-flights-action" onClick={p.onScanFlights}>
+          <Plane size={17} /> See flights nearby
+        </button>
+      )}
       <nav className="detail-tabs" aria-label="Observation detail sections">
         {[
           ["overview", "Overview"],
@@ -398,6 +448,7 @@ export default function DetailCard(p: Props) {
           <button
             key={id}
             className={tab === id ? "active" : ""}
+            aria-pressed={tab === id}
             onClick={() => setTab(id)}
           >
             {label}
@@ -406,13 +457,24 @@ export default function DetailCard(p: Props) {
       </nav>
       {o.kind === "countries" &&
         country &&
-        (country.warnings?.length > 0 || indicators.length < 6) && (
+        (country.warnings?.length || indicators.length < 6) && (
           <p className="detail-notice country-partial-notice" role="status">
-            {indicators.length} of 6 requested indicators are available. Some
-            provider series are temporarily unavailable; missing values have not
-            been estimated.
+            {indicators.length} of 6 World Bank indicators available. Gaps use
+            dated Natural Earth estimates where listed.
           </p>
         )}
+      {o.kind === "countries" && fetching && (
+                <p className="detail-notice" role="status">
+                  <span className="spinner" />
+                  Loading dated national indicators…
+                </p>
+              )}
+      {o.kind === "countries" && !fetching && error && (
+                <p className="detail-notice" role="status">
+                  {error} {country ? "Last known profile." : "Dated reference estimates only."}
+                  <button className="detail-retry" disabled={fetching || !!countryRetryAt} onClick={retryCountry}>Retry profile</button>
+                </p>
+              )}
       {tab === "overview" ? (
         <>
           {o.kind === "countries" ? (
@@ -421,57 +483,45 @@ export default function DetailCard(p: Props) {
                 <div>
                   <small>
                     POPULATION ·{" "}
-                    {pop?.year || String(d.populationYear || "EST.")}
+                    {pop?.year || `EST. ${d.populationYear || "—"}`}
                   </small>
                   <b>
-                    {human(Number(pop?.value ?? d.populationEstimate ?? 0))}
+                    {pop ? human(pop.value) : Number(d.populationEstimate) > 0 ? human(Number(d.populationEstimate)) : "—"}
                   </b>
                 </div>
                 <div>
                   <small>
-                    GDP · {gdp?.year || String(d.gdpYear || "EST.")}
+                    GDP · {gdp?.year || `EST. ${d.gdpYear || "—"}`}
                   </small>
                   <b>
-                    {human(Number(gdp?.value ?? d.gdpEstimate ?? 0), "USD")}
+                    {gdp ? human(gdp.value, "USD") : Number(d.gdpEstimate) > 0 ? human(Number(d.gdpEstimate), "USD") : "—"}
                   </b>
                 </div>
               </div>
-              {fetching && (
-                <p className="detail-notice">
-                  <span className="spinner" />
-                  Loading dated national indicators…
-                </p>
-              )}
-              {error && (
-                <p className="detail-notice">
-                  {error}. Showing dated reference estimates.
-                </p>
-              )}
               <p className="detail-description">
-                Explore this country’s national statistics and nearby
-                observations. Indicators retain their published year; they are
-                not real-time estimates.
+                {pop && gdp ? "World Bank · Latest published values by indicator." :
+                  "Estimates marked EST. come from Natural Earth."}
               </p>
               {country && (
                 <div className="country-meta">
                   <span>
-                    Capital <b>{country.country.capital}</b>
+                    Capital <b>{country.country.capital || "—"}</b>
                   </span>
                   <span>
-                    Region <b>{country.country.region}</b>
+                    Region <b>{country.country.region || "—"}</b>
                   </span>
                   <span>
-                    Income group <b>{country.country.incomeLevel}</b>
+                    Income group <b>{country.country.incomeLevel || "—"}</b>
                   </span>
                 </div>
               )}
             </>
           ) : (
             <>
-              {o.kind !== "flights" && (
+              {o.kind !== "flights" && o.kind !== "weather" && (
                 <p className="detail-description">{o.description}</p>
               )}
-              {!isCamera && o.kind !== "flights" && (
+              {!isCamera && o.kind !== "flights" && o.kind !== "weather" && (o.time != null || !!d.dataType) && (
                 <div className="observation-meta">
                   <span>
                     <Clock size={12} />
@@ -480,13 +530,23 @@ export default function DetailCard(p: Props) {
                   <span>
                     {d.dataType
                       ? "REFERENCE"
-                      : o.kind === "weather"
-                        ? "MODEL FORECAST"
-                        : modeledIss
+                      : modeledIss
                           ? "ORBIT ESTIMATE"
-                          : "SOURCE OBSERVATION"}
+                          : d.imported ? "IMPORTED" : "SOURCE OBSERVATION"}
                   </span>
                 </div>
+              )}
+              {o.kind === "ships" && <p className="detail-description">
+                {hasReportTime && <time dateTime={new Date(reportTime).toISOString()}>{new Date(reportTime).toUTCString()}</time>}
+                {reportSeconds > 900 && " · Last known position"}<br />
+                Baltic coverage near Finland. AIS reports can be delayed or incomplete. Unsuitable for navigation.
+              </p>}
+              {["ships","conflict","cables"].includes(o.kind) && (
+                <p className="detail-description">
+                  {o.kind === "ships" ? "Filtered position reports" : o.kind === "conflict"
+                    ? "National estimates joined to Natural Earth label points" : "Generalized regional paths"}
+                  {" · "}<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+                </p>
               )}
               {Number.isFinite(elementsEpoch) && (
                 <p className="detail-description">
@@ -500,10 +560,33 @@ export default function DetailCard(p: Props) {
                   reports. Saved tracks retain source observations.
                 </p>
               )}
-              {o.kind === "weather" && daily?.time && (
+              {local && (
+                <section className="local-report" aria-label="Local forecast">
+                  <header className="local-report-heading">
+                    <h3>Local weather</h3>
+                    {o.kind !== "weather" && <button type="button" aria-description={fahrenheit ? "Show Celsius" : "Show Fahrenheit"} onClick={toggle}>
+                      {fahrenheit ? "°C" : "°F"}
+                    </button>}
+                    <button aria-label="Refresh local weather" title="Refresh local weather"
+                      disabled={p.weather.loading || !!p.weather.retryAt} onClick={p.weather.refresh}><RefreshCw size={15} /></button>
+                  </header>
+                  {p.weather.loading && <p role="status">{forecast ? "Refreshing weather…" : "Loading weather…"}</p>}
+                  {p.weather.data?.partial && !p.weather.error && (
+                    <p className="env-warning" role="status">Some forecast periods are missing.</p>
+                  )}
+                  {p.weather.error && <p role="status" className="env-warning">
+                    {forecast && "Last known weather. "}{p.weather.error}
+                  </p>}
+                  {forecast && <>
+                    <b>{weatherSummary || forecast.title}</b>
+                    <small>Open-Meteo model · {new Date(forecast.time!).toUTCString()}</small>
+                  </>}
+                </section>
+              )}
+              {local && Array.isArray(daily?.time) && (
                 <div className="forecast-strip">
                   <h3>
-                    5-DAY FORECAST <span>{String(d.timezone || "")}</span>
+                    {Math.min(daily.time.length, 5)}-DAY FORECAST <span>{String(conditions?.timezone || "")}</span>
                   </h3>
                   {daily.time.slice(0, 5).map((day: string, i: number) => (
                     <div key={day}>
@@ -513,16 +596,17 @@ export default function DetailCard(p: Props) {
                           { weekday: "short" },
                         )}
                       </span>
-                      <CloudSun size={15} />
-                      <b>{Math.round(daily.temperature_2m_max[i])}°</b>
-                      <small>{Math.round(daily.temperature_2m_min[i])}°</small>
-                      <em>
-                        {daily.precipitation_probability_max?.[i] ?? "—"}%
+                      <WeatherGlyph code={daily.weather_code?.[i]} size={18} />
+                      <b title="High">{degrees(daily.temperature_2m_max?.[i], fahrenheit, false)}</b>
+                      <small title="Low">{degrees(daily.temperature_2m_min?.[i], fahrenheit, false)}</small>
+                      <em title="Chance of precipitation">
+                        {percentage(daily.precipitation_probability_max?.[i]) ?? "—"}
                       </em>
                     </div>
                   ))}
                 </div>
               )}
+              {local && <AirQualityPanel report={p.air} />}
             </>
           )}
         </>
@@ -591,7 +675,7 @@ export default function DetailCard(p: Props) {
                     <dt>
                       {isCamera && k === "status"
                         ? "Operator status (catalogue)"
-                        : k
+                        : k === "iata" || k === "icao" ? k.toUpperCase() : k
                             .replaceAll("_", " ")
                             .replace(/([a-z])([A-Z])/g, "$1 $2")}
                     </dt>
@@ -637,13 +721,14 @@ export default function DetailCard(p: Props) {
       )}
       <div className="detail-coordinates">
         <MapPin size={11} />
-        {o.lat.toFixed(4)}°, {o.lon.toFixed(4)}°
+        {o.kind === "cables" ? "Regional overview" : `${o.lat.toFixed(4)}°, ${o.lon.toFixed(4)}°`}
         <span>
           {o.kind === "broadcasts"
             ? "Broadcaster HQ (reference)"
             : isCamera
               ? "Camera location"
-              : o.kind === "countries"
+              : o.kind === "cables" ? "Generalized paths"
+              : o.kind === "countries" || o.kind === "conflict"
                 ? "Reference label point"
                 : o.kind === "flights"
                   ? "Source position"
@@ -668,6 +753,7 @@ export default function DetailCard(p: Props) {
           Watch area
         </button>
       </div>
+      </>}
     </article>
   );
 }

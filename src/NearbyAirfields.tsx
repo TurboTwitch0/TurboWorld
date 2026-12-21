@@ -45,8 +45,10 @@ export default function NearbyAirfields({
   const [limit, setLimit] = useState(displayStep);
   const current = result?.key === key ? result : undefined;
   const rows = useMemo(() => {
-    const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    return (current?.items || []).filter((item) => {
+    const fold = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const needle = fold(query.trim());
+    const terms = needle.split(/\s+/).filter(Boolean);
+    const filtered = (current?.items || []).filter((item) => {
       if (!allTypes && !airportTypes.has(item.type)) return false;
       const search = [
         item.name,
@@ -57,8 +59,13 @@ export default function NearbyAirfields({
       ]
         .join(" ")
         .toLocaleLowerCase();
-      return terms.every((term) => search.includes(term));
+      const text = fold(search);
+      return terms.every(term => text.includes(term));
     });
+    if (!needle) return filtered;
+    const exact = (item: NearbyAirfield) =>
+      [item.iata, item.icao, item.ident].some(code => code?.toLowerCase() === needle);
+    return filtered.sort((a, b) => Number(exact(b)) - Number(exact(a)));
   }, [current, query, allTypes]);
 
   useEffect(() => {

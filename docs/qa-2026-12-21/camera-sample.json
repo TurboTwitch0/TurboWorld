@@ -1,0 +1,493 @@
+{
+  "chromium": {
+    "checkedAt": "2026-12-21T02:14:31.809893+00:00",
+    "version": "156.0.8078.79",
+    "pageErrors": [],
+    "entries": [
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Jeju · Witseoreum alpine view",
+        "label": "Connecting"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Douarnenez · Sables Blancs beach",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Pénestin · Brittany coast",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Tybee Island · Beach and pier",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Holwerd · Wadden Sea waterfront",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Earnewâld · Friesland waterway",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Sag Harbor · WLNG studio webcam",
+        "label": "Live HLS"
+      },
+      {
+        "type": "embed",
+        "result": "advancing frames",
+        "title": "Cape Town · Camps Bay beach",
+        "label": "IPCamLive player"
+      },
+      {
+        "type": "embed",
+        "result": "advancing frames",
+        "title": "Durban · Blue Waters beachfront",
+        "label": "Angelcam player"
+      },
+      {
+        "type": "embed",
+        "result": "advancing frames",
+        "title": "Ōhope · Bay of Plenty beach",
+        "label": "Angelcam player"
+      },
+      {
+        "type": "embed",
+        "result": "advancing frames",
+        "title": "Portillo · Laguna del Inca",
+        "label": "IPCamLive player"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Jeju · Wanggwanneung ridge",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Jeju · Eoseungsaengak overlook",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Jeju · 1100 Road highlands",
+        "label": "Live HLS"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Utqiaġvik · Arctic observatory",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "South Pole · Amundsen–Scott Station",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Rangitāhua / Raoul Island",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Whakatāne · Whakaari / White Island",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Te Kaha · Whakaari / White Island",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Tongariro · Te Maari crater",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Ruapehu · North view",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Tongariro · Mountain view",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Ngauruhoe · Summit",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Ruapehu · East view",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Ngauruhoe and Tongariro",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Ruapehu · South view",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Taranaki Maunga",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Mauna Loa · Observatory grounds",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Mauna Kea · View of Mauna Loa",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Nuorgam · Tana Valley",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Kilpisjärvi · Arctic highway",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Rovaniemi · Arctic Circle",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Kuusamo · Ruka",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Lappeenranta · Saimaa Canal",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Helsinki · Pakila",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Turku · Jaani",
+        "label": "Snapshot"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "DW English · Live TV",
+        "label": "Live HLS"
+      },
+      {
+        "type": "clip",
+        "result": "advancing frames",
+        "title": "A406 Billet Upass E",
+        "label": "Recent clip"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "I-110 : (196) Avenue 26 Off Ramp",
+        "label": "Live HLS"
+      }
+    ]
+  },
+  "webkit": {
+    "checkedAt": "2026-12-21T02:15:09.390489+00:00",
+    "version": "26.5",
+    "pageErrors": [
+      "/weathercam.digitraffic.fi/C1453301.jpg due to access control checks.",
+      "/weathercam.digitraffic.fi/C1453501.jpg due to access control checks.",
+      "/weathercam.digitraffic.fi/C1452601.jpg due to access control checks.",
+      "/weathercam.digitraffic.fi/C1250901.jpg due to access control checks.",
+      "/weathercam.digitraffic.fi/C0355801.jpg due to access control checks.",
+      "/weathercam.digitraffic.fi/C0151301.jpg due to access control checks.",
+      "/weathercam.digitraffic.fi/C0252900.jpg due to access control checks.",
+      "/wzmedia.dot.ca.gov/D7/CCTV-196.stream/media_w1407538862_3891.ts due to access control checks."
+    ],
+    "entries": [
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Jeju · Witseoreum alpine view",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Douarnenez · Sables Blancs beach",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Pénestin · Brittany coast",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Tybee Island · Beach and pier",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Holwerd · Wadden Sea waterfront",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Earnewâld · Friesland waterway",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Sag Harbor · WLNG studio webcam",
+        "label": "Live HLS"
+      },
+      {
+        "type": "embed",
+        "result": "unverified",
+        "title": "Cape Town · Camps Bay beach",
+        "label": "IPCamLive player"
+      },
+      {
+        "type": "embed",
+        "result": "advancing frames",
+        "title": "Durban · Blue Waters beachfront",
+        "label": "Angelcam player"
+      },
+      {
+        "type": "embed",
+        "result": "advancing frames",
+        "title": "Ōhope · Bay of Plenty beach",
+        "label": "Angelcam player"
+      },
+      {
+        "type": "embed",
+        "result": "unverified",
+        "title": "Portillo · Laguna del Inca",
+        "label": "IPCamLive player"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Jeju · Wanggwanneung ridge",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Jeju · Eoseungsaengak overlook",
+        "label": "Live HLS"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "Jeju · 1100 Road highlands",
+        "label": "Live HLS"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Utqiaġvik · Arctic observatory",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "South Pole · Amundsen–Scott Station",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Rangitāhua / Raoul Island",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Whakatāne · Whakaari / White Island",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Te Kaha · Whakaari / White Island",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Tongariro · Te Maari crater",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Ruapehu · North view",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Tongariro · Mountain view",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Ngauruhoe · Summit",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Ruapehu · East view",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Ngauruhoe and Tongariro",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Ruapehu · South view",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Taranaki Maunga",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Mauna Loa · Observatory grounds",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Mauna Kea · View of Mauna Loa",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Nuorgam · Tana Valley",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Kilpisjärvi · Arctic highway",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Rovaniemi · Arctic Circle",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Kuusamo · Ruka",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Lappeenranta · Saimaa Canal",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Helsinki · Pakila",
+        "label": "Snapshot"
+      },
+      {
+        "type": "snapshot",
+        "result": "snapshot",
+        "title": "Turku · Jaani",
+        "label": "Snapshot"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "DW English · Live TV",
+        "label": "Live HLS"
+      },
+      {
+        "type": "clip",
+        "result": "advancing frames",
+        "title": "A406 Billet Upass E",
+        "label": "Recent clip"
+      },
+      {
+        "type": "hls",
+        "result": "advancing frames",
+        "title": "I-110 : (196) Avenue 26 Off Ramp",
+        "label": "Live HLS"
+      }
+    ]
+  }
+}

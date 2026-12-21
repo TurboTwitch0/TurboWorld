@@ -20,7 +20,7 @@
 .cinema-weather-forecast small {
   display: block;
   color: var(--cinema-muted);
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 3px;
 }
 .cinema-weather-summary button,
@@ -58,6 +58,10 @@
   border-radius: 4px;
   padding: 6px;
   text-align: center;
+}
+.cinema-weather-forecast > div > svg {
+  margin-top: 6px;
+  color: #a5d7e8;
 }
 .cinema-weather-forecast b {
   display: block;
@@ -101,9 +105,9 @@
   justify-content: space-between;
   gap: 5px;
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--cinema-muted);
 }
-.cinema-weather-credit a {
+.cinema-weather-credit a { display: inline-flex; align-items: center; min-height: 44px;
   color: #a5e8d7;
 }

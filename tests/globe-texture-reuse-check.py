@@ -4,6 +4,7 @@ import json
 import os
 from urllib.parse import parse_qs, urlparse
 
+from browser_helpers import CHROMIUM
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -13,7 +14,7 @@ errors = []
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(
-        executable_path="/usr/bin/chromium",
+        executable_path=CHROMIUM,
         args=["--no-sandbox", "--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
         proxy={"server": proxy, "bypass": "localhost,127.0.0.1,terminal.local"}
         if proxy else None,
@@ -23,13 +24,16 @@ with sync_playwright() as playwright:
     page.add_init_script("""(() => {
       localStorage.setItem('turboworld.renderQuality', JSON.stringify('speed'));
       window.planeTextureUploads = 0;
+      window.planeVariants = [];
       for (const engine of [WebGLRenderingContext, WebGL2RenderingContext]) {
         for (const name of ['texImage2D', 'texSubImage2D']) {
           const upload = engine.prototype[name];
           engine.prototype[name] = function(...args) {
-            if (args.some(image => image instanceof HTMLCanvasElement &&
-              image.width === 128 && image.height === 128)) {
-              window.planeTextureUploads++;
+            for (const image of args) {
+              if (image instanceof HTMLCanvasElement && image.dataset.aircraftSprite) {
+                window.planeTextureUploads++;
+                window.planeVariants.push([image.dataset.aircraftSprite, image.width, image.height]);
+              }
             }
             return upload.apply(this, args);
           };
@@ -71,6 +75,7 @@ with sync_playwright() as playwright:
     assert result["status"] == "live" and result["items"], result.get("status")
     expect(globe).to_have_attribute("data-aircraft-icons", str(len(result["items"])))
     assert page.evaluate("window.planeTextureUploads") == 2
+    assert page.evaluate("window.planeVariants") == [["ordinary", 48, 48], ["selected", 48, 48]]
     assert not errors, errors
     print(json.dumps({"initialAircraft": first_count, "londonAircraft": len(result["items"]),
                       "textureUploads": 2, "tabletDrawerClosesOnSelection": True}))

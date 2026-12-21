@@ -308,3 +308,19 @@ test("frozen frame times yield identical positions and interpolation delay never
   assert.equal(delayed.mode, "observed");
   assert.equal(delayed.lon, 0);
 });
+
+test("crosswind motion advances along ground track while the silhouette retains true heading", () => {
+  const flight = report({ details:{ speed:360, heading:80, headingSource:"true", track:90 } });
+  const point = sampleAircraft(trackFor(flight),epoch+10_000,{interpolationDelayMs:0});
+  assert.equal(point.mode,"estimated");
+  assert.equal(point.heading,80);
+  assert.ok(point.lon>0 && Math.abs(point.lat)<1e-15);
+});
+
+test("a true nose heading alone does not imply ground course", () => {
+  const flight = report({ details:{speed:360, heading:270, headingSource:"true", track:null} });
+  const point = sampleAircraft(trackFor(flight),epoch+8_000);
+  assert.equal(point.mode,"observed");
+  assert.equal(point.heading,270);
+  assert.equal(point.lon,0);
+});

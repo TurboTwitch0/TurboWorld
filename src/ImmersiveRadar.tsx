@@ -1,5 +1,5 @@
 import { Radar, RefreshCw } from "lucide-react";
-import { radarFrameTime, type RadarFrame } from "./radarFrames.js";
+import { radarScanLabel as formatScan, type RadarFrame } from "./radarFrames.js";
 import "./immersive-radar.css";
 
 type RadarProps = {
@@ -17,10 +17,6 @@ type RadarProps = {
   pausedForImagery: boolean;
   onRefresh: () => void;
 };
-
-function formatScan(time: number) {
-  return `${radarFrameTime(time).slice(11, 16)} UTC`;
-}
 
 export default function ImmersiveRadar({
   enabled,

@@ -7,3 +7,4 @@ playwright-results
 dist
 docs
 tests
+public/reference/lookup-v*

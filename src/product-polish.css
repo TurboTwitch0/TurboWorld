@@ -47,6 +47,7 @@
 }
 .app-shell .pulse-sidebar {
   overflow-y: auto;
+  scroll-padding-top: 60px;
   overscroll-behavior: contain;
 }
 .app-shell .pulse-sidebar .activity-list {

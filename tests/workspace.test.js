@@ -33,6 +33,19 @@ test('alerts suppress duplicate polls and do not conflate encoded IDs', () => {
   assert.equal(new Set(other.alerts.map(a => a.id)).size, 4);
 });
 
+test('valid international IDs survive alert matching and GeoJSON round trips without truncation', () => {
+  const ids = ['国'.repeat(25), 'a'.repeat(159) + '🛩', 'a'.repeat(159) + '🚁'];
+  const items = parseGeoJSON(JSON.stringify(toGeoJSON(ids.map(id => ({ ...observation, id })))));
+  assert.equal(new Set(items.map(item => item.id)).size, ids.length);
+  assert.deepEqual(parseGeoJSON(JSON.stringify(toGeoJSON(items))).map(item => item.id), items.map(item => item.id));
+  const zone = { ...fence, id: 'area-🌍' };
+  const match = evaluateAlerts([{ ...observation, id: '\udc01' }, observation], [zone]);
+  assert.deepEqual(match.seenIds, [encodeURIComponent(zone.id) + ':q1']);
+  for (const id of ['a\ud800', '\udc01', 'a'.repeat(2050), '🛩'.repeat(200)]) {
+    assert.throws(() => parseGeoJSON(JSON.stringify(toGeoJSON([{ ...observation, id }]))), /point ID/);
+  }
+});
+
 test('CSV escapes quotes/newlines and neutralizes spreadsheet formulas', () => {
   const csv = toCSV([{ ...observation, title: '  =HYPERLINK("evil")', source: '@SUM(1)', url: '+cmd', lon: -122.5 }, { ...observation, title: 'a,"b"\nc', source: '-cmd' }]);
   assert.match(csv, /"'  =HYPERLINK\(""evil""\)"/);
@@ -108,4 +121,18 @@ test('history retains actual new samples, expires old records and bounds storage
   const many = Array.from({ length: 5002 }, (_, i) => ({ ...observation, id: String(i) }));
   assert.equal(trackHistory([], many, now).length, 5000);
   assert.throws(() => trackHistory([], [], NaN), TypeError);
+});
+
+test('vessel zones stay opt-in even after restoring an old fence without categories', () => {
+  const vessel = {...observation, kind:'ships', id:'ais-example'};
+  const reports = [vessel, observation];
+  const legacy = {...fence, kinds:undefined};
+  const marine = {...fence, kinds:['ships']};
+  assert.deepEqual(evaluateAlerts(reports, [legacy]).alerts.map(row=>row.kind), ['earthquakes']);
+  assert.deepEqual(evaluateAlerts(reports, [marine]).alerts.map(row=>row.kind), ['ships']);
+  assert.deepEqual(answerQuestion('count AIS vessels',reports).items,[vessel]);
+  for (const kind of ['conflict','cables']) {
+    const collection = {...observation, kind};
+    assert.deepEqual(answerQuestion('count '+kind,[...reports, collection]).items,[collection]);
+  }
 });

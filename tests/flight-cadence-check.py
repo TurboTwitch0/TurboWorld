@@ -2,6 +2,7 @@
 import argparse,asyncio,json,os,time
 from pathlib import Path
 from urllib.parse import urlparse,parse_qs
+from browser_helpers import CHROMIUM
 from playwright.async_api import async_playwright
 parser=argparse.ArgumentParser();parser.add_argument('--url',default=os.environ.get('TURBOWORLD_TEST_URL','http://terminal.local:4174'));parser.add_argument('--out',default=os.environ.get('TURBOWORLD_PERF_OUTPUT','/tmp/turboworld-cadence-check'));args=parser.parse_args()
 parsed_target=urlparse(args.url)
@@ -9,7 +10,7 @@ if parsed_target.scheme not in ['http','https'] or not parsed_target.hostname or
 out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
 async def main():
  async with async_playwright() as p:
-  browser=await p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,proxy=({'server':os.environ['HTTPS_PROXY'],'bypass':'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None),args=['--no-sandbox','--enable-unsafe-swiftshader','--host-resolver-rules=MAP terminal.local 127.0.0.1'])
+  browser=await p.chromium.launch(executable_path=CHROMIUM,headless=True,proxy=({'server':os.environ['HTTPS_PROXY'],'bypass':'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None),args=['--no-sandbox','--enable-unsafe-swiftshader','--host-resolver-rules=MAP terminal.local 127.0.0.1'])
   page=await browser.new_page(viewport={'width':1440,'height':1000});requests=[];active=0;max_active=0;errors=[];started=time.monotonic();page.on('pageerror',lambda error:errors.append(str(error).split('\n')[0]))
   fixture={'items':[],'source':'Controlled scheduling test','updatedAt':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'status':'unavailable','error':'Controlled test response: no traffic injected.'}
   async def intercept(route):

@@ -1,0 +1,268 @@
+"""Native Chromium multipoint gestures and cross-engine taps and rotation.
+
+Uses the real globe, MapLibre surface, ADS-B feed and public WLNG webcam.
+Playwright WebKit only exposes a single-point tap API.
+"""
+import json
+import math
+import os
+import re
+from playwright.sync_api import expect, sync_playwright
+from browser_helpers import BASE, OUTPUT, launch, new_page, by_button, wait_for_globe, assert_video_advances
+
+engine = os.getenv("TW_ENGINE","chromium")
+out = OUTPUT / ("mobile-workflows-" + engine)
+out.mkdir(exist_ok=True, parents=True)
+result = {"checks":[], "errors":[], "gestures": [], "warnings":[]}
+
+
+def note(message):
+    print("PASS", message, flush=True)
+    result["checks"].append(message)
+
+
+def snap(name):
+    page.screenshot(path=out / (name+".png"), scale="css", timeout=45000)
+    assert page.evaluate("document.documentElement.scrollWidth===innerWidth")
+    assert page.evaluate("window.visualViewport.scale===1")
+    expect(page.locator(".cinema-error, .cesium-widget-errorPanel")).to_have_count(0)
+
+
+def resize(width, height):
+    page.set_viewport_size({"width":width,"height":height})
+    page.wait_for_function("([w,h])=>innerWidth===w&&innerHeight===h",arg=[width,height])
+    page.wait_for_timeout(1300)
+
+
+def view(mode):
+    if mode=="3d":
+        return json.loads(globe.get_attribute("data-view"))
+    text=page.locator(".coordinate-readout").text_content()
+    n,s,e,w,z = re.findall(r"([\d.]+)°\s*([NS])\s*/\s*([\d.]+)°\s*([EW])\s*· Z ([\d.]+)",text)[0]
+    return {"lat":float(n)*(1 if s=="N" else -1), "lon":float(e)*(1 if w=="E" else -1), "zoom":float(z)}
+
+
+def exposed(x,y):
+    target=page.evaluate("([x,y])=>document.elementFromPoint(x,y)?.tagName", [x,y])
+    assert target=="CANVAS", [x,y,target]
+
+
+def gesture(mode,movement):
+    canvas = page.locator(".cesium-widget canvas" if mode=="3d" else ".maplibregl-canvas").first
+    area = canvas.bounding_box()
+    x,y = area["x"]+area["width"]*.46, area["y"]+area["height"]*.42
+    before=view(mode)
+    for i in range(17):
+        fraction=i/16
+        if movement=="drag":
+            points=[(x+72*fraction,y+30*fraction)]
+        else:
+            extent=38+72*(fraction if movement=="in" else 1-fraction)
+            points=[(x-extent,y),(x+extent,y)]
+        if not i:
+            for a,b in points:
+                exposed(a,b)
+        cdp.send("Input.dispatchTouchEvent",{
+            "type":"touchStart" if not i else "touchMove",
+            "touchPoints":[{"x":round(a),"y":round(b),"id":index+1,"radiusX":4,"radiusY":4}
+                           for index,(a,b) in enumerate(points)]
+        })
+        page.wait_for_timeout(32)
+    cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+    page.wait_for_timeout(1800)
+    after=view(mode)
+    result["gestures"].append([mode,movement,before,after])
+    print(mode,movement,before,after,flush=True)
+    assert all(math.isfinite(v) for v in after.values())
+    if movement=="drag":
+        assert abs(after["lon"]-before["lon"])>.01
+    elif mode=="3d":
+        assert after["height"] < before["height"]*.96 if movement=="in" else after["height"]>before["height"]*1.04
+    else:
+        assert after["zoom"]>before["zoom"]+1 if movement=="in" else after["zoom"]<before["zoom"]-1
+    assert page.evaluate("window.visualViewport.scale===1")
+    expect(page.locator(".cinema-flight-hud, .observation-card")).to_have_count(0)
+
+
+def rotation(mode,flight_id):
+    for width,height in [(320,568),(844,390),(768,1024),(390,844)]:
+        resize(width,height)
+        page.wait_for_function("""([mode,id])=>{
+            const map=document.querySelector(mode==='3d'?'.immersive-globe':'.world-map');
+            const point=JSON.parse((mode==='3d'?map.dataset.motionSample:map.dataset.selectedAircraft)||'null');
+            if(point?.id!==id) return false;
+            const {x,y}=map.getBoundingClientRect();
+            return document.elementFromPoint(x+(point.screenX??point.x),y+(point.screenY??point.y))?.tagName==='CANVAS';
+        }""",arg=[mode,flight_id],timeout=9500)
+        expect(page.locator(".cinema-flight-hud" if mode=="3d" else ".flight-detail")).to_be_visible()
+        if mode=="atlas":
+            expect(by_button(page,"Stop following aircraft")).to_have_attribute("aria-pressed","true")
+        snap(f"{mode}-follow-{width}")
+        if mode=="atlas" and width==320:
+            fold_sheet(flight_id)
+    note(f"{mode} follows the same aircraft above the controls after four resizes")
+
+
+def fold_sheet(flight_id):
+    card=page.locator(".flight-detail")
+    toggle=by_button(card,"Collapse observation")
+    show=by_button(card,"Expand observation")
+    def check(folded):
+        expect(show if folded else toggle).to_be_visible()
+        if folded:
+            expect(card).to_have_attribute("data-folded","true")
+        else:
+            expect(card).not_to_have_attribute("data-folded","true")
+        page.wait_for_function("""id=>{
+          const map=document.querySelector('.world-map'), {x,y}=map.getBoundingClientRect();
+          const plane=JSON.parse(map.dataset.selectedAircraft||'null');
+          return plane?.id===id && document.elementFromPoint(x+plane.x,y+plane.y)?.tagName==="CANVAS";
+        }""",arg=flight_id,timeout=12000)
+        if not folded:
+            expect(by_button(card,"Stop following aircraft")).to_have_attribute("aria-pressed","true")
+    initial=card.bounding_box()
+    toggle.tap()
+    check(True)
+    after=card.bounding_box()
+    assert initial["height"] - after["height"] >= 95, (initial,after)
+    snap("atlas-follow-folded")
+    show.tap()
+    check(False)
+    if cdp:
+        for down in (True,False):
+            title = card.locator(".rich-card-header > h2" if not down else ".rich-card-header > span")
+            bounds = title.bounding_box()
+            for step in range(8):
+                cdp.send("Input.dispatchTouchEvent",{
+                    "type":"touchStart" if step==0 else "touchMove",
+                    "touchPoints":[{"id":1,"x":bounds["x"]+12,
+                        "y":bounds["y"]+bounds["height"]/2 + step*(7 if down else -7)}]})
+                page.wait_for_timeout(28)
+            cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+            check(down)
+    note(f"Folding the selected aircraft adds {initial['height']-after['height']:.0f}px of map height without ending Follow")
+
+
+def globe_touch():
+    wait_for_globe(page)
+    active = nav.locator("button[aria-pressed=true]")
+    if active.count():
+        active.tap()
+    if cdp:
+        for move in ("in","out","drag"):
+            gesture("3d",move)
+        snap("3d-gestures")
+        note("Native pinch in and out and one-finger rotation change the globe without tapping a marker")
+    by_button(nav,"Flights").tap()
+    aircraft = page.locator(".cinema-flight-row-select").first
+    expect(aircraft).to_be_visible(timeout=60000)
+    aircraft.tap()
+    expect(globe).to_have_attribute("data-camera-mode","follow")
+    page.wait_for_function("document.querySelector('.immersive-globe')?.dataset.motionSample")
+    flight_id=json.loads(globe.get_attribute("data-motion-sample"))["id"]
+    rotation("3d",flight_id)
+    by_button(page,"Cockpit").tap()
+    expect(globe).to_have_attribute("data-camera-mode","cockpit")
+    snap("3d-cockpit")
+    by_button(page,"Free view").tap()
+    expect(globe).to_have_attribute("data-camera-mode","orbit")
+    by_button(page,"Clear selected 3D aircraft").tap()
+    expect(page.locator(".cinema-flight-hud")).to_have_count(0)
+    note("Touch selection, Follow, Cockpit, Free view and back")
+    page.wait_for_timeout(1300)
+
+
+def atlas_touch():
+    page.wait_for_function("document.querySelector('.world-map')?.dataset.trackedAircraft>20",timeout=60000)
+    page.wait_for_timeout(2000)
+    if cdp:
+        for move in ("in","out","drag"):
+            gesture("atlas",move)
+        snap("atlas-gestures")
+        note("Native multi-touch zoom and pan update Atlas without triggering an accidental observation")
+    # Use a position queried from the actual MapLibre layer. A source point
+    # alone is insufficient because it may be outside the visible density set.
+    page.wait_for_function("""() => {
+      const map=document.querySelector('.world-map'), {x,y}=map.getBoundingClientRect();
+      const sample=JSON.parse(map.dataset.renderedMotionSample||'null');
+      return sample?.source==="rendered" &&
+        document.elementFromPoint(x+sample.screenX,y+sample.screenY)?.tagName==="CANVAS";
+    }""",timeout=35000)
+    marker=page.locator(".world-map")
+    item=json.loads(marker.get_attribute("data-rendered-motion-sample"))
+    area=marker.bounding_box()
+    page.touchscreen.tap(round(area["x"]+item["screenX"]),round(area["y"]+item["screenY"]))
+    expect(page.locator(".flight-detail")).to_be_visible()
+    page.wait_for_function("id=>JSON.parse(document.querySelector('.world-map').dataset.selectedAircraft||'null')?.id===id",
+                           arg=item["id"])
+    by_button(page,"Follow aircraft on the map").tap()
+    # The phone sheet contains the follow control. Its duplicate chip is
+    # deliberately hidden while this selected-aircraft sheet is open.
+    stop=by_button(page,"Stop following aircraft")
+    expect(stop).to_be_visible()
+    expect(stop).to_have_attribute("aria-pressed","true")
+    note("Tapping a rendered aircraft on the canvas selects its exact transponder ID")
+    rotation("atlas",item["id"])
+    by_button(page,"Stop following aircraft").tap()
+    by_button(page,"Close observation").tap()
+
+
+def cameras():
+    wait_for_globe(page)
+    by_button(nav,"Cameras").tap()
+    page.get_by_role("searchbox",name="Find a camera").fill("WLNG")
+    page.locator(".cinema-camera-row-select").first.tap()
+    live=page.get_by_role("complementary",name="Geolocated live camera")
+    assert_video_advances(live.locator("video"),timeout=60000)
+    expect(globe).to_have_attribute("data-camera-markers","1",timeout=25000)
+    by_button(page,"Close 3D camera").tap()
+    expect(live).not_to_be_visible()
+    active = nav.locator("button[aria-pressed=true]")
+    if active.count():
+        active.tap()
+    page.wait_for_timeout(750)
+    area=globe.bounding_box()
+    x,y=area["x"]+area["width"]/2,area["y"]+area["height"]/2
+    exposed(x,y)
+    snap("3d-camera-marker")
+    page.touchscreen.tap(x,y)
+    expect(live.locator("header strong")).to_contain_text("WLNG")
+    by_button(page,"Atlas & tools").tap()
+    atlas=page.locator(".camera-detail")
+    expect(atlas).to_be_visible(timeout=45000)
+    assert_video_advances(atlas.locator("video"),timeout=60000)
+    by_button(page,"Close observation").tap()
+    page.wait_for_timeout(800)
+    area=page.locator(".world-map").bounding_box()
+    x,y=area["x"]+area["width"]/2,area["y"]+area["height"]/2
+    exposed(x,y)
+    snap("atlas-camera-marker")
+    page.touchscreen.tap(x,y)
+    expect(atlas.locator("h2")).to_contain_text("WLNG")
+    assert_video_advances(atlas.locator("video"),timeout=60000)
+    snap("atlas-live")
+    note("Tapping the real WLNG marker in both views reopens the same camera with verified playback")
+
+
+with sync_playwright() as p:
+    browser=launch(p,engine)
+    try:
+        tasks={"3d":globe_touch,"atlas":atlas_touch,"cameras":cameras}
+        for name in os.getenv("TW_MOBILE_STEPS","3d atlas cameras").split():
+            page=new_page(browser,390,844,"atlas" if name=="atlas" else "3d",result["errors"],dpr=2)
+            cdp=page.context.new_cdp_session(page) if engine=="chromium" else None
+            page.on("console",lambda m:result["warnings"].append(m.text[:160]) if m.type=="error" else None)
+            page.goto(BASE,wait_until="domcontentloaded")
+            nav=page.get_by_role("navigation",name="3D workspace tools")
+            globe=page.locator(".immersive-globe")
+            tasks[name]()
+            page.close()
+        assert not result["errors"], result["errors"]
+    except Exception:
+        if not page.is_closed():
+            page.screenshot(path=out/(name+"-failure.png"),scale="css")
+            (out/(name+"-failure.txt")).write_text(page.locator("body").aria_snapshot())
+        raise
+    finally:
+        (out/"report.json").write_text(json.dumps(result,indent=2))
+        browser.close()

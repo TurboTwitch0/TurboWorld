@@ -1,3 +1,10 @@
+import { clearAircraftTarget } from "./globeVisibility.js";
+import { atlasControlBounds } from "./atlasLayout";
+import { atlasTileRecovery, type TileProblem } from "./atlasTileRecovery";
+import { corridorHitLayer, updateCorridors, updateVessels, vesselHitLayers } from "./atlasRegional";
+import { aircraftPositionSprite, aircraftRasterSize, aircraftSprite } from "./aircraftSprite";
+import { isContinuousWebcam } from "./cameras";
+import { addCameraLayers, cameraHitLayers, handleClusterImage, zoomToCluster } from "./atlasCameras";
 import {
   forwardRef,
   useEffect,
@@ -23,7 +30,8 @@ import {
   selectMapAircraft,
 } from "./aircraftDensity.js";
 import { circleCoordinates, flightCoverageOutline } from "./map-geometry";
-import { radarFrameTime, radarTileMaxZoom } from "./radarFrames.js";
+import { RefreshCw } from "lucide-react";
+import { radarFrameTime, radarScanLabel, radarTileMaxZoom } from "./radarFrames.js";
 import { useRadarFrames } from "./useRadarFrames";
 import type { AtlasView } from "./mapViewHandoff.js";
 import { atlasFlightPaths } from "./atlasFlightPaths.js";
@@ -91,6 +99,7 @@ export type MapHandle = {
     offset?: [number, number],
   ) => void;
   trackTo: (lng: number, lat: number, offset?: [number, number]) => void;
+  uncover: (lng: number, lat: number, offset: [number, number]) => void;
   fitFlightCoverage: (lon: number, lat: number) => void;
   zoomIn: () => void;
   zoomOut: () => void;
@@ -102,12 +111,17 @@ type Props = {
   items: Observation[];
   fences: Fence[];
   selectedId?: string;
+  selectedLocation?: Observation;
   followedId?: string;
   globe: boolean;
   basemap: string;
   measure: boolean;
+  onMeasurement: (distanceKm: number | null) => void;
   countries: boolean;
   radar: boolean;
+  cables?: GeoJSON.FeatureCollection<GeoJSON.MultiLineString>;
+  ships?: Observation[];
+  staleShips?: boolean;
   paused?: boolean;
   performanceMode?: "auto" | "quality" | "performance";
   catalog?: boolean;
@@ -117,7 +131,6 @@ type Props = {
   onCatalogSelect?: (item: Observation) => void;
   onMotionStatus?: (status: MotionStatus) => void;
   onCountry: (id: string) => void;
-  onRadarInfo: (time: string) => void;
   track?: Observation[];
   showFlightTrails?: boolean;
   onSelect: (o: Observation) => void;
@@ -125,6 +138,8 @@ type Props = {
   onMove: (lat: number, lon: number, zoom: number) => void;
   onReady: () => void;
   onMapError: (message: string) => void;
+  onContextLost: (view?: AtlasView) => void;
+  onContextRestored: () => void;
 };
 const colors: Record<string, string> = {
   earthquakes: "#ffae67",
@@ -136,6 +151,7 @@ const colors: Record<string, string> = {
   airports: "#b0bcc9",
   ports: "#77a6dc",
   power: "#d5d37a",
+  conflict: "#ff8591",
   markets: "#b6a1ee",
   custom: "#e6edf3",
 };
@@ -145,6 +161,8 @@ const maximumRenderPixels = 3840 * 2160;
 function mapPixelRatio(
   element: HTMLElement,
   mode: Props["performanceMode"] = "auto",
+  software = false,
+  moving = false,
 ) {
   const nativeRatio = window.devicePixelRatio || 1;
   const requestedRatio =
@@ -154,10 +172,24 @@ function mapPixelRatio(
         ? Math.max(nativeRatio, 2)
         : nativeRatio;
   const cssPixels = Math.max(1, element.clientWidth * element.clientHeight);
-  return Math.min(requestedRatio, Math.sqrt(maximumRenderPixels / cssPixels));
+  const budget = mode === "auto" && software
+    ? moving ? 550_000 : 1_200_000
+    : maximumRenderPixels;
+  return Math.min(requestedRatio, Math.sqrt(budget / cssPixels));
+}
+
+function registerAircraftIcon(m: maplibregl.Map, density: number) {
+  const size = aircraftRasterSize(density);
+  const key = `plane-marker-${size}`;
+  if (!m.hasImage(key)) {
+    const icon = aircraftSprite(size, false, "#fff1ad");
+    m.addImage(key, icon.getContext("2d")!.getImageData(0, 0, size, size), { pixelRatio: size / 32 });
+  }
+  return key;
 }
 
 function aircraftIcons(
+  sprite: string,
   selectedId?: string,
 ): NonNullable<SymbolLayerSpecification["layout"]> {
   const selected: maplibregl.ExpressionSpecification = [
@@ -166,15 +198,15 @@ function aircraftIcons(
     selectedId || "__none__",
   ];
   return {
-    "icon-image": "plane-marker",
+    "icon-image": ["case", ["==", ["get", "locatedOnly"], true], "aircraft-position", sprite],
     "icon-size": [
       "interpolate",
       ["linear"],
       ["zoom"],
       0,
-      ["case", selected, 0.9, 0.55],
+      ["case", selected, 1.05, 0.7],
       aircraftDetailZoom,
-      ["case", selected, 1.25, 0.72],
+      ["case", selected, 1.25, 0.9],
       9,
       ["case", selected, 1.38, 1.0],
       12,
@@ -203,7 +235,7 @@ function style(kind: string): StyleSpecification {
         maxzoom: satellite ? 23 : 16,
         attribution: satellite
           ? "Imagery © Esri, Maxar, Earthstar Geographics"
-          : "Tiles © Esri · HERE, Garmin, OpenStreetMap contributors",
+          : '© Esri, HERE, Garmin, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',
       },
       labels: {
         type: "raster",
@@ -236,7 +268,11 @@ function style(kind: string): StyleSpecification {
           id: "labels",
           type: "raster" as const,
           source: "labels",
-          paint: { "raster-opacity": 0.8, "raster-fade-duration": 0 },
+          paint: {
+            "raster-opacity": 0.95,
+            "raster-brightness-min": kind === "dark" ? 0.2 : 0,
+            "raster-fade-duration": 0,
+          },
         },
       ],
     ],
@@ -255,6 +291,15 @@ function swapBasemap(map: LibreMap, kind: string) {
     map.addSource(id, source);
   }
   for (const layer of remount) map.addLayer(layer, firstOverlay);
+}
+// MapLibre covers the viewport with source tiles even for an empty
+// FeatureCollection. Hide every layer of an idle overlay as a group.
+function showOverlay(map: LibreMap, layers: string[], active: boolean) {
+  const visibility = active ? "visible" : "none";
+  for (const layer of layers) {
+    if ((map.getLayoutProperty(layer, "visibility") ?? "visible") !== visibility)
+      map.setLayoutProperty(layer, "visibility", visibility);
+  }
 }
 function circles(fences: Fence[]) {
   return {
@@ -276,6 +321,7 @@ type PointProperties = {
   kind: string;
   color: string;
   heading?: number;
+  locatedOnly?: boolean;
   mode?: string;
   liveCamera?: boolean;
 };
@@ -284,17 +330,8 @@ const emptyPoints = (): FeatureCollection<Point, PointProperties> => ({
   type: "FeatureCollection",
   features: [],
 });
-function isLiveCamera(o: Observation) {
-  return (
-    o.kind === "cameras" &&
-    ["youtube", "hls"].includes(String(o.details?.mediaType)) &&
-    (o.details?.isLive === true ||
-      o.details?.continuousLive === true ||
-      o.details?.verifiedLive === true)
-  );
-}
 function pointFeature(o: Observation): PointFeature {
-  const liveCamera = isLiveCamera(o);
+  const liveCamera = isContinuousWebcam(o);
   return {
     type: "Feature",
     id: o.id,
@@ -317,7 +354,7 @@ function sameStatic(a: Observation[], b: Observation[]) {
           o.kind === b[i].kind &&
           o.lat === b[i].lat &&
           o.lon === b[i].lon &&
-          isLiveCamera(o) === isLiveCamera(b[i])),
+          isContinuousWebcam(o) === isContinuousWebcam(b[i])),
     )
   );
 }
@@ -348,11 +385,15 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   const trailInput = useRef({ wantsDeck, flightPaths });
   trailInput.current = { wantsDeck, flightPaths };
   const drawingDeckTrails = wantsDeck && deckReady;
+  const [tileProblem, setTileProblem] = useState<TileProblem>();
+  const tileRecovery = useRef<ReturnType<typeof atlasTileRecovery> | undefined>(undefined);
   const [catalogProblem, setCatalogProblem] = useState<"failed" | "retrying">();
   const points = useRef<number[][]>([]);
   const hoveredCountry = useRef<string | number | null>(null);
-  const { frames: radarFrames, unavailable: radarUnavailable } = useRadarFrames(
-    props.radar,
+  const [radarAttempt, setRadarAttempt] = useState(0);
+  const [radarTileError, setRadarTileError] = useState(false);
+  const { frames: radarFrames, loading: radarLoading, unavailable: radarUnavailable } = useRadarFrames(
+    props.radar, radarAttempt, props.paused,
   );
   const radarFrame = radarFrames.at(-1);
   const observationsById = useRef(new Map<string, Observation>());
@@ -360,6 +401,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     items: Observation[];
     data: FeatureCollection<Point, PointProperties>;
   }>({ items: [], data: emptyPoints() });
+  const cameraCache = useRef<Observation[]>([]);
   const issCache = useRef<{
     items: Observation[];
     data: FeatureCollection<Point, PointProperties>;
@@ -377,6 +419,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   const reducedMotion = useRef(false);
   const lastStatusAt = useRef(0);
   const syncedStyle = useRef(-1);
+  const selectedKey = useRef("");
+  const aircraftIcon = useRef("");
+  const highlightedAircraft = useRef<string | undefined>(undefined);
   const diagnostics = useRef<MapDiagnostics>({
     renderCount: 0,
     motionUpdates: 0,
@@ -402,6 +447,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const m = map.current;
     const next = latest.current.basemap;
     if (!m?.getLayer("basemap") || basemapRef.current === next) return;
+    tileRecovery.current?.reset();
     swapBasemap(m, next);
     basemapRef.current = next;
   }
@@ -470,7 +516,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const mode = latest.current.performanceMode || "auto";
     const low = mode === "performance";
     if (!container.current) return;
-    const pixelRatio = mapPixelRatio(container.current, mode);
+    const pixelRatio = mapPixelRatio(container.current, mode, softwareRenderer.current);
     diagnostics.current.renderingMode =
       mode === "auto"
         ? softwareRenderer.current
@@ -480,6 +526,13 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     diagnostics.current.softwareRenderer = softwareRenderer.current;
     applyPixelRatio(pixelRatio);
     const m = map.current;
+    if (m?.getLayer("aircraft")) {
+      const key = registerAircraftIcon(m, pixelRatio);
+      if (aircraftIcon.current !== key) {
+        aircraftIcon.current = key;
+        m.setLayoutProperty("aircraft", "icon-image", aircraftIcons(key)["icon-image"]);
+      }
+    }
     // Keep markers legible in Speed/Adaptive too. Static halos need no pulse
     // timer; low mode only reduces their footprint, never their visibility.
     if (m?.getLayer("observation-glow")) {
@@ -521,8 +574,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     d.renderedMotionSample = null;
     if (m?.getLayer("aircraft") && sample) {
       try {
+        const { x, y } = m.project([sample.lon, sample.lat]);
         const rendered = m
-          .queryRenderedFeatures({ layers: ["aircraft"] })
+          .queryRenderedFeatures([[x-32, y-32], [x+32, y+32]], { layers: ["aircraft"] })
           .find((f) => String(f.properties?.id) === sample.id);
         const source =
           rendered ||
@@ -572,6 +626,13 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       el.dataset.catalogLoaded = String(d.catalogLoaded);
       el.dataset.lastMotionAt = String(d.lastMotionAt);
       el.dataset.motionSample = JSON.stringify(d.motionSample);
+      const selectedId = latest.current.selectedId;
+      const point = selectedId && renderedAircraft.current.get(selectedId)?.geometry;
+      if (point && m) {
+        const [lon, lat] = point.coordinates;
+        const { x, y } = m.project([lon, lat]);
+        el.dataset.selectedAircraft = JSON.stringify({ id: selectedId, x, y });
+      } else delete el.dataset.selectedAircraft;
     }
     const key = `${d.estimatedAircraft}/${d.staleAircraft}/${d.trackedAircraft}`;
     if (key !== lastMotionStatus.current) {
@@ -586,8 +647,29 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   function aircraftForView(m: LibreMap, now: number) {
     const { clientWidth: width, clientHeight: height } = m.getCanvas();
     const zoom = m.getZoom();
-    const compact = width <= 700;
-    const inset = 30;
+    const compact = width <= 700 || height <= 450;
+    const occupied = atlasControlBounds(m.getCanvas());
+    // Reserve the cluster icons, never thousands of individual catalogue
+    // entries. For a small filter the source is already available before
+    // MapLibre's worker has finished preparing its first tile.
+    const cameras = cameraCache.current;
+    if (cameras.length > 0 && cameras.length <= 32) {
+      for (const marker of cameras) {
+        const point = new maplibregl.LngLat(marker.lon, marker.lat);
+        if (latest.current.globe && m.transform.isLocationOccluded(point)) continue;
+        const {x, y} = m.project(point);
+        if (x >= -30 && y >= -30 && x < width+30 && y < height+30)
+          occupied.push({left:x-13,top:y-13,right:x+13,bottom:y+13});
+      }
+    } else if (cameras.length && m.getLayer("camera-clusters")) {
+      for (const feature of m.queryRenderedFeatures({layers:cameraHitLayers})) {
+        if (feature.geometry.type !== "Point") continue;
+        const {x, y} = m.project(feature.geometry.coordinates as [number,number]);
+        const r = feature.layer.id === "camera-clusters" ? 18 : 13;
+        occupied.push({left:x-r,top:y-r,right:x+r,bottom:y+r});
+      }
+    }
+    const padding = zoom > 10 ? 21 : 17;
     const candidates = [];
     for (const flight of flightItems.current) {
       // Keep each icon's place in the grid tied to its report, not each frame
@@ -598,24 +680,28 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       if (latest.current.globe && m.transform.isLocationOccluded(location))
         continue;
       const { x, y } = m.project(location);
+      if (
+        flight.id !== latest.current.selectedId && flight.id !== latest.current.followedId &&
+        !clearAircraftTarget({x, y}, width, height, occupied, padding)
+      ) continue;
       candidates.push({
         id: flight.id,
-        x: x + inset,
-        y: y + inset,
+        x,
+        y,
         priority: aircraftPriority(flight, now),
       });
     }
     return selectMapAircraft(candidates, {
-      width: width + inset * 2,
-      height: height + inset * 2,
-      spacing: aircraftSpacing(zoom, compact),
+      width,
+      height,
+      spacing: Math.max(compact ? 44 : 38, aircraftSpacing(zoom, compact)),
       maxVisible: Math.round(
         Math.min(
           compact ? 105 : 185,
-          (compact ? 10 : 20) + Math.max(0, zoom - 2) * (compact ? 10 : 16),
+          (compact ? 5 : 10) + Math.max(0, zoom - 1) ** 1.6 * (compact ? 1.45 : 2.9),
         ),
       ),
-      selectedId: latest.current.selectedId,
+      selectedId: tracks.current.has(latest.current.selectedId || "") ? latest.current.selectedId : undefined,
       followedId: latest.current.followedId,
     });
   }
@@ -673,7 +759,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       });
       // Reduced-motion users still receive real source updates and stale-state
       // changes, without continuous dead-reckoning movement between reports.
-      const position = reducedMotion.current
+      const position = reducedMotion.current || latest.current.paused
         ? {
             ...sampled,
             lon: track.current.lon,
@@ -686,6 +772,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       if (position.mode === "stale") stale++;
       else if (track.current.sourceTimeMs !== null)
         flightBatchCanStillChange = true;
+      const locatedOnly = position.heading === null;
       const heading = position.heading ?? 0;
       const feature: PointFeature = {
         type: "Feature",
@@ -696,11 +783,13 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           kind: "flights",
           color: "#38dfd1",
           heading,
+          locatedOnly,
           mode: position.mode,
         },
       };
       const old = renderedAircraft.current.get(id);
-      let shouldUpdate = full || !old || old.properties.mode !== position.mode;
+      let shouldUpdate = full || !old || old.properties.mode !== position.mode ||
+        old.properties.locatedOnly !== locatedOnly;
       if (!shouldUpdate && old) {
         const headingDelta = Math.abs(
           ((heading - Number(old.properties.heading) + 540) % 360) - 180,
@@ -724,6 +813,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
             newGeometry: feature.geometry,
             addOrUpdateProperties: [
               { key: "heading", value: heading },
+              { key: "locatedOnly", value: locatedOnly },
               { key: "mode", value: position.mode },
             ],
           });
@@ -817,23 +907,27 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const m = map.current;
     if (!m?.getSource("selected")) return;
     const selected = props.selectedId
-      ? observationsById.current.get(props.selectedId) ||
+      ? props.selectedLocation || observationsById.current.get(props.selectedId) ||
         (catalogSelection.current?.id === props.selectedId
           ? catalogSelection.current
           : null)
       : undefined;
-    const feature =
-      selected &&
-      selected.kind !== "flights" &&
-      Number.isFinite(selected.lat) &&
-      Number.isFinite(selected.lon)
-        ? [pointFeature(selected)]
-        : [];
-    (m.getSource("selected") as maplibregl.GeoJSONSource).setData({
-      type: "FeatureCollection",
-      features: feature,
-    });
-    const highlighted = props.selectedId || props.followedId;
+    const point = selected &&
+      (selected.kind !== "flights" || !tracks.current.has(selected.id)) &&
+      Number.isFinite(selected.lat) && Number.isFinite(selected.lon)
+        ? selected : undefined;
+    const key = point ? JSON.stringify([point.kind, point.id, point.lat, point.lon]) : "";
+    if (selectedKey.current !== key) {
+      selectedKey.current = key;
+      showOverlay(m, ["selected-ring"], !!point);
+      (m.getSource("selected") as maplibregl.GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features: point ? [pointFeature(point)] : [],
+      });
+    }
+    const highlighted = props.selectedId || props.followedId || undefined;
+    if (highlightedAircraft.current === highlighted) return;
+    highlightedAircraft.current = highlighted;
     for (const layer of [
       "aircraft-selection-ring",
       "aircraft-selection-backdrop",
@@ -842,7 +936,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         m.setFilter(layer, ["==", ["get", "id"], highlighted || "__none__"]);
     }
     if (m.getLayer("aircraft")) {
-      for (const [name, value] of Object.entries(aircraftIcons(highlighted))) {
+      for (const [name, value] of Object.entries(aircraftIcons(aircraftIcon.current, highlighted))) {
         m.setLayoutProperty("aircraft", name, value);
       }
     }
@@ -867,6 +961,20 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         duration: 1300,
         pitch: 0,
       });
+    },
+    uncover(lng, lat, offset) {
+      const m = map.current;
+      if (!m || !Number.isFinite(lng) || !Number.isFinite(lat) || Math.abs(lat) > 90) return;
+      const canvas = m.getCanvas();
+      const box = canvas.getBoundingClientRect();
+      const point = m.project([lng, lat]);
+      const exposed = (x: number, y: number) =>
+        document.elementFromPoint(box.left + x, box.top + y) === canvas;
+      // A direct pick should leave the viewport alone when the card has
+      // enough room beside the marker. Search and aircraft use explicit focus.
+      if (exposed(point.x, point.y) ||
+          !exposed(box.width/2 + offset[0], box.height/2 + offset[1])) return;
+      m.easeTo({ center: [lng, lat], offset, duration: 350, pitch: 0 });
     },
     trackTo(lng, lat, offset = [0, 0]) {
       if (
@@ -950,6 +1058,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
             -1,
             Math.min(1, Math.log2((container.current.clientWidth - 48) / 512)),
           ),
+        pitch: initialView?.pitch ?? 0,
+        bearing: initialView?.bearing ?? 0,
         minZoom: -1,
         maxZoom: 20,
         renderWorldCopies: false,
@@ -964,7 +1074,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           ),
           zoom: Math.max(-1, Math.min(20, zoom)),
         }),
-        attributionControl: { compact: true },
+        attributionControl: { compact: false },
         canvasContextAttributes: {
           preserveDrawingBuffer: false,
           antialias: false,
@@ -977,12 +1087,35 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         maxPitch: 70,
       });
     } catch {
-      latest.current.onMapError(
-        "This browser cannot create a WebGL map. Observation lists and workspace tools remain available.",
-      );
+      latest.current.onContextLost();
       return;
     }
     map.current = m;
+    const tiles = tileRecovery.current = atlasTileRecovery(m, setTileProblem, (base, radar) => {
+      if (map.current !== m) return;
+      if (base && m.getLayer("basemap")) {
+        tileRecovery.current?.reset();
+        swapBasemap(m, basemapRef.current);
+      }
+      if (radar && latest.current.radar) setRadarAttempt(value => value + 1);
+    });
+    // MapLibre destroys its style before emitting webglcontextlost. Remove
+    // our reference immediately so in-flight source updates cannot use it.
+    // Rebuild all custom layers on a fresh map after a restore or retry.
+    m.on("webglcontextlost", () => {
+      if (map.current !== m) return;
+      map.current = null;
+      tiles.reset();
+      setLoaded(0);
+      pendingMotion.current = false;
+      motionTask.current++;
+      const center = m.getCenter().wrap();
+      latest.current.onContextLost({
+        lat: center.lat, lon: center.lng, zoom: m.getZoom(),
+        bearing: m.getBearing(), pitch: m.getPitch(),
+      });
+    });
+    m.on("webglcontextrestored", () => latest.current.onContextRestored());
     basemapRef.current = basemap;
     try {
       const canvas = m.getCanvas();
@@ -1035,7 +1168,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     function pickLayers(includeCountries = true) {
       return [
         "aircraft",
-        "live-camera-points",
+        ...cameraHitLayers,
+        ...vesselHitLayers,
+        corridorHitLayer,
         "observation-points",
         "iss-point",
         ...(latest.current.catalog ? catalogLayerIds : []),
@@ -1116,7 +1251,29 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           return;
         }
       }
-      const liveCamera = hits.find((f) => f.layer.id === "live-camera-points");
+      if (top && (vesselHitLayers.includes(top.layer.id) || top.layer.id === corridorHitLayer ||
+          (top.layer.id === "observation-points" && top.properties?.kind === "conflict"))) {
+        const item = observationsById.current.get(String(top.properties?.id));
+        const key = `${top.layer.id}:${top.properties?.cluster_id ?? item?.id}`;
+        if (key !== hoveredCatalog) {
+          hoveredCatalog = key;
+          const label = top.layer.id === "vessel-clusters" ? `${top.properties.point_count} vessels · Zoom in`
+            : item?.title;
+          if (label) tooltip.setLngLat(hoverLngLat!).setText(label).addTo(m);
+        }
+        return;
+      }
+      const cameraGroup = hits.find(f => f.layer.id === "camera-clusters");
+      if (cameraGroup) {
+        const count = Number(cameraGroup.properties.point_count);
+        const key = "camera-group:" + cameraGroup.properties.cluster_id;
+        if (hoveredCatalog !== key) {
+          hoveredCatalog = key;
+          tooltip.setLngLat(hoverLngLat!).setText(count.toLocaleString() + " cameras · Zoom in").addTo(m);
+        }
+        return;
+      }
+      const liveCamera = hits.find(f => cameraHitLayers.includes(f.layer.id));
       const catalog = closestMarker(hits, hoverPoint, isCatalogMarker);
       if (liveCamera) {
         const id = String(liveCamera.properties?.id || "");
@@ -1126,7 +1283,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           tooltip
             .setLngLat(hoverLngLat!)
             .setText(
-              `LIVE webcam · ${item?.title || "Public camera"} · click to watch`,
+              item?.title || "Public camera",
             )
             .addTo(m);
         }
@@ -1147,9 +1304,13 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         tooltip.remove();
       }
     }
+    m.on("styleimagemissing", ({ id }) => handleClusterImage(m, id));
     m.on("style.load", () => {
+      if (map.current !== m) return;
       styleVersion++;
       syncedStyle.current = -1;
+      selectedKey.current = "";
+      highlightedAircraft.current = latest.current.selectedId || undefined;
       hoveredCountry.current = null;
       hoveredCatalog = "";
       tooltip.remove();
@@ -1158,49 +1319,16 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       renderedAircraft.current = new Map();
       diagnostics.current.catalogLoaded = false;
       m.setProjection({ type: latest.current.globe ? "globe" : "mercator" });
-      if (!m.hasImage("plane-marker")) {
-        const canvas = document.createElement("canvas");
-        canvas.width = 256;
-        canvas.height = 256;
-        const c = canvas.getContext("2d")!;
-        c.scale(4, 4);
-        c.fillStyle = "#fff1ad";
-        c.strokeStyle = "#0b1926";
-        c.lineWidth = 4.5;
-        c.lineJoin = "round";
-        c.beginPath();
-        // The high-density sprite keeps the silhouette sharp on Retina screens.
-        c.moveTo(32, 3);
-        c.bezierCurveTo(29, 3, 28, 6, 28, 12);
-        c.lineTo(28, 25);
-        c.lineTo(5, 38);
-        c.lineTo(5, 43);
-        c.lineTo(28, 35);
-        c.lineTo(28, 49);
-        c.lineTo(20, 56);
-        c.lineTo(20, 60);
-        c.lineTo(32, 56);
-        c.lineTo(44, 60);
-        c.lineTo(44, 56);
-        c.lineTo(36, 49);
-        c.lineTo(36, 35);
-        c.lineTo(59, 43);
-        c.lineTo(59, 38);
-        c.lineTo(36, 25);
-        c.lineTo(36, 12);
-        c.bezierCurveTo(36, 6, 35, 3, 32, 3);
-        c.closePath();
-        c.fill();
-        c.stroke();
-        m.addImage("plane-marker", c.getImageData(0, 0, 256, 256), {
-          pixelRatio: 8,
-        });
+      aircraftIcon.current = registerAircraftIcon(m, m.getPixelRatio());
+      if (!m.hasImage("aircraft-position")) {
+        const mark = aircraftPositionSprite();
+        m.addImage("aircraft-position", mark.getContext("2d")!.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
       }
       m.addSource("countries", {
         type: "geojson",
         data: "/countries.geojson",
         attribution:
-          "Country boundaries © Natural Earth (public domain, generalised 1:110m)",
+          '<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener" title="Generalised 1:110m country boundaries, public domain">Natural Earth</a>',
       });
       m.addLayer({
         id: "country-fill",
@@ -1236,7 +1364,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         id: "flight-coverage-outline",
         type: "line",
         source: "flight-coverage",
-        layout: { "line-cap": "round", "line-join": "round" },
+        layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
         paint: {
           "line-color": "#60e7d4",
           "line-dasharray": [3, 3],
@@ -1252,6 +1380,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         id: "observed-track",
         type: "line",
         source: "track",
+        layout: { visibility: "none" },
         paint: {
           "line-color": ["case", ["get", "selected"], "#73ffe6", "#65c7d4"],
           "line-width": ["case", ["get", "selected"], 2.5, 1.15],
@@ -1263,11 +1392,10 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         id: "observation-glow",
         type: "circle",
         source: "observations",
-        filter: ["!=", ["get", "liveCamera"], true],
         paint: {
           "circle-color": ["get", "color"],
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 11, 6, 15],
-          "circle-opacity": ["match", ["get", "kind"], "cameras", 0.58, 0.4],
+          "circle-opacity": 0.4,
           "circle-blur": 0.8,
         },
       });
@@ -1275,7 +1403,6 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         id: "observation-points",
         type: "circle",
         source: "observations",
-        filter: ["!=", ["get", "liveCamera"], true],
         paint: {
           "circle-color": ["get", "color"],
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 4.2, 6, 6],
@@ -1284,45 +1411,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           "circle-opacity": 1,
         },
       });
-      m.addLayer({
-        id: "live-camera-glow",
-        type: "circle",
-        source: "observations",
-        filter: ["==", ["get", "liveCamera"], true],
-        paint: {
-          "circle-color": "#3cffb4",
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 19, 6, 24],
-          "circle-opacity": 0.78,
-          "circle-blur": 0.72,
-        },
-      });
-      m.addLayer({
-        id: "live-camera-ring",
-        type: "circle",
-        source: "observations",
-        filter: ["==", ["get", "liveCamera"], true],
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 8, 6, 11],
-          "circle-color": "#092e29",
-          "circle-opacity": 0.28,
-          "circle-stroke-color": "#90ffdb",
-          "circle-stroke-opacity": 0.98,
-          "circle-stroke-width": 1.55,
-        },
-      });
-      m.addLayer({
-        id: "live-camera-points",
-        type: "circle",
-        source: "observations",
-        filter: ["==", ["get", "liveCamera"], true],
-        paint: {
-          "circle-color": "#78ffd2",
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 5.1, 6, 7],
-          "circle-stroke-color": "#edfff9",
-          "circle-stroke-width": 1.35,
-          "circle-opacity": 1,
-        },
-      });
+      addCameraLayers(m);
       m.addSource("iss", { type: "geojson", data: emptyPoints() });
       m.addLayer({
         id: "iss-glow",
@@ -1375,7 +1464,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         type: "symbol",
         source: "aircraft",
         layout: {
-          ...aircraftIcons(latest.current.selectedId),
+          ...aircraftIcons(aircraftIcon.current, latest.current.selectedId),
           "icon-rotate": ["get", "heading"],
           "icon-rotation-alignment": "map",
           "icon-allow-overlap": true,
@@ -1413,12 +1502,14 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         id: "fence-fill",
         type: "fill",
         source: "fences",
+        layout: { visibility: "none" },
         paint: { "fill-color": "#2dd4bf", "fill-opacity": 0.06 },
       });
       m.addLayer({
         id: "fence-line",
         type: "line",
         source: "fences",
+        layout: { visibility: "none" },
         paint: {
           "line-color": "#2dd4bf",
           "line-width": 1.5,
@@ -1430,10 +1521,11 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         id: "selected-ring",
         type: "circle",
         source: "selected",
+        layout: { visibility: "none" },
         paint: {
           "circle-radius": 14,
-          "circle-color": "transparent",
-          "circle-stroke-color": "#d8fff9",
+          "circle-color": ["case", ["==", ["get", "kind"], "flights"], "#a97d2d60", "transparent"],
+          "circle-stroke-color": ["case", ["==", ["get", "kind"], "flights"], "#ffda86", "#d8fff9"],
           "circle-stroke-width": 2,
         },
       });
@@ -1445,11 +1537,20 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         id: "measure-line",
         type: "line",
         source: "measure",
+        layout: { visibility: "none" },
+        filter: ["==", ["geometry-type"], "LineString"],
         paint: {
           "line-color": "#f9da83",
           "line-width": 2,
           "line-dasharray": [3, 2],
         },
+      });
+      m.addLayer({
+        id: "measure-points", type: "circle", source: "measure",
+        layout: { visibility: "none" },
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: { "circle-radius": 5, "circle-color": "#f9da83",
+          "circle-stroke-width": 2, "circle-stroke-color": "#152a36" },
       });
       applyRenderingMode();
       applyBasemap();
@@ -1459,38 +1560,81 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       latest.current.onMove(pos.lat, pos.lng, m.getZoom());
       latest.current.onReady();
     });
+    // A buffer resize during a drag can reset MapLibre's internal click
+    // tolerance. Never turn the trailing browser click into a marker selection.
+    const surface = m.getCanvas();
+    let pointerDown: [number, number] | null = null;
+    let dragged = false;
+    const pointers = new Set<number>();
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    // setPixelRatio calls MapLibre.resize(), which stops active input handlers.
+    // Size the buffer before a gesture starts. Resizing on its first move
+    // discards subsequent pinch, wheel and drag deltas on high-DPI displays.
+    function prepareMotion() {
+      if (ratioGuard.current || !softwareRenderer.current || !container.current ||
+          latest.current.performanceMode !== "auto") return;
+      clearTimeout(settleTimer);
+      applyPixelRatio(mapPixelRatio(container.current, "auto", true, true));
+    }
+    function finishMotion() {
+      clearTimeout(settleTimer);
+      if (pointers.size || !softwareRenderer.current || latest.current.performanceMode !== "auto") return;
+      settleTimer = setTimeout(() => {
+        if (!pointers.size && container.current && !m.isMoving() &&
+            latest.current.performanceMode === "auto")
+          applyPixelRatio(mapPixelRatio(container.current, "auto", true));
+      }, 260);
+    }
+    function rememberPress(event: PointerEvent) {
+      if (!pointers.size) prepareMotion();
+      pointers.add(event.pointerId);
+      dragged = !event.isPrimary;
+      pointerDown = [event.clientX, event.clientY];
+    }
+    function releasePress(event: PointerEvent) {
+      if (pointers.delete(event.pointerId) && !pointers.size) finishMotion();
+    }
+    function releaseAll() {
+      if (!pointers.size) return;
+      pointers.clear();
+      finishMotion();
+    }
+    function wheel() {
+      prepareMotion();
+      finishMotion();
+    }
+    surface.addEventListener("pointerdown", rememberPress);
+    surface.addEventListener("wheel", wheel, { capture: true, passive: true });
+    window.addEventListener("pointerup", releasePress, true);
+    window.addEventListener("pointercancel", releasePress, true);
+    window.addEventListener("blur", releaseAll);
+    m.on("dragstart", () => { dragged = true; });
     m.on("click", (e) => {
+      const origin = pointerDown;
+      pointerDown = null;
+      if (origin && (dragged || Math.hypot(
+        e.originalEvent.clientX - origin[0], e.originalEvent.clientY - origin[1],
+      ) >= 5)) return;
       tooltip.remove();
       hoveredCatalog = "";
       if (latest.current.measure) {
-        points.current =
-          points.current.length >= 2
-            ? [[e.lngLat.lng, e.lngLat.lat]]
-            : [...points.current, [e.lngLat.lng, e.lngLat.lat]];
-        const coords = points.current;
-        (m.getSource("measure") as maplibregl.GeoJSONSource)?.setData({
-          type: "FeatureCollection",
-          features:
-            coords.length === 2
-              ? [
-                  {
-                    type: "Feature",
-                    properties: {},
-                    geometry: { type: "LineString", coordinates: coords },
-                  },
-                ]
-              : [],
+        if (!Number.isFinite(e.lngLat.lng) || !Number.isFinite(e.lngLat.lat)) return;
+        const start = points.current.length === 1 ? points.current[0] : undefined;
+        const end = e.lngLat.wrap().toArray();
+        // Draw the short segment across the antimeridian, never a line that
+        // runs around the opposite side of the planet.
+        if (start) end[0] += 360 * Math.round((start[0] - end[0]) / 360);
+        const coords = start ? [start, end] : [end];
+        points.current = coords;
+        const features: GeoJSON.Feature[] = coords.map(coordinates => ({
+          type: "Feature", properties: {}, geometry: { type: "Point", coordinates },
+        }));
+        if (start) features.push({
+          type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords },
         });
-        if (coords.length === 2) {
-          const km =
-            new maplibregl.LngLat(coords[0][0], coords[0][1]).distanceTo(
-              new maplibregl.LngLat(coords[1][0], coords[1][1]),
-            ) / 1000;
-          new maplibregl.Popup({ closeButton: true })
-            .setLngLat(e.lngLat)
-            .setText(`${km.toFixed(1)} km · great-circle distance`)
-            .addTo(m);
-        }
+        m.getSource<maplibregl.GeoJSONSource>("measure")?.setData({ type: "FeatureCollection", features });
+        latest.current.onMeasurement(start
+          ? new maplibregl.LngLat(start[0], start[1]).distanceTo(e.lngLat) / 1000 : null);
         return;
       }
       const active = pickLayers();
@@ -1500,7 +1644,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       let observation = hits.find((f) =>
         [
           "aircraft",
-          "live-camera-points",
+          ...cameraHitLayers,
+          ...vesselHitLayers,
           "observation-points",
           "iss-point",
         ].includes(f.layer.id),
@@ -1512,21 +1657,25 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       if (
         !observation &&
         !catalog &&
-        m.getZoom() < aircraftDetailZoom &&
-        active.includes("aircraft")
+        (m.getZoom() < aircraftDetailZoom || matchMedia("(pointer: coarse)").matches) &&
+        active.some(layer => layer === "aircraft" || layer === "observation-points" || cameraHitLayers.includes(layer) || vesselHitLayers.includes(layer))
       ) {
         // Overview aircraft remain easy to tap. Prefer a direct hit on any other
         // observation or catalogue point before expanding the aircraft target.
-        const radius = 12;
+        const radius = matchMedia("(pointer: coarse)").matches ? 16 : 12;
         const { x, y } = e.point;
         const nearby = m.queryRenderedFeatures(
           [
             [x - radius, y - radius],
             [x + radius, y + radius],
           ],
-          { layers: ["aircraft"] },
+          { layers: active.filter(layer => layer === "aircraft" || layer === "observation-points" || cameraHitLayers.includes(layer) || vesselHitLayers.includes(layer)) },
         );
-        observation = closestAircraft(nearby, e.point);
+        observation = closestMarker(nearby, e.point, () => true);
+      }
+      if (observation?.layer.id === "camera-clusters" || observation?.layer.id === "vessel-clusters") {
+        void zoomToCluster(m, observation, () => map.current === m);
+        return;
       }
       if (observation) {
         const item = observationsById.current.get(
@@ -1576,6 +1725,18 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           return;
         }
       }
+      if (latest.current.cables && active.includes(corridorHitLayer)) {
+        const { x, y } = e.point;
+        const radius = matchMedia("(pointer: coarse)").matches ? 16 : 6;
+        const corridor = hits.find(f => f.layer.id === corridorHitLayer) ??
+          m.queryRenderedFeatures([[x-radius,y-radius],[x+radius,y+radius]], { layers:[corridorHitLayer] })[0];
+        const region = corridor && observationsById.current.get(String(corridor.properties.id));
+        if (region) {
+          const point = e.lngLat.wrap();
+          latest.current.onSelect({ ...region, lat: point.lat, lon: point.lng });
+          return;
+        }
+      }
       const country = hits.find((f) => f.layer.id === "country-fill");
       if (country?.properties?.id)
         latest.current.onCountry(String(country.properties.id));
@@ -1599,10 +1760,11 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       hoveredCatalog = "";
       tooltip.remove();
     });
-    m.on("movestart", () => {
+    m.on("movestart", event => {
       if (ratioGuard.current) return;
       tooltip.remove();
       hoveredCatalog = "";
+      if (!event.originalEvent && !pointers.size) prepareMotion();
     });
     let aircraftViewTimer: ReturnType<typeof setTimeout> | undefined;
     m.on("move", () => {
@@ -1613,7 +1775,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       }, 160);
     });
     m.on("moveend", () => {
+      tiles.prune();
       if (ratioGuard.current) return;
+      finishMotion();
       clearTimeout(aircraftViewTimer);
       aircraftViewTimer = undefined;
       refreshAircraftView();
@@ -1624,7 +1788,18 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     m.on("render", () => {
       diagnostics.current.renderCount++;
     });
+    m.on("sourcedataabort", (e) => {
+      if (e.tile) tiles.finished(e.tile);
+    });
     m.on("sourcedata", (e) => {
+      if (e.sourceId === "base" || e.sourceId === "labels" || e.sourceId === "weather-radar") {
+        if (e.tile) tiles.finished(e.tile);
+        return;
+      }
+      if (e.sourceId === "cameras" && e.isSourceLoaded && e.tile && !m.isMoving()) {
+        refreshAircraftView();
+        return;
+      }
       if (e.sourceId === "catalog" && e.tile) {
         setCatalogProblem((problem) =>
           problem === "retrying" ? undefined : problem,
@@ -1634,20 +1809,32 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         publishDiagnostics(Date.now(), true);
       }
     });
-    let failures = 0;
     m.on("error", (e) => {
-      const sourceId = (e as unknown as { sourceId?: string }).sourceId;
+      const {sourceId, tile} = e as {sourceId?: string; tile?: maplibregl.Tile};
+      if ((sourceId === "base" || sourceId === "labels") && tile) {
+        tiles.failed(sourceId, tile, (e.error as {status?: number}).status);
+        return;
+      }
+      if (sourceId === "weather-radar") {
+        if (tile) tiles.finished(tile);
+        if (latest.current.radar) setRadarTileError(true);
+        return;
+      }
       if (sourceId === "catalog") {
         setCatalogProblem("failed");
         return;
       }
-      failures++;
-      if (failures === 4)
-        latest.current.onMapError(
-          "Some map tiles could not load. Try a different basemap.",
-        );
+      latest.current.onMapError("A map layer could not load. Check your connection or change the basemap.");
     });
+    // Keep attribution in its own row even as radar and boundary credits change.
+    const area = container.current.parentElement;
+    const credits = container.current.querySelector(".maplibregl-ctrl-bottom-right");
+    const creditObserver = new ResizeObserver(([entry]) => {
+      area?.style.setProperty("--atlas-credit-height", Math.ceil(entry.contentRect.height) + "px");
+    });
+    if (credits) creditObserver.observe(credits);
     const observer = new ResizeObserver(() => {
+      if (map.current !== m) return;
       applyRenderingMode();
       m.resize();
       refreshAircraftView();
@@ -1655,6 +1842,16 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     observer.observe(container.current);
     return () => {
       observer.disconnect();
+      tiles.dispose();
+      tileRecovery.current = undefined;
+      surface.removeEventListener("pointerdown", rememberPress);
+      surface.removeEventListener("wheel", wheel, true);
+      window.removeEventListener("pointerup", releasePress, true);
+      window.removeEventListener("pointercancel", releasePress, true);
+      window.removeEventListener("blur", releaseAll);
+      creditObserver.disconnect();
+      area?.style.removeProperty("--atlas-credit-height");
+      clearTimeout(settleTimer);
       clearTimeout(aircraftViewTimer);
       if (hoverTimer) clearTimeout(hoverTimer);
       tooltip.remove();
@@ -1670,12 +1867,13 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   }, []);
   useEffect(() => {
     const valid = props.items.filter(
-      (o) => Number.isFinite(o.lat) && Number.isFinite(o.lon),
+      (o) => Number.isFinite(o.lat) && Number.isFinite(o.lon) &&
+        Math.abs(o.lat) <= 90 && Math.abs(o.lon) <= 180,
     );
     observationsById.current = new Map(valid.map((o) => [o.id, o]));
     const staticItems = valid.filter(
       (o) =>
-        !["flights", "iss", "news", "countries", "quotes"].includes(o.kind),
+        !["flights", "iss", "news", "countries", "quotes", "cameras", "ships", "cables"].includes(o.kind),
     );
     const staticChanged = !sameStatic(staticItems, staticCache.current.items);
     if (staticChanged)
@@ -1695,6 +1893,14 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         staticCache.current.data,
       );
       diagnostics.current.staticUpdates++;
+    }
+    const cameras = valid.filter(o => o.kind === "cameras");
+    const cameraSource = m?.getSource("cameras") as maplibregl.GeoJSONSource | undefined;
+    const camerasChanged = syncedStyle.current !== loaded || !sameStatic(cameras, cameraCache.current);
+    if (cameraSource && camerasChanged) {
+      cameraCache.current = cameras;
+      cameraSource.setData({ type: "FeatureCollection", features: cameras.map(pointFeature) });
+      if (container.current) container.current.dataset.cameraCount = String(cameras.length);
     }
     const issItems = valid.filter((o) => o.kind === "iss");
     const issChanged = !sameStatic(issItems, issCache.current.items);
@@ -1731,19 +1937,34 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       (tracksChanged || syncedStyle.current !== loaded)
     )
       renderAircraft(Date.now(), true);
+    else if (camerasChanged) refreshAircraftView();
     syncedStyle.current = loaded;
     selectedStatic();
     publishDiagnostics(Date.now(), true);
   }, [props.items, loaded]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m?.getLayer("observed-track") || !loaded) return;
+    updateCorridors(m, props.cables);
+  }, [props.cables, loaded]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m?.getLayer("observation-glow") || !loaded) return;
+    updateVessels(m, props.ships, Boolean(props.staleShips));
+  }, [props.ships, props.staleShips, loaded]);
   useEffect(() => {
     applyRenderingMode();
   }, [props.performanceMode, loaded]);
   useEffect(() => {
     selectedStatic();
     refreshAircraftView();
-  }, [props.selectedId, props.followedId, loaded]);
+  }, [props.selectedId, props.selectedLocation, props.followedId, loaded]);
   useEffect(() => {
-    if (!loaded || props.paused) return;
+    if (!loaded) return;
+    if (props.paused) {
+      renderAircraft(Date.now(), true);
+      return;
+    }
     let frame = 0,
       lastDraw = 0;
     const reduced = window.matchMedia("(prefers-reduced-motion:reduce)");
@@ -1756,7 +1977,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const tick = (at: number) => {
       frame = 0;
       if (document.hidden) return;
-      if (at - lastDraw >= (reducedMotion.current ? 1000 : 80)) {
+      if (at - lastDraw >= (reducedMotion.current || !flightBatchCanChange.current ? 1000 : 80)) {
         lastDraw = at;
         renderAircraft(Date.now());
       }
@@ -1785,17 +2006,20 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     };
   }, [props.paused, loaded]);
   useEffect(() => {
-    if (map.current?.getSource("fences"))
-      (map.current.getSource("fences") as maplibregl.GeoJSONSource).setData(
-        circles(props.fences),
-      );
+    const m = map.current;
+    const source = m?.getSource<maplibregl.GeoJSONSource>("fences");
+    if (!m || !source) return;
+    showOverlay(m, ["fence-line", "fence-fill"], props.fences.length > 0);
+    source.setData(circles(props.fences));
   }, [props.fences, loaded]);
   const coverageLat = props.flightCoverage?.lat;
   const coverageLon = props.flightCoverage?.lon;
   useEffect(() => {
-    const source =
-      map.current?.getSource<maplibregl.GeoJSONSource>("flight-coverage");
-    source?.setData(
+    const m = map.current;
+    const source = m?.getSource<maplibregl.GeoJSONSource>("flight-coverage");
+    if (!m || !source) return;
+    showOverlay(m, ["flight-coverage-outline"], coverageLat !== undefined && coverageLon !== undefined);
+    source.setData(
       flightCoverageOutline(
         coverageLat !== undefined && coverageLon !== undefined
           ? { lat: coverageLat, lon: coverageLon }
@@ -1817,15 +2041,15 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     applyBasemap();
   }, [props.basemap]);
   useEffect(() => {
+    const m = map.current;
+    const source = m?.getSource<maplibregl.GeoJSONSource>("measure");
+    if (!m || !source) return;
+    showOverlay(m, ["measure-line", "measure-points"], props.measure);
     if (!props.measure) {
       points.current = [];
-      if (map.current?.getSource("measure"))
-        (map.current.getSource("measure") as maplibregl.GeoJSONSource).setData({
-          type: "FeatureCollection",
-          features: [],
-        });
+      source.setData(emptyPoints());
     }
-  }, [props.measure]);
+  }, [props.measure, loaded]);
   useEffect(() => {
     const m = map.current;
     if (!m?.getLayer("country-fill")) return;
@@ -1853,19 +2077,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     }
   }, [props.catalog, props.catalogKinds, loaded]);
   useEffect(() => {
-    latest.current.onRadarInfo(
-      props.radar && radarFrame ? radarFrameTime(radarFrame.time) : "",
-    );
-  }, [props.radar, radarFrame?.time]);
-  useEffect(() => {
-    if (radarUnavailable)
-      latest.current.onMapError(
-        "Weather radar is unavailable. Other layers are still active.",
-      );
-  }, [radarUnavailable]);
-  useEffect(() => {
     const m = map.current;
     if (!m?.getSource("observations")) return;
+    setRadarTileError(false);
     if (m.getLayer("weather-radar")) m.removeLayer("weather-radar");
     if (m.getSource("weather-radar")) m.removeSource("weather-radar");
     if (props.radar && radarFrame) {
@@ -1887,14 +2101,12 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         "country-fill",
       );
     }
-  }, [props.radar, radarFrame, loaded]);
+  }, [props.radar, radarFrame, radarAttempt, loaded]);
   useEffect(() => {
     const m = map.current;
     const source = m?.getSource<maplibregl.GeoJSONSource>("track");
     if (!m || !source || !m.getLayer("observed-track")) return;
-    const visibility = drawingDeckTrails ? "none" : "visible";
-    if ((m.getLayoutProperty("observed-track", "visibility") ?? "visible") !== visibility)
-      m.setLayoutProperty("observed-track", "visibility", visibility);
+    showOverlay(m, ["observed-track"], !drawingDeckTrails && flightPaths.length > 0);
     if (drawingDeckTrails) return;
     source.setData({
       type: "FeatureCollection",
@@ -1958,20 +2170,43 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         data-flight-paths={flightPaths.length}
         data-flight-trail-renderer={drawingDeckTrails ? "deck.gl" : "maplibre"}
       />
-      {props.catalog && catalogProblem && (
-        <div className="atlas-catalog-recovery" role="status">
-          <span>
-            {catalogProblem === "retrying"
-              ? "Checking reference tiles…"
-              : "Some reference tiles could not load."}
+      {props.radar && (
+        <div className={`radar-timestamp ${radarUnavailable || radarTileError ? "is-stale" : ""}`}>
+          <span role="status">
+            {radarFrame ? (
+              <>
+                {radarUnavailable ? "RADAR · Last scan" : radarTileError ? "RADAR · Partial" : "RADAR"}
+                {" "}
+                <time dateTime={radarFrameTime(radarFrame.time)}>{radarScanLabel(radarFrame.time)}</time>
+              </>
+            ) : radarUnavailable ? "Radar unavailable" : "Loading radar…"}
           </span>
-          <button
-            type="button"
-            disabled={catalogProblem === "retrying"}
-            onClick={retryCatalog}
-          >
-            Retry reference tiles
+          <button type="button" disabled={radarLoading}
+            aria-label="Refresh rain radar" title="Refresh RainViewer radar"
+            onClick={() => setRadarAttempt(previous => previous + 1)}>
+            <RefreshCw size={15} className={radarLoading ? "spinning" : ""} />
           </button>
+        </div>
+      )}
+      {(tileProblem || (props.catalog && catalogProblem)) && (
+        <div className="atlas-catalog-recovery" role="status">
+          {tileProblem && <>
+            <span>{tileProblem === "retrying" ? "Restoring map tiles…"
+              : tileProblem === "offline" ? "Map incomplete. Waiting for a connection…"
+              : "Some map tiles could not load."}</span>
+            <button type="button" disabled={tileProblem !== "failed"}
+              onClick={() => tileRecovery.current?.retry()}>
+              Retry map tiles
+            </button>
+          </>}
+          {props.catalog && catalogProblem && <>
+            <span>{catalogProblem === "retrying"
+              ? "Checking reference tiles…"
+              : "Some reference tiles could not load."}</span>
+            <button type="button" disabled={catalogProblem === "retrying"} onClick={retryCatalog}>
+              Retry reference tiles
+            </button>
+          </>}
         </div>
       )}
     </>

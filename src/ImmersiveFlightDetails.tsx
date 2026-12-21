@@ -187,12 +187,29 @@ export default function ImmersiveFlightDetails({
         >
           <dl className="cinema-flight-identity">
             <div>
+              <dt>Callsign</dt>
+              <dd>{reportedText(aircraft.details?.callsign)}</dd>
+            </div>
+            <div>
+              <dt>ICAO address</dt>
+              <dd>{reportedText(aircraft.details?.hex)}</dd>
+            </div>
+            <div>
               <dt>Registration</dt>
               <dd>{reportedText(aircraft.details?.registration)}</dd>
             </div>
             <div>
               <dt>Aircraft type</dt>
               <dd>{reportedText(aircraft.details?.aircraftType)}</dd>
+            </div>
+            <div>
+              <dt>Altitude source</dt>
+              <dd>{reportedText(aircraft.details?.altitudeSource)}</dd>
+            </div>
+            <div>
+              <dt>Ground track</dt>
+              <dd>{typeof aircraft.details?.track === "number" && Number.isFinite(aircraft.details.track)
+                ? `${Math.round(aircraft.details.track) % 360}°` : "Unreported"}</dd>
             </div>
             <div>
               <dt>Vertical rate</dt>

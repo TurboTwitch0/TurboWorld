@@ -37,6 +37,26 @@ const viewpoints = [
     description: "View of the north side of Ruapehu.",
   },
   {
+    slug: "tongariro", title: "Tongariro · Mountain view",
+    lat: -39.13, lon: 175.64, description: "View of the Tongariro volcanic complex.",
+  },
+  {
+    slug: "ngauruhoe", title: "Ngauruhoe · Summit",
+    lat: -39.16, lon: 175.63, description: "Volcano view in Tongariro National Park.",
+  },
+  {
+    slug: "ruapehueast", title: "Ruapehu · East view",
+    lat: -39.28, lon: 175.62, description: "View of the east side of Ruapehu.",
+  },
+  {
+    slug: "ngauruhoetongariro", title: "Ngauruhoe and Tongariro",
+    lat: -39.15, lon: 175.60, description: "Wide view of the two volcanoes.",
+  },
+  {
+    slug: "ruapehusouth", title: "Ruapehu · South view",
+    lat: -39.31, lon: 175.56, description: "View of the south side of Ruapehu.",
+  },
+  {
     slug: "taranaki",
     title: "Taranaki Maunga",
     lat: -39.3,
@@ -71,6 +91,8 @@ export const geonetCameras: Camera[] = viewpoints.map(
         continent: "Oceania",
         region: "new-zealand",
         autoRefresh: true,
+        refreshSeconds: 300,
+        supportsMediaTime: false,
       },
     };
   },

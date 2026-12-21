@@ -21,13 +21,17 @@ export function loadCesium(): Promise<void> {
     const script = document.createElement("script");
     script.src = `${baseUrl}Cesium.js`;
 
+    const timeout = window.setTimeout(failed, 35_000);
+
     function failed() {
+      window.clearTimeout(timeout);
       script.remove();
       reject(new Error("The 3D engine could not load. Try again or open Atlas."));
     }
 
     script.addEventListener("error", failed, { once: true });
     script.addEventListener("load", () => {
+      window.clearTimeout(timeout);
       if (host.Cesium) resolve();
       else failed();
     }, { once: true });

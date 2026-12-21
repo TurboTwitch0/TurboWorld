@@ -1,0 +1,134 @@
+"""Observe each curated source in TurboWorld's real player on a local Vite dev server.
+
+Only the empty host document is local to the test. The catalogue, player code,
+operator pages, media, frame counters and playback clocks are real. No credentials
+or signed URLs appear in the output. An iframe load never counts as playback.
+"""
+import json
+import os
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+from browser_helpers import CHROMIUM
+from playwright.sync_api import sync_playwright, Error
+
+base = os.getenv("TURBOWORLD_TEST_URL", "http://127.0.0.1:4175").rstrip("/")
+if urlparse(base).hostname not in {"127.0.0.1", "localhost", "terminal.local"}:
+    raise ValueError("Use the local Vite dev server")
+out = Path(os.getenv("TURBOWORLD_TEST_OUTPUT", "playwright-results/cameras"))
+out.mkdir(parents=True, exist_ok=True)
+engine = os.getenv("TW_CAMERA_ENGINE", "chromium")
+kinds = os.getenv("TW_CAMERA_TYPES", "hls,clip,snapshot,embed,youtube").split(",")
+harness = base + "/__camera-audit"
+rows, errors = [], []
+
+def media_sample(page):
+    for frame in page.frames:
+        try:
+            value = frame.evaluate("""() => {
+              const v = document.querySelector('video');
+              const q = v?.getVideoPlaybackQuality?.();
+              if (v && v.videoWidth && !v.paused && q) return {
+                seconds:v.currentTime, frames:q.totalVideoFrames - (q.droppedVideoFrames || 0),
+                width:v.videoWidth, height:v.videoHeight, mse:v.currentSrc.startsWith('blob:')
+              };
+              const image = document.querySelector('.tw-camera-picture img');
+              return image?.complete && image.naturalWidth
+                ? {imageWidth:image.naturalWidth,imageHeight:image.naturalHeight} : null;
+            }""")
+            if value:
+                return value
+        except Error:
+            continue
+    return None
+
+with sync_playwright() as p:
+    options = {"headless": True}
+    if os.getenv("HTTPS_PROXY"):
+        options["proxy"] = {"server": os.environ["HTTPS_PROXY"], "bypass": "localhost,127.0.0.1,terminal.local"}
+    if engine == "chromium":
+        options.update(executable_path=CHROMIUM,
+                       args=["--no-sandbox", "--enable-unsafe-swiftshader"])
+    elif os.getenv("TURBOWORLD_WEBKIT_EXECUTABLE"):
+        options["executable_path"] = os.environ["TURBOWORLD_WEBKIT_EXECUTABLE"]
+    browser = getattr(p, engine).launch(**options)
+    page = browser.new_page(viewport={"width": 720, "height": 720})
+    page.on("pageerror", lambda e: errors.append(str(e).splitlines()[0][:200]))
+    failures = set()
+    def observe(response):
+        if response.status >= 400:
+            failures.add(f"{urlparse(response.url).hostname} HTTP {response.status}")
+    page.on("response", observe)
+    page.on("requestfailed", lambda req: failures.add(f"{urlparse(req.url).hostname} {req.failure}"))
+    page.route(harness, lambda route: route.fulfill(
+        content_type="text/html", body="<!doctype html><style>body{background:#07151f;color:white}main{width:680px}</style><main></main>"))
+    page.goto(harness)
+    entries = page.evaluate("""async () => {
+      const {default: Refresh} = await import('/@react-refresh');
+      Refresh.injectIntoGlobalHook(window);
+      window.$RefreshReg$ = () => {};
+      window.$RefreshSig$ = () => type => type;
+      window.__vite_plugin_react_preamble_installed__ = true;
+      const [{default:React}, dom, {default:CameraPlayer}, {featuredCameras,featuredStreams}] =
+        await Promise.all([import('/node_modules/.vite/deps/react.js'),
+        import('/node_modules/.vite/deps/react-dom_client.js'),import('/src/CameraPlayer.tsx'),
+        import('/src/featuredCameras.ts')]);
+      const root = (dom.createRoot || dom.default.createRoot)(document.querySelector('main'));
+      const items = [...featuredCameras,...featuredStreams];
+      for (const region of ['london','california']) {
+        const reply = await fetch('/api/feed?kind=cameras&region='+region);
+        const camera = (await reply.json()).items.find(c=>c.details.status==='available');
+        if (camera) items.push(camera);
+      }
+      window.render = (i) => {
+        if (i < 0) return root.render(null);
+        const camera = items[i];
+        root.render(React.createElement(CameraPlayer, {key:camera.id,camera}));
+      };
+      return items.map((c,i)=>({index:i, id:c.id, type:c.details.mediaType, title:c.title}));
+    }""")
+    try:
+        for entry in entries:
+            if entry["type"] not in kinds or os.getenv("TW_CAMERA_MATCH", "") not in entry["id"]:
+                continue
+            page.evaluate("() => render(-1)")
+            page.wait_for_timeout(150)
+            failures.clear()
+            page.evaluate("i => render(i)", entry["index"])
+            page.locator(".tw-camera-player").wait_for()
+            status = page.locator(".tw-camera-playback-status").first
+            first = last = None
+            result = "unverified"
+            started = time.monotonic()
+            while time.monotonic() - started < 26:
+                page.wait_for_timeout(600)
+                last = media_sample(page)
+                if last and "imageWidth" in last:
+                    result = "snapshot" if entry["type"] == "snapshot" else "snapshot fallback"
+                    break
+                if last and not first:
+                    first = last
+                if first and last and last["seconds"] > first["seconds"] + 1 and last["frames"] > first["frames"] + 4:
+                    result = "advancing frames"
+                    break
+                if status.count() and "unavailable" in status.inner_text().lower():
+                    break
+            label = status.inner_text() if status.count() else ""
+            row = {**entry, "result": result, "label": label, "first": first, "last": last,
+                   "failures": sorted(failures)[:10], "elapsed": round(time.monotonic()-started, 2)}
+            rows.append(row)
+            print(entry["id"], result, label, row["failures"][:2], flush=True)
+            if result in {"advancing frames", "snapshot", "snapshot fallback"} or entry["type"] == "youtube" and not any(r["type"] == "youtube" for r in rows[:-1]):
+                page.screenshot(path=out / f"{engine}-{entry['id']}.png")
+    finally:
+        (out / f"{engine}-providers.json").write_text(json.dumps({
+            "checkedAt": datetime.now(timezone.utc).isoformat(), "browser": engine,
+            "version": browser.version, "entries": rows, "pageErrors": errors,
+        }, indent=2) + "\n")
+        browser.close()
+    assert len(rows) == sum(e["type"] in kinds and os.getenv("TW_CAMERA_MATCH", "") in e["id"] for e in entries)
+    assert rows
+    assert not errors, errors
+    if "hls" in kinds and not os.getenv("TW_CAMERA_MATCH"):
+        assert any(r["type"] == "hls" and r["result"] == "advancing frames" for r in rows)

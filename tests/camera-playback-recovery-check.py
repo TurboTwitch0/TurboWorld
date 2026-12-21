@@ -3,6 +3,7 @@
 import os
 from urllib.parse import urlparse
 
+from browser_helpers import CHROMIUM
 from playwright.sync_api import expect, sync_playwright
 
 base = os.environ.get("TURBOWORLD_TEST_URL", "http://127.0.0.1:4173").rstrip("/")
@@ -17,7 +18,7 @@ stream = (
 with sync_playwright() as playwright:
     proxy_url = os.environ.get("HTTPS_PROXY")
     browser = playwright.chromium.launch(
-        executable_path="/usr/bin/chromium",
+        executable_path=CHROMIUM,
         args=[
             "--no-sandbox",
             "--host-resolver-rules=MAP terminal.local 127.0.0.1",

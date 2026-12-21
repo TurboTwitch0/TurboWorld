@@ -140,3 +140,21 @@ test('unsupported methods cannot invoke the provider loader', async () => {
   assert.equal(result.headers.get('cache-control'), 'no-store');
   assert.equal(calls, 0);
 });
+
+test('concurrent quote readers share one provider request per product and resource and recover after failure', async () => {
+  const storage = new Map();
+  let calls = 0, offline = true;
+  const options = { storage, request:async url=>{
+    calls++;
+    if (offline) throw new Error('temporarily unavailable');
+    return request(url);
+  }};
+  const failed=await Promise.allSettled([load(options),load(options)]);
+  assert.ok(failed.every(r=>r.status==='rejected'));
+  assert.equal(calls,6);
+  offline=false;
+  const [one,two]=await Promise.all([load(options),load(options)]);
+  assert.equal(calls,12);
+  assert.deepEqual(one.items,two.items);
+  assert.equal(one.items.length,3);
+});

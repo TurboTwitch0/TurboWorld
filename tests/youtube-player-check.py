@@ -2,6 +2,7 @@
 import os,json
 from urllib.parse import urlparse
 from pathlib import Path
+from browser_helpers import launch
 from playwright.sync_api import sync_playwright,expect
 out=Path(os.environ.get('TURBOWORLD_TEST_OUTPUT','/tmp/turboworld-youtube-status-check'));out.mkdir(exist_ok=True,parents=True)
 base=os.environ.get('TURBOWORLD_TEST_URL','http://terminal.local:4173').rstrip('/')
@@ -10,10 +11,19 @@ if parsed.scheme not in ['http','https'] or not parsed.hostname or parsed.userna
 origin=parsed.scheme+'://'+parsed.netloc
 checks=[]
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,proxy=({'server':os.environ['HTTPS_PROXY'],'bypass':'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None),args=['--no-sandbox','--enable-unsafe-swiftshader','--host-resolver-rules=MAP terminal.local 127.0.0.1'])
+ b=launch(p,os.getenv("TW_ENGINE","chromium"))
  page=b.new_page(viewport={'width':900,'height':700});page.clock.install();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.route('https://www.youtube-nocookie.com/embed/**',lambda route:route.fulfill(status=200,content_type='text/html',body='<!doctype html><html><body>Controlled YouTube iframe API fixture. No media.</body></html>'))
- page.goto(base,wait_until='domcontentloaded')
+ harness=base+'/_youtube-protocol'
+ page.route(harness,lambda route:route.fulfill(status=200,content_type='text/html',body='<!doctype html><main></main>'))
+ page.goto(harness,wait_until='domcontentloaded')
+ page.evaluate("""async()=> {
+   const {default: Refresh} = await import('/@react-refresh');
+   Refresh.injectIntoGlobalHook(window);
+   window.$RefreshReg$=()=>{};
+   window.$RefreshSig$=()=>type=>type;
+   window.__vite_plugin_react_preamble_installed__ = true;
+ }""")
  page.evaluate('''async()=>{const[{default:React},rootModule,{default:Player}]=await Promise.all([import('/node_modules/.vite/deps/react.js'),import('/node_modules/.vite/deps/react-dom_client.js'),import('/src/CameraPlayer.tsx')]);const node=document.createElement('div');node.style.cssText='position:fixed;inset:0;z-index:999999;background:#07121a;padding:20px;overflow:auto;';document.body.append(node);window.__ytTest={React,Player,node,root:(rootModule.createRoot||rootModule.default.createRoot)(node)};window.__ytTest.show=details=>window.__ytTest.root.render(React.createElement(Player,{camera:{id:'fixture-camera',kind:'cameras',title:'Controlled camera protocol',lat:0,lon:0,source:'TEST FIXTURE',description:'No provider video',details}}));window.__ytTest.show({mode:'video',mediaType:'youtube',youtubeVideoId:'dfVK7ld38Ys',continuousLive:true,verifiedLive:true})}''')
  validation=page.evaluate('''async()=>{const m=await import('/src/YouTubePlayer.tsx');return {video:m.youtubeVideoId('https://youtu.be/dfVK7ld38Ys'),channel:m.youtubeChannelId('https://www.youtube.com/channel/UCfNoVlW5-BHsoCKTGs_F0WQ/live'),bad:[m.youtubeVideoId('javascript:alert(1)'),m.youtubeVideoId('https://www.youtube.com.evil.test/watch?v=dfVK7ld38Ys'),m.youtubeVideoId('https://user:pass@www.youtube.com/watch?v=dfVK7ld38Ys'),m.youtubeChannelId('https://youtube-nocookie.com.evil.test/embed/live_stream?channel=UCfNoVlW5-BHsoCKTGs_F0WQ')]}}''')
  assert validation['video']=='dfVK7ld38Ys' and validation['channel']=='UCfNoVlW5-BHsoCKTGs_F0WQ' and validation['bad']==[None]*4;checks.append('Video/channel parsing rejects script URLs, credentials and lookalike hosts')
@@ -24,13 +34,38 @@ with sync_playwright() as p:
   target=next((f for f in page.frames if 'youtube-nocookie.com/embed' in f.url),None)
   if target is None:target=page.wait_for_event('framenavigated',predicate=lambda f:'youtube-nocookie.com/embed' in f.url)
   target.evaluate("arg=>parent.postMessage(JSON.stringify(arg.data),arg.origin)",{'data':data,'origin':origin});page.wait_for_timeout(100)
- event({'event':'infoDelivery','info':{'playerState':1,'currentTime':10,'videoData':{'isLive':False}}});expect(player.locator('[role=status]')).to_have_text('Playing YouTube');assert player.get_attribute('data-live-confirmed')=='false';checks.append('Playing a recording does not inherit LIVE from catalogue flags')
+ event({'event':'infoDelivery','info':{'playerState':1,'currentTime':10,'videoData':{'isLive':True}}})
+ assert player.get_attribute('data-live-confirmed')=='false'
+ checks.append('One live metadata message without advancing media time is not confirmation')
+ event({'event':'infoDelivery','info':{'playerState':1,'currentTime':10,'videoData':{'isLive':False}}})
+ expect(player.locator('[role=status]')).to_have_text('Connecting to YouTube')
+ checks.append('Recordings also need advancing playback to claim Playing')
+ event({'event':'infoDelivery','info':{'playerState':1,'currentTime':10.25,'videoData':{'isLive':False}}});expect(player.locator('[role=status]')).to_have_text('Playing YouTube');assert player.get_attribute('data-live-confirmed')=='false';checks.append('Playing a recording does not inherit LIVE from catalogue flags')
  event({'event':'infoDelivery','info':{'playerState':3,'currentTime':10,'videoData':{'isLive':True}}});assert player.get_attribute('data-live-confirmed')=='false';checks.append('A genuinely live source buffering is not labelled playing LIVE')
  event({'event':'infoDelivery','info':{'playerState':1,'currentTime':11,'videoData':{'isLive':True}}});expect(player.locator('[role=status]')).to_have_text('Live YouTube');assert player.get_attribute('data-live-confirmed')=='true';checks.append('Only PLAYING plus current provider isLive metadata enables LIVE')
  event({'event':'onStateChange','info':2});expect(player.locator('[role=status]')).to_have_text('Paused');assert player.get_attribute('data-live-confirmed')=='false';checks.append('Paused streams stop reporting LIVE')
+ event({'event':'onStateChange','info':1})
+ expect(player.locator('[role=status]')).to_have_text('Connecting to YouTube')
+ event({'event':'infoDelivery','info':{'currentTime':11.5}})
+ expect(player.locator('[role=status]')).to_have_text('Live YouTube')
+ checks.append('A paused stream must show new progress before displaying Live again')
  event({'event':'onError','info':150});expect(player.locator('[role=status]')).to_have_text('Stream unavailable');expect(player).to_contain_text('does not allow this stream to be embedded');checks.append('Embed denial is disclosed with a user-operated official source link')
  event({'event':'infoDelivery','info':{'playerState':-1,'currentTime':11,'videoData':{'isLive':True}}});event({'event':'onStateChange','info':3});event({'event':'onReady'});event({'event':'onAutoplayBlocked'});expect(player.locator('[role=status]')).to_have_text('Stream unavailable');expect(player).to_contain_text('does not allow this stream to be embedded');checks.append('Idle, buffering, ready and autoplay metadata cannot erase a provider denial')
- event({'event':'infoDelivery','info':{'playerState':1,'currentTime':11,'videoData':{'isLive':True}}});expect(player.locator('[role=status]')).to_have_text('Live YouTube');checks.append('Actual PLAYING recovers a provider-error latch')
+ event({'event':'infoDelivery','info':{'playerState':1,'currentTime':11,'videoData':{'isLive':True}}})
+ expect(player.locator('[role=status]')).to_have_text('Stream unavailable')
+ event({'event':'infoDelivery','info':{'currentTime':12}})
+ expect(player.locator('[role=status]')).to_have_text('Live YouTube')
+ checks.append('Actual PLAYING and fresh time progress recover a provider-error latch')
+ event({'event':'infoDelivery','info':{'currentTime':12.5,'videoData':{'isLive':True,'video_id':'dfVK7ld38Ys'}}})
+ event({'event':'infoDelivery','info':{'playerState':1,'currentTime':15,'videoData':{'isLive':True,'video_id':'XvQ_o3m7_5c'}}})
+ expect(player.locator('[role=status]')).to_have_text('Connecting to YouTube')
+ event({'event':'infoDelivery','info':{'currentTime':15.5}})
+ expect(player.locator('[role=status]')).to_have_text('Live YouTube')
+ checks.append('A changed broadcast in the same frame cannot reuse progress from a previous video')
+ event({'event':'onStateChange','info':0})
+ page.clock.fast_forward(21000)
+ expect(player).to_contain_text('broadcast has ended')
+ checks.append('An ended broadcast retains its actual cause after the stall timeout')
  event({'event':'onError','info':150});player.get_by_role('button',name='Play stream',exact=True).click();event({'event':'onStateChange','info':-1});expect(player.locator('[role=status]')).to_have_text('Connecting to YouTube');checks.append('An explicit user play attempt clears a provider-error latch')
  assert player.get_by_role('button',name='Start recording',exact=False).count()==0;checks.append('YouTube sources do not offer unsupported local recording')
  page.evaluate("window.__ytTest.show({mode:'video',mediaType:'youtube',youtubeChannelId:'UCfNoVlW5-BHsoCKTGs_F0WQ',continuousLive:true})");expect(player.locator('iframe')).to_have_attribute('src',__import__('re').compile('.*embed/live_stream.*channel=UCfNoVlW5-BHsoCKTGs_F0WQ.*'));assert player.get_attribute('data-live-confirmed')=='false';checks.append('Validated stable channel embeds work and reset prior playback status')

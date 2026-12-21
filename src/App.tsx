@@ -1,4 +1,13 @@
+import { LayerCoverage, useReferenceLayer } from "./RegionalLayers";
+import { newestSelection, partialFeedNote } from "./feed-state.js";
+import { useVisibleTime } from "./useVisibleTime";
+import AtlasMapControls, { useAtlasFullscreen } from "./AtlasMapControls";
+import { atlasFocusOffset } from "./atlasLayout";
+import { resultNavigation } from "./resultNavigation";
+import { activitySourceKeys } from "./explorer.js";
+import { placeDescription, usePlaceSearch } from "./usePlaceSearch";
 import {
+  Fragment,
   lazy,
   useCallback,
   Suspense,
@@ -22,24 +31,18 @@ import {
   ChevronsRight,
   Clock,
   CloudSun,
-  Compass,
   Crosshair,
   Database,
-  Expand,
   ExternalLink,
   Flame,
   Globe2,
+  Info,
   Layers3,
   LayoutDashboard,
-  LocateFixed,
   MapPin,
-  Maximize2,
-  Minus,
   MoreHorizontal,
-  Pause,
   Plane,
   Play,
-  Plus,
   Radio,
   RefreshCw,
   Route,
@@ -59,21 +62,17 @@ import {
 } from "lucide-react";
 import { createId } from "./id";
 import type { MapHandle } from "./WorldMap";
-import DetailCard from "./DetailCard";
-import SourceDetailCard from "./SourceDetailCard";
-import ExplorerControls from "./ExplorerControls";
-import CameraNavigator from "./CameraNavigator";
 import { exploreItems, matchesFlightFilter } from "./explorer.js";
 import { useLiveFeeds } from "./useLiveFeeds";
 import { UtcClock, MotionReadout, type MotionStatus } from "./LiveIndicators";
-import AnalystDesk from "./AnalystDesk";
-import { countryObservations } from "./countries";
+import { loadCesium } from "./loadCesium";
+import { useAtlasTools, WorkspaceRecovery, WorkspaceBoundary } from "./WorkspaceLoader";
 import { featuredCameras, featuredStreams } from "./featuredCameras";
 import LiveFlightPanel, {
   freshMovingFlights,
   type FlightArea,
 } from "./LiveFlightPanel";
-import { requestFeed } from "./feedRequest.js";
+import { localReportUrl, useReport } from "./useReport";
 import { readSharedCameraId, readSharedGlobeView } from "./sharedGlobeView.js";
 import { globeOverAtlas, type AtlasView } from "./mapViewHandoff.js";
 import {
@@ -84,7 +83,13 @@ import {
   type CameraFilter,
 } from "./cameras";
 const Extensions = lazy(() => import("./Extensions"));
-const ImmersiveWorkspace = lazy(() => import("./ImmersiveWorkspace"));
+const ImmersiveWorkspace = lazy(() => {
+  const workspace = import("./ImmersiveWorkspace");
+  // Download the engine while controls load. GlobeLoader handles failure
+  // and provides a local retry without leaving the current session.
+  void loadCesium().catch(() => {});
+  return workspace;
+});
 const WorldMap = lazy(() => import("./WorldMap"));
 import {
   layerGroups,
@@ -95,6 +100,7 @@ import {
 import {
   answerQuestion,
   evaluateAlerts,
+  validateFence,
   trackHistory,
   haversineKm,
 } from "./workspace.js";
@@ -106,14 +112,11 @@ import type {
   Observation,
 } from "./types";
 
-function read<T>(key: string, fallback: T): T {
-  try {
-    const v = JSON.parse(localStorage.getItem(`turboworld.${key}`) || "null");
-    return v ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
+import { readSetting as read, writeWorkspace, openHistoryStore, asImportedPoint, writeImports,
+  writeZones, checkWorkspaceEdit, WorkspaceChanged } from "./workspaceBackup.js";
+import type { ZoneAlert } from "./AlertPanel";
+import { FLIGHT_REPORT_FRESH_MS, FLIGHT_REPORT_FUTURE_MS } from "./flightSourceState.js";
+
 function quietNow() {
   if (!read("quietEnabled", false)) return false;
   const { start, end } = read("quietHours", { start: "22:00", end: "07:00" });
@@ -132,8 +135,9 @@ function quietNow() {
 function save(key: string, value: unknown) {
   try {
     localStorage.setItem(`turboworld.${key}`, JSON.stringify(value));
+    return true;
   } catch {
-    /* Storage may be full or unavailable. Session state still works. */
+    return false;
   }
 }
 function elapsed(t?: number | string) {
@@ -158,6 +162,9 @@ const iconByKind: Record<string, typeof Activity> = {
   cameras: CameraIcon,
   airports: Plane,
   ports: Ship,
+  ships: Ship,
+  cables: Route,
+  conflict: Activity,
   power: Zap,
   markets: Activity,
   weather: CloudSun,
@@ -184,21 +191,20 @@ function safeUrl(url?: string) {
     return undefined;
   }
 }
-async function feed(
-  kind: string,
-  params: Record<string, string | number> = {},
-): Promise<FeedResult> {
-  const q = new URLSearchParams({
-    kind,
-    ...Object.fromEntries(
-      Object.entries(params).map(([k, v]) => [k, String(v)]),
-    ),
-  });
-  const { result } = await requestFeed(`/api/feed?${q}`);
-  return result;
-}
-
+type AtlasOptions = {
+  explorerSaved: Record<string, boolean>;
+  explorerSorts: Record<string, string>;
+  globe: boolean;
+  autoScan: boolean;
+  freshOnly: boolean;
+  showFlightCoverage: boolean;
+  compactFlightOpen: boolean;
+  cameraRegion: string;
+  cameraFilter: CameraFilter;
+  flightFilter: string;
+};
 export default function App() {
+  const [atlasOptions] = useState(() => read<Partial<AtlasOptions>>("atlasOptions", {}));
   const [sharedGlobeView, setSharedGlobeView] = useState(() =>
     readSharedGlobeView(window.location.search),
   );
@@ -210,6 +216,7 @@ export default function App() {
       Boolean(sharedGlobeView || sharedCameraId) ||
       read("viewMode", "3d") === "3d",
   );
+  const { board, failed: atlasFailed } = useAtlasTools(!immersive);
   const [enabled, setEnabled] = useState<Record<string, boolean>>(() => ({
     countries: true,
     places: false,
@@ -228,9 +235,7 @@ export default function App() {
       weather: false,
       custom: true,
     }),
-    ...(read("clarityVersion", 0) < 2
-      ? { places: false, catalogAirports: false }
-      : {}),
+
   }));
   const [catalogMeta, setCatalogMeta] = useState<{
     totalRecords: number;
@@ -248,7 +253,7 @@ export default function App() {
     read("cameras", []),
   );
   const [imported, setImported] = useState<Observation[]>(() =>
-    read("imported", []),
+    read<Observation[]>("imported", []).map(asImportedPoint),
   );
   const [fences, setFences] = useState<Fence[]>(() => read("fences", []));
   const [watchIds, setWatchIds] = useState<string[]>(() =>
@@ -262,43 +267,35 @@ export default function App() {
   const [rightTab, setRightTab] = useState("flights");
   const [mapMode, setMapMode] = useState<"flights" | "world">("flights");
   const pendingFlightFocus = useRef(false);
+  const mapArea = useRef<HTMLDivElement>(null);
+  const [focusTarget, setFocusTarget] = useState<{ item: Observation; zoom?: number } | null>(null);
   const [atlasEntry, setAtlasEntry] = useState<AtlasView>();
   const [globeEntry, setGlobeEntry] = useState<Observation>();
   const [sideTab, setSideTab] = useState("layers");
   const [layerQuery, setLayerQuery] = useState("");
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [cities, setCities] = useState<Observation[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState("");
-  const [searchRetry, setSearchRetry] = useState(0);
   const [explorerQueries, setExplorerQueries] = useState<
     Record<string, string>
   >({});
   const [explorerSorts, setExplorerSorts] = useState<Record<string, string>>(
-    {},
+    atlasOptions.explorerSorts ?? {},
   );
-  const [freshOnly, setFreshOnly] = useState(false);
-  const [explorerNow, setExplorerNow] = useState(Date.now());
-  useEffect(() => {
-    if (rightTab !== "flights" || !freshOnly) return;
-    setExplorerNow(Date.now());
-    const timer = window.setInterval(() => setExplorerNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [rightTab, freshOnly]);
+  const [freshOnly, setFreshOnly] = useState(atlasOptions.freshOnly ?? false);
+  const explorerNow = useVisibleTime(!immersive && rightTab === "flights" && freshOnly);
   const [explorerSaved, setExplorerSaved] = useState<Record<string, boolean>>(
-    {},
+    atlasOptions.explorerSaved ?? {},
   );
   const savedOnly = Boolean(explorerSaved[rightTab]);
   const setSavedOnly = (value: boolean) =>
     setExplorerSaved((previous) => ({ ...previous, [rightTab]: value }));
   const [explorerLimit, setExplorerLimit] = useState(50);
   const [cameraRecording, setCameraRecording] = useState(false);
-  const [globe, setGlobe] = useState(false);
+  const [globe, setGlobe] = useState(atlasOptions.globe ?? false);
   const [performanceMode, setPerformanceMode] = useState<
     "auto" | "quality" | "performance"
   >(() => read("performanceMode", "auto"));
-  const [basemap, setBasemap] = useState(() => read("clearMapStyle", "dark"));
+  const [basemap, setBasemap] = useState(() => read("clearMapStyle", read("basemap", "dark")));
   const [toolsOpen, setToolsOpen] = useState(false);
   const [compactLayout, setCompactLayout] = useState(
     () => window.matchMedia("(max-width:900px)").matches,
@@ -314,30 +311,41 @@ export default function App() {
       else query.removeListener(update);
     };
   }, []);
-  useEffect(() => {
-    if (!toolsOpen) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setToolsOpen(false);
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [toolsOpen]);
-  const [cameraRegion, setCameraRegion] = useState("all");
-  const [cameraFilter, setCameraFilter] = useState<CameraFilter>("live");
-  const [autoScan, setAutoScan] = useState(true);
-  const [flightFilter, setFlightFilter] = useState("airborne");
+  const [cameraRegion, setCameraRegion] = useState(atlasOptions.cameraRegion ?? "all");
+  const [cameraFilter, setCameraFilter] = useState<CameraFilter>(atlasOptions.cameraFilter ?? "live");
+  const [autoScan, setAutoScan] = useState(atlasOptions.autoScan ?? true);
+  const [flightFilter, setFlightFilter] = useState(atlasOptions.flightFilter ?? "airborne");
   const [followId, setFollowId] = useState<string | null>(null);
-  const [trackSamples, setTrackSamples] = useState<Observation[]>(() =>
-    read("history", []),
-  );
-  const [radarTime, setRadarTime] = useState("");
+  const [historyStore] = useState(() => openHistoryStore());
+  const [trackSamples, setTrackSamples] = useState<Observation[]>(() => historyStore.load());
   const [styleMenu, setStyleMenu] = useState(false);
   const [measure, setMeasure] = useState(false);
+  const [distanceKm, setDistanceKm] = useState<number | undefined | null>();
+  const fullscreen = useAtlasFullscreen();
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState("");
+  const [graphicsLost, setGraphicsLost] = useState("");
+  const [atlasRevision, setAtlasRevision] = useState(0);
+  function restartAtlas() {
+    setGraphicsLost("");
+    setMapReady(false);
+    setMapError("");
+    setAtlasRevision(revision => revision + 1);
+  }
   const [paused, setPaused] = useState(false);
+  const [globeCameras, setGlobeCameras] = useState(false);
   const [toast, setToast] = useState("");
-  const [assistant, setAssistant] = useState(false);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+  }, []);
+  const notify = useCallback((message: string) => {
+    setToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 4500);
+  }, []);
+  const [drawer, setDrawer] = useState<"assistant" | "layers" | "pulse" | null>(null);
+  const assistant = drawer === "assistant";
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<{
     text: string;
@@ -350,56 +358,101 @@ export default function App() {
       lon: -74,
     },
   );
-  const [showFlightCoverage, setShowFlightCoverage] = useState(false);
+  const [compactFlightOpen, setCompactFlightOpen] = useState(atlasOptions.compactFlightOpen ?? false);
+  const [showFlightCoverage, setShowFlightCoverage] = useState(atlasOptions.showFlightCoverage ?? false);
   const flightOverviewZoom = compactLayout ? 6 : 6.5;
-  const [showMobileLayers, setShowMobileLayers] = useState(false);
-  const [showMobilePulse, setShowMobilePulse] = useState(false);
+  const showMobileLayers = drawer === "layers";
+  const showMobilePulse = drawer === "pulse" && compactLayout;
+  function dismissDrawer() {
+    setDrawer(null);
+    const trigger = assistant ? '.rail-button[aria-label^="Ask"], [aria-controls="unified-tools"]'
+      : showMobileLayers ? ".mobile-layer-toggle" : ".mobile-pulse-toggle";
+    document.querySelector<HTMLElement>(trigger)?.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    if (!drawer || immersive) return;
+    if (drawer === "pulse" && !compactLayout) {
+      setDrawer(null);
+      return;
+    }
+    const target = drawer === "assistant" ? ".assistant-panel input"
+      : drawer === "layers" ? ".layer-sidebar .sidebar-close" : ".pulse-sidebar .sidebar-close";
+    const button = document.querySelector<HTMLElement>(target);
+    if (drawer === "layers" && button) {
+      const container = button.closest(".layer-sidebar");
+      if (container) container.scrollTop = 0;
+    }
+    button?.focus({ preventScroll: true });
+  }, [drawer, compactLayout, immersive]);
   const [alertOpen, setAlertOpen] = useState(false);
-  const [alerts, setAlerts] = useState<any[]>(() => read("alerts", []));
+  const [alerts, setAlerts] = useState<ZoneAlert[]>(() => read("alerts", []));
+  const unread = alerts.some(alert => !alert.read);
+  const [seenMatches] = useState(() => ({ids:read<string[]>("seenAlerts", [])}));
+  const restored = useRef(false);
+  const dirtyHistory = useRef(false);
   const historyBuffer = useRef(trackSamples);
   const historySaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const historyWarning = useRef("");
   const flushHistory = useCallback(() => {
     if (historySaveTimer.current) {
       clearTimeout(historySaveTimer.current);
       historySaveTimer.current = null;
     }
-    save("history", historyBuffer.current);
-  }, []);
+    if (restored.current || !dirtyHistory.current) return;
+    const status = historyStore.flush(historyBuffer.current);
+    if (status === "saved") {
+      dirtyHistory.current = false;
+      historyWarning.current = "";
+    } else if (status !== historyWarning.current) {
+      historyWarning.current = status;
+      notify(status === "damaged"
+        ? "Stored history could not be read. Export new reports from Observed history before clearing or restoring."
+        : status === "changed"
+          ? "Stored history changed outside this tab. Export this tab’s reports before reloading."
+          : "New history is only in memory. Download a workspace backup to keep it.");
+    }
+  }, [historyStore, notify]);
   const map = useRef<MapHandle>(null);
-  const selectionSequence = useRef(0);
+  const [weatherPlace, setWeatherPlace] = useState<Observation>();
+  const target = immersive ? undefined : weatherPlace;
+  const weather = useReport(localReportUrl("weather", target), { paused });
+  const air = useReport(localReportUrl("airQuality", target), { paused });
+  const forecast = useMemo(() => {
+    const item = weather.data?.items[0];
+    return item && target ? { ...item, title: target.title,
+      ...(target.kind === "weather" && { id: target.id }) } : undefined;
+  }, [weather.data, target]);
+  const detailItem = selected?.kind === "weather" ? forecast || selected : selected;
   const searchRef = useRef<HTMLInputElement>(null);
   const pulseRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (pulseRef.current) pulseRef.current.scrollTop = 0;
   }, [rightTab, showMobilePulse]);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const notify = (message: string) => {
-    setToast(message);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 4500);
-  };
   const {
     feeds,
     loading,
     refreshing,
     refresh,
-    updateFeed,
+    refreshSources,
     loadCameraCatalogs,
-  } = useLiveFeeds(flightCenter, paused, !immersive);
-  const currentFlightFeed = useMemo(() => {
-    const current = feeds.flights;
-    if (
-      current?.center &&
-      haversineKm(
-        current.center.lat,
-        current.center.lon,
-        flightCenter.lat,
-        flightCenter.lon,
-      ) > 1
-    )
-      return undefined;
-    return current;
-  }, [feeds.flights, flightCenter.lat, flightCenter.lon]);
+  } = useLiveFeeds(flightCenter, paused, !immersive, enabled.ships, globeCameras);
+  const cables = useReferenceLayer("cables", !immersive && enabled.cables);
+  const conflict = useReferenceLayer("conflict", !immersive && enabled.conflict, board?.countryObservations);
+  const currentFlightFeed = feeds.flights;
+  const fromFeed = selected && ["flights", "ships", "iss", "earthquakes", "events", "quotes", "news"].includes(selected.kind);
+  const selectionFeed = fromFeed ? feeds[selected.kind] : undefined;
+  const latestReport = useMemo(() => selectionFeed?.items.find(item => item.id === selected?.id),
+    [selectionFeed, selected?.id]);
+  const selectionAvailable = Boolean(latestReport && selectionFeed && !selectionFeed.stale &&
+    selectionFeed.status !== "unavailable" && newestSelection(selected, latestReport) === latestReport);
+  const selectionNotice = !fromFeed ? undefined
+    : paused ? "Updates paused."
+    : !selectionFeed ? "Last known data. Checking the source…"
+    : selectionFeed.status === "unavailable" ? "Last known data. Refresh failed."
+    : selectionFeed.stale ? "Last known data. Checking for updates…"
+    : !latestReport ? "Last known data. No match in the current feed."
+    : !selectionAvailable ? "Last known data. Waiting for a newer report."
+    : partialFeedNote(selectionFeed);
   const savedFlightRecords = useMemo(
     () =>
       watchIds
@@ -408,11 +461,11 @@ export default function App() {
     [watchIds, watchRecords],
   );
   useEffect(() => {
-    if (currentFlightFeed?.status !== "live" || !watchIds.length) return;
+    if (!watchIds.length) return;
     const saved = new Set(watchIds);
-    const matching = currentFlightFeed.items.filter((item) =>
-      saved.has(item.id),
-    );
+    const matching = [currentFlightFeed, feeds.ships, feeds.iss]
+      .flatMap(feed => feed?.status === "live" && !feed.stale ? feed.items : [])
+      .filter(item => saved.has(item.id) && !item.details?.modelBased);
     if (!matching.length) return;
     setWatchRecords((previous) => {
       let next = previous;
@@ -430,7 +483,7 @@ export default function App() {
       }
       return next;
     });
-  }, [currentFlightFeed, watchIds]);
+  }, [currentFlightFeed, feeds.ships, feeds.iss, watchIds]);
   useEffect(() => setCameraRecording(false), [selected?.id]);
   const handleMotionStatus = useCallback((status: MotionStatus) => {
     window.dispatchEvent(
@@ -440,7 +493,9 @@ export default function App() {
     );
   }, []);
   useEffect(() => {
+    if (immersive || catalogMeta) return;
     const c = new AbortController();
+    const timeout = window.setTimeout(() => c.abort(), 10000);
     fetch("/catalog-metadata.json", { signal: c.signal })
       .then((r) => {
         if (!r.ok) throw new Error("Catalogue metadata unavailable");
@@ -448,7 +503,7 @@ export default function App() {
       })
       .then((meta) => {
         if (
-          Number.isInteger(meta.totalRecords) &&
+          !c.signal.aborted && Number.isInteger(meta.totalRecords) &&
           meta.totalRecords > 0 &&
           meta.counts &&
           Number.isInteger(meta.counts.places) &&
@@ -456,9 +511,13 @@ export default function App() {
         )
           setCatalogMeta(meta);
       })
-      .catch(() => {});
-    return () => c.abort();
-  }, []);
+      .catch(() => {})
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      clearTimeout(timeout);
+      c.abort();
+    };
+  }, [immersive, catalogMeta]);
   const cameras = useMemo(
     () =>
       [
@@ -470,6 +529,7 @@ export default function App() {
       ] as Camera[],
     [cameraExtras, feeds.cameraLondon, feeds.cameraCalifornia],
   );
+  const wallSources = useMemo(() => [...featuredStreams,...cameras], [cameras]);
   const liveCameras = useMemo(
     () => cameras.filter(isVerifiedLiveCamera),
     [cameras],
@@ -492,16 +552,15 @@ export default function App() {
     [cameras],
   );
   const observations = useMemo(
-    () => [
-      ...Object.entries(feeds)
-        .flatMap(([key, f]) =>
-          key === "flights" ? currentFlightFeed?.items || [] : f.items || [],
-        )
-        .filter(
-          (o) => !["news", "search", "quotes", "cameras"].includes(o.kind),
-        ),
+    () => immersive || !board ? [] : [
+      ...Object.entries(feeds).flatMap(([key, feed]) =>
+        ["cameraLondon", "cameraCalifornia", "news", "quotes"].includes(key) ? [] :
+          feed.items.filter(item => !["cameras", "news", "quotes", "search"].includes(item.kind))),
+      ...(forecast ? [forecast] : []),
       ...staticObservations,
-      ...countryObservations,
+      ...(conflict.data?.items || []),
+      ...(cables.data?.items || []),
+      ...board.countryObservations,
       ...featuredStreams,
       ...cameras,
       ...imported,
@@ -511,7 +570,7 @@ export default function App() {
           !staticObservations.some((r) => r.id === o.id),
       ),
     ],
-    [feeds, currentFlightFeed, cameras, imported, watchRecords],
+    [immersive, board, feeds, cameras, imported, watchRecords, forecast, cables.data, conflict.data],
   );
   const visible = useMemo(
     () =>
@@ -524,16 +583,17 @@ export default function App() {
             (matchesCameraFilter(o, cameraFilter) &&
               (cameraRegion === "all" ||
                 o.details?.region === cameraRegion))) &&
-          matchesFlightFilter(o, flightFilter),
+          (o.id === selected?.id || matchesFlightFilter(o, flightFilter)),
       ),
-    [observations, enabled, cameraRegion, cameraFilter, flightFilter],
+    [observations, enabled, cameraRegion, cameraFilter, flightFilter, selected?.id],
   );
-  const watchlist = watchIds
-    .map((id) => observations.find((o) => o.id === id) || watchRecords[id])
-    .filter(Boolean);
+  const watchlist = useMemo(() => {
+    if (immersive || !watchIds.length) return [];
+    const byId = new Map(observations.map(item => [item.id,item]));
+    return watchIds.map(id => byId.get(id) || watchRecords[id]).filter(Boolean);
+  },[immersive, watchIds, observations, watchRecords]);
   const events = useMemo(
-    () =>
-      [
+    () => immersive ? [] : [
         ...(feeds.earthquakes?.items || []).filter(
           (o) => Number(o.details?.magnitude) >= 3,
         ),
@@ -542,49 +602,88 @@ export default function App() {
         (a, b) =>
           new Date(b.time || 0).getTime() - new Date(a.time || 0).getTime(),
       ),
-    [feeds],
+    [immersive, feeds.earthquakes, feeds.events],
   );
   const activeCount = Object.entries(enabled).filter(
     ([id, on]) =>
       on && (id !== "custom" || imported.some((o) => o.kind === "custom")),
   ).length;
   const liveCount = Object.values(feeds).filter(
-    (f) => f.status === "live",
+    (f) => !paused && !f.stale && !f.partial && f.status !== "unavailable",
   ).length;
-  const downCount = Object.values(feeds).filter(
-    (f) => f.status === "unavailable",
+  const partialCount = Object.values(feeds).filter(
+    (f) => f.partial && !f.stale && f.status !== "unavailable",
   ).length;
+  const retryCount = Object.values(feeds).filter(f => f.stale || f.status === "unavailable").length;
+  const connectionIssues = [
+    partialCount ? `${partialCount} partial` : "",
+    retryCount ? `${retryCount} retrying` : "",
+  ].filter(Boolean).join(" · ");
+  const downCount = partialCount + retryCount;
+  const connectionLabel = paused ? "Paused" : loading ? "Connecting" :
+    `${liveCount} ${liveCount === 1 ? "feed" : "feeds"}${compactLayout ? "" : " connected"}`;
   useEffect(() => {
     const sync = () => setCameraExtras(read("cameras", []));
     window.addEventListener("tw-cameras-changed", sync);
     return () => window.removeEventListener("tw-cameras-changed", sync);
   }, []);
+  const atlasPreferences = useMemo<AtlasOptions>(() => ({
+    globe, autoScan, cameraRegion, cameraFilter, flightFilter, freshOnly,
+    showFlightCoverage, compactFlightOpen, explorerSorts, explorerSaved,
+  }), [globe, autoScan, cameraRegion, cameraFilter, flightFilter, freshOnly,
+    showFlightCoverage, compactFlightOpen, explorerSorts, explorerSaved]);
+  const previousSettings = useRef<Record<string, unknown> | undefined>(undefined);
   useEffect(() => {
-    save("layers", enabled);
-    save("clarityVersion", 2);
-    save("basemap", basemap);
-    save("clearMapStyle", basemap);
-    save("performanceMode", performanceMode);
-  }, [enabled, basemap, performanceMode]);
+    if (restored.current) return;
+    const current = {
+      layers: enabled, clarityVersion: 2, basemap, clearMapStyle: basemap,
+      performanceMode, atlasOptions: atlasPreferences,
+    };
+    const previous = previousSettings.current;
+    try {
+      // Only initialize missing values. Keep existing settings (including
+      // future formats we cannot yet read) until the user changes them.
+      const changes = Object.fromEntries(Object.entries(current).filter(([key, value]) =>
+        previous ? previous[key] !== value : localStorage.getItem("turboworld." + key) === null));
+      if (Object.keys(changes).length) writeWorkspace(localStorage, changes);
+      previousSettings.current = current;
+    } catch { notify("Map settings could not be saved on this device."); }
+  }, [enabled, basemap, performanceMode, atlasPreferences]);
+  const previousWatchlist = useRef({watchIds,watchRecords});
+  const watchError = useRef("");
+  function writeWatchlist(ids: string[], records: Record<string, Observation>, extra = {}) {
+    checkWorkspaceEdit(localStorage, previousWatchlist.current);
+    const values = {watchIds:ids, watchRecords:records};
+    writeWorkspace(localStorage, {...extra, ...values});
+    previousWatchlist.current = values;
+    watchError.current = "";
+  }
   useEffect(() => {
-    save("fences", fences);
-  }, [fences]);
-  useEffect(() => {
-    save("watchIds", watchIds);
-    save("watchRecords", watchRecords);
+    if (restored.current || (watchIds === previousWatchlist.current.watchIds &&
+        watchRecords === previousWatchlist.current.watchRecords)) return;
+    try {
+      writeWatchlist(watchIds, watchRecords);
+    } catch (cause) {
+      const message = cause instanceof WorkspaceChanged ? cause.message :
+        "Watchlist changes are only in memory. Check available storage.";
+      if (watchError.current !== message) notify(message);
+      watchError.current = message;
+    }
   }, [watchIds, watchRecords]);
   useEffect(() => {
-    const live = Object.values(feeds)
-      .flatMap((f) => (f.status === "live" ? f.items : []))
-      .filter((o) => ["flights", "iss"].includes(o.kind) && !o.details?.modelBased);
+    if (paused || restored.current) return;
+    const live = [currentFlightFeed, feeds.iss]
+      .flatMap((f) => (f?.status === "live" && !f.stale ? f.items : []))
+      .filter((o) => ["flights", "iss"].includes(o.kind) && !o.details?.modelBased && !o.details?.imported);
     if (live.length) {
       const next = trackHistory(historyBuffer.current, live);
       historyBuffer.current = next;
+      dirtyHistory.current = true;
       setTrackSamples(next);
       if (!historySaveTimer.current)
         historySaveTimer.current = setTimeout(flushHistory, 20000);
     }
-  }, [feeds.flights, feeds.iss, flushHistory]);
+  }, [currentFlightFeed, feeds.iss, flushHistory, paused]);
   useEffect(() => {
     window.addEventListener("pagehide", flushHistory);
     window.addEventListener("tw-history-flush", flushHistory);
@@ -598,101 +697,153 @@ export default function App() {
     if (extension) flushHistory();
   }, [extension, flushHistory]);
   useEffect(() => {
-    if (!fences.length) return;
-    try {
-      const match = evaluateAlerts(
-        Object.values(feeds)
-          .filter((f) => f.status === "live")
-          .flatMap((f) => f.items)
-          .filter((o) => o.kind !== "news"),
-        fences,
-        read("seenAlerts", []),
-      );
-      if (match.alerts.length) {
-        save("seenAlerts", match.seenIds);
-        setAlerts((previous) => {
-          const next = [...match.alerts, ...previous].slice(0, 250);
-          save("alerts", next);
-          return next;
+    if (!fences.length || paused || restored.current) return;
+    const now = Date.now();
+    const candidates = [currentFlightFeed, feeds.iss, feeds.events, feeds.earthquakes, feeds.ships]
+      .flatMap(f => f?.status === "live" && !f.stale ? f.items : [])
+      .filter(item => {
+        if (!["flights", "iss", "ships"].includes(item.kind)) return true;
+        const age = now - new Date(item.time ?? 0).getTime();
+        return age >= -FLIGHT_REPORT_FUTURE_MS && age <= (item.kind === "flights" ? FLIGHT_REPORT_FRESH_MS : item.kind === "ships" ? 900_000 : 90_000);
+      });
+    const match = evaluateAlerts(candidates, fences, seenMatches.ids);
+    if (!match.alerts.length) return;
+    const fresh = match.alerts.map(a => ({...a, receivedAt:now, read:false}));
+    seenMatches.ids = match.seenIds.slice(-100000);
+    setAlerts(previous => [...fresh, ...previous].slice(0,250));
+    notify(`${fresh.length} new match${fresh.length === 1 ? "" : "es"} in your watch zones`);
+    if (typeof Notification !== "undefined" && Notification.permission === "granted" && !quietNow()) {
+      try {
+        new Notification("TurboWorld area match", {
+          body: `${fresh[0].title} · ${fresh[0].fenceName}${fresh.length > 1 ? " and " + (fresh.length - 1) + " more" : ""}`,
         });
-        notify(
-          `${match.alerts.length} new match${match.alerts.length === 1 ? "" : "es"} in your geofences`,
-        );
-        if (
-          typeof Notification !== "undefined" &&
-          Notification.permission === "granted" &&
-          !quietNow()
-        ) {
-          new Notification("TurboWorld area match", {
-            body: `${match.alerts[0].title} · ${match.alerts[0].fenceName}`,
-          });
+      } catch { /* Some mobile browsers require service-worker notifications. In-app alerts stay available. */ }
+    }
+  }, [fences, currentFlightFeed, feeds.iss, feeds.events, feeds.earthquakes, feeds.ships, paused, seenMatches]);
+  const savedAlerts = useRef({alerts, seenAlerts:seenMatches.ids});
+  function changeZones(next: Fence[]) {
+    if (next.length > 500) throw new Error("Remove a zone to make room for another.");
+    try {
+      const seen = writeZones(localStorage, fences, next, savedAlerts.current.seenAlerts);
+      seenMatches.ids = seen;
+      savedAlerts.current.seenAlerts = seen;
+      setFences(next);
+    } catch (cause) {
+      if (cause instanceof WorkspaceChanged) throw cause;
+      throw new Error("Could not save watch zones. Check available storage.");
+    }
+  }
+  function quickZone(item: Observation) {
+    try {
+      const zone = validateFence({
+        id: createId(),
+        name: `Around ${item.title.slice(0, 38)}`,
+        lat: item.lat,
+        lon: item.lon,
+        radiusKm: 100,
+      }) as Fence;
+      changeZones([...fences, zone]);
+      notify("100 km watch zone created");
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : "Could not save watch zones.");
+    }
+  }
+  useEffect(() => {
+    if (savedAlerts.current.alerts === alerts || restored.current) return;
+    try {
+      checkWorkspaceEdit(localStorage, {...savedAlerts.current, fences});
+      const value = {alerts, seenAlerts:seenMatches.ids};
+      writeWorkspace(localStorage, value);
+      savedAlerts.current = value;
+    } catch (cause) {
+      notify(cause instanceof WorkspaceChanged ? cause.message : "Alert history could not be saved in this browser.");
+    }
+  }, [alerts, seenMatches, fences]);
+  useEffect(() => {
+    // Adopt edits made by another tab before the next live refresh. The
+    // comparison at write time also guards the interval before this event.
+    const receive = ({key}: StorageEvent) => {
+      if (restored.current) return;
+      let valid = true;
+      const invalid = () => { valid = false; };
+      if (key === null || key === "turboworld.watchIds" || key === "turboworld.watchRecords") {
+        const ids = read<string[]>("watchIds", [], invalid);
+        const records = read<Record<string,Observation>>("watchRecords", {}, invalid);
+        if (valid) {
+          previousWatchlist.current = {watchIds:ids, watchRecords:records};
+          watchError.current = "";
+          setWatchIds(ids);
+          setWatchRecords(records);
         }
       }
-    } catch {
-      /* Ignore malformed previously saved fences. */
-    }
-  }, [fences, feeds]);
+      if (key === null || ["turboworld.fences", "turboworld.alerts", "turboworld.seenAlerts"].includes(key)) {
+        const zones = read<Fence[]>("fences", [], invalid);
+        const reports = read<ZoneAlert[]>("alerts", [], invalid);
+        const ids = read<string[]>("seenAlerts", [], invalid);
+        if (valid) {
+          savedAlerts.current = {alerts:reports,seenAlerts:ids};
+          seenMatches.ids = ids;
+          setFences(zones);
+          setAlerts(reports);
+        }
+      }
+      if (!valid) notify("Could not read a workspace change made in another tab.");
+    };
+    window.addEventListener("storage", receive);
+    return () => window.removeEventListener("storage", receive);
+  }, [notify, seenMatches]);
+  useEffect(() => {
+    if (alertOpen && unread) setAlerts(previous => previous.map(alert => ({...alert,read:true})));
+  },[alertOpen, unread, alerts]);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      if (e.defaultPrevented || extension || immersive) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        setToolsOpen(false);
+        setDrawer(null);
         searchRef.current?.focus();
         setSearchOpen(true);
       }
-      if (e.key === "Escape") {
-        setExtension(null);
-        setSelected(null);
-        setSearchOpen(false);
-        setAssistant(false);
-        setStyleMenu(false);
-        setAlertOpen(false);
-        setShowMobileLayers(false);
-        setShowMobilePulse(false);
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing &&
+          !(e.target instanceof HTMLElement && e.target.closest("input,select,textarea,[contenteditable]"))) {
+        e.preventDefault();
+        setSideTab("layers");
+        setDrawer("layers");
+        setToolsOpen(false);
+        requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".layer-search input")?.focus());
       }
+      if (e.key !== "Escape") return;
+      if (toolsOpen) {
+        setToolsOpen(false);
+        document.querySelector<HTMLButtonElement>('[aria-controls="unified-tools"]')?.focus();
+      }
+      else if (alertOpen) setAlertOpen(false);
+      else if (styleMenu) setStyleMenu(false);
+      else if (searchOpen) { setSearchOpen(false); searchRef.current?.blur(); }
+      else if (drawer) dismissDrawer();
+      else if (measure) setMeasure(false);
+      else if (selected && !cameraRecording) { setSelected(null); setFollowId(null); }
+      else if (fullscreen.active) fullscreen.exit();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, []);
+  }, [extension, immersive, toolsOpen, alertOpen, drawer, styleMenu, searchOpen, measure, cameraRecording, Boolean(selected), fullscreen.active, fullscreen.exit]);
   useEffect(() => {
-    if (search.trim().length < 2) {
-      setCities([]);
-      setSearching(false);
-      setSearchError("");
+    // Activating the first result with Enter leaves focus on the input.
+    // Dismiss the mobile keyboard so a later tap can reopen the same search.
+    if (!searchOpen) {
+      searchRef.current?.blur();
       return;
     }
-    const controller = new AbortController();
-    setCities([]);
-    setSearchError("");
-    setSearching(true);
-    const timer = setTimeout(async () => {
-      try {
-        const { result } = await requestFeed(
-          `/api/feed?kind=search&q=${encodeURIComponent(search.trim())}`,
-          { signal: controller.signal },
-        );
-        if (!controller.signal.aborted) {
-          setCities(result.items || []);
-          if (result.status === "unavailable")
-            setSearchError(
-              result.error || "Place search is temporarily unavailable.",
-            );
-        }
-      } catch (error) {
-        if (!controller.signal.aborted)
-          setSearchError(
-            error instanceof Error
-              ? error.message
-              : "Place search is temporarily unavailable.",
-          );
-      } finally {
-        if (!controller.signal.aborted) setSearching(false);
-      }
-    }, 450);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [search, searchRetry]);
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node &&
+          !searchRef.current?.closest(".map-search-wrap")?.contains(event.target))
+        setSearchOpen(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [searchOpen]);
   useEffect(() => {
     if (!mapReady || mapMode !== "flights" || !pendingFlightFocus.current)
       return;
@@ -700,29 +851,55 @@ export default function App() {
     map.current?.flyTo(flightCenter.lon, flightCenter.lat, flightOverviewZoom);
   }, [flightCenter, flightOverviewZoom, mapMode, mapReady]);
   useEffect(() => {
-    if (selected?.kind !== "flights") return;
-    const current = currentFlightFeed?.items.find((o) => o.id === selected.id);
-    if (current) {
-      setSelected((previous) =>
-        previous?.id === current.id ? current : previous,
-      );
-    }
-  }, [currentFlightFeed, selected?.id, selected?.kind]);
+    if (latestReport) setSelected(previous => newestSelection(previous, latestReport));
+  }, [latestReport, selected?.id]);
   useEffect(() => {
-    if (!followId) return;
-    const current = currentFlightFeed?.items.find((o) => o.id === followId);
-    if (current) {
+    if (!followId || !currentFlightFeed) return;
+    const current = currentFlightFeed.items.find((o) => o.id === followId);
+    if (current && currentFlightFeed.stale && currentFlightFeed.status !== "unavailable") return;
+    if (!current || currentFlightFeed.status === "unavailable" || currentFlightFeed.stale) {
+      setFollowId(null);
+    } else if (selected?.id !== followId || selectionAvailable) {
       map.current?.trackTo(
         current.lon,
         current.lat,
         selected?.id === followId
-          ? window.innerWidth <= 900
-            ? [0, -180]
-            : [-170, 0]
+          ? atlasFocusOffset(mapArea.current)
           : undefined,
       );
     }
-  }, [currentFlightFeed, followId, selected?.id]);
+  }, [currentFlightFeed, followId, selected?.id, selectionAvailable]);
+  useEffect(() => {
+    if (!focusTarget || !mapReady || immersive) return;
+    const { item, zoom } = focusTarget;
+    if (selected?.id === item.id) {
+      const offset = atlasFocusOffset(mapArea.current);
+      if (zoom !== undefined) map.current?.flyTo(item.lon, item.lat, zoom, offset);
+      else if (item.kind === "flights") map.current?.trackTo(item.lon, item.lat, offset);
+      else map.current?.uncover(item.lon, item.lat, offset);
+    }
+    setFocusTarget(null);
+  }, [focusTarget, selected?.id, mapReady, immersive]);
+
+  // Rotation, the analyst desk and sidebar changes resize the usable map.
+  const latestSelection = useRef(selected);
+  latestSelection.current = selected;
+  useEffect(() => {
+    const area = mapArea.current;
+    if (!area || immersive || !mapReady || selected?.kind !== "flights") return;
+    let width = area.clientWidth;
+    let height = area.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (width === area.clientWidth && height === area.clientHeight) return;
+      width = area.clientWidth;
+      height = area.clientHeight;
+      const item = latestSelection.current;
+      if (item?.kind === "flights" && width && height)
+        map.current?.trackTo(item.lon, item.lat, atlasFocusOffset(area));
+    });
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [selected?.kind, mapReady, immersive]);
   useEffect(() => {
     if (
       immersive ||
@@ -757,44 +934,68 @@ export default function App() {
     immersive,
     mapReady,
   ]);
-  function cameraJourney(region: string) {
+  // Detaching a player discards MediaRecorder's last chunk. Keep the selected
+  // source mounted until the browser has finished saving the recording.
+  function mayChangeSelection() {
+    if (!cameraRecording) return true;
+    notify("Stop and download the camera recording before changing views.");
+    return false;
+  }
+  function toggleMeasure() {
+    if (!mayChangeSelection()) return;
+    setDistanceKm(undefined);
+    setMeasure(value => !value);
+    if (!measure) {
+      setMapMode("world");
+      setSelected(null);
+      setFollowId(null);
+      setDrawer(null);
+      pendingFlightFocus.current = false;
+    }
+  }
+  function viewCoverage(lon: number, lat: number, zoom: number) {
+    if (!mayChangeSelection()) return;
+    setMeasure(false);
+    setDrawer(null);
+    setSelected(null);
+    setFollowId(null);
     setMapMode("world");
     pendingFlightFocus.current = false;
-    setEnabled((v) => ({ ...v, cameras: true }));
-    setCameraRegion(region);
-    setCameraFilter(region === "london" ? "clips" : "all");
-    setRightTab("cameras");
-    map.current?.flyTo(
-      region === "london" ? -0.12 : -118.24,
-      region === "london" ? 51.51 : 34.05,
-      region === "london" ? 11 : 8,
-    );
+    map.current?.flyTo(lon, lat, zoom);
+  }
+  function resetView() {
+    if (!mayChangeSelection()) return;
+    pendingFlightFocus.current = false;
+    setFollowId(null);
+    setSelected(null);
+    setMeasure(false);
+    setMapMode("world");
+    map.current?.reset();
   }
   function showLiveCameras() {
+    if (!mayChangeSelection()) return;
+    setMeasure(false);
     if (pulseRef.current) pulseRef.current.scrollTop = 0;
     setSelected(null);
     setSearchOpen(false);
     setMapMode("world");
     pendingFlightFocus.current = false;
     setEnabled((v) => ({ ...v, cameras: true }));
-    setCameraRegion("all");
-    setCameraFilter("live");
     setRightTab("cameras");
-    setShowMobilePulse(true);
+    setDrawer("pulse");
     setFollowId(null);
-    map.current?.reset();
   }
   function showLiveFlights(region?: FlightArea, keepMap = false) {
+    if (!mayChangeSelection()) return;
+    setMeasure(false);
     if (pulseRef.current) pulseRef.current.scrollTop = 0;
-    setShowMobilePulse(false);
+    setDrawer(null);
     setToolsOpen(false);
     setMapMode("flights");
     setRightTab("flights");
-    setPaused(false);
     setFollowId(null);
     setSelected(null);
     setSearchOpen(false);
-    selectionSequence.current++;
     setEnabled((previous) => ({ ...previous, flights: true }));
     pendingFlightFocus.current = !mapReady;
     const area = region ?? flightCenter;
@@ -825,36 +1026,40 @@ export default function App() {
   function addToWall() {
     if (!selected) return;
     const ids = read<string[]>("wallIds", []);
-    save(
-      "wallIds",
-      [selected.id, ...ids.filter((id) => id !== selected.id)].slice(0, 16),
-    );
+    if (ids.length >= 16 && !ids.includes(selected.id)) {
+      setExtension("cameras");
+      notify("Your wall has 16 sources. Remove one to make room.");
+      return;
+    }
+    if (!save("wallIds", [selected.id, ...ids.filter(id => id !== selected.id)])) {
+      notify("Could not save this wall in your browser.");
+      return;
+    }
     window.dispatchEvent(new CustomEvent("tw-wall-changed"));
     setExtension("cameras");
     notify("Camera added to your video wall");
   }
-  useEffect(() => {
-    if (selected?.kind !== "flights" || followId) return;
-    const next = feeds.flights?.items.find((i) => i.id === selected.id);
-    if (next) setSelected(next);
-  }, [feeds.flights, selected?.id]);
   function toggleWatch(id: string, record?: Observation) {
-    if (watchIds.includes(id)) {
-      setWatchIds((v) => v.filter((i) => i !== id));
-      setWatchRecords((records) => {
-        const next = { ...records };
-        delete next[id];
-        return next;
-      });
-      notify("Removed from your watchlist");
-    } else {
+    const remove = watchIds.includes(id);
+    const records = { ...watchRecords };
+    const ids = remove ? watchIds.filter(value => value !== id) : [...watchIds, id];
+    if (remove) delete records[id];
+    else {
       const item = record || observations.find((o) => o.id === id) || selected;
-      if (item) setWatchRecords((v) => ({ ...v, [id]: item }));
-      setWatchIds((v) => [...v, id]);
-      notify("Saved to your watchlist");
+      if (item?.id === id) records[id] = item;
+    }
+    try {
+      writeWatchlist(ids, records);
+      setWatchIds(ids);
+      setWatchRecords(records);
+      notify(remove ? "Removed from your watchlist" : "Saved to your watchlist");
+    } catch (cause) {
+      notify(cause instanceof WorkspaceChanged ? cause.message : "Could not save your watchlist. Check available storage.");
     }
   }
   function select(o: Observation, fly = true) {
+    if (!mayChangeSelection()) return;
+    setMeasure(false);
     if (o.kind === "flights") {
       setMapMode("flights");
       pendingFlightFocus.current = false;
@@ -862,13 +1067,12 @@ export default function App() {
       setMapMode("world");
       pendingFlightFocus.current = false;
     }
-    selectionSequence.current++;
     setFollowId((current) => (current === o.id ? current : null));
     if (!Number.isFinite(o.lat) || !Number.isFinite(o.lon)) {
       if (["news", "quotes"].includes(o.kind)) {
         setSelected(o);
         setSearchOpen(false);
-        setShowMobilePulse(false);
+        setDrawer(null);
         return;
       }
       const u = safeUrl(o.url);
@@ -876,41 +1080,40 @@ export default function App() {
       return;
     }
     if (o.kind === "cameras") {
-      if (cameraRegion !== "all" && o.details?.region)
-        setCameraRegion(String(o.details.region));
+      if (cameraRegion !== "all" && cameraRegion !== o.details?.region)
+        setCameraRegion(String(o.details?.region || "all"));
       if (!matchesCameraFilter(o, cameraFilter))
         setCameraFilter(
-          isContinuousWebcam(o)
-            ? "live"
-            : o.details?.mediaType === "clip"
-              ? "clips"
-              : "all",
+          isVerifiedLiveCamera(o) ? "live" : matchesCameraFilter(o, "youtube") ? "youtube"
+            : matchesCameraFilter(o, "clips") ? "clips"
+            : matchesCameraFilter(o, "snapshots") ? "snapshots"
+            : matchesCameraFilter(o, "streams") ? "streams" : "all",
         );
     }
+    if (["weather", "places", "airports"].includes(o.kind)) setWeatherPlace(o);
     setSelected(o);
-    setEnabled((old) => ({ ...old, [o.kind]: true }));
+    // A single reference pick should not enable a world layer or the
+    // separate curated list of major airports.
+    if (!o.details?.catalog) setEnabled((old) => ({ ...old, [o.kind]: true }));
     setSearchOpen(false);
-    setShowMobilePulse(false);
-    if (fly)
-      map.current?.flyTo(
-        o.lon,
-        o.lat,
-        o.kind === "cameras"
-          ? 12
-          : o.kind === "countries"
-            ? 3
-            : o.kind === "flights"
-              ? 9
-              : 5,
-        o.kind === "flights"
-          ? window.innerWidth <= 900
-            ? [0, -180]
-            : [-170, 0]
-          : undefined,
-      );
+    setDrawer(null);
+    if (fly || !["cameras", "countries"].includes(o.kind)) {
+      const zoom = !fly ? undefined :
+        o.kind === "cameras" ? 12 : o.kind === "ships" ? 11 :
+        o.kind === "countries" || o.kind === "conflict" ? 3 :
+        o.kind === "airports" ? 11 : o.kind === "places" ? 9 :
+        o.kind === "flights" ? 9 : 5;
+      setFocusTarget({ item: o, zoom });
+    }
   }
   function openGlobe(item?: Observation) {
-    if (cameraRecording) return;
+    if (!mayChangeSelection()) return;
+    setMeasure(false);
+    setDrawer(null);
+    setSearchOpen(false);
+    setToolsOpen(false);
+    setStyleMenu(false);
+    if (fullscreen.active) fullscreen.exit();
     const atlasView = item ? undefined : map.current?.getView();
     setGlobeEntry(item);
     setSharedGlobeView(
@@ -926,9 +1129,9 @@ export default function App() {
     );
     setSharedCameraId(undefined);
     setImmersive(true);
+    setGraphicsLost("");
     setMapReady(false);
     setAtlasEntry(undefined);
-    setPaused(false);
     save("viewMode", "3d");
     if (
       item?.kind === "flights" &&
@@ -948,7 +1151,6 @@ export default function App() {
     if (!item || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) {
       setAtlasEntry(view);
       if (view) {
-        selectionSequence.current++;
         setSelected(null);
         setFollowId(null);
       }
@@ -969,42 +1171,25 @@ export default function App() {
       zoom: item.kind === "cameras" ? 11 : item.kind === "flights" ? 8 : 6,
     });
   }
-  useEffect(() => {
-    if (selected?.kind !== "quotes") return;
-    const current = feeds.quotes?.items.find((item) => item.id === selected.id);
-    if (current) setSelected(current);
-  }, [feeds.quotes, selected?.id]);
-  async function location(lat: number, lon: number, title?: string) {
-    const requestId = ++selectionSequence.current;
-    pendingFlightFocus.current = false;
-    setFollowId(null);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90)
-      return;
+  function location(lat: number, lon: number, title?: string) {
+    if (!mayChangeSelection()) return;
+    setMeasure(false);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90) return;
     lon = ((((lon + 180) % 360) + 360) % 360) - 180;
+    pendingFlightFocus.current = false;
+    setMapMode("world");
+    setFollowId(null);
     setSearchOpen(false);
-    setSelected({
-      id: "selected-location",
-      kind: "weather",
-      lat,
-      lon,
-      title: title || "Selected location",
-      description: "Loading weather conditions…",
-      source: "Open-Meteo",
-    });
-    try {
-      const r = await feed("weather", { lat, lon });
-      updateFeed("weather", r);
-      if (selectionSequence.current !== requestId) return;
-      if (r.items[0])
-        setSelected({
-          ...r.items[0],
-          title: title || `${lat.toFixed(3)}°, ${lon.toFixed(3)}°`,
-        });
-      else notify(r.error || "Weather is unavailable");
-    } catch {
-      if (selectionSequence.current === requestId)
-        notify("Weather could not be loaded");
-    }
+    setDrawer(null);
+    const place = {
+      id: `weather-${+lat.toFixed(3)}-${+lon.toFixed(3)}`,
+      kind: "weather", lat, lon,
+      title: title || `${lat.toFixed(3)}°, ${lon.toFixed(3)}°`,
+      description: "", source: "Open-Meteo",
+    };
+    setWeatherPlace(place);
+    setSelected(place);
+    if (title) setFocusTarget({ item: place, zoom: 7 });
   }
   function ask(e?: FormEvent, q = question) {
     e?.preventDefault();
@@ -1013,41 +1198,31 @@ export default function App() {
     const response = answerQuestion(q, observations);
     setAnswer(response as { text: string; items: Observation[] });
   }
-  const searchMatches = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return q.length < 2
-      ? []
-      : observations
-          .filter((o) =>
-            `${o.title} ${o.description}`.toLowerCase().includes(q),
-          )
-          .sort((a, b) => {
-            const score = (o: Observation) => {
-              const t = o.title.toLowerCase();
-              return t === q ? 0 : t.startsWith(q) ? 1 : t.includes(q) ? 2 : 3;
-            };
-            return score(a) - score(b);
-          })
-          .slice(0, 8);
-  }, [observations, search]);
+  const matchingObservations = useMemo(() => searchOpen && search.trim().length >= 2
+    ? exploreItems(observations, {query:search}).slice(0,8) : [], [search,observations,searchOpen]);
+  const { items:searchMatches, online, catalog:references, loading:searchingPlaces } =
+    usePlaceSearch(search,!immersive && searchOpen,matchingObservations);
   const prioritizedFlights = useMemo(() => {
+    if (immersive || rightTab !== "flights") return [];
     const all = currentFlightFeed?.items || [];
-    const fresh = new Set(freshMovingFlights(all).map((item) => item.id));
-    return [...all].sort(
-      (a, b) =>
-        Number(fresh.has(b.id)) - Number(fresh.has(a.id)) ||
-        haversineKm(a.lat, a.lon, flightCenter.lat, flightCenter.lon) -
-          haversineKm(b.lat, b.lon, flightCenter.lat, flightCenter.lon),
-    );
-  }, [currentFlightFeed, flightCenter.lat, flightCenter.lon]);
+    const fresh = new Set(freshMovingFlights(all));
+    // One distance per record, not two trigonometric calculations per
+    // comparison. Preserve the existing priority and stable ordering.
+    return all.map(item => ({
+      item,
+      fresh: fresh.has(item),
+      distance: haversineKm(item.lat,item.lon,flightCenter.lat,flightCenter.lon),
+    })).sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.distance - b.distance)
+      .map(row => row.item);
+  }, [immersive, rightTab, currentFlightFeed, flightCenter.lat, flightCenter.lon]);
   const cameraCandidates = useMemo(
-    () =>
+    () => immersive ? [] :
       cameras.filter(
         (camera) =>
           matchesCameraFilter(camera, cameraFilter) &&
           (cameraRegion === "all" || camera.details?.region === cameraRegion),
       ),
-    [cameras, cameraFilter, cameraRegion],
+    [immersive, cameras, cameraFilter, cameraRegion],
   );
   const feedPool =
     rightTab === "cameras"
@@ -1062,7 +1237,7 @@ export default function App() {
   const explorerQuery = explorerQueries[rightTab] || "";
   const explorerSort = explorerSorts[rightTab] || "default";
   const filteredFeed = useMemo(
-    () =>
+    () => immersive ? [] :
       exploreItems(
         rightTab === "flights"
           ? feedPool.filter((item) => matchesFlightFilter(item, flightFilter))
@@ -1079,6 +1254,7 @@ export default function App() {
         },
       ),
     [
+      immersive,
       feedPool,
       rightTab,
       flightFilter,
@@ -1093,17 +1269,11 @@ export default function App() {
     ],
   );
   const feedList = filteredFeed.slice(0, explorerLimit);
-  const activeFeed =
-    rightTab === "flights"
-      ? currentFlightFeed
-      : rightTab === "news"
-        ? feeds.news
-        : rightTab === "markets"
-          ? feeds.quotes
-          : rightTab === "events"
-            ? feeds.earthquakes || feeds.events
-            : undefined;
-  const sourcePending = rightTab !== "cameras" && !activeFeed;
+  const activityKeys = activitySourceKeys(rightTab, cameraFilter, cameraRegion);
+  const sourcePending = !paused && !feedPool.length && activityKeys.some(key => !feeds[key]);
+  const failedSources = activityKeys.filter(key =>
+    feeds[key]?.status === "unavailable" || feeds[key]?.stale || feeds[key]?.partial);
+  const retryActivity = () => void refreshSources(failedSources.length ? failedSources : activityKeys);
   useEffect(
     () => setExplorerLimit(50),
     [
@@ -1130,6 +1300,7 @@ export default function App() {
   }
   if (immersive) {
     return (
+      <WorkspaceBoundary key="globe" view="3D globe" switchView={() => openAtlas()}>
       <Suspense
         fallback={
           <div className="map-renderer-loading" role="status">
@@ -1142,6 +1313,7 @@ export default function App() {
           flightHistory={trackSamples}
           cameras={cameras}
           onLoadCameraCatalogs={loadCameraCatalogs}
+          onCameraLayerChange={setGlobeCameras}
           cameraCatalogs={[feeds.cameraLondon, feeds.cameraCalifornia]}
           sharedView={sharedGlobeView?.view}
           sharedCameraId={sharedCameraId}
@@ -1152,6 +1324,7 @@ export default function App() {
           feed={currentFlightFeed}
           area={flightCenter}
           paused={paused}
+          onPaused={setPaused}
           refreshing={refreshing}
           onRefresh={() => void refresh(false)}
           radarEnabled={Boolean(enabled.radar)}
@@ -1165,20 +1338,39 @@ export default function App() {
           onExit={openAtlas}
         />
       </Suspense>
+      </WorkspaceBoundary>
     );
   }
+  if (!board) return atlasFailed
+    ? <WorkspaceRecovery view="Atlas" switchView={() => openGlobe()} />
+    : <div className="map-renderer-loading" role="status">Opening Atlas…</div>;
+  const { AnalystDesk, DetailCard, SourceDetailCard, ExplorerControls, CameraNavigator,
+    AlertPanel, countryObservations } = board;
+  const notice = toast && (
+    <div className="toast" role="status">
+      <Info size={16} aria-hidden="true" />
+      <span>{toast}</span>
+      <button aria-label="Dismiss notification" onClick={() => setToast("")}>
+        <X size={16} />
+      </button>
+    </div>
+  );
   return (
-    <div className={`app-shell ${mapMode}-mode`}>
+    <WorkspaceBoundary key="atlas" view="Atlas" switchView={() => openGlobe()}>
+    <div className={`app-shell ${mapMode}-mode${fullscreen.active ? " atlas-fullscreen" : ""}`}>
       <header className="topbar">
-        <a className="brand" href="/" aria-label="TurboWorld home">
-          <span className="brand-mark">T</span>
+        <a className="brand" href="/" title="TurboWorld home">
+          <span className="sr-only">TurboWorld home</span>
+          <span className="brand-mark" aria-hidden="true">T</span>
           <div>
-            <strong>TURBOWORLD</strong>
-            <small>THE WORLD, IN VIEW.</small>
+            <strong aria-hidden="true">TURBOWORLD</strong>
+            <small aria-hidden="true">THE WORLD, IN VIEW.</small>
           </div>
         </a>
         <nav className="primary-feature-nav" aria-label="TurboWorld sections">
-          <button onClick={() => openGlobe()}>
+          <button onClick={() => openGlobe(
+            selected?.kind === "flights" || selected?.kind === "cameras" ? selected : undefined,
+          )}>
             <Globe2 size={18} /> 3D
           </button>
           <button
@@ -1207,6 +1399,7 @@ export default function App() {
           <button
             className={rightTab === "events" && !extension ? "selected" : ""}
             onClick={() => {
+              if (!mayChangeSelection()) return;
               setToolsOpen(false);
               setExtension(null);
               setSelected(null);
@@ -1219,7 +1412,8 @@ export default function App() {
                 earthquakes: true,
                 events: true,
               }));
-              setShowMobilePulse(true);
+              setDrawer("pulse");
+              setMeasure(false);
               map.current?.reset();
             }}
           >
@@ -1234,6 +1428,16 @@ export default function App() {
               }
               aria-expanded={toolsOpen}
               aria-controls="unified-tools"
+              onKeyDown={event => {
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  event.preventDefault();
+                  setToolsOpen(true);
+                  const last = event.key === "ArrowUp";
+                  requestAnimationFrame(() =>
+                    document.querySelector<HTMLButtonElement>("#unified-tools > button:" + (last ? "last-child" : "first-child"))?.focus()
+                  );
+                }
+              }}
               onClick={() => setToolsOpen(!toolsOpen)}
             >
               <SquareStack size={18} /> Tools <ChevronDown size={13} />
@@ -1242,6 +1446,7 @@ export default function App() {
               <>
                 <button
                   className="tools-menu-backdrop"
+                  tabIndex={-1}
                   aria-label="Close tools menu"
                   onClick={() => setToolsOpen(false)}
                 />
@@ -1249,6 +1454,15 @@ export default function App() {
                   className="tools-menu"
                   id="unified-tools"
                   aria-label="All TurboWorld tools"
+                  onKeyDown={event => {
+                    if (!["ArrowUp","ArrowDown","Home","End"].includes(event.key)) return;
+                    event.preventDefault();
+                    const options = Array.from(event.currentTarget.querySelectorAll("button"));
+                    const i = options.indexOf(document.activeElement as HTMLButtonElement);
+                    const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1
+                      : (i + options.length + (event.key === "ArrowDown" ? 1 : -1)) % options.length;
+                    options[next]?.focus();
+                  }}
                 >
                   <button
                     onClick={() => {
@@ -1270,7 +1484,7 @@ export default function App() {
                     onClick={() => {
                       setToolsOpen(false);
                       setSideTab("layers");
-                      setShowMobileLayers(true);
+                      setDrawer("layers");
                     }}
                   >
                     Map layers & map style
@@ -1279,7 +1493,7 @@ export default function App() {
                     onClick={() => {
                       setToolsOpen(false);
                       setSideTab("watchlist");
-                      setShowMobileLayers(true);
+                      setDrawer("layers");
                     }}
                   >
                     Watchlist
@@ -1287,7 +1501,7 @@ export default function App() {
                   <button
                     onClick={() => {
                       setToolsOpen(false);
-                      setAssistant(true);
+                      setDrawer("assistant");
                     }}
                   >
                     Local data assistant
@@ -1296,7 +1510,7 @@ export default function App() {
                     onClick={() => {
                       setToolsOpen(false);
                       setRightTab("news");
-                      setShowMobilePulse(true);
+                      setDrawer("pulse");
                     }}
                   >
                     World news
@@ -1305,7 +1519,7 @@ export default function App() {
                     onClick={() => {
                       setToolsOpen(false);
                       setRightTab("markets");
-                      setShowMobilePulse(true);
+                      setDrawer("pulse");
                     }}
                   >
                     Live markets
@@ -1353,32 +1567,33 @@ export default function App() {
           </span>
           <button
             className="source-button"
+            title={paused || loading ? connectionLabel : [connectionLabel, connectionIssues].filter(Boolean).join(" · ")}
             onClick={() => setExtension("sources")}
           >
-            <span className={`status-dot ${downCount ? "warning" : ""}`} />
-            {loading ? "Connecting" : `${liveCount} feeds connected`}
-            {!loading && downCount > 0 && (
+            <span className={`status-dot ${downCount || loading || paused ? "warning" : ""}`} />
+            {connectionLabel}
+            {!loading && !paused && downCount > 0 && (
               <small className="partial-feed-count">
                 {" "}
-                · {downCount} retrying
+                · {partialCount && retryCount ? `${downCount} issues` : connectionIssues}
               </small>
             )}
           </button>
           <UtcClock />
           <button
-            className={`icon-button alerts-button ${alerts.length ? "has-alerts" : ""}`}
-            aria-label="Area alerts"
+            className={`icon-button alerts-button ${unread ? "has-alerts" : ""}`}
+            aria-label="Area alerts" aria-expanded={alertOpen}
             onClick={() => setAlertOpen(!alertOpen)}
           >
             <Bell size={18} />
-            {alerts.length > 0 && <i />}
+            {unread && <i />}
           </button>
           <button
             className="avatar"
             aria-label="Open workspace settings"
             onClick={() => setExtension("settings")}
           >
-            TW
+            <Settings2 size={19} />
           </button>
         </div>
       </header>
@@ -1390,7 +1605,10 @@ export default function App() {
               title="Live atlas"
               aria-label="Live atlas"
               onClick={() => {
+                if (!mayChangeSelection()) return;
                 setExtension(null);
+                setDrawer(null);
+                setFollowId(null);
                 setSelected(null);
               }}
             >
@@ -1400,7 +1618,7 @@ export default function App() {
             <button
               className="rail-button"
               title="Analyst workspace"
-              aria-label="Analyst workspace"
+              aria-label="Desk · Analyst workspace"
               onClick={() => setExtension("workspace")}
             >
               <LayoutDashboard size={21} />
@@ -1418,10 +1636,10 @@ export default function App() {
             <button
               className="rail-button"
               title="Watchlist"
-              aria-label="Watchlist"
+              aria-label="Saved · Watchlist"
               onClick={() => {
                 setSideTab("watchlist");
-                setShowMobileLayers(true);
+                setDrawer("layers");
               }}
             >
               <Bookmark size={21} />
@@ -1431,7 +1649,7 @@ export default function App() {
             <button
               className="rail-button"
               title="Free extensions"
-              aria-label="Free extensions"
+              aria-label="Tools · Free extensions"
               onClick={() => setExtension("extensions")}
             >
               <SquareStack size={21} />
@@ -1440,8 +1658,8 @@ export default function App() {
             <button
               className={`rail-button ${assistant ? "active" : ""}`}
               title="Local data assistant"
-              aria-label="Local data assistant"
-              onClick={() => setAssistant(!assistant)}
+              aria-label="Ask the local data assistant"
+              onClick={() => setDrawer(assistant ? null : "assistant")}
             >
               <Sparkles size={21} />
               <span>Ask</span>
@@ -1474,7 +1692,7 @@ export default function App() {
             <button
               className="icon-button sidebar-close"
               aria-label="Close layers"
-              onClick={() => setShowMobileLayers(false)}
+              onClick={dismissDrawer}
             >
               <X size={17} />
             </button>
@@ -1489,17 +1707,27 @@ export default function App() {
           <div className="sidebar-tabs">
             <button
               className={sideTab === "layers" ? "selected" : ""}
+              aria-pressed={sideTab === "layers"}
               onClick={() => setSideTab("layers")}
             >
-              <Layers3 size={14} />
-              Layers <span>{layers.length}</span>
+              Layers <span>{activeCount}</span>
             </button>
             <button
               className={sideTab === "watchlist" ? "selected" : ""}
+              aria-pressed={sideTab === "watchlist"}
               onClick={() => setSideTab("watchlist")}
             >
-              <Bookmark size={13} />
               Watchlist <span>{watchIds.length}</span>
+            </button>
+            <button className="jump-settings" onClick={() => {
+              setSideTab("layers");
+              requestAnimationFrame(() => {
+                const section = document.querySelector<HTMLElement>(".atlas-layer-controls");
+                section?.scrollIntoView({ block: "start" });
+                section?.querySelector("select")?.focus({ preventScroll: true });
+              });
+            }}>
+              Options <ChevronDown size={14} />
             </button>
           </div>
           {sideTab === "layers" ? (
@@ -1507,13 +1735,15 @@ export default function App() {
               <label className="layer-search">
                 <Search size={14} />
                 <input
+                  aria-label="Find a layer" aria-keyshortcuts="/"
                   placeholder="Find a layer…"
                   value={layerQuery}
                   onChange={(e) => setLayerQuery(e.target.value)}
                 />
-                <span>/</span>
+                <span aria-hidden="true">/</span>
               </label>
               <div className="layer-groups">
+                <p className="no-layer-results" role="status">No matching layer. Try a different name.</p>
                 <section className="layer-group global-catalog-layers">
                   <h3>GLOBAL REFERENCE CATALOG</h3>
                   {[
@@ -1579,23 +1809,23 @@ export default function App() {
                           <ChevronDown size={11} />
                         </h3>
                         {list.map((layer) => (
+                          <Fragment key={layer.id}>
                           <button
-                            key={layer.id}
                             aria-pressed={!!enabled[layer.id]}
-                            className={`layer-row ${enabled[layer.id] ? "enabled" : ""} ${layer.mode === "requires-provider" ? "needs-provider" : ""}`}
+                            className={`layer-row ${enabled[layer.id] ? "enabled" : ""}`}
                             title={layer.description}
                             onClick={() => {
-                              if (layer.mode === "requires-provider") {
-                                setExtension("sources");
+                              if (layer.id === "weather") {
+                                if (!enabled.weather && !mayChangeSelection()) return;
+                                setEnabled(v => ({ ...v, weather: !v.weather }));
+                                if (!enabled.weather) location(position.lat, position.lon);
+                                else if (selected?.kind === "weather") setSelected(null);
                                 return;
                               }
-                              if (layer.id === "weather") {
-                                setEnabled((v) => ({
-                                  ...v,
-                                  weather: !v.weather,
-                                }));
-                                void location(position.lat, position.lon);
-                                return;
+                              if (enabled[layer.id] && selected?.kind === layer.id) {
+                                if (!mayChangeSelection()) return;
+                                setFollowId(null);
+                                setSelected(null);
                               }
                               setEnabled((v) => ({
                                 ...v,
@@ -1613,15 +1843,12 @@ export default function App() {
                               {layer.label}
                               {layer.mode === "reference" && <small>REF</small>}
                             </span>
-                            {layer.mode === "requires-provider" ? (
-                              <span className="connect-label">
-                                Connect
-                                <ArrowUpRight size={10} />
-                              </span>
-                            ) : (
-                              <>
-                                <span className="layer-count">
-                                  {layer.id === "radar"
+                            <span className="layer-count">
+                                  {group.id === "connections" && !enabled[layer.id] ? "—"
+                                    : layer.id === "ships" && !feeds.ships ? "…"
+                                    : (layer.id === "cables" && !cables.data) || (layer.id === "conflict" && !conflict.data)
+                                      ? (layer.id === "cables" ? cables.error : conflict.error) ? "!" : "…"
+                                    : layer.id === "radar"
                                     ? "RADAR"
                                     : layer.id === "flightTrails"
                                       ? "ADS-B"
@@ -1650,24 +1877,32 @@ export default function App() {
                                 >
                                   <i />
                                 </span>
-                              </>
-                            )}
                           </button>
+                          {group.id === "connections" && enabled[layer.id] && (
+                            <LayerCoverage
+                              id={layer.id} vessels={feeds.ships} paused={paused}
+                              cables={cables} conflict={conflict} onView={viewCoverage}
+                              refresh={() => void refreshSources(["ships"])} refreshing={refreshing}
+                            />
+                          )}
+                          </Fragment>
                         ))}
                       </section>
                     )
                   );
                 })}
-                {imported.length > 0 && (
+                {imported.length > 0 && "imported points".includes(layerQuery.toLowerCase()) && (
                   <section className="layer-group">
                     <h3>YOUR DATA</h3>
                     <button
-                      className="layer-row enabled"
-                      onClick={() => setExtension("export")}
+                      className={`layer-row ${enabled.custom ? "enabled" : ""}`}
+                      aria-pressed={!!enabled.custom}
+                      onClick={() => setEnabled(v => ({ ...v, custom: !v.custom }))}
                     >
-                      <MapPin size={16} />
-                      <span>Imported points</span>
-                      <span className="layer-count">{imported.length}</span>
+                      <span className="layer-icon"><MapPin size={16} /></span>
+                      <span className="layer-name">Imported points</span>
+                      <span className="layer-count">{n(imported.length)}</span>
+                      <span className={`switch ${enabled.custom ? "on" : ""}`} aria-hidden="true"><i /></span>
                     </button>
                   </section>
                 )}
@@ -1779,6 +2014,7 @@ export default function App() {
                 }}
               >
                 <option value="live">Playback-verified live streams</option>
+                <option value="streams">HLS video streams</option>
                 <option value="youtube">YouTube alternatives</option>
                 <option value="clips">Recent traffic clips</option>
                 <option value="snapshots">Updating snapshots</option>
@@ -1800,6 +2036,11 @@ export default function App() {
               </select>
             </label>
             <label className="auto-scan-control">
+              <input type="checkbox" checked={!paused}
+                onChange={event => setPaused(!event.target.checked)} />
+              Automatic feed updates
+            </label>
+            <label className="auto-scan-control">
               <input
                 type="checkbox"
                 checked={autoScan}
@@ -1812,9 +2053,12 @@ export default function App() {
             <div>
               <span className="status-dot" />
               {activeCount} layers enabled
-              <button onClick={() => setEnabled({ custom: true })}>
-                Clear all
-              </button>
+              <button onClick={() => {
+                if (!mayChangeSelection()) return;
+                setEnabled(old => Object.fromEntries(Object.keys(old).map(id => [id, false])));
+                setSelected(null);
+                setFollowId(null);
+              }}>Clear all</button>
             </div>
             <button
               className="extensions-banner"
@@ -1833,6 +2077,7 @@ export default function App() {
         </aside>
         <main className="atlas-main">
           <div
+            ref={mapArea}
             className={`map-area ${mapMode === "flights" ? "flight-view" : "world-view"} ${selected ? "has-selection" : ""}`}
           >
             <Suspense
@@ -1843,6 +2088,7 @@ export default function App() {
               }
             >
               <WorldMap
+                key={atlasRevision}
                 ref={map}
                 initialView={
                   atlasEntry ||
@@ -1853,33 +2099,33 @@ export default function App() {
                 items={visible}
                 fences={fences}
                 selectedId={selected?.id}
+                selectedLocation={selected && (["weather", "cables", "ships", "places", "airports"].includes(selected.kind) ||
+                  (selected.kind === "flights" && !latestReport)) ? selected : undefined}
                 followedId={followId ?? undefined}
                 globe={globe}
                 basemap={basemap}
                 measure={measure}
+                onMeasurement={setDistanceKm}
                 paused={paused}
                 flightCoverage={
-                  mapMode === "flights" && showFlightCoverage
+                  enabled.flights && mapMode === "flights" && showFlightCoverage
                     ? flightCenter
                     : undefined
                 }
                 performanceMode={performanceMode}
                 catalog={catalogKinds.length > 0}
                 catalogKinds={catalogKinds}
-                onCatalogSelect={(o) => {
-                  selectionSequence.current++;
-                  setFollowId(null);
-                  setSelected(o);
-                  setSearchOpen(false);
-                }}
+                onCatalogSelect={(o) => select(o, false)}
                 onMotionStatus={handleMotionStatus}
                 countries={!!enabled.countries}
                 radar={!!enabled.radar}
+                cables={cables.data?.paths}
+                ships={enabled.ships ? feeds.ships?.items : undefined}
+                staleShips={!!feeds.ships?.stale || paused}
                 onCountry={(id) => {
                   const o = countryObservations.find((o) => o.id === id);
                   if (o) select(o, false);
                 }}
-                onRadarInfo={setRadarTime}
                 showFlightTrails={Boolean(enabled.flightTrails)}
                 track={
                   enabled.flightTrails || selected?.kind === "flights"
@@ -1890,11 +2136,23 @@ export default function App() {
                 onLocation={location}
                 onMove={(lat, lon, zoom) => setPosition({ lat, lon, zoom })}
                 onReady={() => setMapReady(true)}
+                onContextLost={view => {
+                  setMapReady(false);
+                  setGraphicsLost(view ? "The graphics connection was lost." :
+                    "WebGL is unavailable. You can still use lists and workspace tools.");
+                  if (view) setAtlasEntry(view);
+                }}
+                onContextRestored={restartAtlas}
                 onMapError={setMapError}
               />
             </Suspense>
             <div className="map-vignette" />
-            <div className="map-search-wrap">
+            <div className="map-search-wrap"
+              onKeyDown={event => resultNavigation(event, ".map-search input", ".search-results > button")}
+              onBlur={event => {
+                if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget))
+                  setSearchOpen(false);
+              }}>
               <div className={`map-search ${searchOpen ? "focused" : ""}`}>
                 <Search size={18} />
                 <input
@@ -1906,7 +2164,10 @@ export default function App() {
                     setSearchOpen(true);
                   }}
                   onFocus={() => setSearchOpen(true)}
-                  placeholder="Search a place, aircraft, or event…"
+                  onClick={() => setSearchOpen(true)}
+                  maxLength={100}
+                  placeholder={compactLayout ? "Search places & flights" : "Search places, aircraft, events…"}
+                  aria-keyshortcuts="Control+k Meta+k ArrowDown ArrowUp Enter"
                 />
                 <kbd>⌘ K</kbd>
                 {search && (
@@ -1915,7 +2176,8 @@ export default function App() {
                     aria-label="Clear search"
                     onClick={() => {
                       setSearch("");
-                      setCities([]);
+                      setDrawer(null);
+                      searchRef.current?.focus();
                     }}
                   >
                     <X size={14} />
@@ -1924,7 +2186,7 @@ export default function App() {
               </div>
               {searchOpen && (
                 <div className="search-results">
-                  {search.length < 2 ? (
+                  {search.trim().length < 2 ? (
                     <>
                       <span className="micro-label">EXPLORE THE WORLD</span>
                       {[
@@ -1936,7 +2198,6 @@ export default function App() {
                         <button
                           key={String(label)}
                           onClick={() => {
-                            map.current?.flyTo(Number(lon), Number(lat), 7);
                             void location(
                               Number(lat),
                               Number(lon),
@@ -1952,53 +2213,44 @@ export default function App() {
                     </>
                   ) : (
                     <>
-                      {searchMatches.length > 0 && (
-                        <span className="micro-label">IN YOUR ATLAS</span>
-                      )}
-                      {searchMatches.map((o) => (
-                        <button key={o.id} onClick={() => select(o)}>
-                          <SignalIcon kind={o.kind} />
-                          <span>
-                            {o.title}
-                            <small>{o.source}</small>
-                          </span>
-                          <ArrowUpRight size={13} />
-                        </button>
-                      ))}
-                      <span className="micro-label">
-                        PLACES {searching && "· SEARCHING"}
+                      <span className="micro-label" role="status">
+                        OBSERVATIONS &amp; PLACES {searchingPlaces && "· SEARCHING"}
                       </span>
-                      {cities.map((o) => (
-                        <button
-                          key={o.id}
-                          onClick={() => {
-                            map.current?.flyTo(o.lon, o.lat, 7);
-                            void location(o.lat, o.lon, o.title);
-                          }}
-                        >
-                          <MapPin size={15} />
+                      {searchMatches.map((o) => (
+                        <button key={o.kind + ":" + o.id} onClick={() => {
+                          if (o.kind === "search") {
+                            location(o.lat, o.lon, o.title);
+                          } else select(o);
+                        }}>
+                          {o.kind === "search" ? <MapPin size={15} /> : <SignalIcon kind={o.kind} />}
                           <span>
                             {o.title}
-                            <small>{o.description}</small>
+                            <small>{placeDescription(o)}</small>
                           </span>
                           <ArrowUpRight size={13} />
                         </button>
                       ))}
-                      {!searching &&
-                        !cities.length &&
+                      {!searchingPlaces &&
+                        !references.error &&
                         !searchMatches.length &&
-                        !searchError && (
+                        !online.error && (
                           <p>
-                            No results. Try a city name or an observed callsign.
+                            No results. Try a city, airport code or observed callsign.
                           </p>
                         )}
                     </>
                   )}
-                  {searchError && (
+                  {references.error && (
                     <div className="search-provider-error" role="status">
-                      <span>{searchError}</span>
+                      <span>{references.error}</span>
+                      <button onClick={references.retry}>Retry catalogue</button>
+                    </div>
+                  )}
+                  {online.error && (
+                    <div className="search-provider-error" role="status">
+                      <span>{online.error}</span>
                       <button
-                        onClick={() => setSearchRetry((value) => value + 1)}
+                        onClick={online.retry}
                       >
                         Retry place search
                       </button>
@@ -2007,30 +2259,8 @@ export default function App() {
                 </div>
               )}
             </div>
-            <div className="map-top-right">
-              <button
-                className={`live-chip ${paused ? "paused" : ""}`}
-                onClick={() => setPaused(!paused)}
-                title="Toggle automatic refresh"
-              >
-                {paused ? <Pause size={11} /> : <span className="status-dot" />}
-                {paused
-                  ? "PAUSED"
-                  : mapMode === "flights"
-                    ? feeds.flights?.status === "live"
-                      ? "LIVE FLIGHTS"
-                      : "CONNECTING FLIGHTS"
-                    : liveCount
-                      ? "LIVE DATA"
-                      : "CONNECTING"}
-                <span className="chip-divider" />
-                {mapMode === "flights"
-                  ? `${n(feeds.flights?.items.length || 0)} REGIONAL REPORTS`
-                  : `${n(visible.length)} OBSERVATIONS`}
-              </button>
-            </div>
             {mapMode === "flights" ? (
-              compactLayout ? (
+              compactLayout && enabled.flights ? (
                 <LiveFlightPanel
                   feed={currentFlightFeed}
                   center={flightCenter}
@@ -2039,6 +2269,8 @@ export default function App() {
                   onCoverage={toggleFlightCoverage}
                   onRegion={showLiveFlights}
                   onRefresh={() => void refresh(false)}
+                  collapsed={!compactFlightOpen}
+                  onToggle={() => setCompactFlightOpen(open => !open)}
                   onScan={() => scanAircraftAt(position.lat, position.lon)}
                 />
               ) : null
@@ -2108,6 +2340,7 @@ export default function App() {
               </button>
               <button
                 onClick={() => {
+                  if (!mayChangeSelection()) return;
                   setMapMode("world");
                   pendingFlightFocus.current = false;
                   setFollowId(null);
@@ -2129,14 +2362,6 @@ export default function App() {
                 <span className="status-dot" />
               </button>
             </div>
-            {enabled.radar && radarTime && (
-              <div className="radar-timestamp">
-                <CloudSun size={12} />
-                RADAR · {new Date(radarTime)
-                  .toISOString()
-                  .slice(11, 16)} UTC <span>RainViewer</span>
-              </div>
-            )}
             {followId && (
               <button
                 className="following-chip"
@@ -2149,68 +2374,15 @@ export default function App() {
                 <X size={12} />
               </button>
             )}
-            <div className="map-tools">
-              <button
-                aria-label="Zoom in"
-                title="Zoom in"
-                onClick={() => map.current?.zoomIn()}
-              >
-                <Plus size={19} />
-              </button>
-              <button
-                aria-label="Zoom out"
-                title="Zoom out"
-                onClick={() => map.current?.zoomOut()}
-              >
-                <Minus size={19} />
-              </button>
-              <span />
-              <button
-                aria-label="Reset world view"
-                title="Reset world view"
-                onClick={() => map.current?.reset()}
-              >
-                <Compass size={19} />
-              </button>
-              <button
-                aria-label="Weather at map centre"
-                title="Weather at map centre"
-                onClick={() => void location(position.lat, position.lon)}
-              >
-                <LocateFixed size={19} />
-              </button>
-              <button
-                className={measure ? "selected" : ""}
-                aria-label="Measure a distance"
-                title="Measure a distance"
-                onClick={() => {
-                  setMeasure(!measure);
-                  if (!measure)
-                    notify(
-                      "Click two points on the map to measure their distance",
-                    );
-                }}
-              >
-                <Ruler size={19} />
-              </button>
-              <button
-                aria-label="Create a geofence"
-                title="Create a geofence"
-                onClick={() => setExtension("fences")}
-              >
-                <Target size={19} />
-              </button>
-              <button
-                aria-label="Fullscreen map"
-                title="Fullscreen map"
-                onClick={() => {
-                  if (document.fullscreenElement) document.exitFullscreen();
-                  else document.querySelector(".map-area")?.requestFullscreen();
-                }}
-              >
-                <Expand size={18} />
-              </button>
-            </div>
+            <AtlasMapControls
+              map={map} compact={compactLayout} full={fullscreen.active} measure={measure}
+              onMeasure={toggleMeasure} onReset={resetView} onFullscreen={fullscreen.toggle}
+              onWeather={() => {
+                const center = map.current?.getView() || position;
+                location(center.lat, center.lon);
+              }}
+              onFence={() => setExtension("fences")}
+            />
             <div className="map-bottom-controls">
               <label
                 className="rendering-control"
@@ -2231,6 +2403,7 @@ export default function App() {
               <div className="view-switch">
                 <button
                   className={!globe ? "active" : ""}
+                  aria-pressed={!globe} title="Flat Atlas projection"
                   onClick={() => setGlobe(false)}
                 >
                   <Layers3 size={13} />
@@ -2238,6 +2411,7 @@ export default function App() {
                 </button>
                 <button
                   className={globe ? "active" : ""}
+                  aria-pressed={globe} title="Globe projection in Atlas"
                   onClick={() => setGlobe(true)}
                 >
                   <Globe2 size={14} />
@@ -2247,6 +2421,7 @@ export default function App() {
               <div className="basemap-control">
                 <button
                   className="basemap-button"
+                  aria-expanded={styleMenu} aria-controls="atlas-style-list"
                   onClick={() => setStyleMenu(!styleMenu)}
                 >
                   <span className={`basemap-thumb ${basemap}`} />
@@ -2258,7 +2433,7 @@ export default function App() {
                   <ChevronDown size={12} />
                 </button>
                 {styleMenu && (
-                  <div className="style-menu">
+                  <div className="style-menu" id="atlas-style-list">
                     {["dark", "satellite", "light"].map((s) => (
                       <button
                         key={s}
@@ -2287,21 +2462,19 @@ export default function App() {
                 Scan aircraft here
               </button>
             </div>
-            <div className="coordinate-readout">
-              <Crosshair size={11} /> {Math.abs(position.lat).toFixed(3)}°{" "}
-              {position.lat >= 0 ? "N" : "S"} <span>/</span>{" "}
-              {Math.abs(position.lon).toFixed(3)}°{" "}
-              {position.lon >= 0 ? "E" : "W"}{" "}
-              <span>· Z {position.zoom.toFixed(1)}</span>
-            </div>
             {loading && (
               <div className="connection-status">
                 <span className="spinner" />
                 Connecting public observation feeds…
               </div>
             )}
-            {mapError && (
-              <div className="map-error">
+            {graphicsLost ? (
+              <div className="map-error map-lost" role="status">
+                {graphicsLost}
+                <button type="button" onClick={restartAtlas}>Retry map</button>
+              </div>
+            ) : mapError && (
+              <div className="map-error" role="status">
                 <CloudSun size={14} />
                 {mapError}
                 <button
@@ -2315,23 +2488,35 @@ export default function App() {
             {measure && (
               <div className="measure-guide">
                 <Ruler size={14} />
-                Click two points to measure
+                <output>{distanceKm === undefined ? "Choose two points" : distanceKm === null
+                  ? "Choose the second point" : distanceKm < 1
+                    ? `${Math.round(distanceKm * 1000).toLocaleString()} m · great circle`
+                    : `${distanceKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km · great circle`}</output>
                 <button onClick={() => setMeasure(false)}>Done</button>
               </div>
             )}
-            {selected &&
+            {selected && detailItem &&
               (["news", "quotes"].includes(selected.kind) ? (
                 <SourceDetailCard
                   item={selected}
+                  notice={selectionNotice}
                   onClose={() => setSelected(null)}
                 />
               ) : (
                 <DetailCard
-                  item={selected}
+                  key={selected.id}
+                  item={detailItem}
+                  compact={compactLayout}
+                  onResizeSheet={() => setFocusTarget({item:selected})}
+                  notice={selectionNotice}
+                  canFollow={selectionAvailable && !paused}
+                  paused={paused}
+                  weather={weather}
+                  air={air}
                   items={observations}
                   watched={watchIds.includes(selected.id)}
                   following={followId === selected.id}
-                  onWatch={() => toggleWatch(selected.id)}
+                  onWatch={() => toggleWatch(selected.id, detailItem)}
                   onFollow={() =>
                     setFollowId((id) =>
                       id === selected.id ? null : selected.id,
@@ -2376,25 +2561,14 @@ export default function App() {
                       />
                     ) : undefined
                   }
+                  cameraRecording={cameraRecording}
                   onCameraRecordingChange={setCameraRecording}
                   onWall={addToWall}
-                  onFence={() => {
-                    setFences((v) => [
-                      ...v,
-                      {
-                        id: createId(),
-                        name: `Around ${selected.title.slice(0, 38)}`,
-                        lat: selected.lat,
-                        lon: selected.lon,
-                        radiusKm: 100,
-                      },
-                    ]);
-                    notify("100 km watch zone created");
-                  }}
+                  onFence={() => quickZone(selected)}
                 />
               ))}
             {assistant && (
-              <section className="assistant-panel">
+              <section className="assistant-panel" aria-label="Local data assistant">
                 <header>
                   <span>
                     <Sparkles size={16} />
@@ -2403,12 +2577,12 @@ export default function App() {
                   <button
                     className="icon-button"
                     aria-label="Close data assistant"
-                    onClick={() => setAssistant(false)}
+                    onClick={dismissDrawer}
                   >
                     <X size={16} />
                   </button>
                 </header>
-                <div className="assistant-content">
+                <div className="assistant-content" aria-live="polite">
                   <div className="assistant-intro">
                     <span className="assistant-spark">
                       <Sparkles size={21} />
@@ -2456,28 +2630,34 @@ export default function App() {
                   </button>
                 </form>
                 <small className="assistant-disclosure">
-                  Local data search · no AI model connected
+                  Searches observations in this browser
                 </small>
               </section>
             )}
             <button
               className="mobile-layer-toggle"
-              onClick={() => setShowMobileLayers(true)}
+              aria-description={`${activeCount} active layers`} aria-expanded={showMobileLayers}
+              onClick={() => setDrawer("layers")}
             >
               <Layers3 size={16} />
-              Layers <span>{activeCount}</span>
+              Layers <span aria-hidden="true">{activeCount}</span>
             </button>
             <button
               className="mobile-pulse-toggle"
-              onClick={() => setShowMobilePulse(true)}
+              aria-expanded={showMobilePulse}
+              onClick={() => setDrawer("pulse")}
             >
               <Activity size={16} />
               Activity
             </button>
           </div>
           <AnalystDesk
+            air={air}
+            weather={weather}
+            place={target?.title}
+            paused={paused}
             items={observations}
-            watchIds={watchIds}
+            watchlist={watchlist}
             feeds={feeds}
             onSelect={(o) => select(o)}
             onOpen={setExtension}
@@ -2486,12 +2666,15 @@ export default function App() {
         </main>
         <aside
           ref={pulseRef}
+          onKeyDown={event => resultNavigation(event, ".explorer-search input", ".activity-list > button.activity-item")}
           className={`pulse-sidebar ${showMobilePulse ? "mobile-open" : ""}`}
           aria-label="World pulse"
         >
           <div className="pulse-title">
             <h2>
-              <span className="status-dot" />
+              {activityKeys.length > 0 && (
+                <span className={`status-dot ${paused || failedSources.length || sourcePending ? "warning" : ""}`} />
+              )}
               {rightTab === "flights"
                 ? "Live flights"
                 : rightTab === "cameras"
@@ -2513,7 +2696,7 @@ export default function App() {
             <button
               className="icon-button sidebar-close"
               aria-label="Close world pulse"
-              onClick={() => setShowMobilePulse(false)}
+              onClick={dismissDrawer}
             >
               <X size={16} />
             </button>
@@ -2584,6 +2767,7 @@ export default function App() {
                 {(
                   [
                     ["live", "Live"],
+                    ["streams", "HLS"],
                     ["youtube", "YouTube"],
                     ["clips", "Clips"],
                     ["snapshots", "Images"],
@@ -2597,7 +2781,6 @@ export default function App() {
                     onClick={() => {
                       setCameraFilter(id);
                       setEnabled((v) => ({ ...v, cameras: true }));
-                      if (id === "live") setCameraRegion("all");
                     }}
                   >
                     {id === "live" && <span className="status-dot" />}
@@ -2607,23 +2790,25 @@ export default function App() {
               </div>
               <p>
                 {cameraFilter === "live"
-                  ? "Live streams checked for video playback. Select a camera to watch."
+                  ? "Live sources checked for playback."
+                  : cameraFilter === "streams"
+                    ? "Operator HLS video. Availability varies."
                   : cameraFilter === "youtube"
-                    ? "Official YouTube streams. Playback depends on your connection."
+                    ? "Official streams via YouTube."
                     : cameraFilter === "clips"
-                      ? "Operator clip catalogue; availability can lag. These are not continuous live streams."
+                      ? "Recent traffic clips. Capture times vary."
                       : cameraFilter === "snapshots"
-                        ? "Updating still images, not continuous video."
-                        : "All source types. Check each camera’s playback label."}
+                        ? "Still images that refresh periodically."
+                        : "Video, recent clips, snapshots and links."}
               </p>
             </div>
           )}
           <div className="feed-heading">
             <span>
               {rightTab === "cameras"
-                ? cameraFilter === "live"
-                  ? "WORLDWIDE · SELECT TO WATCH LIVE"
-                  : "CAMERA SOURCES · SELECT TO WATCH"
+                ? cameraRegion !== "all"
+                  ? cameraRegion.replaceAll("-", " ").toUpperCase() + " · CAMERAS"
+                  : cameraFilter === "live" ? "WORLDWIDE · SELECT TO WATCH LIVE" : "CAMERA SOURCES"
                 : rightTab === "markets"
                   ? "COINBASE · LATEST ACTUAL TRADES"
                   : rightTab === "news"
@@ -2634,25 +2819,22 @@ export default function App() {
             </span>
             <span>{filteredFeed.length.toLocaleString()}</span>
           </div>
-          {activeFeed?.status === "unavailable" && (
+          {failedSources.length > 0 && (
             <div className="source-state-banner" role="status">
-              <strong>
-                {activeFeed.items.length
-                  ? "Showing last received data"
-                  : "Source temporarily unavailable"}
-              </strong>
-              <p>
-                {activeFeed.error ||
-                  `${activeFeed.source} is retrying automatically.`}
-              </p>
-              {activeFeed.items.length > 0 && (
-                <p>
-                  Last received:{" "}
-                  {new Date(activeFeed.updatedAt).toLocaleTimeString()}
-                </p>
-              )}
-              <button onClick={() => void refresh(rightTab !== "flights")}>
-                Retry source
+              {failedSources.map(key => {
+                const feed = feeds[key];
+                return (
+                  <div key={key}>
+                    <strong>{partialFeedNote(feed) ? "Partial data" : feed.items.length ? "Showing last received data" : "Source temporarily unavailable"}</strong>
+                    <p>{feed.source} · {feed.error || partialFeedNote(feed) || (paused ? "Updates paused." : "Retrying automatically.")}</p>
+                    {feed.items.length > 0 && Number.isFinite(Date.parse(feed.updatedAt)) && (
+                      <p>Last received <time dateTime={feed.updatedAt}>{new Date(feed.updatedAt).toLocaleString()}</time></p>
+                    )}
+                  </div>
+                );
+              })}
+              <button disabled={refreshing} onClick={retryActivity}>
+                {failedSources.length > 1 ? "Retry sources" : "Retry source"}
               </button>
             </div>
           )}
@@ -2697,7 +2879,7 @@ export default function App() {
                 <p>
                   {feedPool.length
                     ? "No observations match these filters."
-                    : activeFeed?.status === "unavailable"
+                    : failedSources.length
                       ? "Waiting for this source to recover."
                       : rightTab === "cameras"
                         ? "No camera sources match these filters."
@@ -2707,12 +2889,16 @@ export default function App() {
                   <button onClick={clearExplorer}>Clear filters</button>
                 )}
                 {rightTab === "cameras" && (
-                  <button onClick={showLiveCameras}>
+                  <button onClick={() => {
+                    if (!mayChangeSelection()) return;
+                    clearExplorer();
+                    showLiveCameras();
+                  }}>
                     Show worldwide live cameras
                   </button>
                 )}
-                {!feedPool.length && (
-                  <button onClick={() => void refresh()}>Try again</button>
+                {!feedPool.length && !failedSources.length && activityKeys.length > 0 && (
+                  <button disabled={refreshing} onClick={retryActivity}>{paused ? "Load reports" : "Try again"}</button>
                 )}
               </div>
             ) : (
@@ -2783,7 +2969,7 @@ export default function App() {
                     </h3>
                     <p>
                       {o.kind === "earthquakes"
-                        ? `Depth ${Number(o.details?.depth).toFixed(1)} km · USGS`
+                        ? Number.isFinite(o.details?.depth) ? `Depth ${Number(o.details?.depth).toFixed(1)} km · USGS` : "Depth unreported · USGS"
                         : o.description}
                     </p>
                     <span className="activity-source">
@@ -2817,20 +3003,19 @@ export default function App() {
         </aside>
       </div>
       <footer className="system-bar">
-        <span>
-          <i className="status-dot" />
-          {paused
-            ? "AUTO REFRESH PAUSED"
-            : loading
-              ? "CONNECTING"
-              : downCount
-                ? `${liveCount} FEEDS CONNECTED · ${downCount} RETRYING`
-                : "SYSTEM OPERATIONAL"}
+        <span className="coordinate-readout" aria-label="Map centre">
+              <Crosshair size={11} /> {Math.abs(position.lat).toFixed(3)}°{" "}
+              {position.lat >= 0 ? "N" : "S"} <span>/</span>{" "}
+              {Math.abs(position.lon).toFixed(3)}°{" "}
+              {position.lon >= 0 ? "E" : "W"}{" "}
+              <span>· Z {position.zoom.toFixed(1)}</span>
         </span>
-        <span>
-          OPEN DATA · PUBLIC SOURCES<span className="system-separator">/</span>
-          NO SUBSCRIPTION
-        </span>
+        {(paused || loading || downCount > 0) && (
+          <span>
+            <i className="status-dot warning" />
+            {paused ? "AUTO REFRESH PAUSED" : loading ? "CONNECTING" : connectionIssues.toUpperCase()}
+          </span>
+        )}
         <span className="system-right">
           <span>{fences.length} GEOFENCES</span>
           <span>{watchIds.length} FOLLOWING</span>
@@ -2840,78 +3025,20 @@ export default function App() {
           </button>
         </span>
       </footer>
-      {toast && (
-        <div className="toast" role="status">
-          <Check size={16} />
-          {toast}
-          <button
-            aria-label="Dismiss notification"
-            onClick={() => setToast("")}
-          >
-            <X size={13} />
-          </button>
-        </div>
-      )}
+      {!extension && notice}
       {alertOpen && (
-        <section className="alerts-popover">
-          <header>
-            <h3>Area observations</h3>
-            <button
-              className="icon-button"
-              aria-label="Close alerts"
-              onClick={() => setAlertOpen(false)}
-            >
-              <X size={16} />
-            </button>
-          </header>
-          <p>Matches to your geofences while TurboWorld is open.</p>
-          {alerts.length ? (
-            alerts.slice(0, 12).map((a) => (
-              <button
-                key={a.id}
-                onClick={() => {
-                  const o = observations.find((o) => o.id === a.itemId);
-                  if (o) select(o);
-                  else map.current?.flyTo(a.lon, a.lat, 7);
-                  setAlertOpen(false);
-                }}
-              >
-                <Target size={15} />
-                <div>
-                  <b>{a.title}</b>
-                  <small>
-                    {a.fenceName} · {elapsed(a.time)}
-                  </small>
-                </div>
-                <ArrowUpRight size={12} />
-              </button>
-            ))
-          ) : (
-            <div className="empty-state">
-              <Bell size={24} />
-              <p>Create a geofence to watch for matching observations.</p>
-            </div>
-          )}
-          <footer>
-            <button
-              onClick={() => {
-                setAlertOpen(false);
-                setExtension("fences");
-              }}
-            >
-              Manage geofences
-              <ArrowRight size={13} />
-            </button>
-            <button
-              onClick={() => {
-                setAlerts([]);
-                save("alerts", []);
-              }}
-            >
-              Clear
-            </button>
-          </footer>
-        </section>
+        <AlertPanel
+          alerts={alerts}
+          onClose={() => setAlertOpen(false)}
+          onSelect={alert => {
+            const current = observations.find(o => o.id === alert.itemId);
+            if (current) select(current);
+            else map.current?.flyTo(alert.lon, alert.lat, 7);
+            setAlertOpen(false);
+          }}
+          onManage={() => { setAlertOpen(false); setExtension("fences"); }}
+          onChange={setAlerts}
+        />
       )}
       {extension && (
         <Suspense
@@ -2924,10 +3051,40 @@ export default function App() {
         >
           <Extensions
             mode={extension}
+            notice={notice}
+            cameraRecording={cameraRecording}
+            feeds={feeds} paused={paused} refreshing={refreshing} onCheck={() => void refresh()}
             items={observations}
-            cameras={[...featuredStreams, ...cameras]}
+            cameras={wallSources}
+            saved={watchlist}
+            history={() => historyBuffer.current}
+            onClearHistory={() => {
+              historyStore.clear();
+              historyWarning.current = "";
+              if (historySaveTimer.current) clearTimeout(historySaveTimer.current);
+              historySaveTimer.current = null;
+              historyBuffer.current = [];
+              dirtyHistory.current = false;
+              setTrackSamples([]);
+            }}
+            onRestored={() => {
+              restored.current = true;
+              if (historySaveTimer.current) clearTimeout(historySaveTimer.current);
+              window.location.reload();
+            }}
+            onDeleteCamera={(id, cameras, wallIds) => {
+              if (selected?.id === id && cameraRecording) throw new Error("Stop recording this camera before deleting it.");
+              const records = {...watchRecords};
+              delete records[id];
+              const ids = watchIds.filter(value => value !== id);
+              writeWatchlist(ids,records,{cameras,wallIds});
+              setCameraExtras(cameras);
+              setWatchIds(ids);
+              setWatchRecords(records);
+              if (selected?.id === id) setSelected(null);
+            }}
             fences={fences}
-            onFencesChange={setFences}
+            onFencesChange={changeZones}
             watchIds={watchIds}
             onToggleWatch={toggleWatch}
             onSelect={(o) => {
@@ -2936,22 +3093,33 @@ export default function App() {
             }}
             onClose={() => setExtension(null)}
             onNotify={notify}
-            onImport={(items) => {
-              const next = [...imported, ...items].filter(
-                (o, i, a) => a.findIndex((x) => x.id === o.id) === i,
-              );
+            imported={imported}
+            onRemoveImport={id => {
+              const next = id ? imported.filter(item => item.id !== id) : [];
+              writeImports(localStorage, imported, next);
               setImported(next);
-              save("imported", next);
-              setEnabled((v) => ({
-                ...v,
-                custom: true,
-                ...Object.fromEntries(items.map((o) => [o.kind, true])),
-              }));
-              notify(`${items.length} points imported into your atlas`);
+              if (selected?.details?.imported && (!id || selected.id === id)) setSelected(null);
+              notify(id ? "Imported point removed" : "Imported points cleared");
+            }}
+            onImport={(items) => {
+              const unique = new Map(imported.map(item => [item.id, item]));
+              for (const item of items) if (!unique.has(item.id)) unique.set(item.id, asImportedPoint(item));
+              const next = [...unique.values()];
+              if (next.length > 5000) throw new Error("Your workspace supports up to 5,000 imported points.");
+              writeImports(localStorage, imported, next);
+              setImported(next);
+              if (next.length) setEnabled(v => ({ ...v, custom:true }));
+              const added = next.length - imported.length;
+              const duplicates = items.length - added;
+              notify(!items.length ? "No points in this file." : [
+                `${added.toLocaleString()} new ${added === 1 ? "point" : "points"} imported`,
+                duplicates ? `${duplicates.toLocaleString()} already present` : "",
+              ].filter(Boolean).join(" · "));
             }}
           />
         </Suspense>
       )}
     </div>
+    </WorkspaceBoundary>
   );
 }

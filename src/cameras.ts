@@ -43,7 +43,7 @@ export function isVerifiedLiveCamera(camera: Camera) {
 }
 
 export function matchesCameraFilter(camera: Camera, filter: CameraFilter) {
-  if (!hasCameraPlayer(camera)) return false;
+  if (!hasCameraPlayer(camera)) return filter === "all" && camera.details?.mediaType === "external" && !!camera.url;
   if (filter === "live") return isVerifiedLiveCamera(camera);
   if (filter === "streams") return camera.details?.mediaType === "hls";
   if (filter === "youtube")

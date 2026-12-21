@@ -1,0 +1,807 @@
+/* Map controls reserve the actual credit height, including wrapped radar and
+   boundary credits. The map may be resized independently by the Analyst Desk. */
+.app-shell .map-area {
+  container: atlas / size;
+  --map-gap: 12px;
+  --bar-edge: calc(var(--atlas-credit-height, 26px) + var(--map-gap));
+  --card-edge: calc(var(--bar-edge) + 52px + var(--map-gap));
+  min-height: 0;
+}
+.app-shell .world-map .maplibregl-ctrl-bottom-right {
+  inset: auto 0 0 !important;
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+.app-shell .world-map .maplibregl-ctrl-attrib {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 4px 10px;
+  background: #081921ed !important;
+  color: #c1d5df !important;
+  font: 12px/1.4 Inter, sans-serif !important;
+  text-align: center;
+  text-wrap: balance;
+}
+.app-shell .world-map .maplibregl-ctrl-attrib a {
+  color: #ddf8f4 !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.app-shell .brand, .app-shell .map-search input { min-height: 44px }
+.app-shell .map-search input { min-width: 0 }
+.app-shell .map-search-wrap:has(.search-results) { z-index: 12 }
+.app-shell .search-results {
+  max-height: min(440px, calc(100cqh - var(--bar-edge) - 95px));
+  overscroll-behavior: contain;
+}
+.app-shell .map-tools {
+  top: 18px;
+  right: 14px;
+  max-height: calc(100% - var(--card-edge) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.app-shell .map-tools button { flex: none }
+.app-shell .map-bottom-controls {
+  bottom: var(--bar-edge);
+  left: 140px;
+  max-width: calc(100% - 152px);
+  flex-wrap: nowrap;
+}
+.app-shell .mobile-layer-toggle {
+  bottom: calc(var(--bar-edge) + 4px);
+  left: 14px;
+  padding-inline: 10px;
+}
+.app-shell .map-area :is(.observation-card, .source-detail-card) {
+  right: 78px;
+  top: 79px;
+  max-height: calc(100% - var(--card-edge) - 79px);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #698695 transparent;
+  scroll-padding-block: 8px;
+}
+.app-shell .map-area .observation-card { width: min(360px, 54%) }
+.app-shell .map-area .camera-detail { width: min(408px, 58%) }
+.app-shell .map-area .following-chip {
+  max-width: calc(100% - 458px);
+  overflow-wrap: anywhere;
+}
+.app-shell .flight-coverage-panel footer {
+  align-items: center;
+  min-height: 22px;
+}
+.app-shell .flight-coverage-panel footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  white-space: normal;
+  line-height: 1.3;
+  text-align: right;
+}
+.app-shell .system-right > button {
+  font-size: 12px;
+  min-height: 30px;
+}
+.app-shell .map-area .map-search { padding-block: 0 }
+.app-shell .status-dot.warning { background: #f3bf70; box-shadow: none }
+@container atlas (max-width: 796px) {
+  /* These preferences also live in Layers at all widths. */
+  .app-shell .map-bottom-controls .view-switch { display: none }
+  .app-shell .map-tools { top: 15px }
+  .app-shell .map-area .following-chip { left: 12px; max-width: 23% }
+}
+@container atlas (max-width: 590px) {
+  .app-shell .map-bottom-controls .basemap-control { display: none }
+}
+@media (max-width: 900px) {
+  .app-shell {
+    --inset-top: env(safe-area-inset-top, 0px);
+    --inset-bottom: env(safe-area-inset-bottom, 0px);
+    --header-size: calc(106px + var(--inset-top));
+    min-height: 0;
+    padding: 0 env(safe-area-inset-right) var(--inset-bottom) env(safe-area-inset-left);
+  }
+  .app-shell .topbar {
+    padding: var(--inset-top) 10px 5px;
+    grid-template-rows: 50px 50px;
+    min-height: var(--header-size);
+    height: var(--header-size);
+  }
+  .app-shell .primary-feature-nav > button,
+  .app-shell .primary-feature-nav .tools-menu-wrap > button:first-child { font-size: 12px }
+  .app-shell .header-actions .source-button {
+    display: inline-flex;
+    gap: 5px;
+    font-size: 12px;
+    padding: 0 3px;
+  }
+  .app-shell .source-button .partial-feed-count, .app-shell .system-bar { display: none }
+  .app-shell .layer-sidebar.mobile-open, .app-shell .pulse-sidebar.mobile-open {
+    top: var(--header-size);
+    bottom: var(--inset-bottom);
+    min-height: 0;
+    overscroll-behavior: contain;
+    overflow-y: auto;
+  }
+  .app-shell .layer-sidebar.mobile-open { left: env(safe-area-inset-left) }
+  .app-shell .pulse-sidebar.mobile-open { right: env(safe-area-inset-right) }
+  .app-shell .tools-menu {
+    top: var(--header-size);
+    max-height: calc(100dvh - var(--header-size) - var(--inset-bottom) - 8px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .app-shell .map-area {
+    --map-gap: 8px;
+    --card-edge: calc(var(--bar-edge) + 50px + var(--map-gap));
+  }
+  .app-shell .map-search-wrap {
+    width: auto;
+    left: var(--map-gap);
+    right: var(--map-gap);
+    top: var(--map-gap);
+  }
+  .app-shell .map-area .following-chip {
+    max-width: calc(100% - 16px);
+    right: auto;
+    left: var(--map-gap);
+    top: 60px;
+  }
+  .app-shell .map-tools {
+    flex-direction: row;
+    top: auto;
+    right: auto;
+    bottom: var(--bar-edge);
+    left: 50%;
+    transform: translateX(-50%);
+    max-height: none;
+    padding: 2px;
+    gap: 2px;
+    border-radius: 8px;
+    overflow: visible;
+  }
+  .app-shell .map-tools > span { display: none }
+  .app-shell :is(.mobile-pulse-toggle, .mobile-layer-toggle) {
+    bottom: calc(var(--bar-edge) + 3px);
+    padding-inline: 8px;
+    gap: 5px;
+    width: clamp(70px, 50% - 88px, 112px);
+  }
+  .app-shell .mobile-layer-toggle { left: var(--map-gap) }
+  .app-shell .mobile-pulse-toggle { right: var(--map-gap) }
+  .app-shell .map-area > .flight-coverage-panel {
+    bottom: var(--card-edge);
+    left: var(--map-gap);
+    right: var(--map-gap);
+    padding: 8px;
+    gap: 5px;
+    max-height: calc(100% - var(--card-edge) - 62px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .app-shell .map-area :is(.observation-card, .source-detail-card) {
+    left: var(--map-gap);
+    right: var(--map-gap);
+    top: auto;
+    bottom: var(--card-edge);
+    width: auto;
+    padding: 12px;
+    max-height: min(42dvh, calc(100% - var(--card-edge) - 144px));
+  }
+  .app-shell .map-area :is(.camera-detail, .source-detail-card) {
+    max-height: min(65dvh, calc(100% - var(--card-edge) - 62px));
+  }
+  .app-shell .flight-detail .flight-title-row {
+    margin-top: 2px;
+    margin-bottom: 5px;
+  }
+  .app-shell .flight-detail .flight-metrics { margin: 9px 0 }
+  .app-shell .map-area:has(.flight-detail) .following-chip {
+    /* The active Unfollow action is always available on the open card. */
+    display: none;
+  }
+  .app-shell .search-results {
+    max-height: min(420px, calc(100cqh - var(--bar-edge) - 70px));
+  }
+}
+@media (max-width: 410px) {
+  .app-shell :is(.mobile-layer-toggle, .mobile-pulse-toggle) svg { display: none }
+  .app-shell .flight-coverage-count { font-size: 12px }
+}
+@media (max-width: 355px) {
+  .app-shell .mobile-layer-toggle > span { display: none }
+  .app-shell .primary-feature-nav { gap: 1px }
+  .app-shell .brand { gap: 6px }
+  .app-shell .brand strong { font-size: 13px }
+  .app-shell .header-actions { gap: 2px }
+  .app-shell .flight-detail .flight-metrics dt { font-size: 12px }
+  .app-shell .flight-detail .flight-metrics dd { font-size: 16px }
+  .app-shell .map-area .flight-detail {
+    padding: 4px 9px 10px;
+    max-height: min(42dvh, calc(100% - var(--card-edge) - 129px));
+  }
+  .app-shell .flight-detail .flight-title-row { margin: 0 }
+  .app-shell .flight-detail .flight-identity { font-size: 13px }
+  .app-shell .flight-detail .flight-metrics { margin: 6px 0 }
+  .app-shell .flight-detail .flight-metrics dd { margin-top: 1px }
+  .app-shell .flight-detail .flight-metrics dd span { font-size: 12px }
+}
+@media (min-width: 610px) and (max-width: 900px) {
+  .app-shell { --header-size: calc(60px + var(--inset-top)) }
+  .app-shell .topbar {
+    grid-template-rows: 58px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-bottom: 0;
+  }
+  .app-shell .primary-feature-nav { grid-row: 1; grid-column: 2 }
+  .app-shell .header-actions { grid-column: 3 }
+  .app-shell .header-actions .source-button { display: none }
+  .app-shell .brand > div { display: none }
+  .app-shell .brand { min-width: 44px }
+  .app-shell .map-area { --side-card: min(345px, 43%) }
+  .app-shell .map-search-wrap { right: calc(var(--side-card) + 22px) }
+  .app-shell .map-search-wrap:has(.search-results) { right: var(--map-gap) }
+  .app-shell .map-area .following-chip { max-width: calc(100% - var(--side-card) - 24px) }
+  .app-shell .map-area > .flight-coverage-panel,
+  .app-shell .map-area :is(.observation-card, .source-detail-card) {
+    left: auto;
+    right: var(--map-gap);
+    top: var(--map-gap);
+    bottom: auto;
+    width: var(--side-card);
+    max-height: calc(100% - var(--bar-edge) - 15px);
+  }
+  .app-shell .mobile-pulse-toggle { right: calc(var(--side-card) + 22px) }
+  .app-shell :is(.mobile-pulse-toggle,.mobile-layer-toggle) {
+    width: calc((100% - var(--side-card) - 188px) / 2);
+    max-width: 112px;
+  }
+  .app-shell .map-tools { left: calc((100% - var(--side-card) - 14px) / 2) }
+  .app-shell .pulse-sidebar.mobile-open .activity-list { flex: 1 0 180px }
+  .app-shell .pulse-sidebar.mobile-open .activity-tabs,
+  .app-shell .pulse-sidebar.mobile-open .explorer-controls { flex: none }
+}
+@media (min-width: 610px) and (max-width: 717px) {
+  .app-shell :is(.mobile-layer-toggle, .mobile-pulse-toggle) svg { display: none }
+}
+@media (min-width: 751px) and (max-width: 900px) {
+  .app-shell .brand > div { display: block }
+  .app-shell .brand strong { font-size: 13px }
+  .app-shell .brand small { display: none }
+}
+.app-shell .system-bar .coordinate-readout {
+  position: static;
+  display: flex;
+  color: #bed6df;
+  font: 12px/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.app-shell .system-bar .coordinate-readout span { color: #9fbccb }
+.app-shell .system-bar .system-right > button { color: #b3d3dd }
+.app-shell .system-bar .coordinate-readout > svg { width: 14px; height: 14px }
+
+@media (max-width: 900px) {
+  .app-shell .map-area > .flight-coverage-panel {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 0 6px;
+  }
+  .app-shell .map-area > .flight-coverage-panel:has([aria-expanded="false"]) {
+    padding-bottom: 0;
+  }
+  .app-shell .flight-coverage-disclosure {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    min-width: 0;
+    color: #c9e3ed;
+    text-align: left;
+  }
+  .app-shell .flight-coverage-disclosure[aria-expanded="false"] svg { transform: rotate(180deg) }
+  .app-shell .flight-coverage-disclosure :is(svg, .flight-feed-status) { flex: none }
+  .app-shell .flight-coverage-disclosure .flight-feed-status {
+    font-size: 12px;
+    max-width: 52%;
+    line-height: 1.35;
+  }
+  .app-shell .flight-coverage-disclosure .flight-coverage-count {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+  .app-shell .flight-coverage-disclosure .flight-coverage-count > span {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.35;
+    padding-block: 4px;
+  }
+  .app-shell .map-area .flight-coverage-panel footer { flex-wrap: wrap }
+  .app-shell .map-area .flight-coverage-panel footer a { min-height: 40px; padding-inline: 5px }
+}
+
+.app-shell .tw-desk .tw-desk-picker > label:focus-within {
+  outline: 2px solid #7fecd6;
+  outline-offset: 1px;
+}
+.app-shell .tw-desk .tw-desk-picker label input:focus-visible { outline: none }
+.app-shell .live-flight-panel footer a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px }
+@media (max-width: 900px) {
+  .app-shell .map-area .flight-coverage-panel footer a { min-height: 44px }
+}
+@media (pointer: coarse) {
+  .app-shell :is(input:not([type=range]), select, textarea) { font-size: max(16px, 1em) }
+}
+
+/* The same actions are available in the vertical toolbar and the phone menu. */
+.map-actions { display: contents }
+.app-shell .map-tools:has(.map-actions) { z-index: 9 }
+.app-shell .map-tools button { flex-shrink: 0 }
+.app-shell .map-tools button.selected { color: #87f7e7; background: #11504b }
+.app-shell .map-tools button:focus-visible { outline-offset: -2px }
+.app-shell .measure-guide {
+  top: 79px;
+  bottom: auto;
+  left: 18px;
+  max-width: calc(100% - 104px);
+  min-height: 50px;
+  font-size: 13px;
+  display: flex;
+  gap: 7px;
+  padding: 4px 5px 4px 12px;
+  background: #122630f5;
+  color: #f8e4ad;
+}
+.app-shell .measure-guide svg { flex: none }
+.app-shell .measure-guide button {
+  margin-left: auto;
+  color: #e0f7f3;
+  background: #19524d;
+  border: 1px solid #347d75;
+  border-radius: 6px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+.app-shell .radar-timestamp {
+  top: 79px;
+  bottom: auto;
+  left: 18px;
+  max-width: calc(100% - 100px);
+  font-size: 12px;
+}
+.app-shell .radar-timestamp span { font-size: 12px }
+.app-shell .map-area:has(.measure-guide, .following-chip) .radar-timestamp { top: 140px }
+.app-shell .map-area:has(.search-results) .radar-timestamp { display: none }
+.app-shell .camera-feed-types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.app-shell .camera-feed-types > button { padding: 6px 3px }
+.app-shell .camera-feed-types > button:focus-visible { outline-offset: -3px }
+.app-shell .camera-feed-controls > p { line-height: 1.4 }
+
+/* A single scrollport keeps short drawers usable even with a keyboard open.
+   Do not let the preferences block squeeze the layer list to zero height. */
+.app-shell .layer-sidebar.mobile-open {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 59px;
+  scrollbar-width: thin;
+}
+.app-shell .layer-sidebar .sidebar-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: 54px;
+  height: 54px;
+  padding: 0 10px 0 16px;
+  background: #142633;
+  border-bottom: 1px solid #294456;
+}
+.app-shell .sidebar-heading h2 { margin-right: auto }
+.app-shell .sidebar-heading .sidebar-close { order: 2 }
+.app-shell .layer-sidebar > :is(.layer-groups,.watchlist-items,.atlas-layer-controls,.sidebar-footer) {
+  flex: none;
+  overflow: visible;
+}
+.app-shell .layer-sidebar .layer-search { padding-block: 0; margin-block: 10px 5px }
+.app-shell .layer-sidebar .layer-search input { min-width: 0 }
+.app-shell .layer-sidebar .layer-search:focus-within { outline: 2px solid #89eedc }
+.app-shell .layer-sidebar .layer-search input:focus-visible { outline: none }
+.app-shell .layer-sidebar .sidebar-tabs { gap: 9px; margin-inline: 12px; justify-content: space-between }
+.app-shell .layer-sidebar .sidebar-tabs button { font-size: 13px; gap: 4px; flex: none }
+.app-shell .layer-sidebar .sidebar-tabs button:focus-visible { outline-offset: -3px }
+.app-shell .layer-sidebar .sidebar-tabs .jump-settings { color: #abe1db }
+.app-shell .layer-sidebar .layer-groups { padding-bottom: 16px }
+.app-shell .layer-sidebar .layer-group:not(:has(.layer-row)) { display: none }
+.app-shell .layer-sidebar .layer-row { text-align: left }
+.app-shell .layer-sidebar .layer-name { line-height: 1.45; overflow: visible }
+.app-shell .layer-sidebar .layer-count, .app-shell .layer-sidebar .connect-label,
+.app-shell .layer-sidebar .switch { flex: none }
+.app-shell .layer-sidebar .auto-scan-control { color: #b9d4df !important; cursor: pointer; gap: 10px }
+.app-shell .layer-sidebar .auto-scan-control input { width: 18px; height: 18px; flex: none }
+.app-shell .layer-sidebar .watchlist-row b { font-size: 14px; line-height: 1.45; color: #e6f1f8 }
+.app-shell .layer-sidebar .watchlist-row small { font-size: 12px; line-height: 1.45; color: #b2ccd9 }
+.app-shell .layer-sidebar .no-layer-results { color: #aac8d7; font-size: 14px; padding: 8px }
+.app-shell .layer-groups:has(.layer-row) .no-layer-results { display: none }
+.app-shell .layer-sidebar:has(.watchlist-items) :is(.atlas-layer-controls, .sidebar-footer) { display: none }
+.app-shell .layer-sidebar .sidebar-footer > div { gap: 8px }
+.app-shell .layer-sidebar .sidebar-footer > div button { margin-left: auto; min-width: 60px }
+.app-shell .layer-sidebar .atlas-layer-controls { scroll-margin-top: 3px }
+.app-shell .layer-sidebar .sidebar-tabs .jump-settings > svg { flex: none }
+.app-shell .layer-sidebar .layer-group h3 { padding-bottom: 4px }
+.app-shell.atlas-fullscreen :is(.topbar,.nav-rail,.system-bar,.tw-desk),
+.app-shell.atlas-fullscreen .pulse-sidebar:not(.mobile-open) { display: none }
+.app-shell.atlas-fullscreen .layer-sidebar.mobile-open {
+  left: env(safe-area-inset-left);
+  top: env(safe-area-inset-top);
+  bottom: env(safe-area-inset-bottom);
+}
+.app-shell.atlas-fullscreen .workspace-body { flex: 1 1 100% }
+.app-shell.atlas-fullscreen .map-area { min-height: 0 }
+@media (max-width: 900px) {
+  .app-shell .map-tools:has(.map-actions) { z-index: 15 }
+  .app-shell .map-tools .map-actions {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    background: #0c202cfb;
+    color: #d2e8f5;
+    border: 1px solid #50768c;
+    border-radius: 10px;
+    padding: 6px;
+    width: min(258px, 100vw - 24px);
+    max-height: calc(100cqh - var(--bar-edge) - 68px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 12px 36px #030a11a6;
+  }
+  .app-shell .map-tools .map-actions button {
+    display: flex;
+    justify-content: flex-start;
+    text-align: left;
+    width: 100%;
+    padding: 0 10px;
+    gap: 12px;
+    border-radius: 5px;
+    font-size: 14px;
+    color: #e0eff4;
+  }
+  .app-shell .map-tools .map-actions button svg { width: 18px; height: 18px; color: #96e9da }
+  .app-shell .map-tools > button:last-child { display: flex }
+  .app-shell .measure-guide, .app-shell .radar-timestamp {
+    left: var(--map-gap);
+    top: 62px;
+    max-width: calc(100% - 16px);
+  }
+  .app-shell .map-area:has(.measure-guide, .following-chip) .radar-timestamp { top: 122px }
+  .app-shell .map-area:has(.measure-guide) .radar-timestamp { display: none }
+  .app-shell .map-area .map-error, .app-shell .map-area .connection-status {
+    left: var(--map-gap);
+    right: var(--map-gap);
+    top: 62px;
+    bottom: auto;
+    padding: 6px 9px;
+    max-height: calc(100% - var(--card-edge) - 68px);
+    overflow-y: auto;
+    max-width: 100%;
+  }
+  .app-shell.atlas-fullscreen { --header-size: env(safe-area-inset-top) }
+  .app-shell .pulse-sidebar.mobile-open {
+    scroll-padding-top: 58px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .app-shell .pulse-sidebar.mobile-open .pulse-title {
+    position: sticky;
+    top: 0;
+    background: #112432;
+    z-index: 2;
+    height: 54px;
+    min-height: 54px;
+    border-bottom: 1px solid #314c5d;
+  }
+  .app-shell .pulse-sidebar.mobile-open > :not(.pulse-title) { flex: none }
+  .app-shell .pulse-sidebar.mobile-open .activity-list {
+    flex: 1 0 auto;
+    overflow: visible;
+    min-height: 170px;
+  }
+  .app-shell .pulse-sidebar.mobile-open .activity-item { scroll-margin-block: 3px }
+}
+@media (min-width: 610px) and (max-width: 900px) {
+  .app-shell .measure-guide { max-width: calc(100% - var(--side-card) - 24px) }
+  .app-shell .map-tools .map-actions { width: min(268px, 100vw - var(--side-card) - 40px) }
+  .app-shell .map-area .map-error, .app-shell .map-area .connection-status {
+    right: calc(var(--side-card) + 22px);
+  }
+}
+
+/* The camera name replaces the generic category. Put the picture before
+   navigation so even the shortest phone shows the video immediately. */
+.app-shell .camera-detail .rich-card-header { gap: 6px }
+.app-shell .camera-detail .rich-card-header h2 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+.app-shell .camera-detail .rich-card-header > div { flex: none }
+.app-shell .camera-detail .tw-camera-player { margin-top: 8px }
+.app-shell .camera-detail .camera-navigator { margin: 10px 0 }
+@media (max-width: 900px) {
+  .app-shell .map-area .camera-detail { padding: 4px 9px 10px }
+  .app-shell .camera-detail .rich-card-header h2 { font-size: 15px }
+  .app-shell .camera-detail .tw-camera-player { margin-top: 4px }
+  .app-shell .camera-detail .tw-camera-playback-heading { padding: 4px 9px }
+}
+@media (min-width: 610px) and (max-width: 900px) and (max-height: 485px) {
+  .app-shell .camera-detail .tw-camera-picture:has(video, img) {
+    max-height: max(120px, calc(100cqh - var(--bar-edge) - 109px));
+    width: 100%;
+  }
+}
+.app-shell .toast {
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 0 0 0 14px;
+  max-width: min(415px, 100vw - 24px);
+  top: calc(env(safe-area-inset-top) + 9px);
+  bottom: auto;
+  pointer-events: none;
+}
+.app-shell .toast > svg { flex: none }
+.app-shell .toast > span { min-width: 0; overflow-wrap: anywhere }
+.app-shell .toast button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: #ccf8f1;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+@media (max-width: 609px) {
+  .app-shell .toast { top: calc(env(safe-area-inset-top) + 2px) }
+}
+@media (max-width: 900px) {
+  .app-shell .pulse-sidebar.mobile-open .activity-tabs {
+    margin: 0 6px;
+    flex-wrap: nowrap;
+  }
+  .app-shell .pulse-sidebar.mobile-open .activity-tabs button {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 12px;
+    padding: 8px 3px;
+  }
+  .app-shell .camera-feed-controls { padding: 8px 12px 0 }
+  .app-shell .camera-feed-types { gap: 4px }
+  .app-shell .camera-feed-controls > p { margin: 6px 0 0 }
+  .app-shell .feed-heading { padding: 6px 12px }
+  .app-shell .explorer-controls { padding: 8px 12px }
+  .app-shell .explorer-search { padding: 0 6px; gap: 3px }
+  .app-shell .explorer-search input { font-size: 16px }
+  .app-shell .activity-item { padding: 12px }
+}
+@media (max-width: 609px) {
+  .app-shell .camera-detail .tw-camera-picture:has(video, img) {
+    width: 100%;
+    max-height: max(110px, calc(100cqh - var(--card-edge) - 143px));
+  }
+}
+@media (min-width: 610px) and (max-width: 900px) and (max-height: 485px) {
+  .app-shell .map-tools .map-actions {
+    width: min(416px, 100vw - var(--side-card) - 36px);
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .app-shell .map-tools .map-actions button { gap: 6px; padding: 0 4px }
+  .app-shell .map-tools .map-actions button svg { flex: none }
+  .app-shell .map-tools .map-actions button:last-child {
+    grid-column: 1/-1;
+    justify-content: center;
+  }
+}
+
+.app-shell .map-area .radar-timestamp {
+  padding: 0 0 0 9px;
+  gap: 4px;
+  border-color: #486b7e;
+  background: #0c2330f2;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+.app-shell .map-area .radar-timestamp.is-stale { border-color: #b88943 }
+.app-shell .map-area .radar-timestamp span { color: #c7ecff }
+.app-shell .map-area .radar-timestamp.is-stale span { color: #fcda98 }
+.app-shell .radar-timestamp time { white-space: nowrap }
+.app-shell .radar-timestamp button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+}
+.app-shell .map-area:has(.map-error, .connection-status, .atlas-catalog-recovery) .radar-timestamp {
+  display: none;
+}
+@media (min-width: 901px) {
+  .app-shell .map-area:has(.observation-card, .source-detail-card) .radar-timestamp {
+    max-width: calc(100% - min(408px,58%) - 108px);
+  }
+}
+@media (max-width: 900px) {
+  .app-shell .radar-timestamp span { display: inline }
+  .app-shell .map-area:has(.flight-detail) .radar-timestamp { top: 62px }
+}
+@media (min-width: 610px) and (max-width: 900px) {
+  .app-shell .radar-timestamp { max-width: calc(100% - var(--side-card) - 24px) }
+}
+@media (max-width: 609px) {
+  .app-shell .map-area:has(.camera-detail, .source-detail-card) .radar-timestamp { display: none }
+}
+.app-shell .layer-sidebar .layer-coverage {
+  margin: 0 4px 10px;
+  padding: 6px 10px 8px;
+  background: #10232e;
+  border-radius: 6px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.app-shell .layer-sidebar .layer-coverage p {
+  margin: 0;
+  width: 100%;
+  font: 13px/1.45 Inter, sans-serif;
+  color: #c1dbe6;
+}
+.app-shell .layer-sidebar .layer-coverage button {
+  flex: auto;
+  min-height: 44px;
+  font-size: 13px;
+  color: #adf1df;
+  background: #173a42;
+  border: 1px solid #487078;
+  border-radius: 5px;
+}
+.app-shell .layer-sidebar .layer-coverage button:hover { background: #265660 }
+.app-shell .layer-sidebar .layer-coverage button:disabled { opacity: .65 }
+.app-shell :is(.detail-description,.tw-ext-connection-note) a { color: #9ce8f8; text-decoration: underline }
+
+/* Leave space for the actual report in short sheets. Keep the title, category
+   and primary controls together even when long place names wrap. */
+.app-shell .rich-card-header { align-items: flex-start; gap: 8px }
+.app-shell .flight-detail .rich-card-header,
+.app-shell .camera-detail .rich-card-header { align-items: center }
+.app-shell .rich-card-header > div { flex: none }
+.app-shell .rich-card-header hgroup { min-width: 0; padding-block: 3px 9px }
+.app-shell .rich-card-header hgroup p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #9be9da;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.app-shell .rich-card-header hgroup h2 {
+  font-size: 20px;
+  line-height: 1.28;
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+.app-shell .rich-card .observation-meta {
+  color: #bcd3e1;
+  font-size: 12px;
+  line-height: 1.45;
+  column-gap: 12px;
+  row-gap: 4px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+.app-shell .rich-card .source-credit,
+.app-shell .rich-card .card-actions a,
+.app-shell .rich-card .card-actions button {
+  color: #c7e4ec;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.app-shell .rich-card .card-actions > * {
+  min-height: 44px;
+  border-color: #436779;
+}
+.app-shell .rich-card .card-actions > :hover { background: #215060 }
+.app-shell .rich-card .source-credit > svg { flex: none }
+.app-shell .rich-card .country-hero > div,
+.app-shell .rich-card .weather-hero > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-shell .rich-card .detail-notice {
+  font-size: 13px;
+  color: #c5dbe8;
+  line-height: 1.45;
+  margin: 0;
+}
+@media (max-width: 609px) {
+  .app-shell .map-area .observation-card:not(.flight-detail, .camera-detail) {
+    padding: 5px 11px 12px;
+    max-height: min(50dvh, calc(100% - var(--card-edge) - 108px));
+  }
+}
+@media (max-width: 900px), (max-height: 720px) {
+  .app-shell .rich-card-header hgroup { padding-block: 4px 6px }
+  .app-shell .rich-card-header hgroup h2 { font-size: 17px; margin-top: 1px }
+  .app-shell .rich-card .detail-tabs { gap: 5px 12px; margin: 2px 0 7px }
+  .app-shell .rich-card .detail-tabs button { font-size: 13px }
+  .app-shell .rich-card .detail-description { line-height: 1.5 !important }
+  .app-shell .rich-card :is(.country-hero, .weather-hero) { padding: 6px; gap: 10px }
+  .app-shell .rich-card .country-hero strong { margin-top: 2px }
+  .app-shell .rich-card .country-code { padding: 8px; font-size: 20px }
+  .app-shell .rich-card .weather-hero span { margin: 0; line-height: 1.4 }
+  .app-shell .rich-card .weather-hero strong { font-size: 23px }
+  .app-shell .rich-card .nearby-flights-action { margin-block: 6px 0 }
+}
+@media (max-width: 355px) {
+  .app-shell .rich-card .card-actions { flex-wrap: wrap }
+  .app-shell .rich-card .card-actions > * { flex-grow: 1; justify-content: center; padding-inline: 6px }
+  .app-shell .rich-card .detail-tabs { justify-content: space-between; gap: 4px 7px }
+}
+
+.app-shell .search-results button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-shell .search-results button > svg { flex: none }
+
+/* A tap or a vertical swipe on the title can fold a phone's details sheet.
+   The body keeps native scrolling and the map keeps its own touch gestures. */
+.app-shell .rich-card-header[data-foldable] > :is(hgroup,h2,span) {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  min-width: 0;
+}
+.app-shell .map-area .observation-card.rich-card[data-folded] {
+  padding: 2px 8px 2px 12px;
+  bottom: var(--card-edge);
+  top: auto;
+}
+.app-shell .rich-card[data-folded] .rich-card-header { align-items: center }
+.app-shell .rich-card[data-folded] .rich-card-header h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.app-shell .rich-card[data-folded] h2 svg { color: #67ead2; vertical-align: -2px }
+@media (max-width: 360px) {
+  .app-shell .flight-detail .rich-card-header > span { letter-spacing: 0 }
+  .app-shell .flight-detail .rich-card-header > span svg { display: none }
+}
+
+.app-shell .map-error.map-lost button {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border: 1px solid #638899;
+  border-radius: 5px;
+  background: #123341;
+  color: #e6f9ff;
+}

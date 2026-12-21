@@ -1,3 +1,4 @@
+import { subscribeVisibleTime } from "./useVisibleTime";
 import { useEffect, useMemo, useState } from "react";
 import {
   FLIGHT_REPORT_FRESH_MS,
@@ -37,8 +38,7 @@ export default function FlightSourceStatus({
     const current = Date.now();
     setNow(current);
     if (variant === "panel") {
-      const timer = window.setInterval(() => setNow(Date.now()), 1000);
-      return () => window.clearInterval(timer);
+      return subscribeVisibleTime(setNow);
     }
     if (!mayBeLive || newest - current > FLIGHT_REPORT_FUTURE_MS) return;
     const untilHeld = newest + FLIGHT_REPORT_FRESH_MS + 1 - current;

@@ -1,3 +1,4 @@
+import { useVisibleTime } from "./useVisibleTime";
 import { memo, useEffect, useState } from "react";
 import { Plane, Pause, Radio } from "lucide-react";
 export type MotionStatus = {
@@ -13,11 +14,7 @@ export type MotionStatus = {
   };
 };
 export const UtcClock = memo(function UtcClock() {
-  const [time, setTime] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
+  const time = new Date(useVisibleTime());
   return (
     <span className="utc-clock">
       {time.toISOString().slice(11, 19)}

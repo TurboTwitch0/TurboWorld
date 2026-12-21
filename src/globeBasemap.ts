@@ -4,7 +4,7 @@ import {
   Credit,
   GeographicTilingScheme,
   UrlTemplateImageryProvider,
-  type ImageryLayer,
+  ImageryLayer,
   type Viewer,
 } from "cesium";
 
@@ -17,9 +17,13 @@ export type BasemapStatus = "loading" | "ready" | "partial" | "unavailable";
 export function attachGlobeBasemap(
   viewer: Viewer,
   onStatus: (status: BasemapStatus) => void,
+  softwareRenderer = false,
 ) {
   const { imageryLayers, scene } = viewer;
-  const preview = imageryLayers.addImageryProvider(
+  // Avoid high-tap texture sampling on software renderers. Keep the full
+  // imagery pyramid, mipmaps and the GPU default on hardware.
+  const options = softwareRenderer ? { maximumAnisotropy: 1 } : undefined;
+  const preview = new ImageryLayer(
     new UrlTemplateImageryProvider({
       url: `${buildModuleUrl("Assets/Textures/NaturalEarthII/")}{z}/{x}/{reverseY}.jpg`,
       tilingScheme: new GeographicTilingScheme(),
@@ -28,8 +32,9 @@ export function attachGlobeBasemap(
         '<a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a>',
       ),
     }),
-    0,
+    options,
   );
+  imageryLayers.add(preview, 0);
   let detail: ImageryLayer | undefined;
   let removeDetailError: (() => void) | undefined;
   let removePaintListener: (() => void) | undefined;
@@ -56,7 +61,8 @@ export function attachGlobeBasemap(
       removeDetailError?.();
       showPreview();
       if (detail) imageryLayers.remove(detail);
-      detail = imageryLayers.addImageryProvider(provider, 1);
+      detail = new ImageryLayer(provider, options);
+      imageryLayers.add(detail, 1);
       removeDetailError = provider.errorEvent.addEventListener(() => {
         if (!active || attempt !== generation) return;
         stopWaitingForPaint();

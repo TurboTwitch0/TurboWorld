@@ -1,0 +1,125 @@
+"""Run the Playwright checks sequentially against local TurboWorld servers.
+
+The preview uses built assets. The media fixtures import the development
+modules directly. Each run has its own log, screenshots and reports, even
+when a later provider or test fails.
+"""
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+GROUPS = {
+    "core": """immersive-workspace-check 4k-rendering-check globe-atlas-handoff-check
+               browser-smoke expanded-browser-smoke""",
+    "compat": """feed-compatibility-check polish-recovery-check product-polish-check
+                 unified-site-check live-camera-smoke live-flight-ui-check safari-flight-check
+                 globe-texture-reuse-check globe-imagery-recovery-check safari-hosted-fallback-check""",
+    "atlas": """atlas-tiles-check atlas-tiles-check:webkit workspace-actions-check
+                workspace-actions-check:webkit atlas-interactions-check environment-browser-check atlas-recovery-check
+                reference-search-check regional-layers-check imported-points-check workspace-restore-check""",
+    "globe": """aircraft-density-check globe-tools-check tracking-visual-check director-edit-record-check""",
+    "recovery": """graphics-recovery-check startup-recovery-check visibility-polling-check flight-cadence-check""",
+    "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check
+                 responsive-layout-check:webkit""",
+    "access": """accessibility-browser-check:phone accessibility-browser-check:landscape accessibility-browser-check""",
+    "cameras": """camera-wall-check camera-wall-check:webkit camera-wall-check:canvas
+                  camera-recording-check camera-recording-check:phone""",
+    "media": """camera-playback-recovery-check youtube-player-check youtube-player-check:webkit camera-refresh-check
+                camera-refresh-check:webkit camera-provider-audit camera-provider-audit:webkit""",
+    "performance": "map-motion-proof map-performance terrain-performance session-check",
+    # Run separately. Availability depends on the provider and local network.
+    "youtube": "youtube-wall-audit",
+}
+DEV = {"camera-playback-recovery-check", "youtube-player-check", "camera-refresh-check", "camera-provider-audit"}
+VIEWPORTS = {"phone": (320, 568), "landscape": (844, 390)}
+
+
+def server(value):
+    target = urlsplit(value)
+    if (target.scheme not in ("http", "https") or target.hostname not in ("localhost", "127.0.0.1", "terminal.local")
+            or target.username or target.password or target.path not in ("", "/") or target.query or target.fragment):
+        raise argparse.ArgumentTypeError("Use a local HTTP origin without credentials")
+    return value.rstrip("/")
+
+
+def execute(name, dest, args):
+    script, _, variant = name.partition(":")
+    url = args.dev if script in DEV else args.preview
+    env = {key: val for key, val in os.environ.items() if not key.startswith("TW_")}
+    env.update(TURBOWORLD_TEST_URL=url, TURBOWORLD_TEST_OUTPUT=str(dest), TURBOWORLD_PERF_OUTPUT=str(dest))
+    for key in ("CINEMA", "4K", "HANDOFF", "FALLBACK"):
+        env["TW_" + key + "_URL"] = url
+        env["TW_" + key + "_OUT"] = str(dest)
+    command = [sys.executable, "-u", str(ROOT / "tests" / (script + ".py"))]
+    if variant == "webkit":
+        env.update(TW_ENGINE="webkit", TW_CAMERA_ENGINE="webkit")
+    if variant == "canvas":
+        env["TW_CANVAS_RECORD"] = "1"
+    if variant in VIEWPORTS:
+        width, height = VIEWPORTS[variant]
+        env.update(TW_WIDTH=str(width), TW_HEIGHT=str(height))
+    if script == "responsive-layout-check":
+        command += ["--select", "--engine", variant or "chromium"]
+    if script == "accessibility-browser-check":
+        env["TW_A11Y_SCREENSHOTS"] = "1"
+    if script == "camera-provider-audit":
+        # A full YouTube wall is exercised separately in the youtube group.
+        env["TW_CAMERA_TYPES"] = "hls,clip,snapshot,embed"
+    if script == "session-check" and args.endurance:
+        env.update(TW_CYCLES="12", TW_DWELL="24")
+    dest.mkdir(parents=True)
+    with (dest / "run.log").open("w") as log:
+        print(name, flush=True)
+        start = time.monotonic()
+        result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env)
+    elapsed = round(time.monotonic() - start, 1)
+    print(f"  Exit {result.returncode} in {elapsed}s", flush=True)
+    if result.returncode:
+        print("\n".join((dest / "run.log").read_text(errors="replace").splitlines()[-12:]))
+    return {"case": name, "seconds": elapsed, "exit": result.returncode}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("groups", nargs="*", help=", ".join(GROUPS) + ", or all (excludes youtube)")
+    parser.add_argument("--preview", type=server, default=os.getenv("TURBOWORLD_TEST_URL", "http://127.0.0.1:4173"))
+    parser.add_argument("--dev", type=server, default="http://127.0.0.1:4175")
+    parser.add_argument("--out", type=Path, help="New output directory, defaults to a timestamp under playwright-results")
+    parser.add_argument("--endurance", action="store_true", help="Use twelve longer round trips in session-check")
+    parser.add_argument("--list", action="store_true")
+    args = parser.parse_args()
+    if args.list:
+        for group, cases in GROUPS.items():
+            print(group, " ".join(cases.split()), sep="  ")
+        return
+    choices = args.groups or ["core"]
+    unknown = set(choices).difference(GROUPS, {"all"})
+    if unknown:
+        parser.error("Unknown group " + ", ".join(sorted(unknown)))
+    if "all" in choices:
+        choices = [key for key in GROUPS if key != "youtube" or "youtube" in choices]
+    start = datetime.now(timezone.utc)
+    root = (args.out or ROOT / "playwright-results" / start.strftime("%Y%m%dT%H%M%SZ")).resolve()
+    root.mkdir(parents=True, exist_ok=False)
+    print("Writing diagnostics to", root, flush=True)
+    summary = {"startedAt": start.isoformat(), "results": []}
+    for group in dict.fromkeys(choices):
+        for name in GROUPS[group].split():
+            result = execute(name, root / name.replace(":", "-"), args)
+            summary["results"].append(result)
+            (root / "results.json").write_text(json.dumps(summary, indent=2) + "\n")
+    failed = [row["case"] for row in summary["results"] if row["exit"]]
+    if failed:
+        raise SystemExit("Checks that exited with errors: " + ", ".join(failed))
+    print("All scripts exited successfully. Inspect per-provider and performance reports for coverage.")
+
+
+if __name__ == "__main__":
+    main()

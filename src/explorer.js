@@ -13,7 +13,7 @@ import { haversineKm } from './workspace.js';
  */
 
 const JET_TYPES = /^(C25|C56|C68|CL3|CL6|GLF|G150|G280|GALX|FA[0-9]|BE4|E50|E55|HDJT|LJ)/;
-const SEARCH_DETAILS = ['callsign', 'registration', 'aircraftType', 'country', 'operator', 'region'];
+const SEARCH_DETAILS = ['callsign', 'registration', 'aircraftType', 'country', 'operator', 'region', 'icao', 'iata', 'ident', 'hex', 'code', 'countryCode', 'iso3', 'municipality', 'callSign', 'mmsi', 'imo', 'indicator', 'collection'];
 const titleCollator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
 /**
@@ -112,5 +112,49 @@ export function exploreItems(items, {
     const distances = new Map(filtered.map(item => [item, located(item.lat, item.lon) ? haversineKm(center.lat, center.lon, item.lat, item.lon) : null]));
     return filtered.sort((a, b) => compareNumbers(distances.get(a) ?? null, distances.get(b) ?? null, false));
   }
+  if (terms.length && sort === 'default') return rankMatches(filtered, query);
   return filtered;
+}
+
+/** Rank already matched results, preserving provider order for equal scores.
+ * Always evaluate expensive normalization once per record, not per comparison.
+ * @template {Observation} T
+ * @param {readonly T[]} items
+ * @param {string} query
+ * @returns {T[]}
+ */
+export function rankMatches(items, query) {
+  const needle = normalize(query).trim().replace(/\s+/g, ' ');
+  if (!needle) return [...items];
+  return items.map(item => {
+    const title = normalize(item.title).trim();
+    const codes = ['callsign', 'registration', 'icao', 'iata', 'ident', 'hex', 'code', 'iso3', 'callSign', 'mmsi', 'imo', 'indicator']
+      .map(key => normalize(item.details?.[key]).trim()).filter(Boolean);
+    let score = 6;
+    if (title === needle || codes.includes(needle)) score = 0;
+    else if (title.startsWith(needle + ' ')) score = 1;
+    else if (title.startsWith(needle) || codes.some(value => value.startsWith(needle))) score = 2;
+    else if (title.includes(' ' + needle)) score = 3;
+    else if (title.includes(needle)) score = 4;
+    else if (needle.split(' ').every(term => title.includes(term))) score = 5;
+    return { item, score };
+  }).sort((a, b) => a.score - b.score).map(({ item }) => item);
+}
+
+/** Feeds that can contribute to this view, including partial outages.
+ * Verified webcams, saved custom sources and YouTube need no traffic catalogue.
+ * @param {string} tab
+ * @param {string} cameraFilter
+ * @param {string} cameraRegion
+ * @returns {string[]}
+ */
+export function activitySourceKeys(tab, cameraFilter, cameraRegion) {
+  if (tab === 'events') return ['earthquakes', 'events'];
+  if (tab === 'markets') return ['quotes'];
+  if (tab !== 'cameras') return [tab];
+  if (['live', 'youtube'].includes(cameraFilter)) return [];
+  const keys = [];
+  if (cameraFilter !== 'streams' && ['all','london'].includes(cameraRegion)) keys.push('cameraLondon');
+  if (cameraFilter !== 'clips' && ['all','california'].includes(cameraRegion)) keys.push('cameraCalifornia');
+  return keys;
 }

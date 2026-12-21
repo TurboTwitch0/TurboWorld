@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { exploreItems, matchesFlightFilter } from '../src/explorer.js';
+import { exploreItems, matchesFlightFilter, activitySourceKeys } from '../src/explorer.js';
 
 const now = Date.parse('2026-11-16T12:00:00Z');
 const report = (id, changes = {}) => ({
@@ -98,5 +98,38 @@ test('every explorer mode returns a new array and preserves frozen input records
     assert.equal(result.includes(first), true);
     assert.equal(result.includes(second), true);
     assert.deepEqual(ids(reports), ['z', 'a']);
+  }
+});
+
+test("rank exact callsigns, codes and titles before partial and descriptive matches", () => {
+  const rows = [
+    report("desc", { title: "B", description: "Heathrow LHR service" }),
+    report("phrase", { title: "London LHR" }),
+    report("icao", { title: "Heathrow Airport", details: { iata: "LHR" } }),
+    report("start", { title: "LHR shuttle" }),
+    report("callsign", { title: "Flight", details: { callsign: "LHR" } }),
+  ];
+  assert.deepEqual(ids(exploreItems(rows, { query: " lHr " })), ["icao", "callsign", "start", "phrase", "desc"]);
+  assert.deepEqual(ids(rows), ["desc", "phrase", "icao", "start", "callsign"]);
+});
+
+test("combined feeds retry only the services that can supply the active filter", () => {
+  assert.deepEqual(activitySourceKeys('events'), ['earthquakes', 'events']);
+  assert.deepEqual(activitySourceKeys('markets'), ['quotes']);
+  assert.deepEqual(activitySourceKeys('cameras','all','all'), ['cameraLondon','cameraCalifornia']);
+  assert.deepEqual(activitySourceKeys('cameras','streams','all'), ['cameraCalifornia']);
+  assert.deepEqual(activitySourceKeys('cameras','clips','all'), ['cameraLondon']);
+  assert.deepEqual(activitySourceKeys('cameras','snapshots','london'), ['cameraLondon']);
+  assert.deepEqual(activitySourceKeys('cameras','streams','london'), []);
+  for (const type of ['youtube','live']) assert.deepEqual(activitySourceKeys('cameras',type,'all'), []);
+});
+
+test('AIS identities and annual indicator codes rank ahead of incidental text matches', () => {
+  const marine = report('ship', {kind:'ships', details:{mmsi:'123456789', callSign:'ABCD', imo:'1234321'}});
+  const series = report('country', {kind:'conflict', details:{indicator:'VC.BTL.DETH'}});
+  const other = report('other', {description:'123456789 ABCD 1234321 VC.BTL.DETH'});
+  for (const query of ['123456789','abcd','1234321','VC.BTL.DETH']) {
+    assert.deepEqual(ids(exploreItems([other, marine, series],{query})),
+      [query==='VC.BTL.DETH' ? 'country' : 'ship', 'other']);
   }
 });

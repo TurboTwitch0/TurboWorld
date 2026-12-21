@@ -226,7 +226,7 @@ test('search text is encoded into a fixed provider URL', async () => {
 });
 
 test('weather observation time accounts for provider timezone offset', async () => {
-  const data = await loadFeed('weather', {}, { storage: new Map(), request: async () => ({ current: { time: '2026-11-15T20:00', temperature_2m: 12, apparent_temperature: 10, wind_speed_10m: 5, weather_code: 0 }, utc_offset_seconds: -18000, timezone: 'America/New_York', daily: {} }) });
+  const data = await loadFeed('weather', {}, { storage: new Map(), now: () => Date.parse('2026-11-16T01:00Z'), request: async () => ({ current: { time: '2026-11-15T20:00', temperature_2m: 12, apparent_temperature: 10, wind_speed_10m: 5, weather_code: 0 }, utc_offset_seconds: -18000, timezone: 'America/New_York', daily: {} }) });
   assert.equal(data.items[0].time, '2026-11-16T01:00:00.000Z');
   assert.equal(data.items[0].details.modelBased, true);
   assert.deepEqual(data.items[0].details.hourlyForecast, []);
@@ -234,7 +234,7 @@ test('weather observation time accounts for provider timezone offset', async () 
 
 test('hourly weather keeps upcoming model times, valid values, and a bounded horizon', async () => {
   const data = await loadFeed('weather', { lat: 27.717, lon: 85.324 }, {
-    storage: new Map(),
+    storage: new Map(), now: () => Date.parse('2026-12-06T18:15Z'),
     request: async url => {
       const query = new URL(url).searchParams;
       assert.equal(query.get('timezone'), 'auto');
@@ -709,4 +709,115 @@ test('fast telemetry headers expire after five seconds and browser caches must r
     assert.equal(response.headers.get('cache-control'), `public, max-age=0, s-maxage=${seconds}, must-revalidate`);
     assert.doesNotMatch(response.headers.get('cache-control'), /stale-while-revalidate/);
   }
+});
+
+test('ADS-B distinguishes true heading, ground track, magnetic heading and unreported directions', async () => {
+  const base = flightFixture().ac[0];
+  const raw = { now: FLIGHT_NOW, ac: [
+    {...base, true_heading:51, mag_heading:44},
+    {...base, hex:'abca02', track:0, true_heading:null, alt_baro:null, alt_geom:13400},
+    {...base, hex:'abca03', track:null, true_heading:-1, mag_heading:210, alt_baro:'ground', gs:-1, flight:' ', r:'N123'}
+  ] };
+  const {items:[a,b,c]}=await loadFeed('flights',{}, {storage:new Map(),now:()=>FLIGHT_NOW,request:async()=>raw});
+  assert.deepEqual([a.details.heading,a.details.headingSource,a.details.track,a.details.magneticHeading],[51,'true',45,44]);
+  assert.deepEqual([b.details.heading,b.details.headingSource,b.details.altitude,b.details.altitudeSource],[0,'track',13400,'geometric']);
+  assert.deepEqual([c.details.heading,c.details.track,c.details.altitude,c.details.speed],[null,null,'ground',null]);
+  assert.equal(c.title,'N123');
+  assert.equal(c.details.callsign,null);
+});
+
+test('unreadable USGS and EONET documents are not successful empty observation sets', async () => {
+  for (const [kind, key] of [['earthquakes','features'],['events','events']]) {
+    for (const raw of [{}, {[key]:[null]}, {[key]:{}}]) {
+      await assert.rejects(loadFeed(kind,{}, {storage:new Map(),request:async()=>raw}),/USGS|EONET/);
+    }
+    const empty=await loadFeed(kind,{}, {storage:new Map(),request:async()=>({[key]:[]})});
+    assert.deepEqual(empty.items,[]);
+  }
+});
+
+test('an unreported earthquake depth or timestamp is unknown, including epoch conversions', async () => {
+  const result=await loadFeed('earthquakes',{}, {storage:new Map(),request:async()=>({
+    metadata:{generated:null},features:[{id:'quake-1',geometry:{coordinates:[0,0,null]},properties:{mag:null,time:null,updated:null}}]
+  })});
+  const item=result.items[0];
+  assert.equal(result.providerUpdatedAt,null);
+  assert.equal(item.time,null);
+  assert.equal(item.details.updated,null);
+  assert.equal(item.details.depth,null);
+  assert.equal(item.details.magnitude,null);
+  assert.equal(item.details.tsunami,null);
+  assert.equal(item.lat,0);
+});
+
+test('camera catalogues cannot synthesize zero coordinates from blank or absent fields', async () => {
+  const request=async()=>({data:[null,...[null,undefined,'   ',false,'0x01'].map(latitude=>caltransCamera({
+    location:{latitude,longitude:'-120',district:'7'}
+  }))]});
+  await assert.rejects(loadFeed('cameras',{region:'california'},{storage:new Map(),request}), /no usable cameras/);
+});
+
+test('headline text handles hexadecimal references and invalid codepoints without losing good stories', async () => {
+  const xml='<rss><channel><item><title>A &#x2014; B &#9999999999; &#55396; &amp;lt;</title><link>https://www.bbc.com.example.org/</link></item><item><title>Second</title></item></channel></rss>';
+  const result=await loadFeed('news',{}, {storage:new Map(),request:async()=>xml});
+  assert.equal(result.items.length,2);
+  assert.equal(result.items[0].title,'A — B \ufffd \ufffd &lt;');
+  assert.equal(result.items[0].url,'https://www.bbc.com/news/world');
+});
+
+test('stale or unzoned forecasts never enter the current weather cache', async () => {
+  const now=()=>Date.parse("2026-12-02T12:00:00Z");
+  for(const [time,offset] of [['2026-12-01T12:00',0], ['2026-12-03T12:00',0], ['2026-12-02T12:00',null], ['2026-12-02T12:00',100000]]) {
+    const storage=new Map();
+    const request=async()=>({current:{time,temperature_2m:12},utc_offset_seconds:offset});
+    await assert.rejects(loadFeed('weather',{}, {storage,request,now}), /forecast|stale or invalid/);
+    assert.equal(storage.size,0);
+  }
+});
+
+test('weather marks partial models, keeps valid zeroes and aligns each daily value with its date', async () => {
+  const model = {
+    utc_offset_seconds: 0,
+    current: {
+      time: '2026-12-07T20:00', temperature_2m: 0, apparent_temperature: -4,
+      weather_code: 0, relative_humidity_2m: 25, wind_speed_10m: 0, wind_gusts_10m: 0, cloud_cover: 0,
+    },
+    hourly: {
+      time: ['2026-12-07T21:00', '2026-12-07T22:00', '2026-12-07T23:00',
+        '2026-12-08T00:00', '2026-12-08T01:00', '2026-12-08T02:00'],
+      temperature_2m: [0, -1, -2, -3, -4, -5], precipitation_probability: [0, 0, 0, 20, 0, 0],
+      weather_code: [0, 1, 2, 3, 2, 0],
+    },
+    daily: {
+      time: ['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11'],
+      temperature_2m_max: [7, 8, 9, 10, 11], temperature_2m_min: [0, -4, -3, -5, -3],
+      weather_code: [0, 0, 3, 2, 1], precipitation_probability_max: [0, 20, 50, 10, 0],
+    },
+  };
+  const load = () => loadFeed('weather', {}, { now: () => Date.parse('2026-12-07T20:10Z'),
+    request: async () => model, storage: new Map() });
+  const complete = await load();
+  assert.equal(complete.partial, false);
+  assert.equal(complete.items[0].details.wind_speed_10m, 0);
+  assert.deepEqual(complete.items[0].details.daily.temperature_2m_min, [0, -4, -3, -5, -3]);
+
+  model.daily.precipitation_probability_max[2] = 130;
+  const gap = await load();
+  assert.equal(gap.partial, true);
+  assert.equal(gap.items[0].details.daily.precipitation_probability_max[2], null);
+
+  model.current.relative_humidity_2m = -1;
+  model.daily.time[1] = '2026-12-07';
+  model.daily.time[3] = '2026-11-31';
+  model.daily.time[4] = '2026-12-22';
+  model.hourly.time[5] = '2027-12-08T02:00';
+  const badDates = (await load()).items[0].details;
+  assert.equal(badDates.relative_humidity_2m, null);
+  assert.equal(badDates.hourlyForecast.length, 5);
+  assert.deepEqual(badDates.daily.time, ['2026-12-07','2026-12-09']);
+  assert.deepEqual(badDates.daily.temperature_2m_max, [7, 9]);
+
+  model.current.time = '2026-11-31T20:00';
+  await assert.rejects(loadFeed('weather', {}, { now: () => Date.parse('2026-12-01T20:10Z'),
+    request: async () => model, storage: new Map() }), /no current/);
 });

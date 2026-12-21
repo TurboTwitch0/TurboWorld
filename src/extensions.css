@@ -30,7 +30,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  min-height: 70px;
+  min-height: 62px;
   padding: 0 24px;
   border-bottom: 1px solid #22313a;
   background: #0e181f;
@@ -40,7 +40,7 @@
   align-items: center;
   gap: 11px;
   font:
-    12px Michroma,
+    13px Michroma,
     monospace;
   letter-spacing: 1.8px;
   color: #e3f4f5;
@@ -49,10 +49,10 @@
   display: block;
   margin-top: 5px;
   font:
-    9px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   letter-spacing: 2.3px;
-  color: #647f8d;
+  color: #99b7c7;
 }
 .tw-ext-mark {
   display: grid;
@@ -77,7 +77,7 @@
   align-items: center;
   gap: 6px;
   font:
-    9px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   letter-spacing: 1.1px;
   color: #2bdcca;
@@ -91,8 +91,8 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 5px;
@@ -113,7 +113,7 @@
 .tw-ext-dialog button:focus-visible,
 .tw-ext-dialog a:focus-visible {
   outline: 2px solid #2bdcca;
-  outline-offset: 3px;
+  outline-offset: -2px;
 }
 .tw-ext-layout {
   display: flex;
@@ -124,19 +124,19 @@
   display: flex;
   flex-direction: column;
   flex: none;
-  width: 208px;
+  width: 218px;
   gap: 5px;
-  padding: 26px 14px 18px;
+  padding: 20px 12px;
   background: #0a1218;
   border-right: 1px solid #202f38;
   overflow-y: auto;
 }
 .tw-ext-nav-label {
   font:
-    9px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   letter-spacing: 1.7px;
-  color: #637b88;
+  color: #99b7c7;
   margin: 2px 13px 16px;
 }
 .tw-ext-nav > button {
@@ -145,12 +145,12 @@
   gap: 11px;
   width: 100%;
   padding: 12px;
-  color: #829aa7;
+  color: #abc7d6;
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
   font:
-    500 12px Inter,
+    500 13px Inter,
     sans-serif;
   text-align: left;
   cursor: pointer;
@@ -170,7 +170,7 @@
 .tw-ext-nav-note {
   margin-top: auto;
   padding: 50px 13px 0;
-  color: #4a727e;
+  color: #99b7c7;
 }
 .tw-ext-nav-note > svg {
   margin-bottom: 11px;
@@ -178,13 +178,13 @@
 .tw-ext-nav-note strong {
   display: block;
   color: #92a8b2;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 .tw-ext-nav-note p {
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.8;
-  color: #6b8591;
+  color: #99b7c7;
   margin: 7px 0 0;
 }
 .tw-ext-main {
@@ -205,15 +205,6 @@
 .tw-ext-heading {
   margin-bottom: 28px;
 }
-.tw-ext-eyebrow {
-  display: block;
-  margin-bottom: 13px;
-  font:
-    9px "IBM Plex Mono",
-    monospace;
-  letter-spacing: 1.6px;
-  color: #27dfcb;
-}
 .tw-ext-heading h2 {
   font:
     500 clamp(20px, 2vw, 26px) / 1.25 Inter,
@@ -223,9 +214,9 @@
   color: #e6f1f5;
 }
 .tw-ext-heading > p {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.8;
-  color: #819aa6;
+  color: #a8c1cd;
   max-width: 620px;
   margin: 0;
 }
@@ -281,15 +272,15 @@
   margin-bottom: 23px;
 }
 .tw-ext-feature-icon > svg:last-child {
-  color: #55717f;
+  color: #99b7c7;
 }
 .tw-ext-tag {
   display: block;
   font:
-    8px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace !important;
   letter-spacing: 1px;
-  color: #6a939f;
+  color: #99b7c7;
   margin-bottom: 8px;
 }
 .tw-ext-feature h3 {
@@ -297,7 +288,7 @@
   margin: 0 0 8px;
 }
 .tw-ext-feature p {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.8;
   margin: 0 0 18px;
   color: #7f99a6;
@@ -308,7 +299,7 @@
   align-items: center;
   margin-top: auto;
   font:
-    500 10px Inter,
+    500 13px Inter,
     sans-serif;
   color: #2bdcca;
 }
@@ -330,14 +321,14 @@
 }
 .tw-ext-callout strong {
   color: #bad8dd;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 .tw-ext-callout p {
-  font-size: 11px;
+  font-size: 13px;
   margin: 4px 0 0;
   line-height: 1.8;
-  color: #7898a5;
+  color: #99b7c7;
 }
 .tw-ext-callout > p {
   margin: 0;
@@ -350,33 +341,6 @@
   color: #46d3c7;
   cursor: pointer;
   font-size: inherit;
-}
-.tw-ext-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 38px;
-  gap: 12px;
-  padding: 0 24px;
-  border-top: 1px solid #22313a;
-  background: #0b1319;
-  color: #526f7c;
-  font:
-    8px "IBM Plex Mono",
-    monospace;
-  letter-spacing: 1px;
-}
-.tw-ext-footer > span:first-child {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.tw-ext-status-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #2bdcca;
-  box-shadow: 0 0 7px #2bdcca80;
 }
 .tw-ext-form {
   display: flex;
@@ -400,16 +364,16 @@
 }
 .tw-ext-section-title > span {
   font:
-    9px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   letter-spacing: 0.4px;
-  color: #6d8896;
+  color: #99b7c7;
 }
 .tw-ext-dialog label {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 10px;
+  font-size: 13px;
   color: #8ba6b3;
   min-width: 0;
 }
@@ -420,17 +384,17 @@
   background: #0b151c;
   border: 1px solid #2a3c48;
   border-radius: 5px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 10px 11px;
   outline: none;
-  font-size: 11px;
+  font-size: 13px;
   box-sizing: border-box;
   width: 100%;
   transition: border-color 0.15s;
 }
 .tw-ext-dialog input::placeholder,
 .tw-ext-dialog textarea::placeholder {
-  color: #4d6976;
+  color: #99b7c7;
 }
 .tw-ext-dialog input:focus,
 .tw-ext-dialog textarea:focus,
@@ -457,7 +421,7 @@
   display: flex;
   align-self: flex-end;
   justify-content: flex-end;
-  min-height: 38px;
+  min-height: 44px;
 }
 .tw-ext-form-footer {
   display: flex;
@@ -467,9 +431,9 @@
 }
 .tw-ext-form-footer small,
 .tw-ext-muted {
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.8;
-  color: #6e8996;
+  color: #99b7c7;
 }
 .tw-ext-form-footer > small {
   max-width: 65%;
@@ -481,11 +445,11 @@
   justify-content: center;
   gap: 7px;
   flex: none;
-  min-height: 36px;
+  min-height: 44px;
   padding: 9px 14px;
   border-radius: 5px;
   cursor: pointer;
-  font-size: 10px !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
   transition:
     background 0.15s,
@@ -520,7 +484,7 @@
   border-radius: 5px;
   margin-bottom: 18px;
   color: #e0a493;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.7;
 }
 .tw-ext-empty {
@@ -532,7 +496,7 @@
   border: 1px dashed #263d48;
   border-radius: 7px;
   background: #0d1920;
-  color: #496d7b;
+  color: #99b7c7;
 }
 .tw-ext-empty h3 {
   margin: 15px 0 8px;
@@ -540,9 +504,9 @@
   font-size: 13px;
 }
 .tw-ext-empty p {
-  font-size: 11px;
+  font-size: 13px;
   margin: 0;
-  color: #647f8d;
+  color: #99b7c7;
   max-width: 390px;
 }
 .tw-ext-list {
@@ -569,15 +533,15 @@
 .tw-ext-list strong {
   display: block;
   color: #bcd1da;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 .tw-ext-list small {
   display: block;
   margin-top: 5px;
-  color: #688a99;
+  color: #99b7c7;
   font:
-    9px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
 }
 .tw-ext-list-icon {
@@ -634,16 +598,16 @@
   align-items: center;
   text-align: center;
   padding: 18px;
-  color: #315b69;
+  color: #99b7c7;
 }
 .tw-camera-source > span {
-  font-size: 10px;
+  font-size: 13px;
   color: #9bb5c0;
   margin-top: 11px;
 }
 .tw-camera-source p {
-  font-size: 9px;
-  color: #5e7b89;
+  font-size: 12px;
+  color: #99b7c7;
   line-height: 1.6;
   margin: 7px 0 12px;
   max-width: 210px;
@@ -653,7 +617,7 @@
   align-items: center;
   gap: 5px;
   color: #26c7b8;
-  font-size: 9px;
+  font-size: 12px;
   text-decoration: none;
 }
 .tw-camera-source > a:hover {
@@ -674,7 +638,7 @@
 }
 .tw-camera-meta strong {
   display: block;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 500;
   color: #b9d1db;
   white-space: nowrap;
@@ -685,9 +649,9 @@
   display: block;
   margin-top: 5px;
   font:
-    8px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  color: #638391;
+  color: #99b7c7;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -716,9 +680,9 @@
 }
 .tw-ext-stats span {
   display: block;
-  color: #668593;
+  color: #99b7c7;
   font:
-    8px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   letter-spacing: 0.7px;
   margin-top: 8px;
@@ -736,10 +700,10 @@
 }
 .tw-ext-history-table th {
   font:
-    8px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   letter-spacing: 0.6px;
-  color: #647e8b;
+  color: #99b7c7;
   text-transform: uppercase;
   padding: 12px;
   background: #101e26;
@@ -748,7 +712,7 @@
 .tw-ext-history-table td {
   padding: 13px 12px;
   border-bottom: 1px solid #1d3039;
-  font-size: 10px;
+  font-size: 13px;
   color: #849fab;
   background: #0e1921;
 }
@@ -757,15 +721,15 @@
 }
 .tw-ext-history-table strong {
   display: block;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 500;
   color: #adc5ce;
   max-width: 260px;
 }
 .tw-ext-history-table small {
   display: block;
-  font-size: 8px;
-  color: #537280;
+  font-size: 12px;
+  color: #99b7c7;
   margin-top: 5px;
 }
 .tw-ext-history-table p {
@@ -773,14 +737,14 @@
 }
 .tw-ext-mono {
   font-family: "IBM Plex Mono", monospace !important;
-  font-size: 9px !important;
+  font-size: 12px !important;
   white-space: nowrap;
 }
 .tw-ext-section-title > select {
   width: auto;
   min-height: 30px;
   padding: 6px 28px 6px 9px;
-  font-size: 10px;
+  font-size: 13px;
 }
 .tw-ext-actions {
   display: flex;
@@ -789,8 +753,8 @@
   margin-top: 20px;
 }
 .tw-ext-text-button {
-  color: #6d93a3;
-  font-size: 10px;
+  color: #99b7c7;
+  font-size: 13px;
   background: transparent;
   border: 0;
   padding: 8px;
@@ -807,7 +771,7 @@
   min-height: 200px;
   padding: 16px;
   font:
-    11px/1.9 "IBM Plex Mono",
+    13px/1.9 "IBM Plex Mono",
     monospace;
 }
 .tw-ext-note .tw-ext-form-footer {
@@ -838,8 +802,8 @@
   margin: 18px 0 7px;
 }
 .tw-ext-export-card p {
-  color: #7295a4;
-  font-size: 11px;
+  color: #99b7c7;
+  font-size: 13px;
   margin: 0 0 20px;
 }
 .tw-ext-export-card > span {
@@ -848,7 +812,7 @@
   align-items: center;
   gap: 18px;
   width: 100%;
-  font-size: 10px;
+  font-size: 13px;
   color: #28cbbb;
   margin-top: auto;
 }
@@ -862,14 +826,14 @@
   border: 1px dashed #335563;
   border-radius: 7px;
   background: #0d1b23;
-  color: #2d9e9a;
+  color: #99b7c7;
 }
 .tw-ext-import h3 {
   margin: 14px 0 8px;
 }
 .tw-ext-import p {
-  font-size: 11px;
-  color: #7894a1;
+  font-size: 13px;
+  color: #99b7c7;
   max-width: 430px;
   margin: 0 0 20px;
 }
@@ -898,15 +862,15 @@
 }
 .tw-ext-source-list .tw-ext-tag {
   margin-bottom: 7px;
-  font-size: 8px !important;
-  color: #28ad9e;
+  font-size: 12px !important;
+  color: #99b7c7;
 }
 .tw-ext-source-list h3 {
-  font-size: 12px;
+  font-size: 13px;
 }
 .tw-ext-source-list p {
-  font-size: 10px;
-  color: #7494a3;
+  font-size: 13px;
+  color: #99b7c7;
   line-height: 1.9;
   margin: 8px 0 0;
 }
@@ -921,12 +885,12 @@
   border-radius: 7px;
 }
 .tw-ext-connection-note h3 {
-  font-size: 12px;
+  font-size: 13px;
   color: #b7ac86;
 }
 .tw-ext-connection-note p {
-  font-size: 10px;
-  color: #8f9387;
+  font-size: 13px;
+  color: #99b7c7;
   margin: 10px 0 0;
   line-height: 1.9;
 }
@@ -951,14 +915,14 @@
 }
 .tw-ext-setting-heading p {
   margin: 6px 0 0;
-  font-size: 10px;
-  color: #7797a5;
+  font-size: 13px;
+  color: #99b7c7;
 }
 .tw-ext-status {
   font:
-    9px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  color: #639d9a;
+  color: #99b7c7;
   border: 1px solid #2a5755;
   border-radius: 4px;
   background: #244b4614;
@@ -966,8 +930,8 @@
   text-transform: uppercase;
 }
 .tw-ext-settings-card > p {
-  font-size: 10px;
-  color: #7894a1;
+  font-size: 13px;
+  color: #99b7c7;
   margin: 10px 0 19px;
 }
 .tw-ext-settings-card .tw-ext-form-row label {
@@ -977,7 +941,7 @@
   flex-direction: row !important;
   align-items: center;
   gap: 7px !important;
-  font-size: 10px !important;
+  font-size: 13px !important;
 }
 @media (min-width: 1500px) {
   .tw-ext-dialog {
@@ -1009,7 +973,7 @@
   .tw-ext-nav > button {
     padding: 11px 9px;
     gap: 8px;
-    font-size: 10px;
+    font-size: 13px;
   }
   .tw-ext-main {
     padding: 24px;
@@ -1021,7 +985,7 @@
     font-size: 13px;
   }
   .tw-ext-feature p {
-    font-size: 10px;
+    font-size: 13px;
   }
   .tw-ext-heading h2 {
     font-size: 22px;
@@ -1039,14 +1003,14 @@
     align-items: flex-start;
   }
   .tw-ext-form-footer small {
-    font-size: 9px;
+    font-size: 12px;
   }
   .tw-ext-free {
-    font-size: 8px;
+    font-size: 12px;
     letter-spacing: 0.5px;
   }
   .tw-ext-wordmark {
-    font-size: 10px;
+    font-size: 13px;
   }
   .tw-ext-wall {
     gap: 10px;
@@ -1055,7 +1019,7 @@
     padding: 15px 11px;
   }
   .tw-camera-source > span {
-    font-size: 9px;
+    font-size: 12px;
   }
 }
 @media (max-width: 620px) {
@@ -1078,17 +1042,17 @@
     gap: 12px;
   }
   .tw-ext-top-actions .tw-ext-free {
-    font-size: 7px;
+    font-size: 12px;
     padding: 5px;
     letter-spacing: 0.2px;
   }
   .tw-ext-wordmark {
-    font-size: 9px;
+    font-size: 12px;
     letter-spacing: 1px;
     gap: 8px;
   }
   .tw-ext-wordmark small {
-    font-size: 7px;
+    font-size: 12px;
     margin-top: 4px;
   }
   .tw-ext-mark {
@@ -1099,37 +1063,7 @@
   .tw-ext-layout {
     flex-direction: column;
   }
-  .tw-ext-nav {
-    width: auto;
-    flex-direction: row;
-    overflow-x: auto;
-    overflow-y: hidden;
-    gap: 6px;
-    padding: 11px 13px;
-    border-right: 0;
-    border-bottom: 1px solid #23343e;
-    scrollbar-width: none;
-    flex-shrink: 0;
-  }
-  .tw-ext-nav > button {
-    width: auto;
-    flex: none;
-    gap: 6px;
-    font-size: 10px;
-    padding: 8px 11px;
-    white-space: nowrap;
-  }
-  .tw-ext-nav > button > svg {
-    width: 14px;
-    height: 14px;
-  }
-  .tw-ext-nav > button > svg:last-child:not(:first-child) {
-    display: none;
-  }
-  .tw-ext-nav-label,
-  .tw-ext-nav-note {
-    display: none;
-  }
+  .tw-ext-nav { display: none }
   .tw-ext-main {
     padding: 25px 18px;
     min-height: 0;
@@ -1141,7 +1075,7 @@
     font-size: 23px;
   }
   .tw-ext-heading > p {
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.8;
   }
   .tw-ext-feature-grid {
@@ -1151,20 +1085,20 @@
     padding: 15px 13px;
   }
   .tw-ext-feature h3 {
-    font-size: 12px;
+    font-size: 13px;
   }
   .tw-ext-feature .tw-ext-tag {
-    font-size: 6px !important;
+    font-size: 12px !important;
     letter-spacing: 0.5px;
     margin-bottom: 6px;
   }
   .tw-ext-feature p {
-    font-size: 9px;
+    font-size: 12px;
     line-height: 1.8;
     margin-bottom: 15px;
   }
   .tw-ext-feature-open {
-    font-size: 9px;
+    font-size: 12px;
   }
   .tw-ext-feature-icon {
     margin-bottom: 17px;
@@ -1179,23 +1113,14 @@
     margin-top: 20px;
   }
   .tw-ext-callout p {
-    font-size: 10px;
+    font-size: 13px;
   }
   .tw-ext-callout strong {
-    font-size: 10px;
+    font-size: 13px;
   }
   .tw-ext-callout > svg {
     width: 17px;
     height: 17px;
-  }
-  .tw-ext-footer {
-    padding: 0 15px;
-    font-size: 6px;
-    letter-spacing: 0.4px;
-    min-height: 33px;
-  }
-  .tw-ext-footer > span:last-child {
-    display: none;
   }
   .tw-ext-form {
     padding: 17px;
@@ -1222,15 +1147,15 @@
   }
   .tw-ext-form-footer small {
     max-width: 58%;
-    font-size: 8px;
+    font-size: 12px;
   }
   .tw-ext-primary,
   .tw-ext-secondary {
-    font-size: 9px !important;
+    font-size: 12px !important;
     padding: 9px 11px;
   }
   .tw-ext-main h3 {
-    font-size: 12px;
+    font-size: 13px;
   }
   .tw-ext-wall {
     grid-template-columns: 1fr;
@@ -1239,33 +1164,33 @@
     aspect-ratio: 16/9;
   }
   .tw-camera-source > span {
-    font-size: 11px;
+    font-size: 13px;
   }
   .tw-camera-source p {
-    font-size: 10px;
+    font-size: 13px;
     max-width: 260px;
   }
   .tw-camera-source > a {
-    font-size: 10px;
+    font-size: 13px;
   }
   .tw-camera-meta {
     padding: 11px 14px;
   }
   .tw-camera-meta strong {
-    font-size: 11px;
+    font-size: 13px;
   }
   .tw-camera-meta small {
-    font-size: 9px;
+    font-size: 12px;
   }
   .tw-ext-list > article {
     padding: 14px 12px;
     gap: 10px;
   }
   .tw-ext-list strong {
-    font-size: 10px;
+    font-size: 13px;
   }
   .tw-ext-list small {
-    font-size: 8px;
+    font-size: 12px;
   }
   .tw-ext-list-icon {
     width: 30px;
@@ -1278,7 +1203,7 @@
     font-size: 22px;
   }
   .tw-ext-stats span {
-    font-size: 6px;
+    font-size: 12px;
     letter-spacing: 0.4px;
   }
   .tw-ext-export-options {
@@ -1296,10 +1221,10 @@
     margin-top: 16px;
   }
   .tw-ext-export-card p {
-    font-size: 10px;
+    font-size: 13px;
   }
   .tw-ext-export-card > span {
-    font-size: 9px;
+    font-size: 12px;
     gap: 4px;
   }
   .tw-ext-export-card > span > svg {
@@ -1314,10 +1239,10 @@
     gap: 10px;
   }
   .tw-ext-source-list h3 {
-    font-size: 11px;
+    font-size: 13px;
   }
   .tw-ext-source-list p {
-    font-size: 9px;
+    font-size: 12px;
   }
   .tw-ext-settings-card {
     padding: 17px;
@@ -1327,32 +1252,32 @@
     flex-wrap: wrap;
   }
   .tw-ext-status {
-    font-size: 7px;
+    font-size: 12px;
   }
   .tw-ext-setting-heading h3 {
-    font-size: 11px;
+    font-size: 13px;
   }
   .tw-ext-setting-heading p {
-    font-size: 9px;
+    font-size: 12px;
   }
   .tw-ext-note textarea {
-    font-size: 10px;
+    font-size: 13px;
   }
   .tw-ext-section-title > span {
-    font-size: 8px;
+    font-size: 12px;
   }
   .tw-ext-section-title > select {
-    font-size: 9px;
+    font-size: 12px;
     max-width: 125px;
   }
   .tw-ext-empty {
     padding: 30px 18px;
   }
   .tw-ext-empty h3 {
-    font-size: 12px;
+    font-size: 13px;
   }
   .tw-ext-empty p {
-    font-size: 10px;
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1378,9 +1303,9 @@
   background: #0c1920;
 }
 .tw-camera-controls p {
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.7;
-  color: #637f8e;
+  color: #99b7c7;
   margin: 8px 0 0;
 }
 .tw-ext-dialog .tw-camera-refresh {
@@ -1389,7 +1314,7 @@
   align-items: center;
   gap: 7px;
   color: #8fb0bc;
-  font-size: 9px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tw-camera-refresh input {
@@ -1407,10 +1332,10 @@
 }
 .tw-camera-record-actions > span {
   font:
-    7px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   letter-spacing: 0.8px;
-  color: #526f7c;
+  color: #99b7c7;
 }
 .tw-camera-record-start,
 .tw-camera-record-stop,
@@ -1421,7 +1346,7 @@
   gap: 6px;
   border-radius: 4px;
   min-height: 27px;
-  font-size: 9px !important;
+  font-size: 12px !important;
   font-weight: 500;
   cursor: pointer;
 }
@@ -1432,7 +1357,7 @@
   color: #a7c5d1;
 }
 .tw-camera-record-start svg {
-  color: #e97973;
+  color: #99b7c7;
 }
 .tw-camera-record-stop {
   padding: 5px 8px;
@@ -1471,7 +1396,7 @@
   background: #24151ae6;
   color: #f09d9b;
   font:
-    8px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   letter-spacing: 0.6px;
   pointer-events: none;
@@ -1488,18 +1413,18 @@
     padding: 12px 14px;
   }
   .tw-camera-controls p {
-    font-size: 9px;
+    font-size: 12px;
   }
   .tw-ext-dialog .tw-camera-refresh {
-    font-size: 10px;
+    font-size: 13px;
   }
   .tw-camera-record-start,
   .tw-camera-record-stop {
-    font-size: 10px !important;
+    font-size: 13px !important;
     min-height: 30px;
   }
   .tw-camera-record-actions > span {
-    font-size: 8px;
+    font-size: 12px;
   }
 }
 .tw-camera-player {
@@ -1518,17 +1443,17 @@
 }
 .tw-camera-playback-heading > span:last-child {
   font:
-    7px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   letter-spacing: 1px;
-  color: #567d8c;
+  color: #99b7c7;
 }
 .tw-camera-playback-status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font:
-    9px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   color: #82a4b4;
 }
@@ -1570,14 +1495,14 @@
   padding: 10px 13px;
   background: #0a161e;
   font:
-    8px/1.6 "IBM Plex Mono",
+    12px/1.6 "IBM Plex Mono",
     monospace;
-  color: #7797a8;
+  color: #99b7c7;
   border-top: 1px solid #1b313c;
 }
 .tw-camera-freshness small {
-  font-size: 7px;
-  color: #597a8c;
+  font-size: 12px;
+  color: #99b7c7;
 }
 .tw-camera-player .tw-camera-picture {
   aspect-ratio: 16/9;
@@ -1596,11 +1521,11 @@
 }
 .tw-provider-player .tw-camera-playback-heading .tw-camera-playback-status {
   color: #c5dbe8;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0;
 }
 .tw-camera-player.compact .tw-camera-controls p {
-  font-size: 7px;
+  font-size: 12px;
 }
 .tw-camera-player .tw-camera-record-start,
 .tw-camera-player .tw-camera-record-stop {
@@ -1622,7 +1547,7 @@
   background: #16303a;
   color: #7fc5ca;
   font:
-    8px Inter,
+    12px Inter,
     sans-serif;
   cursor: pointer;
 }
@@ -1632,7 +1557,7 @@
 }
 .tw-camera-source-switch > span {
   font:
-    7px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   color: #7b9fb2;
 }
@@ -1657,9 +1582,9 @@
 .tw-wall-toolbar h3 small {
   display: block;
   font:
-    9px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  color: #6c92a4;
+  color: #99b7c7;
   margin-top: 8px;
 }
 .tw-wall-actions {
@@ -1692,9 +1617,9 @@
   border: 0;
   border-radius: 3px;
   background: none;
-  color: #7095a6;
+  color: #99b7c7;
   font:
-    9px Inter,
+    12px Inter,
     sans-serif;
   cursor: pointer;
 }
@@ -1704,9 +1629,9 @@
 }
 .tw-wall-media-count {
   font:
-    8px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  color: #5a7f91;
+  color: #99b7c7;
 }
 .tw-ext-wall.wall-hero {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1737,9 +1662,9 @@
 }
 .tw-wall-rotation > span {
   font:
-    9px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  color: #7099ad;
+  color: #99b7c7;
   min-width: 37px;
   text-align: center;
 }
@@ -1749,17 +1674,17 @@
   align-items: center;
   gap: 7px;
   margin-left: auto;
-  font-size: 9px;
+  font-size: 12px;
 }
 .tw-wall-rotation select {
   width: 80px;
   min-height: 29px;
-  font-size: 9px;
+  font-size: 12px;
   padding: 5px 7px;
 }
 .tw-wall-rotation > small {
   font:
-    8px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   color: #d0a675;
 }
@@ -1782,7 +1707,7 @@
   gap: 12px;
   margin: 14px 0 10px;
   font:
-    8px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   color: #769bad;
 }
@@ -1790,7 +1715,7 @@
   background: none;
   border: 0;
   color: #43c5bd;
-  font-size: 8px;
+  font-size: 12px;
   cursor: pointer;
 }
 .tw-wall-picker-list {
@@ -1830,7 +1755,7 @@
   height: 19px;
   border: 1px solid #325b6a;
   border-radius: 3px;
-  color: #6b95a5;
+  color: #99b7c7;
   flex: none;
 }
 .tw-wall-picker-list > button.selected .tw-wall-check {
@@ -1848,7 +1773,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font:
-    500 10px Inter,
+    500 13px Inter,
     sans-serif;
   color: #b7d1df;
 }
@@ -1856,18 +1781,18 @@
   display: block;
   margin-top: 5px;
   font:
-    8px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  color: #62879a;
+  color: #99b7c7;
 }
 .tw-wall-picker-list em {
   font:
-    7px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   text-transform: uppercase;
   font-style: normal;
   letter-spacing: 0.4px;
-  color: #65989c;
+  color: #99b7c7;
   padding: 4px 5px;
   border: 1px solid #315363;
   border-radius: 3px;
@@ -1875,9 +1800,9 @@
 .tw-wall-picker > p,
 .tw-wall-picker > small {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.7;
-  color: #7399ac;
+  color: #99b7c7;
   margin: 13px 0 0;
 }
 .tw-wall-custom {
@@ -1894,7 +1819,7 @@
   padding: 15px 18px;
   color: #83b8bf;
   background: #10212a;
-  font-size: 11px;
+  font-size: 13px;
   list-style: none;
 }
 .tw-wall-custom > summary::-webkit-details-marker {
@@ -1922,7 +1847,7 @@
     flex-wrap: wrap;
   }
   .tw-wall-media-count {
-    font-size: 7px;
+    font-size: 12px;
   }
   .tw-wall-toolbar {
     align-items: flex-start;
@@ -1931,7 +1856,7 @@
     font-size: 13px;
   }
   .tw-wall-toolbar h3 small {
-    font-size: 8px;
+    font-size: 12px;
   }
   .tw-wall-actions {
     gap: 5px;
@@ -1958,13 +1883,13 @@
     padding: 8px 13px;
   }
   .tw-camera-playback-status {
-    font-size: 9px;
+    font-size: 12px;
   }
   .tw-camera-freshness {
-    font-size: 8px;
+    font-size: 12px;
   }
   .tw-camera-freshness small {
-    font-size: 7px;
+    font-size: 12px;
   }
   .tw-wall-toolbar {
     gap: 8px;
@@ -1973,13 +1898,13 @@
     padding: 8px;
   }
   .tw-wall-toolbar .tw-ext-tag {
-    font-size: 7px !important;
+    font-size: 12px !important;
   }
   .tw-wall-toolbar h3 {
     font-size: 13px;
   }
   .tw-wall-toolbar h3 small {
-    font-size: 7px;
+    font-size: 12px;
   }
   .tw-wall-view-controls {
     gap: 10px;
@@ -1993,7 +1918,7 @@
     justify-content: center;
     flex: 1;
     padding: 8px 5px;
-    font-size: 8px;
+    font-size: 12px;
     gap: 5px;
   }
   .tw-wall-picker {
@@ -2004,29 +1929,29 @@
     gap: 9px;
   }
   .tw-wall-picker-filters label {
-    font-size: 8px;
+    font-size: 12px;
   }
   .tw-wall-picker-filters input,
   .tw-wall-picker-filters select {
-    font-size: 9px;
+    font-size: 12px;
   }
   .tw-wall-picker-count {
-    font-size: 7px;
+    font-size: 12px;
     gap: 8px;
   }
   .tw-wall-picker-count button {
-    font-size: 7px;
+    font-size: 12px;
     padding: 0;
     white-space: nowrap;
   }
   .tw-wall-picker-list strong {
-    font-size: 9px;
+    font-size: 12px;
   }
   .tw-wall-picker-list small {
-    font-size: 7px;
+    font-size: 12px;
   }
   .tw-wall-picker-list em {
-    font-size: 6px;
+    font-size: 12px;
   }
   .tw-wall-picker-list > button {
     padding: 10px 8px;
@@ -2044,11 +1969,11 @@
     display: flex;
   }
   .tw-wall-rotation .tw-ext-secondary {
-    font-size: 8px !important;
+    font-size: 12px !important;
     padding: 8px;
   }
   .tw-wall-rotation > label {
-    font-size: 8px;
+    font-size: 12px;
   }
   .tw-wall-rotation select {
     width: 70px;
@@ -2069,7 +1994,7 @@
   gap: 5px;
   color: #70b2be;
   text-decoration: none;
-  font-size: 8px;
+  font-size: 12px;
   align-self: flex-start;
   margin-bottom: 3px;
 }
@@ -2083,7 +2008,7 @@
   gap: 7px;
   color: #8fb0bc;
   font:
-    9px Inter,
+    12px Inter,
     sans-serif;
   cursor: pointer;
 }
@@ -2097,18 +2022,18 @@
 .tw-camera-player .tw-camera-controls button:focus-visible,
 .tw-camera-player .tw-camera-source-switch button:focus-visible {
   outline: 2px solid #32d5bf;
-  outline-offset: 3px;
+  outline-offset: -2px;
 }
 .tw-camera-player .tw-camera-controls p {
   line-height: 1.7;
 }
 .tw-camera-player .tw-camera-playback-status {
-  font: 600 12px Inter, sans-serif;
+  font: 600 13px Inter, sans-serif;
   letter-spacing: 0;
 }
 .tw-camera-player .tw-camera-playback-message {
   color: #c1dbe6;
-  font: 12px/1.5 Inter, sans-serif;
+  font: 13px/1.5 Inter, sans-serif;
 }
 .tw-camera-player .tw-camera-picture-unavailable {
   aspect-ratio: auto;
@@ -2119,11 +2044,11 @@
 }
 .tw-camera-picture-unavailable .tw-camera-source p {
   color: #a5c1ce;
-  font-size: 12px;
+  font-size: 13px;
 }
 .tw-camera-picture-unavailable .tw-camera-retry {
   min-height: 44px;
-  font-size: 12px !important;
+  font-size: 13px !important;
 }
 .tw-camera-player .tw-camera-reconnect {
   display: inline-flex;
@@ -2136,10 +2061,280 @@
   border-radius: 4px;
   background: #172a34;
   color: #c1e4df;
-  font: 500 12px Inter, sans-serif;
+  font: 500 13px Inter, sans-serif;
   cursor: pointer;
 }
 .tw-camera-player .tw-camera-reconnect:hover:not(:disabled) {
   border-color: #4d7d8b;
   background: #1b3440;
 }
+
+.tw-backup {
+  margin-block: 0 20px;
+}
+.tw-backup h3 { margin: 0; font-size: 17px; }
+.tw-backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.tw-backup input[hidden] { display: none; }
+.tw-backup small { color: #a7bac8; }
+.tw-backup-confirm { margin-top: 14px; padding-top: 10px; border-top: 1px solid #38434f; }
+.tw-backup [role="status"] { margin-top: 12px; color: #a6e8da; }
+.tw-ext-form .tw-zone-kinds {
+  display: flex;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.tw-zone-kinds legend { color: #b7c9d6; font-size: 13px; }
+.tw-ext-form .tw-zone-kinds label {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.tw-ext-form .tw-zone-kinds input[type="checkbox"] { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: #57dccb; }
+.tw-ext-list .tw-ext-icon.delete:hover {color: #ffada8;}
+
+
+/* Touch and keyboard controls share a minimum hit area. Keep the full list
+   of tools available in a native menu when the sidebar would squeeze a form. */
+.tw-ext-switcher { display: none }
+.tw-ext-main, .tw-ext-nav, .tw-wall-picker-list { overscroll-behavior: contain }
+.tw-ext-nav > button { min-height: 46px; flex: none }
+.tw-ext-main :is(button, summary):not(.tw-wall-check), .tw-ext-toggle,
+.tw-ext-dialog select, .tw-ext-icon, .tw-camera-controls button,
+.tw-camera-source-switch button { min-height: 44px }
+.tw-ext-icon, .tw-ext-toggle, .tw-ext-main button { min-width: 44px }
+.tw-ext-toggle { cursor: pointer; padding-inline: 4px }
+.tw-ext-toggle input { width: 18px; height: 18px; accent-color: #30dac4 }
+.tw-ext-main :is(.tw-ext-heading, .tw-ext-settings-card, .tw-ext-empty) p,
+.tw-ext-feature p, .tw-ext-dialog .tw-ext-nav-note p { line-height: 1.55 }
+.tw-ext-main .tw-ext-heading p { font-size: 14px }
+.tw-ext-main .tw-ext-heading { margin-bottom: 22px }
+.tw-ext-main h3 { font-size: 15px; line-height: 1.35 }
+.tw-ext-main small, .tw-camera-player small { font-size: 12px }
+.tw-ext-main .tw-ext-form label { color: #acccdc }
+.tw-ext-form-footer, .tw-ext-section-title, .tw-ext-stats,
+.tw-wall-toolbar, .tw-wall-actions, .tw-wall-view-controls,
+.tw-ext-form-row, .tw-ext-section-actions, .tw-ext-setting-heading { flex-wrap: wrap }
+.tw-ext-form-footer small { max-width: 100%; line-height: 1.5 }
+.tw-ext-main .tw-ext-form :is(input,textarea), .tw-ext-dialog select { max-width: 100% }
+.tw-ext-main :is(.tw-ext-secondary,.tw-ext-primary) { white-space: normal; max-width: 100% }
+.tw-ext-observation, .tw-ext-section-title > * { min-width: 0; overflow-wrap: anywhere }
+.tw-ext-list, .tw-ext-feature, .tw-ext-export-card, .tw-ext-main p,
+.tw-ext-form small, .tw-ext-error, .tw-backup { overflow-wrap: anywhere }
+.tw-ext-main .tw-ext-settings-card p, .tw-ext-feature p { color: #aac5d1 }
+.tw-ext-wall .tw-camera-meta { min-height: 60px }
+.tw-camera-meta > span { min-width: 0 }
+.tw-camera-meta > span > small { line-height: 1.45 }
+.tw-camera-player .tw-camera-playback-heading { flex-wrap: wrap; gap: 6px }
+.tw-camera-player .tw-camera-playback-heading > span:last-child { font-size: 12px }
+.tw-camera-player .tw-camera-provenance { min-height: 44px; overflow-wrap: anywhere }
+.tw-camera-player .tw-camera-controls button, .tw-camera-retry { min-height: 44px }
+.tw-camera-source > a { min-height: 44px; display: inline-flex; align-items: center }
+.tw-wall-layout-buttons button { min-height: 44px; line-height: 1.2; font-size: 13px }
+.tw-wall-layout-buttons button.active { background: #15504d; color: #a5fff3 }
+.tw-wall-picker-filters, .tw-ext-form-row > *, .tw-wall-picker-list > button > span { min-width: 0 }
+.tw-ext-main .tw-ext-section-title > select { height: 44px; max-width: 100% }
+.tw-ext-main .tw-wall-rotation select { width: 118px }
+.tw-ext-main .tw-wall-rotation { flex-wrap: wrap }
+.tw-ext-main .tw-ext-history-table td { overflow-wrap: anywhere }
+.tw-ext-dialog .tw-backup h3 { font-size: 17px }
+.tw-ext-dialog .tw-backup small { line-height: 1.5 }
+
+@media (pointer: coarse) {
+  .tw-ext-dialog :is(input:not([type="checkbox"]), select, textarea) { font-size: 16px }
+}
+@media (max-width: 900px) {
+  .tw-ext-backdrop { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+  .tw-ext-dialog { width: 100%; height: 100%; max-height: 100%; border: 0; border-radius: 0 }
+}
+@media (max-width: 700px), (max-height: 500px) {
+  .tw-ext-main { padding: 18px 14px; min-height: 0 }
+  .tw-ext-nav, .tw-ext-top .tw-ext-free { display: none }
+  .tw-ext-top { min-height: 58px; padding: 0 8px 0 12px; gap: 10px }
+  .tw-ext-top .tw-ext-switcher { display: block; min-height: 44px; min-width: 0; width: min(288px, 100%); font-size: 16px }
+  .tw-ext-top .tw-ext-top-actions { gap: 0 }
+  .tw-ext-main .tw-ext-heading h2 { font-size: 22px; margin-bottom: 5px }
+  .tw-ext-main .tw-ext-heading { margin-bottom: 16px }
+  .tw-ext-dialog .tw-wall-toolbar h3 small { font-size: 12px }
+
+}
+@media (max-width: 510px) {
+  .tw-ext-wordmark > span:nth-child(2), .tw-wall-layout-buttons button svg { display: none }
+  .tw-ext-layout .tw-ext-feature-grid { grid-template-columns: 1fr }
+  .tw-wall-picker-filters { grid-template-columns: 1fr }
+  .tw-ext-form .tw-ext-form-row > label { flex-basis: min(150px, 100%) }
+  .tw-ext-main .tw-ext-settings-card, .tw-ext-main .tw-ext-form { padding: 14px }
+  .tw-ext-main .tw-ext-setting-heading { gap: 8px }
+  .tw-ext-main .tw-ext-setting-heading > div { min-width: min(170px, 100%) }
+  .tw-wall-layout-buttons button { padding: 6px 5px; flex: 1 0 27%; text-align: center }
+  .tw-wall-actions .tw-ext-primary { flex-basis: 100% }
+  .tw-wall-actions .tw-ext-secondary:nth-child(2) { flex: 1 }
+  .tw-wall-actions { width: 100% }
+  .tw-wall-actions .tw-ext-secondary:last-child { padding-inline: 8px }
+
+  .tw-ext-stats > div { min-width: 0 }
+}
+@media (max-height: 500px) {
+  .tw-ext-main { padding: 12px 16px }
+  .tw-ext-main .tw-ext-heading { margin-bottom: 10px }
+  .tw-ext-main .tw-ext-heading h2 { font-size: 19px }
+  .tw-ext-main .tw-ext-heading p { font-size: 13px }
+}
+
+@media (max-width: 610px) {
+  .tw-ext-history-table table { min-width: 0 }
+  .tw-ext-history-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .tw-ext-history-table tbody { display: block }
+  .tw-ext-history-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 6px;
+    padding: 12px;
+    background: #0e1921;
+    border-bottom: 1px solid #28444f;
+  }
+  .tw-ext-history-table tr:last-child { border: 0 }
+  .tw-ext-history-table td { padding: 0; border: 0; line-height: 1.4 }
+  .tw-ext-history-table td[data-name] { grid-column: 1 / -1 }
+  .tw-ext-history-table td[data-name]::before {
+    content: attr(data-name);
+    display: inline-block;
+    min-width: 72px;
+    color: #a9c0ce;
+  }
+  .tw-ext-history-table td:last-child { grid-column: 2; grid-row: 1; align-self: center }
+  .tw-ext-history-table strong { color: #dbedf6; font-size: 14px }
+  .tw-ext-stats > div { padding: 12px 8px }
+  .tw-ext-stats span { letter-spacing: 0; font: 12px/1.4 Inter, sans-serif; overflow-wrap: anywhere }
+}
+@media (max-width: 385px) {
+  .tw-ext-stats:has(> div:nth-child(3)) { display: grid; grid-template-columns: 1fr 1fr }
+  .tw-ext-stats:has(> div:nth-child(3)) > div:last-child {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 9px;
+    padding-block: 6px;
+  }
+  .tw-ext-stats:has(> div:nth-child(3)) > div:last-child strong { font-size: 15px; letter-spacing: 0 }
+  .tw-ext-stats:has(> div:nth-child(3)) > div:last-child span { margin: 0 }
+}
+
+.atlas-source-health { margin: 4px 0 24px }
+.atlas-source-health .tw-ext-section-title { margin-bottom: 8px }
+.atlas-source-health p { color: #adcad8; font-size: 13px; margin: 0 0 14px }
+.atlas-source-health ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(314px, 100%), 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+}
+.atlas-source-health li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px;
+  border: 1px solid #284552;
+  border-radius: 7px;
+  background: #102029;
+  padding: 12px;
+}
+.atlas-source-health strong { font: 600 14px Inter, sans-serif; color: #e3f5fa; margin-right: auto }
+.atlas-source-health li > span { color: #ffcc91; font-size: 13px }
+.atlas-source-health li > [data-state="Connected"] { color: #78e7cc }
+.atlas-source-health li > :is([data-state="Paused"],[data-state="Connecting"]) { color: #b7cfdd }
+.atlas-source-health li div {
+  font-size: 12px;
+  color: #b4cfdc;
+  line-height: 1.55;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.atlas-source-health small { display: block; color: #f0bc9e; margin-top: 5px }
+
+/* On a short screen the current frame and Stop action fit on the same page.
+   The other stream controls are unavailable while capturing a clip. */
+@media (max-width: 900px), (max-height: 540px) {
+  :is(.camera-detail, .cinema-camera-player) .tw-camera-controls:has(.tw-camera-record-stop) {
+    padding: 6px 9px;
+  }
+  :is(.camera-detail, .cinema-camera-player) .tw-camera-record-stop { flex: 1 }
+  :is(.camera-detail, .cinema-camera-player) .tw-camera-record-stop ~ .tw-camera-reconnect { display: none }
+}
+
+.tw-imported { margin-top: 22px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) }
+.tw-imported .tw-ext-section-title, .tw-imported .tw-backup-actions { margin: 0 }
+.tw-imported .tw-ext-section-title { flex-wrap: wrap }
+.tw-imported .tw-backup-actions > button { flex: 1 1 auto }
+.tw-ext-dialog .tw-imported > label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 12px;
+  color: #a1becd;
+  border-radius: 6px;
+  border: 1px solid #436575;
+  background: #08141c;
+}
+.tw-imported > label:focus-within { outline: 2px solid #65eddb; outline-offset: 1px }
+.tw-ext-dialog .tw-imported input[type=search] {
+  padding-inline: 0;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  color: #e1f2f8;
+  font: 16px Inter, sans-serif;
+  outline: 0;
+}
+.tw-imported input::placeholder { color: #a1becd }
+.tw-imported .tw-ext-list > article { padding: 9px 12px }
+.tw-imported .tw-ext-observation { min-height: 44px }
+.tw-imported .tw-ext-observation strong { overflow-wrap: anywhere; font-size: 14px }
+.tw-imported small { line-height: 1.45 }
+.tw-imported [role=alert] { color: #ffba9b }
+
+/* Keep a result visible in the active dialog, including fullscreen walls and
+   scrolled forms. The message reserves its own space outside the scroll area. */
+.app-shell .tw-ext-dialog > :is(.toast,.tw-ext-error) {
+  position: static;
+  transform: none;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  max-width: 100%;
+  max-height: 26dvh;
+  overflow-y: auto;
+  pointer-events: auto;
+  padding: 1px 8px 1px 14px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.tw-ext-dialog > :is(.toast,.tw-ext-error) > span { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.tw-ext-dialog > .tw-ext-error { background: #301f1d; color: #ffd1bd }

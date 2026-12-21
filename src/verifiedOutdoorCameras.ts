@@ -149,10 +149,8 @@ export const verifiedOutdoorCameras: Camera[] = [
     source: "Vision-Environnement · Dokkum public webcam",
     url: "https://www.vision-environnement.com/webcam/pays-bas/frise/17648-dokkum-dokkum/",
     details: {
-      mode: "video",
-      mediaType: "hls",
-      streamUrl:
-        "https://6162417352ffd.streamlock.net/live/dokkum.stream/playlist.m3u8",
+      mode: "external",
+      mediaType: "external",
       providerUrl:
         "https://www.vision-environnement.com/webcam/pays-bas/frise/17648-dokkum-dokkum/",
       sourcePage:

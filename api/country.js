@@ -3,6 +3,7 @@ import { fetch, EnvHttpProxyAgent } from 'undici';
 // National statistics are dated reference data, not a real-time sensor feed.
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const countryCache = new Map();
+const pendingByStorage = new WeakMap();
 const hasProxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy;
 const dispatcher = hasProxy ? new EnvHttpProxyAgent() : undefined;
 const HOST = 'https://api.worldbank.org/v2';
@@ -26,7 +27,7 @@ function text(value, limit = 200) {
   return typeof value === 'string' ? value.replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, limit) : '';
 }
 function coordinate(value, min, max) {
-  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return null;
   const number = Number(value);
   return Number.isFinite(number) && number >= min && number <= max ? number : null;
 }
@@ -49,6 +50,17 @@ export async function loadCountry(code, { request = requestJSON, storage = count
   const timestamp = now();
   const cached = storage.get(code);
   if (cached && cached.expires > timestamp) return { ...cached.value, cached: true };
+  let pending = pendingByStorage.get(storage);
+  if (!pending) { pending = new Map(); pendingByStorage.set(storage, pending); }
+  if (pending.has(code)) return pending.get(code);
+  if (pending.size >= 24) throw new Error('Too many active national profiles');
+  const job = fetchProfile(code, request, timestamp, storage);
+  pending.set(code, job);
+  try { return await job; }
+  finally { pending.delete(code); }
+}
+
+async function fetchProfile(code, request, timestamp, storage) {
   const throughYear = Math.max(2020, new Date(timestamp).getUTCFullYear());
   // Destinations and indicator IDs are fixed; caller input is exactly three letters.
   // The provider's common series URLs are fast and cacheable. Its multi-indicator
@@ -63,7 +75,7 @@ export async function loadCountry(code, { request = requestJSON, storage = count
   const rawCountry = metadata[1].find(country => country?.id === code);
   if (!rawCountry || !text(rawCountry.name) || rawCountry.region?.id === 'NA') throw new CountryNotFoundError('Country not found.');
   const readable = series.filter(result => result.status === 'fulfilled' && Array.isArray(result.value) && Array.isArray(result.value[1]));
-  if (!readable.length) throw new Error('National indicators unavailable');
+  // Valid metadata is still useful when all six independent series are down.
   const country = {
     code,
     name: text(rawCountry.name),
@@ -94,10 +106,10 @@ export async function loadCountry(code, { request = requestJSON, storage = count
     country,
     indicators,
     note: 'Latest reported non-null values since 2020. Each statistic retains its observation year; these are not live measurements.',
-    ...(readable.length < INDICATORS.length ? { warnings: ['Some national indicator series are temporarily unavailable; missing values have not been estimated.'] } : {}),
+    ...(indicators.length < INDICATORS.length ? { warnings: ['Some national indicator series are temporarily unavailable; missing values have not been estimated.'] } : {}),
   };
   if (storage.size >= 256 && !storage.has(code)) storage.delete(storage.keys().next().value);
-  storage.set(code, { value: result, expires: timestamp + CACHE_TTL_MS });
+  storage.set(code, { value: result, expires: timestamp + (readable.length < INDICATORS.length ? 60_000 : CACHE_TTL_MS) });
   return result;
 }
 
@@ -127,7 +139,7 @@ export function createHandler(loader = loadCountry) {
       validateCode(code);
       const result = await loader(code);
       res.statusCode = 200;
-      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      res.setHeader('Cache-Control', result.warnings ? 'public, s-maxage=60' : 'public, s-maxage=300, stale-while-revalidate=600');
       res.end(head ? '' : JSON.stringify(result));
     } catch (error) {
       const invalid = error instanceof InputError;

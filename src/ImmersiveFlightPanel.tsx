@@ -1,3 +1,5 @@
+import { placeDescription, usePlaceSearch } from "./usePlaceSearch";
+import { subscribeVisibleTime } from "./useVisibleTime";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
@@ -151,10 +153,8 @@ export default function ImmersiveFlightPanel({
   const [options, setOptions] = useState(readFlightListOptions);
   const [freshTime, setFreshTime] = useState(Date.now);
   const filtersId = useId();
-  const [places, setPlaces] = useState<Observation[]>([]);
-  const [searchBusy, setSearchBusy] = useState(false);
-  const [searchError, setSearchError] = useState("");
-  const [searchAttempt, setSearchAttempt] = useState(0);
+  const {items:places, online, catalog, loading:searchBusy} =
+    usePlaceSearch(query,visible && searchMode === "places");
   const [lookup, setLookup] = useState<FeedResult>();
   const [lookupBusy, setLookupBusy] = useState(false);
   const lookupController = useRef<AbortController | undefined>(undefined);
@@ -263,8 +263,7 @@ export default function ImmersiveFlightPanel({
 
   useEffect(() => {
     if ((!visible && !options.mapMatches) || !options.onlyFresh) return;
-    const timer = window.setInterval(() => setFreshTime(Date.now()), 1000);
-    return () => window.clearInterval(timer);
+    return subscribeVisibleTime(setFreshTime);
   }, [options.onlyFresh, options.mapMatches, visible]);
   useEffect(() => {
     onMapMatches(
@@ -293,46 +292,12 @@ export default function ImmersiveFlightPanel({
     onToggleSaved(flight);
   }
 
-  useEffect(() => {
-    const terms = query.trim();
-    if (!visible || searchMode !== "places" || terms.length < 2) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      try {
-        const { result } = await requestFeed(
-          `/api/feed?kind=search&q=${encodeURIComponent(terms)}`,
-          {
-            signal: controller.signal,
-          },
-        );
-        if (controller.signal.aborted) return;
-        if (result.status === "unavailable") {
-          setSearchError(result.error || "Place search is unavailable.");
-        } else {
-          setPlaces(result.items);
-        }
-      } catch {
-        if (!controller.signal.aborted)
-          setSearchError("Place search could not connect.");
-      } finally {
-        if (!controller.signal.aborted) setSearchBusy(false);
-      }
-    }, 350);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query, searchMode, searchAttempt, visible]);
-
-  function updateQuery(value: string, mode = searchMode) {
+  function updateQuery(value: string) {
     lookupController.current?.abort();
     setLookupBusy(false);
     setLookup(undefined);
     setQuery(value);
     setLimit(pageSize);
-    setPlaces([]);
-    setSearchError("");
-    setSearchBusy(mode === "places" && value.trim().length >= 2);
   }
   async function searchCallsign() {
     if (!canLookup || lookupBusy) return;
@@ -363,7 +328,7 @@ export default function ImmersiveFlightPanel({
   function goToPlace(place: FlightArea & { title?: string }, closeUp: boolean) {
     onPlace(place, closeUp);
     setSearchMode("aircraft");
-    updateQuery("", "aircraft");
+    updateQuery("");
     regionSelect.current?.focus({ preventScroll: true });
   }
 
@@ -453,7 +418,7 @@ export default function ImmersiveFlightPanel({
               setSearchMode(mode);
               if (mode === "aircraft" && options.onlyFresh)
                 setFreshTime(Date.now());
-              updateQuery("", mode);
+              updateQuery("");
             }}
           >
             {label}
@@ -473,6 +438,7 @@ export default function ImmersiveFlightPanel({
                 ? "Callsign, registration, type"
                 : "City, airport, country"
             }
+            maxLength={100}
             value={query}
             onChange={(event) => updateQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -589,21 +555,14 @@ export default function ImmersiveFlightPanel({
           Finding places…
         </p>
       )}
-      {searchMode === "places" && searchError && (
-        <div className="cinema-notice cinema-search-retry" role="status">
-          <span>{searchError}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchError("");
-              setSearchBusy(true);
-              setSearchAttempt((attempt) => attempt + 1);
-            }}
-          >
-            Retry
+      {searchMode === "places" && [online,catalog].map(source => source.error && (
+        <div key={source === catalog ? "catalog" : "online"} className="cinema-notice cinema-search-retry" role="status">
+          <span>{source.error}</span>
+          <button type="button" onClick={source.retry}>
+            {source === catalog ? "Retry catalogue" : "Retry place search"}
           </button>
         </div>
-      )}
+      ))}
       {searchMode === "places" && places.length > 0 && (
         <div className="cinema-places">
           {places.map((place) => (
@@ -615,7 +574,7 @@ export default function ImmersiveFlightPanel({
               <MapPin size={15} />
               <span>
                 {place.title}
-                <small>{place.description}</small>
+                <small>{placeDescription(place)}</small>
               </span>
               <ChevronRight size={14} />
             </button>
@@ -625,7 +584,7 @@ export default function ImmersiveFlightPanel({
       {searchMode === "places" &&
         query.trim().length >= 2 &&
         !searchBusy &&
-        !searchError &&
+        !online.error && !catalog.error &&
         !places.length && (
           <p className="cinema-muted" role="status">
             No matching places.

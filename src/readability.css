@@ -63,6 +63,7 @@
   color: #c9dbe6;
 }
 .app-shell .utc-clock small {
+  color: #9ab6c4;
   font-size: 12px;
 }
 .app-shell .icon-button,
@@ -237,6 +238,7 @@
   background: #0b1c27;
 }
 .app-shell .layer-search input {
+  min-height: 44px;
   font-size: 14px;
   color: #f2f8fc;
 }
@@ -667,60 +669,6 @@
 }
 
 /* Keep analysis available without taking the map's default screen area. */
-.app-shell .tw-desk {
-  min-height: 52px;
-}
-.app-shell .tw-desk.is-collapsed {
-  height: 52px;
-}
-.app-shell .tw-desk-header {
-  height: 52px;
-  min-height: 52px;
-  padding: 0 12px;
-  gap: 10px;
-}
-.app-shell .tw-desk-title {
-  font-size: 12px;
-  letter-spacing: 0;
-  color: #d0eee6;
-  gap: 6px;
-}
-.app-shell .tw-desk-title > b,
-.app-shell .tw-desk-title > strong {
-  font-size: 12px;
-  letter-spacing: 0;
-}
-.app-shell .tw-desk-title > b {
-  min-width: 20px;
-  height: 20px;
-}
-.app-shell .tw-desk-network {
-  font-size: 12px;
-  color: #b7d4dc;
-}
-.app-shell .tw-desk-header button {
-  min-height: 44px;
-  font-size: 12px;
-  padding: 8px;
-  color: #d2eaf1;
-}
-.app-shell .tw-desk-header-actions {
-  gap: 5px;
-}
-.app-shell .tw-desk-header-actions > button[aria-label] {
-  min-width: 44px;
-}
-.app-shell .tw-desk-panel h3 {
-  font-size: 14px;
-}
-.app-shell .tw-desk-panel {
-  font-size: 13px;
-}
-.app-shell .tw-desk-panel small,
-.app-shell .tw-desk-panel th,
-.app-shell .tw-desk-panel td {
-  font-size: 12px;
-}
 .app-shell .system-bar {
   min-height: 32px;
   height: 32px;
@@ -830,9 +778,6 @@
   .app-shell .primary-feature-nav .tools-menu-wrap > button {
     padding: 8px 10px;
     font-size: 14px;
-  }
-  .app-shell .tw-desk-network {
-    display: none;
   }
 }
 @media (max-width: 1050px) {
@@ -978,9 +923,6 @@
     width: 44px;
     height: 44px;
   }
-  .app-shell .map-tools button:nth-of-type(n + 4) {
-    display: none;
-  }
   .app-shell .map-bottom-controls {
     display: none;
   }
@@ -1013,28 +955,6 @@
   .app-shell .rich-card h2,
   .app-shell .source-detail-card h2 {
     font-size: 21px;
-  }
-  .app-shell .tw-desk-workspace,
-  .app-shell .tw-desk-network {
-    display: none;
-  }
-  .app-shell .tw-desk-title > i {
-    display: none;
-  }
-  .app-shell .tw-desk-title {
-    gap: 5px;
-  }
-  .app-shell .tw-desk-title > strong {
-    font-size: 12px;
-  }
-  .app-shell .tw-desk-title > svg {
-    display: none;
-  }
-  .app-shell .tw-desk-header-actions {
-    gap: 2px;
-  }
-  .app-shell .tw-desk-header button {
-    padding: 6px;
   }
   .app-shell .system-bar {
     height: 28px;
@@ -1079,8 +999,5 @@
   }
   .app-shell .brand strong {
     font-size: 14px;
-  }
-  .app-shell .tw-desk-title > strong {
-    display: none;
   }
 }

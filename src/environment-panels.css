@@ -1,0 +1,59 @@
+.env-panel {
+  --env-accent: #6de2c5;
+  padding: 12px 0;
+  margin: 10px 0;
+  border-block: 1px solid #2b4553;
+  color: #e1eff7;
+  font: 400 13px/1.45 Inter, sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.env-panel.env-space { --env-accent: #b5b2ff; }
+.env-panel .env-heading, .env-panel .env-trend-title, .env-metrics > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.env-panel .env-heading { color: var(--env-accent); }
+.env-panel .env-heading h3 { margin: 0 auto 0 0; color: #edf8fd; font: 600 15px/1.3 Inter,sans-serif; letter-spacing: normal; text-transform: none; }
+.env-panel .env-heading button, .env-panel .env-indices button {
+  background: #102632;
+  border: 1px solid #304e60;
+  color: inherit;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 6px;
+}
+.env-panel .env-heading button:hover, .env-panel .env-indices button[aria-pressed=true] {
+  border-color: var(--env-accent);
+  background: #123937;
+}
+.env-panel .env-indices { display: grid; grid-template-columns: 1fr 1fr; margin: 8px 0; gap: 8px; }
+.env-panel .env-indices strong, .env-panel .env-current strong { font-size: 19px; font-weight: 600; color: var(--env-accent); }
+.env-panel .env-current { display: grid; gap: 4px; margin-top: 8px; }
+.env-panel .env-indices span, .env-panel p, .env-panel .env-current span, .env-panel .env-trend-title {
+  font: 400 12px/1.5 Inter, sans-serif;
+  letter-spacing: normal;
+  color: #b7ced9;
+}
+.env-panel p { margin: 8px 0 0; }
+.env-panel p.env-warning { color: #ffce86; }
+.env-panel a { display: inline-flex; align-items: center; min-height: 44px; color: var(--env-accent); text-decoration: underline; text-underline-offset: 3px; }
+.env-trend { margin: 14px 0 4px; }
+.env-plot { position: relative; height: 60px; margin: 6px 0; border-bottom: 1px solid #416072; }
+.env-bars { display: flex; align-items: end; gap: 2px; height: 100%; }
+.env-bars i { flex: 1; background: var(--env-accent); opacity: .56; border-radius: 2px 2px 0 0; }
+.env-bars .current { opacity: 1; }
+.env-plot input[type=range] { position: absolute; inset: 0; height: 100%; width: 100%; margin: 0; opacity: 0; cursor: crosshair; }
+.env-plot:focus-within { outline: 2px solid var(--env-accent); outline-offset: 3px; }
+.env-trend output { font: 500 12px/1.5 "IBM Plex Mono",monospace; color: var(--env-accent); }
+.env-panel summary { padding: 12px 0; min-height: 44px; cursor: pointer; }
+.env-metrics { margin: 0; }
+.env-metrics > div { padding: 5px 0; border-top: 1px solid #223946; }
+.env-metrics dd { margin: 0; font-variant-numeric: tabular-nums; }
+.tw-desk-panel-body .env-panel { margin: 0; padding: 4px 12px 14px; border: none; }

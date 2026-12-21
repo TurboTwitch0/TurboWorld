@@ -38,34 +38,3 @@ export type StormSnapshot = {
   geojson: FeatureCollection<Geometry, StormProperties>;
   error?: string;
 };
-
-/** Request actual advisory geometry, with browser-compatible cancellation. */
-export async function fetchStorms(
-  mode: StormMode,
-  signal?: AbortSignal,
-): Promise<StormSnapshot> {
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  if (signal?.aborted) abort();
-  else signal?.addEventListener("abort", abort, { once: true });
-  const timer = window.setTimeout(abort, 16000);
-  try {
-    const response = await fetch(`/api/storms?mode=${mode}`, {
-      signal: controller.signal,
-    });
-    const result = await response.json();
-    if (
-      !response.ok ||
-      !Array.isArray(result?.storms) ||
-      result?.geojson?.type !== "FeatureCollection"
-    ) {
-      throw new Error(
-        result?.error || "Storm advisories could not be read. Try again.",
-      );
-    }
-    return result as StormSnapshot;
-  } finally {
-    window.clearTimeout(timer);
-    signal?.removeEventListener("abort", abort);
-  }
-}

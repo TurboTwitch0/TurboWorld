@@ -48,7 +48,7 @@
   display: grid;
   gap: 4px;
   color: var(--cinema-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .cinema-flight-hud .cinema-flight-attribution time {
   display: inline;
@@ -80,7 +80,7 @@
   display: flex;
   justify-content: space-between;
   gap: 3px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .cinema-report-chart-axis {
   color: var(--cinema-muted);
@@ -94,53 +94,21 @@
 .cinema-history-empty {
   margin: 6px 0 0;
   color: var(--cinema-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .cinema-flight-history-body {
-    position: fixed;
-    top: max(340px, calc(50dvh + 34px));
-    right: var(--cinema-edge-right, 12px);
-    bottom: calc(104px + var(--cinema-safe-bottom, 0px));
-    left: var(--cinema-edge-left, 12px);
     max-height: none;
-    padding: 12px;
-    border: 1px solid var(--cinema-border);
-    border-radius: 6px;
-    background: #071923f5;
+    overflow: visible;
   }
-}
-@media (max-width: 700px) and (orientation: portrait) and (max-height: 640px) {
   .cinema-flight-hud:has(> .cinema-flight-details) {
     padding-block: 6px;
   }
   .cinema-flight-hud:has(> .cinema-flight-details) > dl {
     margin-block: 4px;
   }
-  .cinema-flight-hud:has(> .cinema-flight-details) > time {
-    display: none;
-  }
   .cinema-flight-details {
-    margin: 0;
-  }
-  .cinema-flight-details > summary {
-    position: fixed;
-    top: max(calc(296px + var(--cinema-safe-top, 0px)), calc(50dvh + 24px));
-    left: var(--cinema-edge-left, 12px);
-    width: max-content;
-  }
-  .cinema-flight-history-body {
-    top: max(calc(346px + var(--cinema-safe-top, 0px)), calc(50dvh + 74px));
-  }
-}
-@media (max-width: 700px) and (orientation: portrait) and (max-height: 475px) {
-  .cinema-flight-details > summary {
-    position: static;
-  }
-  .cinema-flight-history-body {
-    position: static;
-    max-height: min(170px, 23dvh);
     margin-top: 4px;
   }
 }

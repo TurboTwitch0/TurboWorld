@@ -1,3 +1,4 @@
+import { referenceObservation } from "./referenceSearch.js";
 import maplibregl, {
   type Map as LibreMap,
   type MapGeoJSONFeature,
@@ -271,54 +272,7 @@ export function catalogObservation(
   // Tile geometry is quantized. Cards retain the original source coordinates.
   const geometry =
     feature.geometry.type === "Point" ? feature.geometry.coordinates : [];
-  const lat = Number(p.lat ?? geometry[1]),
-    lon = Number(p.lon ?? geometry[0]);
-  if (
-    !Number.isFinite(lat) ||
-    !Number.isFinite(lon) ||
-    lat < -90 ||
-    lat > 90 ||
-    lon < -180 ||
-    lon > 180
-  )
-    return null;
-  const airport = p.kind === "airports";
-  const source = airport
-    ? "OurAirports · public-domain reference records"
-    : "GeoNames · CC BY 4.0 reference records";
-  const title = String(p.name || "Unnamed reference location");
-  const details: Record<string, unknown> = {
-    dataType: "Reference location",
-    country: String(p.country || ""),
-    coordinates: "Original source coordinates",
-    catalog: "Tiled reference catalogue",
-  };
-  if (Number.isFinite(Number(p.population)) && p.population !== undefined)
-    details.population = Number(p.population);
-  if (Number.isFinite(Number(p.elevation)) && p.elevation !== undefined)
-    details.elevationMetres = Number(p.elevation);
-  if (p.modified) details.modified = String(p.modified);
-  if (p.airportType) details.airportType = String(p.airportType);
-  if (p.ident) details.ident = String(p.ident);
-  const id = String(p.id || feature.id || "");
-  const geonames = id.startsWith("geonames-")
-    ? id.slice("geonames-".length)
-    : null;
-  return {
-    id,
-    kind: p.kind,
-    title,
-    lat,
-    lon,
-    description: airport
-      ? `${String(p.airportType || "Airfield").replace(/_/g, " ")} · ${String(p.country || "")} · Reference record; operational status and traffic are not live.`
-      : `Populated place · ${String(p.country || "")} · GeoNames reference location${p.modified ? `; source modified ${String(p.modified)}` : ""}.`,
-    source,
-    url: airport
-      ? `https://ourairports.com/airports/${encodeURIComponent(String(p.ident || ""))}/`
-      : geonames
-        ? `https://www.geonames.org/${encodeURIComponent(geonames)}/`
-        : "https://www.geonames.org/",
-    details,
-  };
+  return referenceObservation({
+    ...p, id: p.id || feature.id, lat: p.lat ?? geometry[1], lon: p.lon ?? geometry[0],
+  });
 }

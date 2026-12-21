@@ -1,4 +1,22 @@
-# TurboWorld production
+# TurboWorld release status
+
+The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch`. The December 21 working tree has been tested locally. **It has not been published.**
+
+Anonymous requests during this audit returned HTTP 200 for the canonical site and HTTP 308 from the former production address to that site. The public version still returned HTTP 400 for the new air-quality feed. The URL of the previously reported HTTP 403 was unavailable for comparison. A protected deployment preview can require authentication even while the production domain is public. There was no change to deployment protection, project configuration, aliases or domain ownership.
+
+## Before releasing
+
+1. Use the repository's Node.js lockfile and the existing Vercel project. Confirm project, scope, branch and deployment authorization before publishing. Keep the canonical alias and protection settings intact.
+2. Run the [local checks](../README.md#verify-the-application) and review the [verification record](verification-2026-12-21.md). Confirm the four serverless handlers and their shared `lib/` dependencies are included with the frontend.
+3. Keep `npm run build` as the build command. It generates the sharded place index before compiling the Vite assets to `dist/`. The checked-in PMTiles and regional reference files must be present. Deploy the functions and the matching built client together.
+4. On an authorized deployment, verify anonymous reads of the root, a globe link and a catalogue-camera link. Check the air-quality, space-weather, regional aircraft, country, markets and storm endpoints. Check a real HTTP range on `/catalog.pmtiles` for status 206 and an accurate Content-Range. Confirm missing reference chunks and engine assets return errors instead of the SPA shell.
+5. Inspect a new browser profile and an existing local workspace on the canonical domain. Verify viewport handoff, visible attribution, media playback, alerts and a backup round trip. Preserve previous deployment history for rollback.
+
+`vercel.json` keeps API, Cesium, model, reference and map assets out of the single-page fallback. Hashed frontend assets can be cached immutably. Function cache lifetimes depend on source freshness. Credentials, local browser test output and private workspace backups should stay outside the repository.
+
+## Historical release log
+
+The following entries describe earlier deployments. Their IDs, counts, screenshots and URLs are historical evidence.
 
 - One canonical site: **https://turboworld.vercel.app**
 - Production deployment: `dpl_B68gddjJrxWbg98z7hFkmH7XNWaG` (READY).

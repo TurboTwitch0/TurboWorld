@@ -12,7 +12,7 @@ export type Observation = {
   details?: Record<string, unknown>;
 };
 
-export type SourceMode = "live" | "reference" | "requires-provider";
+export type SourceMode = "live" | "reference";
 export type LayerDefinition = {
   id: string;
   label: string;
@@ -151,31 +151,31 @@ export const layerGroups: LayerGroup[] = [
   },
   {
     id: "connections",
-    label: "PROVIDER CONNECTIONS",
+    label: "REGIONAL & HISTORICAL",
     layers: [
       {
         id: "ships",
         label: "AIS vessels",
         color: "#59c5ea",
         description:
-          "Requires a licensed AIS source. No vessel positions are simulated.",
-        mode: "requires-provider",
+          "Recent AIS vessel positions in Baltic waters near Finland via Fintraffic.",
+        mode: "live",
       },
       {
         id: "conflict",
-        label: "Conflict intelligence",
+        label: "Conflict statistics",
         color: "#e27480",
         description:
-          "Requires a verified, licensed incident feed. No current frontlines are inferred.",
-        mode: "requires-provider",
+          "Annual battle-related deaths by country from UCDP via World Bank.",
+        mode: "reference",
       },
       {
         id: "cables",
         label: "Submarine cables",
         color: "#c591df",
         description:
-          "Requires an authoritative cable route dataset and its licence.",
-        mode: "requires-provider",
+          "Generalized regional cable corridors from EMODnet.",
+        mode: "reference",
       },
     ],
   },
@@ -778,10 +778,10 @@ export const sourceInfo: {
   },
   {
     id: "flights",
-    name: "ADSB.lol community network",
-    url: "https://adsb.lol/docs/",
+    name: "adsb.fi and adsb.lol community networks",
+    url: "https://adsb.fi/",
     description:
-      "Public aircraft positions from ADSB.lol where available. Coverage is not global or complete; no flight history is invented.",
+      "Regional reports from adsb.fi with adsb.lol fallback. Coverage varies by receiver.",
     mode: "live",
   },
   {
@@ -789,7 +789,7 @@ export const sourceInfo: {
     name: "Where the ISS at?",
     url: "https://wheretheiss.at/w/developer",
     description:
-      "Current ISS position. Orbital passes and future tracks require separate propagation.",
+      "The current position uses public tracker data or a labeled estimate. CelesTrak provides the orbital elements for predictions.",
     mode: "live",
   },
   {
@@ -818,26 +818,23 @@ export const sourceInfo: {
   },
   {
     id: "ships",
-    name: "AIS vessel provider required",
-    url: "https://aisstream.io/",
-    description:
-      "Connect an authorised AIS provider to supply vessel positions. TurboWorld does not include a global AIS subscription or simulate live vessels.",
-    mode: "requires-provider",
+    name: "Fintraffic / Digitraffic",
+    url: "https://www.digitraffic.fi/en/marine-traffic/",
+    description: "Recent AIS positions near Finland, filtered by report age. CC BY 4.0.",
+    mode: "live",
   },
   {
     id: "conflict",
-    name: "Verified conflict feed required",
-    url: "https://ucdp.uu.se/",
-    description:
-      "A current verified incident dataset and its usage terms are required. Historical UCDP data does not establish current frontlines.",
-    mode: "requires-provider",
+    name: "UCDP via World Bank",
+    url: "https://data.worldbank.org/indicator/VC.BTL.DETH",
+    description: "Annual battle-related death estimates at country label points. CC BY 4.0.",
+    mode: "reference",
   },
   {
     id: "cables",
-    name: "Cable route dataset required",
-    url: "https://www.submarinecablemap.com/",
-    description:
-      "Authoritative route data is not bundled. Confirm permission and attribution before importing a cable dataset.",
-    mode: "requires-provider",
+    name: "EMODnet Human Activities",
+    url: "https://emodnet.ec.europa.eu/en/human-activities",
+    description: "Cogea Srl regional paths generalized on a 0.25 degree grid. CC BY 4.0.",
+    mode: "reference",
   },
 ];

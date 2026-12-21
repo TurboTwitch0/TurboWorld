@@ -6,13 +6,14 @@ import json
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from browser_helpers import assert_video_advances, launch, by_button
 base=os.getenv("TW_HANDOFF_URL","http://127.0.0.1:4173/")
-out=Path(os.getenv("TW_HANDOFF_OUT","/tmp/tw-midnight-handoff"));out.mkdir(exist_ok=True)
+out=Path(os.getenv("TW_HANDOFF_OUT","/tmp/tw-midnight-handoff"));out.mkdir(exist_ok=True,parents=True)
 report={"url":base,"checks":[],"errors":[],"passed":False}
-proxy={"server":os.environ["HTTPS_PROXY"],"bypass":"localhost,127.0.0.1"} if os.environ.get("HTTPS_PROXY") else None
 with sync_playwright() as p:
-    b=p.webkit.launch(executable_path=os.getenv("TURBOWORLD_WEBKIT_EXECUTABLE"),headless=True,proxy=proxy)
-    c=b.new_context(viewport={"width":393,"height":852},device_scale_factor=3)
+    report["engine"] = os.getenv("TW_HANDOFF_ENGINE","webkit")
+    b=launch(p, report["engine"])
+    c=b.new_context(viewport={"width":393,"height":852},device_scale_factor=3, is_mobile=True, has_touch=True)
     c.add_init_script('localStorage.setItem("turboworld.renderQuality", JSON.stringify("speed"));')
     page=c.new_page()
     page.set_default_timeout(25000)
@@ -20,15 +21,23 @@ with sync_playwright() as p:
     globe=page.locator(".immersive-globe")
     try:
         page.goto(base,wait_until="domcontentloaded",timeout=60000)
+        nav=page.get_by_role("navigation", name="3D workspace tools")
+        flights = by_button(nav, "Flights")
+        expect(flights).to_have_attribute("aria-pressed","false",timeout=30000)
+        flights.tap()
+        expect(flights).to_have_attribute("aria-pressed","true")
         aircraft=page.locator(".cinema-flight-row-select").first
         expect(aircraft).to_be_visible(timeout=60000)
         name=aircraft.locator("strong").inner_text()
-        aircraft.click()
+        aircraft.tap()
+        expect(globe).to_have_attribute("data-camera-mode","follow",timeout=30000)
+        page.screenshot(path=str(out/"selected-phone.png"),scale="css")
         expect(page.get_by_role("complementary",name="Selected 3D flight").locator("strong").first).to_have_text(name)
         page.get_by_role("button",name="Atlas & tools").click()
         atlas=page.locator(".observation-card")
         expect(atlas).to_be_visible(timeout=45000)
         expect(atlas.locator("h2")).to_have_text(name)
+        page.screenshot(path=str(out/"atlas-phone.png"),scale="css")
         atlas.get_by_role("button",name="Open in 3D globe").click()
         expect(globe).to_have_attribute("data-camera-mode","follow",timeout=60000)
         expect(page.get_by_role("complementary",name="Selected 3D flight").locator("strong").first).to_have_text(name)
@@ -43,11 +52,15 @@ with sync_playwright() as p:
         expect(atlas.locator("h2")).to_have_text(title)
         atlas.get_by_role("button",name="Open in 3D globe").click()
         expect(card.locator("header strong")).to_have_text(title,timeout=60000)
-        page.wait_for_function("document.querySelector('.cinema-camera-player video')?.getVideoPlaybackQuality()?.totalVideoFrames>12",timeout=45000)
+        assert_video_advances(card.locator("video"),timeout=45000)
         report["checks"].append("Live camera remains selected and plays after the same round trip")
         page.screenshot(path=str(out/"camera-phone.png"),scale="css")
         assert not report["errors"],report["errors"]
         report["passed"]=True
+    except Exception:
+        page.screenshot(path=str(out/"failure.png"),scale="css")
+        (out/"failure.txt").write_text(page.locator("body").aria_snapshot())
+        raise
     finally:
         (out/"report.json").write_text(json.dumps(report,indent=2)+"\n")
         b.close()

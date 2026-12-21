@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { byReading, meanSpeedKnots, numeric, speedKnots, strongestQuake } from "./analystValues.js";
+import { useWeatherUnits, degrees, percentage, speed } from "./WeatherView";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useVisibleTime } from "./useVisibleTime";
+import { feedsByName, positionTag, recordCount, sourceState } from "./atlasSourceState.js";
 import {
   Activity,
   ArrowLeft,
@@ -27,10 +31,17 @@ import {
   TrendingUp,
   X,
   Zap,
+  Wind,
+  Download,
 } from "lucide-react";
 import type { ExtensionMode, FeedResult, Observation } from "./types";
 import { createId } from "./id";
 import { isContinuousWebcam } from "./cameras";
+import { resultNavigation } from "./resultNavigation";
+import { useReport, type Report } from "./useReport";
+import { AirQualityPanel, SpaceWeatherPanel } from "./EnvironmentPanels";
+import { download } from "./download";
+import { toCSV } from "./workspace.js";
 import "./analyst-desk.css";
 
 type Kind =
@@ -47,6 +58,8 @@ type Kind =
   | "news"
   | "quotes"
   | "weather"
+  | "airQuality"
+  | "spaceWeather"
   | "health";
 type Format = "list" | "table" | "tiles" | "figure";
 type Sort = "newest" | "name" | "magnitude" | "speed";
@@ -59,8 +72,12 @@ type Panel = {
   wide: boolean;
 };
 type Props = {
+  weather: Report;
+  air: Report;
+  paused: boolean;
+  place?: string;
   items: Observation[];
-  watchIds: string[];
+  watchlist: Observation[];
   feeds: Record<string, FeedResult>;
   onSelect: (item: Observation) => void;
   onOpen: (mode: ExtensionMode) => void;
@@ -104,7 +121,7 @@ const kinds: {
   {
     id: "iss",
     label: "Space station",
-    tag: "OBSERVED POSITION",
+    tag: "ISS POSITION",
     icon: Globe2,
     color: "#bba6f3",
   },
@@ -149,6 +166,12 @@ const kinds: {
     tag: "MODELLED CONDITIONS",
     icon: CloudSun,
     color: "#8fcdda",
+  },
+  {
+    id: "airQuality", label: "Air quality", tag: "CAMS · MODEL", icon: Wind, color: "#82e6ca",
+  },
+  {
+    id: "spaceWeather", label: "Space weather", tag: "NOAA · KP", icon: Activity, color: "#b5b2ff",
   },
   {
     id: "watchlist",
@@ -222,21 +245,28 @@ function readPanels() {
   try {
     const data = JSON.parse(localStorage.getItem("turboworld.desk") || "null");
     if (!Array.isArray(data)) return defaults;
+    const used = new Set<string>();
     const valid = data
       .filter(
         (p) =>
           p &&
-          typeof p.id === "string" &&
+          typeof p.id === "string" && p.id.length > 0 &&
           kinds.some((k) => k.id === p.kind) &&
           Object.hasOwn(formatLabels, p.format) &&
           ["newest", "name", "magnitude", "speed"].includes(p.sort),
       )
+      .filter((p) => {
+        if (used.has(p.id)) return false;
+        used.add(p.id);
+        return true;
+      })
+      .slice(0, 100)
       .map((p) => ({
         ...p,
         filter: typeof p.filter === "string" ? p.filter.slice(0, 100) : "",
         wide: !!p.wide,
       }));
-    return valid;
+    return valid.length || !data.length ? valid : defaults;
   } catch {
     return defaults;
   }
@@ -269,11 +299,6 @@ function age(value?: string | number) {
         ? `${Math.floor(diff / 3600000)}h ago`
         : `${Math.floor(diff / 86400000)}d ago`;
 }
-function numeric(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value)
-    ? value
-    : undefined;
-}
 function number(value: number, decimals = 0) {
   return value.toLocaleString("en-US", { maximumFractionDigits: decimals });
 }
@@ -291,7 +316,7 @@ function detail(item: Observation) {
       .join(" · ");
   }
   if (item.kind === "earthquakes")
-    return `M ${number(numeric(d.magnitude) || 0, 1)} · ${number(numeric(d.depth) || 0, 1)} km depth`;
+    return `M ${numeric(d.magnitude) ?? "—"} · ${numeric(d.depth) ?? "—"} km depth`;
   if (item.kind === "cameras")
     return isContinuousWebcam(item)
       ? "Continuous live webcam source"
@@ -317,12 +342,12 @@ function detail(item: Observation) {
 function rowsFor(
   panel: Panel,
   items: Observation[],
-  watchIds: string[],
+  watchlist: Observation[],
   feeds: Record<string, FeedResult>,
 ) {
   let rows: Observation[];
   if (panel.kind === "watchlist")
-    rows = items.filter((o) => watchIds.includes(o.id));
+    rows = watchlist;
   else if (panel.kind === "news") rows = feeds.news?.items || [];
   else if (panel.kind === "quotes")
     rows = [
@@ -339,11 +364,9 @@ function rowsFor(
     panel.sort === "name"
       ? a.title.localeCompare(b.title)
       : panel.sort === "magnitude"
-        ? (numeric(b.details?.magnitude) || 0) -
-          (numeric(a.details?.magnitude) || 0)
+        ? byReading(numeric(a.details?.magnitude), numeric(b.details?.magnitude))
         : panel.sort === "speed"
-          ? (numeric(b.details?.speed) || numeric(b.details?.velocity) || 0) -
-            (numeric(a.details?.speed) || numeric(a.details?.velocity) || 0)
+          ? byReading(speedKnots(a), speedKnots(b))
           : timeNumber(b.time) - timeNumber(a.time),
   );
 }
@@ -397,6 +420,33 @@ function CameraPreview({ item }: { item: Observation }) {
   );
 }
 
+function WeatherFigure({ item }: { item: Observation }) {
+  const { fahrenheit } = useWeatherUnits();
+  const d = item.details || {};
+  return (
+    <div className="tw-desk-figure">
+      <div className="tw-desk-main-number">
+        <strong>{degrees(d.temperature_2m, fahrenheit)}</strong>
+        <span>{item.title}</span>
+      </div>
+      <div className="tw-desk-figure-metrics">
+        <div>
+          <b>{speed(d.wind_speed_10m, fahrenheit) ?? "—"}</b>
+          <span>Wind</span>
+        </div>
+        <div>
+          <b>{percentage(d.relative_humidity_2m) ?? "—"}</b>
+          <span>Humidity</span>
+        </div>
+        <div>
+          <b>{percentage(d.cloud_cover) ?? "—"}</b>
+          <span>Cloud cover</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Figure({
   kind,
   rows,
@@ -442,13 +492,7 @@ function Figure({
       </div>
     );
   if (kind === "earthquakes") {
-    const highest = rows.reduce<Observation | null>(
-      (best, o) =>
-        !best || Number(o.details?.magnitude) > Number(best.details?.magnitude)
-          ? o
-          : best,
-      null,
-    );
+    const highest = strongestQuake(rows);
     const bins = Array.from(
       { length: 24 },
       (_, i) =>
@@ -473,7 +517,7 @@ function Figure({
             <span
               key={i}
               title={`${23 - i}h ago · ${v} reports`}
-              style={{ height: `${Math.max(4, (v / max) * 100)}%` }}
+              style={{ height: `${(v / max) * 100}%` }}
             />
           ))}
         </div>
@@ -488,7 +532,7 @@ function Figure({
           >
             <Activity size={12} />
             <span>
-              Strongest · M {number(Number(highest.details?.magnitude) || 0, 1)}
+              Strongest · M {number(highest.details.magnitude, 1)}
             </span>
             <ArrowUpRight size={11} />
           </button>
@@ -496,7 +540,8 @@ function Figure({
       </div>
     );
   }
-  if (kind === "flights")
+  if (kind === "flights") {
+    const mean = meanSpeedKnots(rows);
     return (
       <div className="tw-desk-figure">
         <div className="tw-desk-main-number">
@@ -513,22 +558,7 @@ function Figure({
             <span>Emergency flags</span>
           </div>
           <div>
-            <b>
-              {number(
-                Math.round(
-                  rows.reduce(
-                    (sum, o) => sum + (numeric(o.details?.speed) || 0),
-                    0,
-                  ) /
-                    Math.max(
-                      1,
-                      rows.filter(
-                        (o) => numeric(o.details?.speed) !== undefined,
-                      ).length,
-                    ),
-                ),
-              )}
-            </b>
+            <b>{mean === undefined ? "—" : number(mean)}</b>
             <span>Mean speed · kt</span>
           </div>
         </div>
@@ -537,21 +567,24 @@ function Figure({
         </p>
       </div>
     );
+  }
   if (kind === "iss" && rows[0]) {
     const o = rows[0];
+    const altitude = numeric(o.details?.altitude);
+    const velocity = numeric(o.details?.velocity);
     return (
       <div className="tw-desk-figure">
         <button className="tw-desk-iss" onClick={() => onSelect(o)}>
           <Globe2 size={33} />
           <span>
-            <b>{number(Number(o.details?.altitude) || 0)} km</b>
-            <small>Observed altitude</small>
+            <b>{altitude === undefined ? "—" : `${number(altitude)} km`}</b>
+            <small>{o.details?.modelBased ? "Estimated altitude" : "Reported altitude"}</small>
           </span>
           <ArrowUpRight size={12} />
         </button>
         <div className="tw-desk-figure-metrics">
           <div>
-            <b>{number(Number(o.details?.velocity) || 0)}</b>
+            <b>{velocity === undefined ? "—" : number(velocity)}</b>
             <span>Speed · km/h</span>
           </div>
           <div>
@@ -566,51 +599,7 @@ function Figure({
       </div>
     );
   }
-  if (kind === "weather" && rows[0]) {
-    const o = rows[0],
-      d = o.details || {};
-    return (
-      <div className="tw-desk-figure">
-        <div className="tw-desk-main-number">
-          <strong>
-            {numeric(d.temperature_2m) !== undefined
-              ? number(Number(d.temperature_2m), 1)
-              : "—"}
-            <em>°C</em>
-          </strong>
-          <span>{o.title}</span>
-        </div>
-        <div className="tw-desk-figure-metrics">
-          <div>
-            <b>
-              {numeric(d.wind_speed_10m) !== undefined
-                ? number(Number(d.wind_speed_10m), 1)
-                : "—"}
-            </b>
-            <span>Wind · km/h</span>
-          </div>
-          <div>
-            <b>
-              {numeric(d.relative_humidity_2m) !== undefined
-                ? number(Number(d.relative_humidity_2m))
-                : "—"}
-              %
-            </b>
-            <span>Humidity</span>
-          </div>
-          <div>
-            <b>
-              {numeric(d.cloud_cover) !== undefined
-                ? number(Number(d.cloud_cover))
-                : "—"}
-              %
-            </b>
-            <span>Cloud cover</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (kind === "weather" && rows[0]) return <WeatherFigure item={rows[0]} />;
   const grouped = Object.entries(
     rows.reduce<Record<string, number>>((counts, o) => {
       const name =
@@ -656,9 +645,37 @@ function Figure({
   );
 }
 
+function FeedStatus({ feeds, paused, onOpen }: Pick<Props, "feeds" | "paused" | "onOpen">) {
+  const now = useVisibleTime(!paused);
+  return (
+    <div className="tw-desk-health-list">
+      {Object.entries(feedsByName).map(([key, name]) => {
+        const feed = feeds[key];
+        if (!feed && key === "ships") return null;
+        const state = sourceState(key, feed, paused, now);
+        const connected = state === "Connected";
+        return (
+          <button key={key} onClick={() => onOpen("sources")}>
+            <span className={connected ? "connected" : "unavailable"} />
+            <div>
+              <b>{name}</b>
+              {feed && <small>{feed.source}</small>}
+            </div>
+            <em>{connected ? recordCount(feed.items.length) : state}</em>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AnalystDesk({
+  air,
+  weather,
+  paused,
+  place,
   items,
-  watchIds,
+  watchlist,
   feeds,
   onSelect,
   onOpen,
@@ -666,38 +683,138 @@ export default function AnalystDesk({
 }: Props) {
   const [panels, setPanels] = useState<Panel[]>(readPanels);
   const [collapsed, setCollapsed] = useState(true);
+  const space = useReport(!collapsed && panels.some(p => p.kind === "spaceWeather")
+    ? "/api/feed?kind=spaceWeather" : undefined, { paused });
   const [expanded, setExpanded] = useState(false);
   const [picker, setPicker] = useState(false);
   const [pickerQuery, setPickerQuery] = useState("");
   const [settings, setSettings] = useState<string | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
+  const desk = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
   const [justAdded, setJustAdded] = useState("");
+  // Preserve the editing context when a reorder moves a card off screen or
+  // removes the focused button. Never scroll the page underneath the desk.
+  const nextFocus = useRef<{ index: number; edit?: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const request = nextFocus.current;
+    if (!request || !board.current) return;
+    nextFocus.current = null;
+    const row = board.current;
+    const panel = row.children[Math.min(request.index, panels.length - 1)];
+    const focus = panel?.querySelector<HTMLElement>(request.edit ? ".tw-desk-settings-row button:not(:disabled)" : "h3")
+      ?? row.querySelector<HTMLElement>(".tw-desk-empty-board button");
+    focus?.focus({ preventScroll: true });
+    if (panel) {
+      const bounds = row.getBoundingClientRect();
+      const target = panel.getBoundingClientRect();
+      if (target.left < bounds.left || target.right > bounds.right)
+        row.scrollBy({ left: target.left - bounds.left - 8 });
+    }
+  }, [panels]);
+  const available = kinds.filter(k => k.label.toLowerCase().includes(pickerQuery.toLowerCase().trim()));
+
   useEffect(() => {
+    if (!picker || !dialog.current) return;
+    const menu = dialog.current;
+    menu.showModal();
+    menu.querySelector("input")?.focus();
+    return () => {
+      menu.close();
+      pickerRef.current?.querySelector<HTMLButtonElement>(".tw-desk-add")?.focus({ preventScroll: true });
+    };
+  }, [picker]);
+  useEffect(() => {
+    const row = board.current;
+    if (!row || collapsed) return;
+    function update() {
+      if (!row) return;
+      const left = row.scrollLeft > 1;
+      const right = row.scrollWidth - row.scrollLeft > row.clientWidth + 1;
+      setEdges(prev => prev.left === left && prev.right === right ? prev : { left, right });
+    }
+    const resize = new ResizeObserver(update);
+    resize.observe(row);
+    row.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => {
+      resize.disconnect();
+      row.removeEventListener("scroll", update);
+    };
+  }, [panels, collapsed]);
+  function scrollPanel(direction: number) {
+    if (!board.current) return;
+    const row = board.current;
+    const first = row.getBoundingClientRect().left + 8;
+    const positions = Array.from(row.children).map(child =>
+      child.getBoundingClientRect().left - first);
+    const amount = direction === 1
+      ? positions.find(x => x > 2) : positions.reverse().find(x => x < -2);
+    row.scrollBy({
+      left: amount ?? direction * row.clientWidth,
+      behavior: window.matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth",
+    });
+  }
+  const savedPanels = useRef(panels);
+  useEffect(() => {
+    if (panels === savedPanels.current) return;
     try {
       localStorage.setItem("turboworld.desk", JSON.stringify(panels));
-    } catch {}
+      savedPanels.current = panels;
+    } catch { onNotify("Desk changes are only in memory. Check available storage."); }
   }, [panels]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.defaultPrevented || document.querySelector(".tw-ext-dialog")) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        if (dialog.current?.open) e.preventDefault();
+        else if (board.current && document.querySelector<HTMLElement>(".map-area")?.checkVisibility?.({ visibilityProperty: true }) === false) {
+          e.preventDefault();
+          setCollapsed(true);
+          requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.map-search input')?.focus());
+        }
+        return;
+      }
+      if (e.key !== "Escape") return;
+      if (pickerRef.current?.querySelector(".tw-desk-picker")) {
+        e.preventDefault();
         setPicker(false);
+      } else {
+        const active = board.current?.querySelector<HTMLButtonElement>('.tw-desk-panel-header button[aria-expanded="true"]');
+        if (!active) {
+          if (board.current && desk.current?.contains(document.activeElement)) {
+            e.preventDefault();
+            setCollapsed(true);
+            toggle.current?.focus();
+          }
+          return;
+        }
+        e.preventDefault();
         setSettings(null);
+        active.focus();
       }
     };
     const outside = (e: PointerEvent) => {
-      if (pickerRef.current && !pickerRef.current.contains(e.target as Node))
-        setPicker(false);
+      if (!(e.target instanceof Element)) return;
+      if (pickerRef.current && !pickerRef.current.contains(e.target)) setPicker(false);
+      if (board.current && !desk.current?.contains(e.target) && e.target.closest(".topbar, .nav-rail")) {
+        setCollapsed(true);
+        setSettings(null);
+      }
     };
-    window.addEventListener("keydown", key);
+    window.addEventListener("keydown", key, true);
     document.addEventListener("pointerdown", outside);
     return () => {
-      window.removeEventListener("keydown", key);
+      window.removeEventListener("keydown", key, true);
       document.removeEventListener("pointerdown", outside);
     };
   }, []);
   useEffect(() => {
     if (!justAdded || !board.current) return;
+    board.current.lastElementChild?.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
     board.current.scrollTo({
       left: board.current.scrollWidth,
       behavior: window.matchMedia("(prefers-reduced-motion:reduce)").matches
@@ -710,14 +827,18 @@ export default function AnalystDesk({
       collapsed
         ? {}
         : Object.fromEntries(
-            panels.map((p) => [p.id, rowsFor(p, items, watchIds, feeds)]),
+            panels.map((p) => [p.id, rowsFor(p, items, watchlist, feeds)]),
           ),
-    [collapsed, panels, items, watchIds, feeds],
+    [collapsed, panels, items, watchlist, feeds],
   );
   function patch(id: string, values: Partial<Panel>) {
     setPanels((old) => old.map((p) => (p.id === id ? { ...p, ...values } : p)));
   }
   function add(kind: Kind) {
+    if (panels.length >= 100) {
+      onNotify("Remove a panel before adding another. The desk can hold 100 panels.");
+      return;
+    }
     const id = createId();
     setPanels((old) => [
       ...old,
@@ -730,6 +851,8 @@ export default function AnalystDesk({
         wide: false,
       },
     ]);
+    setPickerQuery("");
+    setSettings(null);
     setJustAdded(id);
     setCollapsed(false);
     setPicker(false);
@@ -738,6 +861,7 @@ export default function AnalystDesk({
     );
   }
   function move(id: string, direction: number) {
+    nextFocus.current = { index: panels.findIndex(p => p.id === id) + direction, edit: true };
     setPanels((old) => {
       const next = [...old],
         index = next.findIndex((p) => p.id === id),
@@ -748,12 +872,10 @@ export default function AnalystDesk({
     });
   }
   function activate(item: Observation) {
-    if (
-      item.kind !== "news" &&
-      item.kind !== "quotes" &&
-      Number.isFinite(item.lat) &&
-      Number.isFinite(item.lon)
-    ) {
+    if (item.kind === "news" || item.kind === "quotes" ||
+        (Number.isFinite(item.lat) && Number.isFinite(item.lon))) {
+      setExpanded(false);
+      if (window.innerWidth <= 900 || window.innerHeight <= 800) setCollapsed(true);
       onSelect(item);
       return;
     }
@@ -781,8 +903,8 @@ export default function AnalystDesk({
         <p>
           {kind === "watchlist"
             ? "Save an observation from the map to follow it here."
-            : kind === "weather"
-              ? "Select a location on the map to load its weather."
+            : kind === "weather" || kind === "airQuality"
+              ? "Select a place or airport to load its local forecast."
               : "Change the filter or check the source connection."}
         </p>
         <button
@@ -806,12 +928,10 @@ export default function AnalystDesk({
       </div>
     );
   }
-  const connected = Object.values(feeds).filter(
-    (f) => f.status !== "unavailable",
-  ).length;
   return (
     <section
       className={`tw-desk ${collapsed ? "is-collapsed" : ""} ${expanded ? "is-expanded" : ""}`}
+      ref={desk}
       aria-label="Analyst desk"
     >
       <header className="tw-desk-header">
@@ -821,12 +941,16 @@ export default function AnalystDesk({
           <b>{panels.length}</b>
           <i />
           <strong>ANALYST DESK</strong>
-          <span className="tw-desk-network">
-            <em />
-            {connected} CONNECTED FEEDS
-          </span>
         </div>
         <div className="tw-desk-header-actions">
+          {!collapsed && (edges.left || edges.right) && (
+            <div className="tw-desk-navigation">
+              <button className="tw-desk-icon" disabled={!edges.left} onClick={() => scrollPanel(-1)}
+                aria-label="Previous analyst panel"><ArrowLeft /></button>
+              <button className="tw-desk-icon" disabled={!edges.right} onClick={() => scrollPanel(1)}
+                aria-label="Next analyst panel"><ArrowRight /></button>
+            </div>
+          )}
           <button
             className="tw-desk-workspace"
             onClick={() => onOpen("workspace")}
@@ -845,12 +969,22 @@ export default function AnalystDesk({
               Add panel
             </button>
             {picker && (
-              <div className="tw-desk-picker" id="tw-desk-picker">
+              <dialog className="tw-desk-picker" id="tw-desk-picker" ref={dialog} aria-label="Add analyst panel"
+                onCancel={() => setPicker(false)}
+                onClick={event => {
+                  if (event.target !== event.currentTarget) return;
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  if (event.clientX < rect.left || event.clientX > rect.right ||
+                      event.clientY < rect.top || event.clientY > rect.bottom) setPicker(false);
+                }}
+                onKeyDown={event => resultNavigation(event, "input", ".tw-desk-picker-list > button")}>
                 <div className="tw-desk-picker-heading">
-                  <span>BUILD YOUR PERSPECTIVE</span>
+                  <span>Add an analyst panel</span>
                   <button
                     aria-label="Close panel picker"
-                    onClick={() => setPicker(false)}
+                    onClick={() => {
+                      setPicker(false);
+                    }}
                   >
                     <X size={13} />
                   </button>
@@ -858,7 +992,6 @@ export default function AnalystDesk({
                 <label>
                   <Search size={13} />
                   <input
-                    autoFocus
                     placeholder="Find a panel…"
                     value={pickerQuery}
                     onChange={(e) => setPickerQuery(e.target.value)}
@@ -866,17 +999,14 @@ export default function AnalystDesk({
                   />
                 </label>
                 <div className="tw-desk-picker-list">
-                  {kinds
-                    .filter((k) =>
-                      k.label.toLowerCase().includes(pickerQuery.toLowerCase()),
-                    )
-                    .map((k) => {
+                  {!available.length && <p role="status">No panels match this search.</p>}
+                  {available.map((k) => {
                       const Icon = k.icon;
                       const count =
                         k.id === "health"
                           ? Object.keys(feeds).length
                           : k.id === "watchlist"
-                            ? watchIds.length
+                            ? watchlist.length
                             : k.id === "news"
                               ? feeds.news?.items.length || 0
                               : k.id === "quotes"
@@ -889,17 +1019,17 @@ export default function AnalystDesk({
                             <b>{k.label}</b>
                             <small>{k.tag}</small>
                           </span>
-                          <em>{number(count)}</em>
+                          {!(["spaceWeather", "airQuality"].includes(k.id)) && <em>{number(count)}</em>}
                           <Plus size={12} />
                         </button>
                       );
                     })}
                 </div>
-              </div>
+              </dialog>
             )}
           </div>
           <button
-            className="tw-desk-icon"
+            className="tw-desk-icon tw-desk-expand"
             aria-label={
               expanded ? "Reduce analyst desk" : "Expand analyst desk"
             }
@@ -912,9 +1042,10 @@ export default function AnalystDesk({
           </button>
           <button
             className="tw-desk-icon"
+            ref={toggle}
             aria-label={collapsed ? "Show analyst desk" : "Hide analyst desk"}
             aria-expanded={!collapsed}
-            onClick={() => setCollapsed(!collapsed)}
+            onClick={() => { setSettings(null); setCollapsed(!collapsed); }}
           >
             {collapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
           </button>
@@ -926,7 +1057,10 @@ export default function AnalystDesk({
             const meta = kinds.find((k) => k.id === panel.kind)!;
             const Icon = meta.icon;
             const rows = panelRows[panel.id] || [];
-            const feed = feeds[panel.kind];
+            const special = ["health", "airQuality", "spaceWeather"].includes(panel.kind);
+            const report = panel.kind === "spaceWeather" ? space : panel.kind === "airQuality" ? air
+              : panel.kind === "weather" ? weather : undefined;
+            const feed = report?.data || feeds[panel.kind];
             const sources = [...new Set(rows.map((o) => o.source))];
             const updated =
               feed?.updatedAt ||
@@ -945,12 +1079,12 @@ export default function AnalystDesk({
               >
                 <div className="tw-desk-panel-header">
                   <Icon size={14} />
-                  <h3>{meta.label}</h3>
+                  <h3 tabIndex={-1}>{meta.label}</h3>
                   <span>
                     {number(
                       panel.kind === "health"
                         ? Object.keys(feeds).length
-                        : rows.length,
+                        : report?.data?.items.length ?? rows.length,
                     )}
                   </span>
                   <button
@@ -967,6 +1101,7 @@ export default function AnalystDesk({
                     className="tw-desk-icon"
                     aria-label={`Remove ${meta.label} panel`}
                     onClick={() => {
+                      nextFocus.current = { index };
                       setPanels((old) => old.filter((p) => p.id !== panel.id));
                       if (settings === panel.id) setSettings(null);
                     }}
@@ -974,10 +1109,10 @@ export default function AnalystDesk({
                     <X size={13} />
                   </button>
                 </div>
-                <div className="tw-desk-panel-toolbar">
-                  <span>{meta.tag}</span>
+                {settings !== panel.id && <div className="tw-desk-panel-toolbar">
+                  <span>{panel.kind === "iss" ? positionTag(rows[0]) : meta.tag}</span>
                   <div>
-                    {(Object.keys(formatLabels) as Format[]).map((format) => {
+                    {!special && (Object.keys(formatLabels) as Format[]).map((format) => {
                       const I = formatIcons[format];
                       return (
                         <button
@@ -993,14 +1128,15 @@ export default function AnalystDesk({
                       );
                     })}
                   </div>
-                </div>
+                </div>}
                 {settings === panel.id ? (
                   <div className="tw-desk-settings">
+                    {!special && <>
                     <label>
                       FILTER
                       <input
                         aria-label={`Filter ${meta.label} panel`}
-                        placeholder="Name, source, keyword…"
+                        placeholder="Name, source, keyword…" maxLength={100}
                         value={panel.filter}
                         onChange={(e) =>
                           patch(panel.id, { filter: e.target.value })
@@ -1008,7 +1144,7 @@ export default function AnalystDesk({
                       />
                     </label>
                     <label>
-                      SORT BY
+                      SORT
                       <select
                         aria-label={`Sort ${meta.label} panel`}
                         value={panel.sort}
@@ -1024,9 +1160,18 @@ export default function AnalystDesk({
                         <option value="speed">Speed · high to low</option>
                       </select>
                     </label>
+                    <button type="button" className="tw-desk-export" disabled={!rows.length}
+                      onClick={() => {
+                        download(`turboworld-${panel.kind}.csv`,
+                          toCSV(rows.map(row => ({ ...row, summary: detail(row) })),
+                            ["id", "title", "kind", "lat", "lon", "source", "time", "summary", "url"]),
+                          "text/csv;charset=utf-8");
+                        onNotify(`Exported ${rows.length} matching rows.`);
+                      }}><Download size={14} /> Export filtered CSV</button>
+                    </>}
                     <div className="tw-desk-settings-row">
                       <button
-                        aria-label={`Move ${meta.label} panel left`}
+                        aria-label={`Move left · ${meta.label} panel`}
                         disabled={index === 0}
                         onClick={() => move(panel.id, -1)}
                       >
@@ -1034,7 +1179,7 @@ export default function AnalystDesk({
                         Move left
                       </button>
                       <button
-                        aria-label={`Move ${meta.label} panel right`}
+                        aria-label={`Move right · ${meta.label} panel`}
                         disabled={index === panels.length - 1}
                         onClick={() => move(panel.id, 1)}
                       >
@@ -1049,7 +1194,10 @@ export default function AnalystDesk({
                         <Expand size={12} />
                         {panel.wide ? "Compact width" : "Wide panel"}
                       </button>
-                      <button onClick={() => setSettings(null)}>
+                      <button onClick={event => {
+                        event.currentTarget.closest("article")?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus();
+                        setSettings(null);
+                      }}>
                         <Check size={12} />
                         Done
                       </button>
@@ -1058,32 +1206,11 @@ export default function AnalystDesk({
                 ) : (
                   <div className={`tw-desk-panel-body format-${panel.format}`}>
                     {panel.kind === "health" ? (
-                      <div className="tw-desk-health-list">
-                        {Object.entries(feeds).map(([key, f]) => (
-                          <button key={key} onClick={() => onOpen("sources")}>
-                            <span
-                              className={
-                                f.status !== "unavailable"
-                                  ? "connected"
-                                  : "unavailable"
-                              }
-                            />
-                            <div>
-                              <b>
-                                {key === "quotes"
-                                  ? "Market quotes"
-                                  : key.charAt(0).toUpperCase() + key.slice(1)}
-                              </b>
-                              <small>{f.source}</small>
-                            </div>
-                            <em>
-                              {f.status !== "unavailable"
-                                ? `${number(f.items.length)} records`
-                                : "Unavailable"}
-                            </em>
-                          </button>
-                        ))}
-                      </div>
+                      <FeedStatus feeds={feeds} paused={paused} onOpen={onOpen} />
+                    ) : panel.kind === "spaceWeather" ? (
+                      <SpaceWeatherPanel report={space} />
+                    ) : panel.kind === "airQuality" && place ? (
+                      <AirQualityPanel report={air} place={place} />
                     ) : rows.length === 0 ? (
                       empty(panel.kind)
                     ) : panel.format === "figure" ? (
@@ -1096,9 +1223,9 @@ export default function AnalystDesk({
                       <table className="tw-desk-table">
                         <thead>
                           <tr>
-                            <th>OBSERVATION</th>
+                            <th>ITEM</th>
                             <th>DETAIL</th>
-                            <th>UPDATED</th>
+                            <th>AGE</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1140,7 +1267,7 @@ export default function AnalystDesk({
                             <span className="tw-desk-row-icon">
                               {o.kind === "earthquakes" ? (
                                 <b>
-                                  {number(Number(o.details?.magnitude) || 0, 1)}
+                                  {numeric(o.details?.magnitude) === undefined ? "—" : number(Number(o.details?.magnitude), 1)}
                                 </b>
                               ) : (
                                 <Icon size={13} />
@@ -1165,7 +1292,10 @@ export default function AnalystDesk({
                       : sources[0] || feed?.source || "YOUR WORKSPACE"}
                     {sources.length > 1 ? ` +${sources.length - 1}` : ""}
                   </span>
-                  <time>{updated ? age(updated) : "Reference"}</time>
+                  <time>{panel.kind === "health" ? paused ? "Paused" : "Auto refresh"
+                    : report?.loading ? "Loading…" : report?.error || feed?.status === "unavailable" || feed?.stale
+                    ? feed?.items.length ? "Last known" : "Unavailable"
+                    : paused && feed ? "Paused" : feed?.partial ? "Partial" : updated ? age(updated) : "Reference"}</time>
                 </footer>
               </article>
             );

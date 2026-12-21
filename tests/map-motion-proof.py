@@ -2,14 +2,16 @@
 import argparse,json,os,time,math
 from pathlib import Path
 from urllib.parse import urlparse
+from browser_helpers import CHROMIUM
 from playwright.sync_api import sync_playwright
 
 parser=argparse.ArgumentParser();parser.add_argument('--url',default=os.environ.get('TURBOWORLD_TEST_URL','http://terminal.local:4174'));parser.add_argument('--label',default='run');parser.add_argument('--out',default=os.environ.get('TURBOWORLD_PERF_OUTPUT','/tmp/turboworld-map-performance'));args=parser.parse_args();parsed_target=urlparse(args.url)
 if parsed_target.scheme not in ['http','https'] or not parsed_target.hostname or parsed_target.username or parsed_target.password or parsed_target.query or parsed_target.fragment:parser.error('Use a public HTTP(S) base URL without credentials, query strings or fragments.')
 out=Path(args.out)/args.label;out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,proxy=({'server':os.environ['HTTPS_PROXY'],'bypass':'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None),args=['--no-sandbox','--enable-unsafe-swiftshader','--host-resolver-rules=MAP terminal.local 127.0.0.1'])
+ b=p.chromium.launch(executable_path=CHROMIUM,headless=True,proxy=({'server':os.environ['HTTPS_PROXY'],'bypass':'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None),args=['--no-sandbox','--enable-unsafe-swiftshader','--host-resolver-rules=MAP terminal.local 127.0.0.1'])
  page=b.new_page(viewport={'width':1440,'height':1000},device_scale_factor=1);errors=[];page.on('pageerror',lambda error:errors.append(str(error).split('\n')[0]));polls=[];page.on('request',lambda req:polls.append({'at':time.time(),'path':req.url.split('?')[0]}) if '/api/feed?' in req.url and 'kind=flights' in req.url else None)
+ page.add_init_script('localStorage.setItem("turboworld.viewMode", JSON.stringify("atlas"))')
  page.goto(args.url,wait_until='domcontentloaded',timeout=60000)
  page.wait_for_function("document.querySelector('.source-button')?.textContent?.includes('feeds connected')",timeout=60000)
  def sample():

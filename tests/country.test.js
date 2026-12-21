@@ -144,3 +144,18 @@ test('HEAD provider errors contain no response body', async () => {
   assert.equal(response.status, 503);
   assert.equal(response.body, '');
 });
+
+test('parallel national profiles share a single fan-out and retain metadata when all series are down', async () => {
+  let calls = 0;
+  const options = { storage: new Map(), request: async url => {
+    calls++;
+    if (url.includes('/indicator/')) throw new Error('series outage');
+    return metadata;
+  } };
+  const [a, b] = await Promise.all([loadCountry('USA', options), loadCountry('USA', options)]);
+  assert.equal(calls, 7);
+  assert.equal(a.country.code, 'USA');
+  assert.deepEqual(a.indicators, []);
+  assert.ok(a.warnings.length);
+  assert.deepEqual(a, b);
+});

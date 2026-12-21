@@ -11,7 +11,16 @@ function coordinates(lat, lon) {
 }
 
 function plainText(value, max = 500) {
-  return typeof value === 'string' ? value.replace(/<[^>]*>/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max) : '';
+  if (typeof value !== 'string') return '';
+  const text = value.replace(/<[^<>]*>/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim();
+  return text.slice(0, max).replace(/[\ud800-\udbff]$/, '');
+}
+
+// With the u flag, the range matches only isolated surrogate code units.
+// Valid pairs such as emoji survive URL encoding and JSON round trips.
+export function validIdentifier(value, limit = 2048) {
+  return typeof value === 'string' && value.length <= limit && value.trim().length > 0 &&
+    !/[\x00-\x1f\ud800-\udfff]/u.test(value);
 }
 
 export function haversineKm(aLat, aLon, bLat, bLon) {
@@ -27,7 +36,7 @@ export function validateFence(fence) {
   if (!fence || typeof fence !== 'object') throw new TypeError('A geofence is required.');
   coordinates(fence.lat, fence.lon);
   if (typeof fence.radiusKm !== 'number' || !Number.isFinite(fence.radiusKm) || fence.radiusKm <= 0 || fence.radiusKm > 20040) throw new TypeError('Radius must be greater than zero and at most 20,040 km.');
-  if (typeof fence.id !== 'string' || !fence.id.trim() || fence.id.length > 200) throw new TypeError('A geofence needs a valid ID.');
+  if (!validIdentifier(fence.id, 200)) throw new TypeError('A geofence needs a valid ID.');
   if (typeof fence.name !== 'string' || !fence.name.trim() || fence.name.length > 140) throw new TypeError('A geofence needs a name of at most 140 characters.');
   if (fence.kinds !== undefined && (!Array.isArray(fence.kinds) || fence.kinds.some(kind => typeof kind !== 'string' || !KINDS.has(kind)))) throw new TypeError('Unsupported geofence category.');
   const name = plainText(fence.name, 140);
@@ -36,7 +45,10 @@ export function validateFence(fence) {
 }
 
 export function isInsideFence(observation, fence) {
-  const valid = validateFence(fence);
+  return inside(observation, validateFence(fence));
+}
+
+function inside(observation, valid) {
   if (!observation || typeof observation !== 'object') return false;
   if (valid.kinds?.length && !valid.kinds.includes(observation.kind)) return false;
   try { return haversineKm(valid.lat, valid.lon, observation.lat, observation.lon) <= valid.radiusKm + 1e-8; }
@@ -48,16 +60,39 @@ export function evaluateAlerts(items, fences, seenIds = []) {
   const seen = new Set(Array.isArray(seenIds) ? seenIds.filter(id => typeof id === 'string') : []);
   const alerts = [];
   for (const fence of fences) {
-    validateFence(fence);
+    const valid = validateFence(fence);
     for (const item of items) {
-      if (!item || typeof item.id !== 'string' || !isInsideFence(item, fence)) continue;
+      // Existing zones with no kind list retain their original coverage.
+      // Vessel alerts require an explicit opt-in and the regional layer.
+      if (item?.kind === 'ships' && !valid.kinds?.includes('ships')) continue;
+      if (!item || !validIdentifier(item.id) || item.details?.modelBased || item.details?.imported || !inside(item, valid)) continue;
       const id = `${encodeURIComponent(fence.id)}:${encodeURIComponent(item.id)}`;
       if (seen.has(id)) continue;
       seen.add(id);
-      alerts.push({ id, fenceId: fence.id, fenceName: plainText(fence.name, 140), itemId: item.id, title: plainText(item.title, 140), kind: item.kind, lat: item.lat, lon: item.lon, time: item.time ?? null });
+      alerts.push({ id, fenceId: fence.id, fenceName: valid.name, itemId: item.id, title: plainText(item.title, 140), kind: item.kind, lat: item.lat, lon: item.lon, time: item.time ?? null });
     }
   }
   return { alerts, seenIds: [...seen] };
+}
+
+/** Collapse aircraft from the same zone without losing individual matches. */
+export function groupAlerts(alerts) {
+  const rows = [];
+  const aircraft = new Map();
+  for (const alert of alerts) {
+    if (alert.kind !== "flights") {
+      rows.push([alert]);
+      continue;
+    }
+    let group = aircraft.get(alert.fenceId);
+    if (!group) {
+      group = [];
+      rows.push(group);
+      aircraft.set(alert.fenceId, group);
+    }
+    group.push(alert);
+  }
+  return rows;
 }
 
 export function toGeoJSON(items) {
@@ -83,15 +118,22 @@ function csvCell(value) {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-export function toCSV(items) {
-  const fields = ['id', 'title', 'kind', 'lat', 'lon', 'source', 'time', 'url'];
+export function toCSV(items, fields = ['id', 'title', 'kind', 'lat', 'lon', 'source', 'time', 'url']) {
   return [fields.map(csvCell).join(','), ...items.map(item => fields.map(field => csvCell(item[field])).join(','))].join('\r\n');
 }
 
 function importedId(props, feature, kind, lon, lat, title) {
   const supplied = props.id ?? feature.id;
-  const explicit = typeof supplied === 'string' || typeof supplied === 'number' && Number.isFinite(supplied) ? plainText(String(supplied), 160) : '';
-  if (explicit) return explicit.startsWith('import-') ? explicit : `import-${encodeURIComponent(explicit)}`;
+  // Reimporting a long, URL-encoded ID must not truncate it or merge points.
+  if (typeof supplied === 'string' || Number.isFinite(supplied)) {
+    const explicit = String(supplied).trim();
+    if (explicit) {
+      if (!validIdentifier(explicit)) throw new TypeError('A point ID is too long or contains invalid characters.');
+      const id = explicit.startsWith('import-') ? explicit : `import-${encodeURIComponent(explicit)}`;
+      if (!validIdentifier(id)) throw new TypeError('A point ID is too long after URL encoding.');
+      return id;
+    }
+  }
   // Content identity, independent of file name and feature order. FNV-1a 64-bit
   // is a compact stable identifier, not an authentication or integrity check.
   const identity = JSON.stringify([kind, lon, lat, title]);
@@ -105,7 +147,7 @@ function importedId(props, feature, kind, lon, lat, title) {
 
 /** Imports only point observations, with a deliberately small, sanitized schema. */
 export function parseGeoJSON(text) {
-  if (typeof text !== 'string' || text.length > 10_000_000) throw new TypeError('Choose a GeoJSON file smaller than 10 MB.');
+  if (typeof text !== 'string' || text.length > 10_000_000 || new TextEncoder().encode(text).length > 10_000_000) throw new TypeError('Choose a GeoJSON file smaller than 10 MB.');
   let parsed;
   try { parsed = JSON.parse(text); } catch { throw new TypeError('The file is not valid JSON.'); }
   if (!parsed || parsed.type !== 'FeatureCollection' || !Array.isArray(parsed.features)) throw new TypeError('Expected a GeoJSON FeatureCollection.');
@@ -116,7 +158,7 @@ export function parseGeoJSON(text) {
     coordinates(lat, lon);
     const props = feature.properties && typeof feature.properties === 'object' && !Array.isArray(feature.properties) ? feature.properties : {};
     const title = plainText(props.title ?? props.name, 140) || `Imported point ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
-    const time = typeof props.time === 'number' && Number.isFinite(props.time) || typeof props.time === 'string' && !Number.isNaN(Date.parse(props.time)) ? props.time : undefined;
+    const time = typeof props.time === 'number' && Number.isFinite(new Date(props.time).getTime()) || typeof props.time === 'string' && !Number.isNaN(Date.parse(props.time)) ? props.time : undefined;
     const kind = KINDS.has(props.kind) ? props.kind : 'custom';
     return { id: importedId(props, feature, kind, lon, lat, title), kind, title, lat, lon, description: plainText(props.description, 2000), source: 'Imported GeoJSON', time, url: safeUrl(props.url), details: { imported: true } };
   });
@@ -134,7 +176,7 @@ function magnitude(item) {
 export function answerQuestion(question, items) {
   const q = plainText(question, 500).toLowerCase();
   const observations = Array.isArray(items) ? items.filter(item => item && typeof item.title === 'string') : [];
-  const categories = { earthquake: 'earthquakes', earthquakes: 'earthquakes', quake: 'earthquakes', quakes: 'earthquakes', flight: 'flights', flights: 'flights', aircraft: 'flights', plane: 'flights', planes: 'flights', ship: 'ships', ships: 'ships', vessel: 'ships', vessels: 'ships', camera: 'cameras', cameras: 'cameras', webcam: 'cameras', webcams: 'cameras', event: 'events', events: 'events', fire: 'events', fires: 'events', wildfire: 'events', wildfires: 'events', airport: 'airports', airports: 'airports', port: 'ports', ports: 'ports', satellite: 'iss', satellites: 'iss', iss: 'iss', weather: 'weather', market: 'markets', markets: 'markets', power: 'power' };
+  const categories = { earthquake: 'earthquakes', earthquakes: 'earthquakes', quake: 'earthquakes', quakes: 'earthquakes', flight: 'flights', flights: 'flights', aircraft: 'flights', plane: 'flights', planes: 'flights', ship: 'ships', ships: 'ships', vessel: 'ships', vessels: 'ships', ais: 'ships', cable: 'cables', cables: 'cables', conflict: 'conflict', conflicts: 'conflict', camera: 'cameras', cameras: 'cameras', webcam: 'cameras', webcams: 'cameras', event: 'events', events: 'events', fire: 'events', fires: 'events', wildfire: 'events', wildfires: 'events', airport: 'airports', airports: 'airports', port: 'ports', ports: 'ports', satellite: 'iss', satellites: 'iss', iss: 'iss', weather: 'weather', market: 'markets', markets: 'markets', power: 'power' };
   const words = q.match(/[\p{L}\p{N}.-]+/gu) ?? [];
   const selectedKinds = [...new Set(words.map(word => categories[word]).filter(Boolean))];
   let matching = selectedKinds.length ? observations.filter(item => selectedKinds.includes(item.kind)) : observations;
@@ -172,7 +214,7 @@ export function trackHistory(previous, items, now = Date.now()) {
   const last = new Map();
   for (const entry of retained) last.set(entry.id, entry);
   for (const item of items) {
-    if (!item || typeof item.id !== 'string') continue;
+    if (!item || !validIdentifier(item.id) || item.details?.modelBased || item.details?.imported) continue;
     try { coordinates(item.lat, item.lon); } catch { continue; }
     const prior = last.get(item.id);
     // Preserve stationary observations as one sample unless the source reports new data.

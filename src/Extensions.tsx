@@ -1,3 +1,8 @@
+import ImportedPoints from "./ImportedPoints";
+import AtlasSourceHealth from "./AtlasSourceHealth";
+import WorkspaceBackup from "./WorkspaceBackup";
+import {readSetting, writeWorkspace, noteLimit, backupLimit, checkWorkspaceEdit, WorkspaceChanged} from "./workspaceBackup.js";
+import { download } from "./download";
 import { useEffect, useRef, useState, useMemo } from "react";
 import type { FormEvent } from "react";
 import CameraPlayer from "./CameraPlayer";
@@ -37,21 +42,34 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { Camera, ExtensionMode, Fence, Observation } from "./types";
+import type { Camera, ExtensionMode, Fence, FeedResult, Observation } from "./types";
 import { parseGeoJSON, toCSV, toGeoJSON, validateFence } from "./workspace.js";
 import "./extensions.css";
 
 type Props = {
   mode: ExtensionMode;
+  notice: React.ReactNode;
+  feeds: Record<string, FeedResult>;
+  paused: boolean;
+  refreshing: boolean;
+  onCheck: () => void;
   items: Observation[];
   cameras: Camera[];
   fences: Fence[];
   onFencesChange: (f: Fence[]) => void;
   watchIds: string[];
+  saved: Observation[];
+  history: () => Observation[];
+  onClearHistory: () => void;
+  onRestored: () => void;
+  cameraRecording: boolean;
+  onDeleteCamera: (id: string, cameras: Camera[], wallIds: string[]) => void;
   onToggleWatch: (id: string) => void;
   onSelect: (o: Observation) => void;
   onClose: () => void;
   onNotify: (text: string) => void;
+  imported: Observation[];
+  onRemoveImport: (id?: string) => void;
   onImport: (items: Observation[]) => void;
 };
 const tabs: { id: ExtensionMode; name: string; icon: typeof Globe2 }[] = [
@@ -66,50 +84,46 @@ const tabs: { id: ExtensionMode; name: string; icon: typeof Globe2 }[] = [
 ];
 const titles: Record<ExtensionMode, { title: string; description: string }> = {
   extensions: {
-    title: "More perspective. No paywall.",
-    description: "Your observation tools, together in one free workspace.",
+    title: "Workspace tools",
+    description: "Choose a tool to manage cameras, track an area or work with your data.",
   },
   workspace: {
-    title: "Your world, organised.",
+    title: "Saved items and notes",
     description:
       "Saved observations and a private notebook, stored in this browser.",
   },
   cameras: {
-    title: "A window on the world.",
+    title: "Camera wall",
     description: "Build a wall of up to 16 public or personal camera sources.",
   },
   fences: {
-    title: "Keep an eye on an area.",
+    title: "Watch zones",
     description:
       "Get an in-app alert when new observations appear inside your zones.",
   },
   history: {
-    title: "The trail you observed.",
+    title: "Observation history",
     description:
-      "Positions and events collected while TurboWorld is open. No estimated tracks.",
+      "Recorded positions and events from the time you spent in TurboWorld.",
   },
   export: {
-    title: "Take your data further.",
+    title: "Import and export",
     description: "Download observations or bring your own points to the map.",
   },
   sources: {
-    title: "Every point has a source.",
+    title: "Data sources",
     description:
       "Open data, clearly attributed. Availability and coverage vary by provider.",
   },
   settings: {
-    title: "Make it your workspace.",
+    title: "Preferences",
     description: "Control local notifications and your saved browser data.",
   },
 };
 function load<T>(key: string, fallback: T): T {
-  try {
-    const value = localStorage.getItem(key);
-    return value ? JSON.parse(value) : fallback;
-  } catch {
-    return fallback;
-  }
+  return readSetting(key.replace(/^turboworld\./, ""), fallback);
 }
+const zoneKinds: Record<string,string> = {flights:"Aircraft", earthquakes:"Earthquakes",events:"Natural events",iss:"ISS reports",ships:"AIS vessels"};
 function safeLink(value?: string) {
   if (!value) return "";
   try {
@@ -135,14 +149,6 @@ function formatTime(value: unknown) {
         minute: "2-digit",
       })
     : "Time unavailable";
-}
-function download(name: string, contents: string, mime: string) {
-  const u = URL.createObjectURL(new Blob([contents], { type: mime }));
-  const a = document.createElement("a");
-  a.href = u;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(u), 1000);
 }
 function CameraTile({
   camera,
@@ -226,7 +232,8 @@ export default function Extensions(props: Props) {
   );
   const [wallIndex, setWallIndex] = useState(0);
   const [rotating, setRotating] = useState(false);
-  const [rotationSeconds, setRotationSeconds] = useState(15);
+  const [rotationSeconds, setRotationSeconds] = useState(() => readSetting("wallSeconds", 15));
+  const [cameraLimit, setCameraLimit] = useState(100);
   const [cameraPicker, setCameraPicker] = useState(false);
   const [cameraQuery, setCameraQuery] = useState("");
   const [cameraRegion, setCameraRegion] = useState("all");
@@ -235,15 +242,35 @@ export default function Extensions(props: Props) {
   >({});
   const [recordingIds, setRecordingIds] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState<string>(
-    () => localStorage.getItem("turboworld.note") || "",
+    () => readSetting("note", ""),
   );
   const [savedNote, setSavedNote] = useState(false);
+  const [dirtyNote, setDirtyNote] = useState(false);
+  const storedNote = useRef(note);
+  const restoring = useRef(false);
+  useEffect(() => {
+    if (!dirtyNote) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (restoring.current) return;
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirtyNote]);
   const [historyRange, setHistoryRange] = useState("24");
   const [notificationStatus, setNotificationStatus] = useState(() =>
     typeof Notification === "undefined"
       ? "unsupported"
       : Notification.permission,
   );
+  useEffect(() => {
+    if (mode !== "settings" || typeof Notification === "undefined") return;
+    function checkPermission() { setNotificationStatus(Notification.permission); }
+    checkPermission();
+    window.addEventListener("focus", checkPermission);
+    return () => window.removeEventListener("focus", checkPermission);
+  }, [mode]);
   const [quietStart, setQuietStart] = useState(
     () =>
       load<{ start: string; end: string }>("turboworld.quietHours", {
@@ -262,11 +289,22 @@ export default function Extensions(props: Props) {
     load("turboworld.quietEnabled", false),
   );
   const [importing, setImporting] = useState(false);
-  const [history, setHistory] = useState<Observation[]>(() =>
-    load("turboworld.history", []),
-  );
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  const [history, setHistory] = useState<Observation[]>(props.history);
+  function canClose() {
+    if (isRecording) {
+      setFormError("Stop and download the current recording before closing the wall.");
+      return false;
+    }
+    return !dirtyNote || window.confirm("Discard your unsaved notebook changes?");
+  }
+  function closeDialog() {
+    if (canClose()) onClose();
+  }
+  function locate(item: Observation) {
+    if (canClose()) onSelect(item);
+  }
+  const onCloseRef = useRef(closeDialog);
+  onCloseRef.current = closeDialog;
   const dialog = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const importInput = useRef<HTMLInputElement>(null);
@@ -276,6 +314,10 @@ export default function Extensions(props: Props) {
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     closeButton.current?.focus();
+    const background = Array.from(document.querySelectorAll<HTMLElement>(
+      ".app-shell > :is(.topbar, .workspace-body, .system-bar):not([inert])"
+    ));
+    for (const element of background) element.inert = true;
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -303,25 +345,23 @@ export default function Extensions(props: Props) {
     document.addEventListener("keydown", key);
     return () => {
       document.removeEventListener("keydown", key);
-      before?.focus();
+      for (const element of background) element.inert = false;
+      const target = before?.isConnected && before !== document.body && before.offsetParent
+        ? before : document.querySelector<HTMLElement>('[aria-controls="unified-tools"]');
+      target?.focus({preventScroll:true});
     };
   }, []);
   useEffect(() => {
     setFormError("");
-    if (mode === "history") {
-      window.dispatchEvent(new Event("tw-history-flush"));
-      setHistory(load("turboworld.history", []));
-    }
+    dialog.current?.querySelector(".tw-ext-main")?.scrollTo(0, 0);
+    if (mode === "history") setHistory(props.history());
   }, [mode]);
-  const saved = items.filter((i) => watchIds.includes(i.id));
-  const mergedCameras = useMemo(
-    () =>
-      [...customCameras, ...cameras].filter(
-        (camera, index, all) =>
-          all.findIndex((other) => other.id === camera.id) === index,
-      ),
-    [customCameras, cameras],
+  const saved = props.saved;
+  const cameraById = useMemo(
+    () => new Map((mode === "cameras" ? [...cameras, ...customCameras] : []).map(c => [c.id,c])),
+    [customCameras, cameras, mode],
   );
+  const mergedCameras = useMemo(() => [...cameraById.values()], [cameraById]);
   const playableCameras = useMemo(
     () =>
       mergedCameras
@@ -380,17 +420,11 @@ export default function Extensions(props: Props) {
           ),
           ...playableCameras,
         ];
-    return preferred
-      .filter(
-        (camera, index, all) =>
-          all.findIndex((other) => other.id === camera.id) === index,
-      )
-      .slice(0, 4)
-      .map((camera) => camera.id);
+    return [...new Set(preferred.map(camera => camera.id))].slice(0,4);
   }, [playableCameras]);
   const selectedWallIds = wallIds || defaultWallIds;
   const wallCameras = selectedWallIds
-    .map((id) => mergedCameras.find((camera) => camera.id === id))
+    .map((id) => cameraById.get(id))
     .filter((camera): camera is Camera => Boolean(camera));
   const activeIndex = wallCameras.length ? wallIndex % wallCameras.length : 0;
   const visibleCameras =
@@ -415,7 +449,8 @@ export default function Extensions(props: Props) {
     (status) => status === "external",
   ).length;
   const isRecording = Object.values(recordingIds).some(Boolean);
-  const matchingCameras = mergedCameras.filter((camera) => {
+  useEffect(() => setCameraLimit(100), [cameraRegion, cameraQuery]);
+  const matchingCameras = useMemo(() => !cameraPicker || mode !== "cameras" ? [] : mergedCameras.filter((camera) => {
     const region = String(
       camera.details?.region ||
         (camera.source === "Your camera" ? "custom" : "other"),
@@ -427,8 +462,8 @@ export default function Extensions(props: Props) {
           .toLowerCase()
           .includes(cameraQuery.toLowerCase()))
     );
-  });
-  const regions = [
+  }), [cameraPicker, mode, mergedCameras, cameraRegion, cameraQuery]);
+  const regions = useMemo(() => [
     ...new Set(
       mergedCameras.map((camera) =>
         String(
@@ -437,15 +472,43 @@ export default function Extensions(props: Props) {
         ).toLowerCase(),
       ),
     ),
-  ].sort();
-  function saveWall(next: string[]) {
-    const ids = [...new Set(next)].slice(0, 16);
+  ].sort(), [mergedCameras]);
+  function saveSettings(changes: Record<string, unknown>) {
     try {
-      localStorage.setItem("turboworld.wallIds", JSON.stringify(ids));
+      writeWorkspace(localStorage, changes);
+      setFormError("");
+      return true;
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Unable to save settings.");
+      return false;
+    }
+  }
+  function deleteCamera(camera:Camera) {
+    if (isRecording) return;
+    const next = customCameras.filter(item => item.id !== camera.id);
+    const ids = selectedWallIds.filter(id => id !== camera.id);
+    try {
+      checkWorkspaceEdit(localStorage, {cameras:customCameras,wallIds});
+      props.onDeleteCamera(camera.id, next, ids);
+      setCustomCameras(next);
       setWallIds(ids);
-      window.dispatchEvent(new CustomEvent("tw-wall-changed"));
-    } catch {
-      setFormError("Your browser could not save this wall.");
+      setFormError("");
+      onNotify("Custom camera deleted.");
+    } catch (cause) { setFormError(cause instanceof Error ? cause.message : "Could not remove this camera."); }
+  }
+  function saveWall(next: string[]) {
+    const ids = [...new Set(next)];
+    if (ids.length > 16 || Object.keys(recordingIds).some(id => recordingIds[id] && !ids.includes(id))) {
+      setFormError("Stop recording before replacing a wall source. The wall supports 16 sources.");
+      return;
+    }
+    try {
+      checkWorkspaceEdit(localStorage, {wallIds});
+      writeWorkspace(localStorage, {wallIds:ids});
+      setWallIds(ids);
+      setFormError("");
+    } catch (error) {
+      setFormError(error instanceof WorkspaceChanged ? error.message : "Your browser could not save this wall.");
     }
   }
   function toggleWall(id: string) {
@@ -460,8 +523,7 @@ export default function Extensions(props: Props) {
     saveWall([...selectedWallIds, id]);
   }
   function changeLayout(layout: "grid" | "hero" | "rotate") {
-    setWallLayout(layout);
-    localStorage.setItem("turboworld.wallLayout", layout);
+    if (!isRecording && saveSettings({wallLayout: layout})) setWallLayout(layout);
   }
   useEffect(() => {
     const sync = () => {
@@ -486,7 +548,7 @@ export default function Extensions(props: Props) {
     )
       return;
     const timer = window.setInterval(
-      () => setWallIndex((index) => index + 1),
+      () => { if (!document.hidden) setWallIndex((index) => index + 1); },
       rotationSeconds * 1000,
     );
     return () => window.clearInterval(timer);
@@ -499,19 +561,6 @@ export default function Extensions(props: Props) {
     mode,
   ]);
   const current = titles[mode];
-  function saveCameras(next: Camera[]) {
-    try {
-      localStorage.setItem("turboworld.cameras", JSON.stringify(next));
-      setCustomCameras(next);
-      window.dispatchEvent(new CustomEvent("tw-cameras-changed"));
-      return true;
-    } catch {
-      setFormError(
-        "Browser storage is full. Remove a saved camera and try again.",
-      );
-      return false;
-    }
-  }
   function addCamera(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -538,32 +587,27 @@ export default function Extensions(props: Props) {
           "Enter a latitude from −90 to 90 and longitude from −180 to 180.",
         );
       const cameraId = `camera-custom-${createId()}`;
-      if (
-        !saveCameras([
-          ...customCameras,
-          {
-            id: cameraId,
-            kind: "cameras",
-            title: title.slice(0, 120),
-            lat,
-            lon,
-            description: "Camera source added by you.",
-            source: "Your camera",
-            url: url.href,
-            details: {
-              mode: String(data.get("format")),
-              streamUrl: url.href,
-              providerUrl: url.href,
-            },
-          },
-        ])
-      )
-        return;
+      const cameras: Camera[] = [...customCameras, {
+        id: cameraId, kind: "cameras", title: title.slice(0, 120), lat, lon,
+        description: "Camera source added by you.",
+        source: "Your camera",
+        url: url.href,
+        details: {
+          mode: String(data.get("format")),
+          streamUrl: url.href,
+          providerUrl: url.href,
+        },
+      }];
+      const nextWall = selectedWallIds.length < 16 ? [...selectedWallIds, cameraId] : undefined;
+      checkWorkspaceEdit(localStorage, {cameras:customCameras,wallIds});
+      writeWorkspace(localStorage, nextWall ? {cameras,wallIds:nextWall} : {cameras});
+      setCustomCameras(cameras);
+      if (nextWall) setWallIds(nextWall);
+      window.dispatchEvent(new CustomEvent("tw-cameras-changed"));
       setFormError("");
       event.currentTarget.reset();
-      if (selectedWallIds.length < 16) saveWall([...selectedWallIds, cameraId]);
       onNotify(
-        selectedWallIds.length < 16
+        nextWall
           ? "Camera added to your wall."
           : "Camera saved. Choose it after removing a wall source.",
       );
@@ -583,7 +627,10 @@ export default function Extensions(props: Props) {
         lat: Number(data.get("lat")),
         lon: Number(data.get("lon")),
         radiusKm: Number(data.get("radius")),
+        kinds: data.getAll("kinds").map(String),
       };
+      if (!fence.kinds?.length) throw new Error("Select at least one type of observation.");
+      if (fences.length >= 500) throw new Error("Remove a zone to make room for another.");
       const valid = validateFence(fence) as Fence;
       onFencesChange([...fences, valid]);
       setFormError("");
@@ -596,25 +643,25 @@ export default function Extensions(props: Props) {
     }
   }
   function exportData(type: "csv" | "geojson") {
+    const rows = type === "csv" ? items : items.filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lon));
     const content =
-      type === "csv" ? toCSV(items) : JSON.stringify(toGeoJSON(items), null, 2);
+      type === "csv" ? toCSV(rows) : JSON.stringify(toGeoJSON(rows), null, 2);
     download(
       `turboworld-${new Date().toISOString().slice(0, 10)}.${type}`,
       content,
       type === "csv" ? "text/csv;charset=utf-8" : "application/geo+json",
     );
-    onNotify(`${items.length} observations exported.`);
+    onNotify(`${rows.length} observations exported.`);
   }
   async function importFile(file?: File) {
     if (!file) return;
     setImporting(true);
     setFormError("");
     try {
-      if (file.size > 5_000_000)
-        throw new Error("Choose a GeoJSON file smaller than 5 MB.");
+      if (file.size > backupLimit)
+        throw new Error("Choose a GeoJSON file no larger than 10 MB.");
       const result = parseGeoJSON(await file.text()) as Observation[];
       onImport(result);
-      onNotify(`${result.length} points added to your map.`);
     } catch (e) {
       setFormError(
         e instanceof Error ? e.message : "Could not read this GeoJSON file.",
@@ -643,7 +690,7 @@ export default function Extensions(props: Props) {
     <div
       className="tw-ext-backdrop"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) closeDialog();
       }}
     >
       <div
@@ -660,13 +707,17 @@ export default function Extensions(props: Props) {
               TURBOWORLD <small>WORKSPACE</small>
             </span>
           </div>
+          <select className="tw-ext-switcher" aria-label="Workspace tools" value={mode}
+            disabled={isRecording} onChange={event => setMode(event.target.value as ExtensionMode)}>
+            {tabs.map(tab => <option key={tab.id} value={tab.id}>{tab.name}</option>)}
+          </select>
           <div className="tw-ext-top-actions">
             <span className="tw-ext-free">
               <Check size={12} /> ALL TOOLS FREE
             </span>
             <button
               ref={closeButton}
-              onClick={onClose}
+              onClick={closeDialog}
               className="tw-ext-icon"
               aria-label="Close extensions"
             >
@@ -680,6 +731,7 @@ export default function Extensions(props: Props) {
             {tabs.map((tab) => (
               <button
                 key={tab.id}
+                disabled={isRecording && tab.id !== mode}
                 onClick={() => setMode(tab.id)}
                 aria-current={mode === tab.id ? "page" : undefined}
                 className={mode === tab.id ? "active" : ""}
@@ -697,19 +749,9 @@ export default function Extensions(props: Props) {
           </nav>
           <main className="tw-ext-main">
             <div className="tw-ext-heading">
-              <span className="tw-ext-eyebrow">
-                {mode === "extensions"
-                  ? "THE WHOLE TOOLKIT"
-                  : "YOUR OBSERVATION WORKSPACE"}
-              </span>
-              <h2>{current.title}</h2>
+              <h2 aria-live="polite">{current.title}</h2>
               <p>{current.description}</p>
             </div>
-            {formError && (
-              <div className="tw-ext-error" role="alert">
-                {formError}
-              </div>
-            )}
             {mode === "extensions" && (
               <>
                 <div className="tw-ext-feature-grid">
@@ -725,7 +767,7 @@ export default function Extensions(props: Props) {
                       id: "fences",
                       icon: MapPin,
                       title: "Geofences & alerts",
-                      tag: "UNLIMITED LOCAL ZONES",
+                      tag: "UP TO 500 WATCH ZONES",
                       text: "Draw a watch area and spot new events within it.",
                     },
                     {
@@ -778,13 +820,9 @@ export default function Extensions(props: Props) {
                 <div className="tw-ext-callout">
                   <Sparkles size={20} />
                   <div>
-                    <strong>Free tools. Honest coverage.</strong>
-                    <p>
-                      TurboWorld is an independent open-data workspace.
-                      Commercial ship tracking, hosted recordings and AI models
-                      need their own provider connections; they are not included
-                      or represented as live.
-                    </p>
+                    <strong>Keep a copy of your workspace</strong>
+                    <p>Notes, saved cameras and alerts stay in this browser. Use Import &amp; export
+                      to make a backup before clearing site data or switching devices.</p>
                   </div>
                 </div>
               </>
@@ -842,10 +880,15 @@ export default function Extensions(props: Props) {
                       />
                     </label>
                   </div>
+                  <fieldset className="tw-zone-kinds">
+                    <legend>Alert me about</legend>
+                    {Object.entries(zoneKinds).map(([key, name]) =>
+                      <label key={key}><input type="checkbox" name="kinds" value={key} defaultChecked={key !== "ships"}/>{name}</label>
+                    )}
+                  </fieldset>
                   <div className="tw-ext-form-footer">
                     <small>
-                      Alerts run while this tab is open, on incoming feed
-                      updates.
+                      Matches use incoming reports while this tab is open. Aircraft follow your scan. For vessels, enable AIS vessels in Atlas for Baltic coverage.
                     </small>
                     <button className="tw-ext-primary" type="submit">
                       <Plus size={15} /> Create zone
@@ -869,13 +912,18 @@ export default function Extensions(props: Props) {
                             {f.lat.toFixed(3)}, {f.lon.toFixed(3)} ·{" "}
                             {f.radiusKm.toLocaleString()} km radius
                           </small>
+                          <small>
+                            {f.kinds?.length ? f.kinds.map(kind => zoneKinds[kind] || kind).join(" · ") : "All reports"}
+                          </small>
                         </div>
                         <button
                           className="tw-ext-icon"
                           aria-label={`Delete ${f.name}`}
                           onClick={() => {
-                            onFencesChange(fences.filter((x) => x.id !== f.id));
-                            onNotify("Watch zone removed.");
+                            try {
+                              onFencesChange(fences.filter((x) => x.id !== f.id));
+                              onNotify("Watch zone removed.");
+                            } catch (cause) { setFormError(cause instanceof Error ? cause.message : "Unable to save your watch zones."); }
                           }}
                         >
                           <Trash2 size={16} />
@@ -910,7 +958,6 @@ export default function Extensions(props: Props) {
               <>
                 <div className="tw-wall-toolbar">
                   <div>
-                    <span className="tw-ext-tag">YOUR OBSERVATION WALL</span>
                     <h3>
                       {wallCameras.length} / 16 sources{" "}
                       <small>
@@ -921,7 +968,7 @@ export default function Extensions(props: Props) {
                     </h3>
                   </div>
                   <div className="tw-wall-actions">
-                    <button className="tw-ext-primary" onClick={() => saveWall(defaultWallIds)}><Radio size={14} /> Use verified streams</button>
+                    <button className="tw-ext-primary" disabled={isRecording} onClick={() => saveWall(defaultWallIds)}><Radio size={14} /> Use verified streams</button>
                     <button
                       className="tw-ext-secondary"
                       onClick={() => setCameraPicker((value) => !value)}
@@ -933,11 +980,12 @@ export default function Extensions(props: Props) {
                     <button
                       className="tw-ext-secondary"
                       onClick={() => {
-                        if (document.fullscreenElement)
-                          void document.exitFullscreen();
+                        if (!dialog.current?.requestFullscreen || !document.fullscreenEnabled) {
+                          onNotify("Full screen is unavailable in this browser.");
+                        } else if (document.fullscreenElement)
+                          void document.exitFullscreen().catch(() => onNotify("Could not leave full screen."));
                         else
-                          void dialog.current
-                            ?.requestFullscreen()
+                          void dialog.current.requestFullscreen()
                             .catch(() =>
                               onNotify(
                                 "Full screen is unavailable in this browser.",
@@ -959,6 +1007,7 @@ export default function Extensions(props: Props) {
                     <button
                       className={wallLayout === "grid" ? "active" : ""}
                       aria-pressed={wallLayout === "grid"}
+                      disabled={isRecording}
                       onClick={() => changeLayout("grid")}
                     >
                       <Grid2X2 size={13} />
@@ -967,6 +1016,7 @@ export default function Extensions(props: Props) {
                     <button
                       className={wallLayout === "hero" ? "active" : ""}
                       aria-pressed={wallLayout === "hero"}
+                      disabled={isRecording}
                       onClick={() => changeLayout("hero")}
                     >
                       <LayoutDashboard size={13} />1 + rest
@@ -974,6 +1024,7 @@ export default function Extensions(props: Props) {
                     <button
                       className={wallLayout === "rotate" ? "active" : ""}
                       aria-pressed={wallLayout === "rotate"}
+                      disabled={isRecording}
                       onClick={() => changeLayout("rotate")}
                     >
                       <CameraIcon size={13} />
@@ -1026,9 +1077,10 @@ export default function Extensions(props: Props) {
                       <select
                         aria-label="Camera rotation interval"
                         value={rotationSeconds}
-                        onChange={(event) =>
-                          setRotationSeconds(Number(event.target.value))
-                        }
+                        onChange={(event) => {
+                          const seconds = Number(event.target.value);
+                          if (saveSettings({wallSeconds:seconds})) setRotationSeconds(seconds);
+                        }}
                       >
                         <option value="10">10 sec</option>
                         <option value="15">15 sec</option>
@@ -1079,12 +1131,12 @@ export default function Extensions(props: Props) {
                         {matchingCameras.length.toLocaleString()} matching
                         sources · select up to 16
                       </span>
-                      <button onClick={() => saveWall(defaultWallIds)}>
+                      <button disabled={isRecording} onClick={() => saveWall(defaultWallIds)}>
                         Load verified live wall
                       </button>
                     </div>
                     <div className="tw-wall-picker-list">
-                      {matchingCameras.slice(0, 100).map((camera) => {
+                      {matchingCameras.slice(0, cameraLimit).map((camera) => {
                         const chosen = selectedWallIds.includes(camera.id);
                         const mediaType = String(
                           camera.details?.mediaType ||
@@ -1123,11 +1175,8 @@ export default function Extensions(props: Props) {
                         );
                       })}
                     </div>
-                    {matchingCameras.length > 100 && (
-                      <p>
-                        Showing the first 100. Refine your search to find a
-                        specific camera.
-                      </p>
+                    {matchingCameras.length > cameraLimit && (
+                      <button className="tw-ext-secondary" onClick={() => setCameraLimit(n => n+100)}>Show more cameras</button>
                     )}
                     <small>
                       Catalog availability is not playback confirmation. Stream
@@ -1181,6 +1230,19 @@ export default function Extensions(props: Props) {
                     or use the chooser to reset your wall.
                   </p>
                 )}
+                {customCameras.length > 0 && <section aria-label="Your custom cameras">
+                  <div className="tw-ext-section-title"><h3>Custom cameras</h3><span>{customCameras.length} / 16</span></div>
+                  <div className="tw-ext-list">{customCameras.map(camera => <article key={camera.id}>
+                    <div><strong>{camera.title}</strong><small>{camera.details?.mode === "image" ? "Snapshot" : "Video"}</small></div>
+                    <button className="tw-ext-text-button" disabled={isRecording} onClick={() => toggleWall(camera.id)}>
+                      {selectedWallIds.includes(camera.id) ? "Remove from wall" : "Add to wall"}
+                    </button>
+                    <button className="tw-ext-icon delete" disabled={isRecording}
+                      aria-label={`Delete custom camera ${camera.title}`} onClick={() => deleteCamera(camera)}>
+                      <Trash2 size={16}/>
+                    </button>
+                  </article>)}</div>
+                </section>}
                 <details className="tw-wall-custom">
                   <summary>
                     <Plus size={15} /> Add a custom camera source
@@ -1274,17 +1336,17 @@ export default function Extensions(props: Props) {
                 <div className="tw-ext-stats">
                   <div>
                     <strong>{observed.length.toLocaleString()}</strong>
-                    <span>OBSERVED POSITIONS</span>
+                    <span>POSITIONS</span>
                   </div>
                   <div>
                     <strong>
                       {new Set(observed.map((i) => i.id)).size.toLocaleString()}
                     </strong>
-                    <span>UNIQUE OBSERVATIONS</span>
+                    <span>UNIQUE ITEMS</span>
                   </div>
                   <div>
                     <strong>24h</strong>
-                    <span>LOCAL RETENTION</span>
+                    <span>RETENTION</span>
                   </div>
                 </div>
                 {observed.length ? (
@@ -1318,11 +1380,11 @@ export default function Extensions(props: Props) {
                                     {row.kind} · {row.source}
                                   </small>
                                 </td>
-                                <td className="tw-ext-mono">
+                                <td className="tw-ext-mono" data-name="Position">
                                   {Number(row.lat).toFixed(3)},{" "}
                                   {Number(row.lon).toFixed(3)}
                                 </td>
-                                <td className="tw-ext-mono">
+                                <td className="tw-ext-mono" data-name="Observed">
                                   {formatTime(
                                     row.observedAt ??
                                       row.recordedAt ??
@@ -1333,10 +1395,7 @@ export default function Extensions(props: Props) {
                                   <button
                                     className="tw-ext-icon"
                                     aria-label={`Locate ${row.title}`}
-                                    onClick={() => {
-                                      onSelect(row);
-                                      onClose();
-                                    }}
+                                    onClick={() => locate(row)}
                                   >
                                     <MapPin size={15} />
                                   </button>
@@ -1380,9 +1439,11 @@ export default function Extensions(props: Props) {
                   <button
                     className="tw-ext-text-button"
                     onClick={() => {
-                      localStorage.removeItem("turboworld.history");
-                      setHistory([]);
-                      onNotify("Local observation history cleared.");
+                      try {
+                        props.onClearHistory();
+                        setHistory([]);
+                        onNotify("Local observation history cleared.");
+                      } catch { setFormError("Unable to clear browser history."); }
                     }}
                   >
                     Clear local history
@@ -1391,9 +1452,8 @@ export default function Extensions(props: Props) {
                 <div className="tw-ext-callout">
                   <CircleHelp size={19} />
                   <p>
-                    This is a record of positions your browser actually
-                    received. It is not a full flight or vessel history service.
-                    Data collection pauses when TurboWorld is closed.
+                    History contains positions your browser received in the last 24 hours.
+                    Collection pauses when TurboWorld is closed.
                   </p>
                 </div>
               </>
@@ -1413,10 +1473,7 @@ export default function Extensions(props: Props) {
                         </span>
                         <button
                           className="tw-ext-observation"
-                          onClick={() => {
-                            onSelect(item);
-                            onClose();
-                          }}
+                          onClick={() => locate(item)}
                         >
                           <strong>{item.title}</strong>
                           <small>
@@ -1438,8 +1495,7 @@ export default function Extensions(props: Props) {
                     <Star size={28} />
                     <h3>Save what matters to you</h3>
                     <p>
-                      Open an observation on the map and select its star to add
-                      it here.
+                      Open an observation and choose Save to watchlist to add it here.
                     </p>
                   </div>
                 )}
@@ -1458,29 +1514,33 @@ export default function Extensions(props: Props) {
                   <textarea
                     aria-label="Research notebook"
                     value={note}
-                    maxLength={50000}
+                    maxLength={noteLimit}
                     onChange={(e) => {
-                      setNote(e.target.value);
+                      setNote(e.target.value.slice(0, noteLimit));
+                      setDirtyNote(true);
                       setSavedNote(false);
                     }}
                     placeholder="Keep your observations, questions and research notes here…"
                   />
                   <div className="tw-ext-form-footer">
                     <small>
-                      {note.length.toLocaleString()} / 50,000 characters · saved
-                      on this device
+                      {note.length.toLocaleString()} / 50,000 characters · {dirtyNote ? "Unsaved changes" : "On this device"}
                     </small>
                     <button
                       className="tw-ext-primary"
                       onClick={() => {
                         try {
-                          localStorage.setItem("turboworld.note", note);
+                          checkWorkspaceEdit(localStorage, {note:storedNote.current});
+                          writeWorkspace(localStorage, {note});
+                          storedNote.current = note;
                           setSavedNote(true);
+                          setDirtyNote(false);
+                          setFormError("");
                           onNotify("Notebook saved in this browser.");
-                        } catch {
-                          setFormError(
-                            "Your browser could not save the notebook. Try exporting or freeing storage.",
-                          );
+                        } catch (error) {
+                          setFormError(error instanceof WorkspaceChanged
+                            ? "Your notebook changed in another tab. Download a backup to keep this draft before reloading."
+                            : "Your browser could not save the notebook. Try exporting or freeing storage.");
                         }
                       }}
                     >
@@ -1493,6 +1553,11 @@ export default function Extensions(props: Props) {
             )}
             {mode === "export" && (
               <>
+                <WorkspaceBackup note={note} history={props.history} onRestored={() => {
+                  restoring.current = true;
+                  props.onRestored();
+                }}
+                  recording={props.cameraRecording || isRecording}/>
                 <div className="tw-ext-stats">
                   <div>
                     <strong>{items.length.toLocaleString()}</strong>
@@ -1532,10 +1597,11 @@ export default function Extensions(props: Props) {
                   <h3>Bring your own points</h3>
                   <p>
                     Import a GeoJSON FeatureCollection with Point geometry. Up
-                    to 5,000 points, 5 MB. Your data stays in this browser.
+                    to 5,000 points, 10 MB. Your data stays in this browser.
                   </p>
                   <input
                     ref={importInput}
+                    aria-label="GeoJSON point file"
                     type="file"
                     accept=".json,.geojson,application/geo+json,application/json"
                     onChange={(e) => void importFile(e.target.files?.[0])}
@@ -1549,6 +1615,8 @@ export default function Extensions(props: Props) {
                     {importing ? "Reading file…" : "Choose GeoJSON file"}
                   </button>
                 </div>
+                <ImportedPoints points={props.imported} onRemove={props.onRemoveImport}
+                  busy={importing} onSelect={locate} />
                 <p className="tw-ext-muted">
                   Exports include the currently available data and source
                   attribution. Respect each provider’s terms when sharing or
@@ -1558,36 +1626,68 @@ export default function Extensions(props: Props) {
             )}
             {mode === "sources" && (
               <>
+                <AtlasSourceHealth feeds={props.feeds} paused={props.paused}
+                  refreshing={props.refreshing} onCheck={props.onCheck} />
                 <div className="tw-ext-source-list">
                   {[
                     {
+                      name: "Fintraffic / Digitraffic",
+                      tag: "BALTIC VESSELS",
+                      text: "AIS positions near Finland, filtered to reports received in the 15 minutes before retrieval. Names and callsigns come from vessel metadata when available. Coverage varies. Unsuitable for navigation.",
+                      url: "https://www.digitraffic.fi/en/marine-traffic/",
+                    },
+                    {
+                      name: "UCDP via World Bank",
+                      tag: "ANNUAL COUNTRY ESTIMATES",
+                      text: "Estimated battle-related deaths, indicator VC.BTL.DETH. The layer identifies countries using Natural Earth label points and omits missing values and regional totals.",
+                      url: "https://data.worldbank.org/indicator/VC.BTL.DETH",
+                    },
+                    {
+                      name: "EMODnet Human Activities",
+                      tag: "REGIONAL CABLE OVERVIEW",
+                      text: "This data was downloaded from the EMODnet Portal (https://emodnet.ec.europa.eu/en/). The data originator is Cogea Srl. TurboWorld generalizes routes on a quarter-degree grid. Short paths and duplicates are omitted.",
+                      url: "https://emodnet.ec.europa.eu/en/human-activities",
+                    },
+                    {
+                      name: "Fintraffic / Digitraffic weather cameras",
+                      tag: "ROAD SNAPSHOTS",
+                      text: "Selected traffic and weather views in Finland, licensed under CC BY 4.0. Photographs are displayed directly from the operator. Refreshes normally take about ten minutes.",
+                      url: "https://www.digitraffic.fi/en/road-traffic/#weather-cameras",
+                    },
+                    {
+                      name: "NOAA Global Monitoring Laboratory",
+                      tag: "OBSERVATORY SNAPSHOTS",
+                      text: "Hawaii, Alaska and South Pole observatories. Mauna Kea’s view of Mauna Loa is provided by the Smithsonian Astrophysical Observatory. Weather and satellite links can delay images.",
+                      url: "https://gml.noaa.gov/obop/",
+                    },
+                    {
                       name: "Worldwide continuous webcams",
                       tag: "LIVE WEBCAM SOURCES",
-                      text: "Continuous operator webcams across six continents, using official players and public HLS. Green map rings identify live sources; LIVE playback labels require the player to actually start. Streams may end or be blocked by a viewer’s network. Traffic clips and still images remain separate.",
+                      text: "Glowing markers link to public camera operators. Playback depends on browser support, local network restrictions and the operator. Open a source to check the latest playback status.",
                       url: "https://www.wlng.com/index.cfm?ref=10300",
                     },
                     {
                       name: "GeoNames and OurAirports global catalogue",
                       tag: "323,540 REFERENCE RECORDS",
-                      text: "237,174 populated places and 86,366 airfield records, including heliports and closed facilities. Reference snapshots preserve original source coordinates and validated IDs. GeoNames CC BY 4.0; OurAirports public domain.",
+                      text: "237,174 populated places from GeoNames (CC BY 4.0) and 86,366 public-domain records from OurAirports, including heliports and closed facilities.",
                       url: "https://www.geonames.org/",
                     },
                     {
                       name: "Caltrans and Transport for London",
                       tag: "OFFICIAL CAMERA NETWORKS",
-                      text: "2,527 catalogue cameras in the connected regions. TfL supplies recent looping clips; Caltrans supplies updating snapshots and operator-listed HLS. Individual playback and source timestamps are shown in the player.",
+                      text: "TfL publishes recent looping clips. Caltrans supplies updating snapshots and HLS video. The player shows source timestamps when available.",
                       url: "https://quickmap.dot.ca.gov/",
                     },
                     {
                       name: "Deutsche Welle",
                       tag: "CONTINUOUS LIVE BROADCAST",
-                      text: "Official public DW English HLS. The map pin is broadcaster headquarters, not the location pictured in the current programme.",
+                      text: "DW English broadcasts via HLS. The map pin marks the broadcaster’s headquarters.",
                       url: "https://www.dw.com/en/live-tv/channel-english",
                     },
                     {
                       name: "Natural Earth and World Bank",
                       tag: "COUNTRY REFERENCE & INDICATORS",
-                      text: "177 generalised public-domain boundaries and national statistics. Every indicator shows its actual published year rather than a fabricated live value.",
+                      text: "177 public-domain boundaries and national profiles. Each available indicator includes its publication year.",
                       url: "https://data.worldbank.org/",
                     },
                     {
@@ -1617,7 +1717,7 @@ export default function Extensions(props: Props) {
                     {
                       name: "adsb.fi and adsb.lol",
                       tag: "PUBLIC FEED",
-                      text: "Actual regional ADS-B observations, with the responding provider credited on each flight. adsb.fi public data is for personal/noncommercial use with attribution and at most one request per second; a bounded independent adsb.lol fallback handles source outages. Receiver coverage varies.",
+                      text: "Regional ADS-B observations are credited on each flight. adsb.fi permits personal, noncommercial use with attribution and up to one request per second. adsb.lol supplies an independent fallback. Coverage varies by receiver.",
                       url: "https://adsb.fi/",
                     },
                     {
@@ -1627,10 +1727,34 @@ export default function Extensions(props: Props) {
                       url: "https://wheretheiss.at/",
                     },
                     {
+                      name: "CelesTrak",
+                      tag: "ORBITAL ELEMENTS",
+                      text: "ISS predictions use the published orbit epoch and satellite.js. A predicted track can differ from later position reports.",
+                      url: "https://celestrak.org/NORAD/elements/",
+                    },
+                    {
                       name: "Open-Meteo",
-                      tag: "PUBLIC FEED",
-                      text: "Location search and current weather from open forecasting models.",
+                      tag: "MODEL FORECASTS",
+                      text: "Location search, current weather and hourly and daily forecast models.",
                       url: "https://open-meteo.com/",
+                    },
+                    {
+                      name: "Open-Meteo and CAMS",
+                      tag: "MODELLED AIR QUALITY",
+                      text: "US and European air quality indices, particle and gas concentrations and UV forecasts are model estimates for the chosen coordinates.",
+                      url: "https://open-meteo.com/en/docs/air-quality-api",
+                    },
+                    {
+                      name: "NOAA Space Weather Prediction Center",
+                      tag: "SPACE WEATHER",
+                      text: "Observed planetary Kp and three-hour predictions for geomagnetic conditions. Forecast peaks may change as new data arrives.",
+                      url: "https://www.swpc.noaa.gov/products/planetary-k-index",
+                    },
+                    {
+                      name: "NOAA National Hurricane Center",
+                      tag: "TROPICAL CYCLONES",
+                      text: "Published tracks and forecasts cover the North Atlantic and eastern North Pacific. Archived storms are shown separately.",
+                      url: "https://www.nhc.noaa.gov/gis/",
                     },
                     {
                       name: "BBC World",
@@ -1664,21 +1788,12 @@ export default function Extensions(props: Props) {
                   ))}
                 </div>
                 <div className="tw-ext-connection-note">
-                  <h3>Connections still needed</h3>
-                  <p>
-                    AIS vessel positions, sanctions matching, conflict
-                    verification, GPS interference, commercial satellite
-                    imagery, hosted camera recording, email or chat delivery,
-                    and language-model analysis require separate data services
-                    or backend integrations. TurboWorld does not unlock another
-                    service’s subscriptions.
-                  </p>
-                  <p>
-                    Reference airports, ports and power plants are curated
-                    locations, not live operational status. Webcam links open
-                    the source operator’s page when direct embedding is
-                    unavailable.
-                  </p>
+                  <h3>Coverage limits</h3>
+                  <p>Road weather snapshots, vessel reports, annual conflict estimates and submarine cable overviews use data under{" "}
+                    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.
+                    The regional layers are optional. Historical statistics do not locate current incidents.</p>
+                  <p>Reference airports, ports and power plants show facility locations.
+                    Their current operating status is outside the coverage of these datasets.</p>
                 </div>
               </>
             )}
@@ -1698,8 +1813,7 @@ export default function Extensions(props: Props) {
                   <button
                     className="tw-ext-secondary"
                     disabled={
-                      notificationStatus === "granted" ||
-                      notificationStatus === "unsupported"
+                      notificationStatus !== "default"
                     }
                     onClick={async () => {
                       try {
@@ -1724,8 +1838,13 @@ export default function Extensions(props: Props) {
                     )}{" "}
                     {notificationStatus === "granted"
                       ? "Notifications enabled"
+                      : notificationStatus === "denied" ? "Notifications blocked"
+                      : notificationStatus === "unsupported" ? "Notifications unavailable"
                       : "Enable notifications"}
                   </button>
+                  {notificationStatus === "denied" && (
+                    <p>Allow notifications for this site in browser settings to receive desktop alerts. In-app alerts remain available.</p>
+                  )}
                 </section>
                 <section className="tw-ext-settings-card">
                   <div className="tw-ext-section-title">
@@ -1735,11 +1854,7 @@ export default function Extensions(props: Props) {
                         type="checkbox"
                         checked={quietEnabled}
                         onChange={(e) => {
-                          setQuietEnabled(e.target.checked);
-                          localStorage.setItem(
-                            "turboworld.quietEnabled",
-                            JSON.stringify(e.target.checked),
-                          );
+                          if (saveSettings({quietEnabled:e.target.checked})) setQuietEnabled(e.target.checked);
                         }}
                       />
                       <span>{quietEnabled ? "On" : "Off"}</span>
@@ -1770,14 +1885,7 @@ export default function Extensions(props: Props) {
                       <button
                         className="tw-ext-secondary"
                         onClick={() => {
-                          localStorage.setItem(
-                            "turboworld.quietHours",
-                            JSON.stringify({
-                              start: quietStart,
-                              end: quietEnd,
-                            }),
-                          );
-                          onNotify("Quiet hours saved.");
+                          if (saveSettings({quietHours:{start:quietStart,end:quietEnd}})) onNotify("Quiet hours saved.");
                         }}
                       >
                         Save hours
@@ -1814,13 +1922,15 @@ export default function Extensions(props: Props) {
             )}
           </main>
         </div>
-        <footer className="tw-ext-footer">
-          <span>
-            <span className="tw-ext-status-dot" /> INDEPENDENT OPEN-DATA
-            WORKSPACE
-          </span>
-          <span>TURBOWORLD · FREE ACCESS</span>
-        </footer>
+        {formError ? (
+          <div className="tw-ext-error" role="alert">
+            <span>{formError}</span>
+            <button className="tw-ext-icon" aria-label="Dismiss error" onClick={() => {
+              setFormError("");
+              closeButton.current?.focus();
+            }}><X size={16} /></button>
+          </div>
+        ) : props.notice}
       </div>
     </div>
   );

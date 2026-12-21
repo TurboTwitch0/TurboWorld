@@ -1,3 +1,4 @@
+import { cacheHeader, quoteCacheMs as TTL_MS } from '../lib/feedTiming.js';
 import { fetch, EnvHttpProxyAgent } from 'undici';
 
 // Public crypto quotes are global, not geolocated. Symbols and hosts are fixed.
@@ -8,9 +9,9 @@ const PRODUCTS = [
 ];
 const SOURCE = 'Coinbase Exchange';
 const HOST = 'https://api.exchange.coinbase.com';
-const TTL_MS = 60_000;
 const LIVE_AGE_MS = 5 * 60_000;
 const marketCache = new Map();
+const pendingByStorage = new WeakMap();
 const hasProxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy;
 const dispatcher = hasProxy ? new EnvHttpProxyAgent() : undefined;
 
@@ -49,6 +50,15 @@ export async function loadMarkets({ request = requestJSON, storage = marketCache
   const timestamp = now();
   const cached = storage.get('quotes');
   if (cached && cached.expires > timestamp) return { ...cached.value, cached: true };
+  const pending = pendingByStorage.get(storage);
+  if (pending) return pending;
+  const job = fetchMarkets(timestamp, request, storage);
+  pendingByStorage.set(storage, job);
+  try { return await job; }
+  finally { pendingByStorage.delete(storage); }
+}
+
+async function fetchMarkets(timestamp, request, storage) {
   const fetchedAt = new Date(timestamp).toISOString();
   const failedProducts = [];
   const incompleteProducts = [];
@@ -144,7 +154,7 @@ export function createHandler(loader = loadMarkets) {
     try {
       const result = await loader();
       res.statusCode = 200;
-      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=60');
+      res.setHeader('Cache-Control', cacheHeader(result, TTL_MS));
       res.end(head ? '' : JSON.stringify(result));
     } catch {
       res.statusCode = 503;

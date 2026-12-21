@@ -1,0 +1,103 @@
+import { requestFeed } from "./feedRequest.js";
+import { rankMatches } from "./explorer.js";
+import { useEffect, useState, useMemo } from "react";
+import { combineMatches, findReferences, referenceBucket, referenceDirectory, referenceKey } from "./referenceSearch.js";
+import type { Observation } from "./types";
+
+type Result = { query: string; attempt: number; items: Observation[]; error?: string };
+const empty: Observation[] = [];
+let routing: Set<string> | undefined;
+const recent = new Map<number, unknown[]>();
+
+async function readFile(name: string, signal: AbortSignal) {
+  const response = await fetch(`/${referenceDirectory}/${name}.json`, {signal});
+  if (!response.ok) throw new Error("Reference data unavailable");
+  const data: unknown = await response.json();
+  if (!Array.isArray(data)) throw new Error("Invalid reference data");
+  return data;
+}
+
+async function lookup(query: string, signal: AbortSignal) {
+  if (!routing) {
+    const keys = await readFile("routes",signal);
+    if (!keys.every(key => typeof key === "string")) throw new Error("Invalid directory");
+    routing = new Set<string>(keys);
+  }
+  const bucket = referenceBucket(query,routing);
+  if (bucket === null) return empty;
+  const rows = recent.get(bucket) ?? await readFile(String(bucket),signal);
+  if (signal.aborted) return empty;
+  recent.delete(bucket);
+  recent.set(bucket,rows);
+  for (const key of recent.keys()) {
+    if (recent.size <= 5) break;
+    recent.delete(key);
+  }
+  return findReferences(rows,query);
+}
+
+
+async function geocode(query: string, signal: AbortSignal): Promise<Observation[]> {
+  const { result } = await requestFeed(`/api/feed?kind=search&q=${encodeURIComponent(query)}`, {signal});
+  if (result.status === "unavailable")
+    throw new Error(result.error || "Online place search unavailable.");
+  if (result.query && String(result.query).toLowerCase() !== query.toLowerCase())
+    throw new Error("Place search returned a different query.");
+  return result.items;
+}
+
+// Keep retries independent. Reject a late response twice, on completion and
+// while reading state, so even a provider ignoring abort cannot change Enter.
+function useResults(query: string, local: boolean) {
+  const [result, setResult] = useState<Result>();
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    if (!query) {
+      setResult(undefined);
+      return;
+    }
+    const controller = new AbortController();
+    let active = true;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const delay = setTimeout(async () => {
+      if (local) timeout = setTimeout(() => controller.abort(),6500);
+      try {
+        const items = await (local ? lookup : geocode)(query,controller.signal);
+        if (controller.signal.aborted) throw new Error("Lookup timed out");
+        if (active) setResult({query,attempt,items});
+      } catch (cause) {
+        if (active) setResult({query,attempt,items:empty,error:local
+          ? "Reference places and airfields unavailable."
+          : cause instanceof Error ? cause.message.replace(/ (?:It will retry|Retrying) automatically[.]$/,"")
+          : "Online place search unavailable."});
+      } finally { clearTimeout(timeout); }
+    },local ? 220 : 450);
+    return () => {
+      active = false;
+      controller.abort();
+      clearTimeout(delay);
+      clearTimeout(timeout);
+    };
+  },[query,attempt,local]);
+  const current = query && query === result?.query && attempt === result.attempt ? result : undefined;
+  return { items:current?.items ?? empty, error:current?.error, loading:!!query && !current,
+    retry:()=>retry(value => value+1) };
+}
+
+export function usePlaceSearch(text: string, open: boolean, observations: Observation[] = empty) {
+  const query = open && text.trim().length >= 2 ? text.trim() : "";
+  const online = useResults(query,false);
+  const catalog = useResults(referenceKey(query) ? query : "",true);
+  const items = useMemo(() => query
+    ? rankMatches(combineMatches(observations,online.items,catalog.items),query)
+    : empty, [observations,online.items,catalog.items,query]);
+  return { items, online, catalog, loading:online.loading || catalog.loading };
+}
+
+export function placeDescription(item: Observation) {
+  if (item.kind === "search") return item.description;
+  if (!item.details?.catalog) return item.source;
+  const d = item.details;
+  return [d.iata, d.icao ?? d.ident, d.country, d.airportType === "closed" && "Closed",
+    item.kind === "places" ? "GeoNames" : "OurAirports"].filter(Boolean).join(" · ");
+}

@@ -1,3 +1,6 @@
+import { newestSelection } from "./feed-state.js";
+import { subscribeVisibleTime } from "./useVisibleTime";
+import { resultNavigation } from "./resultNavigation";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -7,6 +10,8 @@ import {
   ArrowUp,
   Bookmark,
   Camera,
+  Circle,
+  Square,
   ChevronLeft,
   ChevronRight,
   Clapperboard,
@@ -34,18 +39,18 @@ import type { Camera as CameraSource, FeedResult, Observation } from "./types";
 import type { FlightArea } from "./LiveFlightPanel";
 import type {
   GlobeQuality,
-  GlobeTraffic,
   GlobeView,
   ImmersiveGlobeHandle,
 } from "./ImmersiveGlobe";
 import SatelliteTimeline from "./SatelliteTimeline";
+import ImmersiveTraffic from "./ImmersiveTraffic";
 import ImmersiveFlightPanel from "./ImmersiveFlightPanel";
 import FlightSourceStatus from "./FlightSourceStatus";
 import ImmersiveCameraPanel from "./ImmersiveCameraPanel";
 import ImmersiveSourceHealth from "./ImmersiveSourceHealth";
 import ImmersiveLocalWeather from "./ImmersiveLocalWeather";
 import ImmersiveRadar from "./ImmersiveRadar";
-import { radarFrameTime } from "./radarFrames.js";
+import { radarFrameTime, radarScanLabel } from "./radarFrames.js";
 import { useRadarFrames } from "./useRadarFrames";
 import { atlasUnderGlobe, type AtlasView } from "./mapViewHandoff.js";
 import ImmersiveEarthquakePanel from "./ImmersiveEarthquakePanel";
@@ -53,7 +58,9 @@ import ImmersiveFlightDetails from "./ImmersiveFlightDetails";
 import SatellitePanel from "./SatellitePanel";
 import { useSatelliteTracking } from "./useSatelliteTracking";
 import GlobeLoader from "./GlobeLoader";
-import { fetchStorms, type StormSnapshot } from "./storms";
+import type { StormSnapshot } from "./storms";
+import { useReport } from "./useReport";
+import { SpaceWeatherPanel } from "./EnvironmentPanels";
 import { createId } from "./id";
 import { validSatelliteDate } from "./satelliteImagery";
 import {
@@ -63,6 +70,8 @@ import {
   serializeDirectorScenes,
   type DirectorScene,
 } from "./directorScenes.js";
+import { useGlobeRecording } from "./useGlobeRecording";
+import { validGlobeView } from "./globeVisibility.js";
 import DirectorDurationInput from "./DirectorDurationInput";
 import { observedFlightSegments } from "./observedFlightTrail.js";
 import { sharedCameraUrl, sharedGlobeViewUrl } from "./sharedGlobeView.js";
@@ -125,6 +134,7 @@ export default function ImmersiveWorkspace({
   cameras,
   cameraCatalogs,
   onLoadCameraCatalogs,
+  onCameraLayerChange,
   sharedView,
   sharedCameraId,
   entryItem,
@@ -134,6 +144,7 @@ export default function ImmersiveWorkspace({
   feed,
   area,
   paused,
+  onPaused,
   refreshing,
   radarEnabled,
   onRadarEnabled,
@@ -146,6 +157,7 @@ export default function ImmersiveWorkspace({
   cameras: CameraSource[];
   cameraCatalogs: (FeedResult | undefined)[];
   onLoadCameraCatalogs: () => Promise<unknown>;
+  onCameraLayerChange: (active: boolean) => void;
   sharedView?: GlobeView;
   sharedCameraId?: string;
   entryItem?: Observation;
@@ -155,6 +167,7 @@ export default function ImmersiveWorkspace({
   feed?: FeedResult;
   area: FlightArea;
   paused: boolean;
+  onPaused: (paused: boolean) => void;
   refreshing: boolean;
   radarEnabled: boolean;
   onRadarEnabled: (enabled: boolean) => void;
@@ -163,6 +176,7 @@ export default function ImmersiveWorkspace({
   onExit: (item?: Observation, view?: AtlasView) => void;
 }) {
   const globe = useRef<ImmersiveGlobeHandle>(null);
+  const globeCredits = useRef<HTMLDivElement>(null);
   const toolButtons = useRef<Partial<Record<Panel, HTMLButtonElement>>>({});
   const shareButton = useRef<HTMLButtonElement>(null);
   const shareClose = useRef<HTMLButtonElement>(null);
@@ -170,26 +184,25 @@ export default function ImmersiveWorkspace({
   const quakeClose = useRef<HTMLButtonElement>(null);
   const flightClose = useRef<HTMLButtonElement>(null);
   const trafficButton = useRef<HTMLButtonElement>(null);
-  const trafficClose = useRef<HTMLButtonElement>(null);
   const viewBeforeSelection = useRef<GlobeView | undefined>(undefined);
   const [panel, setPanel] = useState<Panel>("flights");
   const [panelOpen, setPanelOpen] = useState(
-    () => !window.matchMedia("(max-width: 700px) and (orientation: portrait)").matches,
+    () => !window.matchMedia("(max-width: 700px), (max-height: 500px)").matches,
   );
   const [trafficOpen, setTrafficOpen] = useState(false);
-  const [traffic, setTraffic] = useState<GlobeTraffic>();
   const [ready, setReady] = useState(false);
   const [quality, setQuality] = useState<GlobeQuality>(() => {
     try {
       const saved = JSON.parse(
-        localStorage.getItem("turboworld.renderQuality") || '"4k"',
+        localStorage.getItem("turboworld.renderQuality") || '"auto"',
       );
-      return ["4k", "native", "speed", "auto"].includes(saved) ? saved : "4k";
+      return ["4k", "native", "speed", "auto"].includes(saved) ? saved : "auto";
     } catch {
-      return "4k";
+      return "auto";
     }
   });
   const [globeError, setGlobeError] = useState("");
+  const recoveryView = useRef<GlobeView | undefined>(undefined);
   const [basemapStatus, setBasemapStatus] = useState<BasemapStatus>("loading");
   const [selectedId, setSelectedId] = useState<string>();
   const [showTrack, setShowTrack] = useState(true);
@@ -218,7 +231,6 @@ export default function ImmersiveWorkspace({
   );
   const [comparison, setComparison] = useState(false);
   const [split, setSplit] = useState(0.5);
-  const [storms, setStorms] = useState<StormSnapshot>();
   const [stormMode, setStormMode] = useState<"active" | "archive">("active");
   const [weatherVisible, setWeatherVisible] = useState(false);
   const [weatherVisited, setWeatherVisited] = useState(false);
@@ -228,7 +240,7 @@ export default function ImmersiveWorkspace({
   const [radarOpacity, setRadarOpacity] = useState(0.62);
   const [radarAttempt, setRadarAttempt] = useState(0);
   const [radarTileError, setRadarTileError] = useState(false);
-  const radar = useRadarFrames(radarEnabled && !date, radarAttempt);
+  const radar = useRadarFrames(radarEnabled && !date, radarAttempt, paused);
   const radarFrame =
     radar.frames.find((frame) => frame.time === radarTime) || radar.frames.at(-1);
   const visibleRadar = radarEnabled && !date ? radarFrame : undefined;
@@ -240,9 +252,12 @@ export default function ImmersiveWorkspace({
   const [flightMapIds, setFlightMapIds] = useState<ReadonlySet<string>>();
   const [selectedQuake, setSelectedQuake] = useState<Observation>();
   const quakeMode = panel === "weather" && weatherTab === "earthquakes";
-  const [stormLoading, setStormLoading] = useState(false);
-  const [stormError, setStormError] = useState("");
-  const [stormAttempt, setStormAttempt] = useState(0);
+  const { data: storms, loading: stormLoading, error: stormError, retryAt: stormRetryAt, refresh: retryStorms } =
+    useReport<StormSnapshot>(weatherVisited ? `/api/storms?mode=${stormMode}` : undefined,
+      { paused, interval: stormMode === "archive" ? 3_600_000 : 300_000 });
+  const spaceWeather = useReport(
+    panel === "space" && panelOpen ? "/api/feed?kind=spaceWeather" : undefined, { paused },
+  );
   const [camera, setCamera] = useState<CameraSource>();
   const [cameraRecording, setCameraRecording] = useState(false);
   const [cameraPanelVisited, setCameraPanelVisited] = useState(false);
@@ -253,6 +268,14 @@ export default function ImmersiveWorkspace({
   const [cameraCatalogLoading, setCameraCatalogLoading] = useState(false);
   const [visibleCameras, setVisibleCameras] = useState<CameraSource[]>([]);
   const cameraCatalogsResolved = cameraCatalogs.every(Boolean);
+  // Keep the operator directory current while its markers are on the map,
+  // even if the drawer is folded. Other 3D scenes need no traffic listings.
+  const watchCatalogs = panel === "cameras" ||
+    (panel === "sources" && panelOpen && cameraCatalogs.some(Boolean));
+  useEffect(() => {
+    onCameraLayerChange(watchCatalogs);
+    return () => onCameraLayerChange(false);
+  }, [watchCatalogs, onCameraLayerChange]);
   const cameraIndex = camera
     ? visibleCameras.findIndex((item) => item.id === camera.id)
     : -1;
@@ -266,6 +289,15 @@ export default function ImmersiveWorkspace({
     [cameras, sharedCameraId],
   );
   const [shots, setShots] = useState<DirectorScene[]>(savedShots);
+  const lastSavedShots = useRef(shots);
+  const [incoming, setIncoming] = useState<DirectorScene[]>();
+  const latestImport = useRef(0);
+  const clip = useGlobeRecording(globe, [
+    date ? "NASA GIBS" : basemapStatus === "ready" ? "Esri World Imagery" : "Esri / Natural Earth",
+    visibleRadar && "RainViewer", weatherVisible && "NOAA", quakeMode && "USGS",
+    panel === "cameras" || quakeMode ? undefined : "ADS-B · adsb.fi / adsb.lol",
+  ].filter(Boolean).join(" · "));
+  const recordingGlobe = clip.state !== "idle";
   const [shotName, setShotName] = useState("");
   const [playing, setPlaying] = useState(false);
   const [shotIndex, setShotIndex] = useState(0);
@@ -276,9 +308,10 @@ export default function ImmersiveWorkspace({
   const isQuakeOpen = Boolean(selectedQuake);
   const showFooterFlightStatus =
     panel === "flights" && !panelOpen && !playing && mode !== "cockpit";
-  const selected =
-    flights.find((flight) => flight.id === selectedId) ||
-    (selectedSnapshot?.id === selectedId ? selectedSnapshot : undefined);
+  const selectedReport = selectedId ? flights.find(flight => flight.id === selectedId) : undefined;
+  const selected: Observation | undefined = selectedSnapshot && selectedSnapshot.id === selectedId
+    ? newestSelection(selectedSnapshot, selectedReport)
+    : selectedReport;
   const selectedTrack = useMemo(
     () =>
       selectedId
@@ -305,8 +338,9 @@ export default function ImmersiveWorkspace({
     const mapped = flightMapIds
       ? flights.filter((item) => flightMapIds.has(item.id))
       : flights;
-    if (selected && !mapped.some((flight) => flight.id === selected.id))
-      return [...mapped, selected];
+    if (selected && selected !== selectedReport)
+      return [...mapped.filter(flight => flight.id !== selected.id), selected];
+    if (selected && flightMapIds && !flightMapIds.has(selected.id)) return [...mapped, selected];
     return mapped;
   }, [
     camera,
@@ -314,19 +348,17 @@ export default function ImmersiveWorkspace({
     flights,
     panel,
     selected,
+    selectedReport,
     quakeMode,
     visibleQuakes,
     flightMapIds,
   ]);
   useEffect(() => {
-    if (!selectedId) return;
-    const current = flights.find((flight) => flight.id === selectedId);
-    if (current) setSelectedSnapshot(current);
-  }, [flights, selectedId]);
+    if (selected) setSelectedSnapshot(selected);
+  }, [selected]);
   useEffect(() => {
     if (!selectedId) return;
-    const timer = window.setInterval(() => setReportNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
+    return subscribeVisibleTime(setReportNow);
   }, [selectedId]);
   useEffect(() => {
     if (!sharedCameraId || handledCameraLink.current || !ready) return;
@@ -375,36 +407,21 @@ export default function ImmersiveWorkspace({
     if (isQuakeOpen) quakeClose.current?.focus({ preventScroll: true });
   }, [isQuakeOpen]);
   useEffect(() => {
-    if (!trafficOpen) return;
-    trafficClose.current?.focus({ preventScroll: true });
-    const refreshTraffic = () => {
-      const next = globe.current?.getTraffic();
-      if (!next) return;
-      setTraffic((prior) =>
-        prior && prior.shown === next.shown && prior.inView === next.inView &&
-        prior.nearest.length === next.nearest.length &&
-        prior.nearest.every((plane, index) => plane === next.nearest[index])
-          ? prior
-          : next,
-      );
-    };
-    refreshTraffic();
-    const refreshTimer = window.setInterval(refreshTraffic, 1500);
-    return () => window.clearInterval(refreshTimer);
-  }, [trafficOpen]);
-  useEffect(() => {
     if (selectedId && window.innerWidth <= compactFlightWidth)
       flightClose.current?.focus({ preventScroll: true });
   }, [selectedId]);
   useEffect(() => {
     const closePanel = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.defaultPrevented || event.key !== "Escape") return;
       if (shareLink) {
         setShareLink("");
         shareButton.current?.focus({ preventScroll: true });
       } else if (trafficOpen) {
         setTrafficOpen(false);
         trafficButton.current?.focus({ preventScroll: true });
+      } else if (panelOpen && window.innerWidth <= 700) {
+        setPanelOpen(false);
+        toolButtons.current[panel]?.focus({ preventScroll: true });
       } else if (selectedQuake) {
         setSelectedQuake(undefined);
         setPanelOpen(true);
@@ -443,43 +460,31 @@ export default function ImmersiveWorkspace({
       queuedScan.current = undefined;
     };
   }, [autoScan, mode, panel, paused, playing, area.lat, area.lon]);
-  const reportAge = selected?.time
-    ? Math.max(
-        0,
-        Math.floor((reportNow - new Date(selected.time).getTime()) / 1000),
-      )
-    : null;
+  const selectedTime = selected?.time ? new Date(selected.time).getTime() : NaN;
+  const reportAge = Number.isFinite(selectedTime) && selectedTime <= reportNow + 5000
+    ? Math.max(0, Math.floor((reportNow - selectedTime) / 1000)) : null;
   const canTrack =
+    reportAge !== null && reportAge <= 60 &&
     typeof selected?.details?.altitude === "number" &&
     Number.isFinite(selected.details.altitude) &&
     selected.details.altitude > 0;
   useEffect(() => {
+    if (mode === "orbit") return;
+    if (!canTrack) setMode("orbit");
+    else if (mode === "cockpit" && !Number.isFinite(selected?.details?.heading)) setMode("follow");
+  }, [mode, canTrack, selected?.details?.heading]);
+  useEffect(() => {
+    // Reading an unsupported or damaged legacy sequence must not erase it.
+    if (lastSavedShots.current === shots) return;
     try {
       localStorage.setItem("turboworld.director", JSON.stringify(shots));
+      lastSavedShots.current = shots;
     } catch {
       setMessage(
         "Your browser could not save scenes. Export them to keep a copy.",
       );
     }
   }, [shots]);
-  useEffect(() => {
-    if (!weatherVisited) return;
-    const controller = new AbortController();
-    setStormLoading(true);
-    setStormError("");
-    setStorms(undefined);
-    fetchStorms(stormMode, controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setStorms(result);
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) setStormError(error.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setStormLoading(false);
-      });
-    return () => controller.abort();
-  }, [weatherVisited, stormMode, stormAttempt]);
   useEffect(() => {
     if (!playing || !shots.length || !ready) return;
     const shot = shots[shotIndex];
@@ -510,12 +515,12 @@ export default function ImmersiveWorkspace({
     setSelectedId(flight.id);
     setSelectedSnapshot(flight);
     setReportNow(Date.now());
-    setMode(
-      typeof flight.details?.altitude === "number" &&
-        flight.details.altitude > 0
-        ? nextMode
-        : "orbit",
-    );
+    const airborne = typeof flight.details?.altitude === "number" &&
+      Number.isFinite(flight.details.altitude) && flight.details.altitude > 0;
+    setMode(!airborne ? "orbit" : nextMode === "cockpit" && !Number.isFinite(flight.details?.heading)
+      ? "follow" : nextMode);
+    if (!airborne)
+      globe.current?.flyTo({ ...worldView, lon: flight.lon, lat: flight.lat, height: 9000, duration: 0.75 });
     setCamera(undefined);
     if (window.innerWidth <= compactFlightWidth) setPanelOpen(false);
   }
@@ -663,8 +668,8 @@ export default function ImmersiveWorkspace({
   }
   function openAtlasView() {
     const item = camera || selected || selectedQuake;
-    const center = item ? undefined : globe.current?.getMapCenter();
-    const view = center ? globe.current?.getView() : undefined;
+    const center = item ? undefined : globe.current?.getMapCenter() || recoveryView.current;
+    const view = center ? globe.current?.getView() || recoveryView.current : undefined;
     onExit(
       item,
       view && center ? atlasUnderGlobe(view, center, window.innerHeight) : undefined,
@@ -693,14 +698,14 @@ export default function ImmersiveWorkspace({
     void onLoadCameraCatalogs().finally(() => setCameraCatalogLoading(false));
   }
   function chooseCamera(item: CameraSource) {
-    if (cameraRecording) return;
+    if (cameraRecording || recordingGlobe) return;
     setShareLink("");
     setCameraRecording(false);
     setCamera(item);
     setSelectedId(undefined);
     setMode("orbit");
     setPlaying(false);
-    if (window.innerWidth <= 700) setPanelOpen(false);
+    if (window.innerWidth <= compactFlightWidth) setPanelOpen(false);
     globe.current?.flyTo({
       lon: item.lon,
       lat: item.lat,
@@ -715,7 +720,7 @@ export default function ImmersiveWorkspace({
     setSelectedId(undefined);
     setMode("orbit");
     setPlaying(false);
-    if (window.innerWidth <= 700) setPanelOpen(false);
+    if (window.innerWidth <= compactFlightWidth) setPanelOpen(false);
     globe.current?.flyTo({
       ...worldView,
       lon: item.lon,
@@ -742,21 +747,27 @@ export default function ImmersiveWorkspace({
     if (shot.compareDate) setCompareDate(shot.compareDate);
     setSplit(shot.split ?? 0.5);
   }
-  function captureShot() {
+  function frame() {
     const view = globe.current?.getView();
-    if (!view || shots.length >= directorSceneLimit) return;
+    if (!view || !validGlobeView(view) || view.height < 20) {
+      setMessage("Wait for the camera to settle above the surface and try again.");
+      return;
+    }
+    const compare = date && comparison && date !== compareDate;
+    return { view, date, compareDate: compare ? compareDate : undefined,
+      split: compare ? split : undefined };
+  }
+  function captureShot() {
+    const current = frame();
+    if (!current || shots.length >= directorSceneLimit) return;
     setPlaying(false);
     setShots((previous) => [
       ...previous,
       {
         id: createId(),
         title: shotName.trim() || `Scene ${previous.length + 1}`,
-        view,
         duration: defaultSceneDuration,
-        date,
-        ...(date &&
-          comparison &&
-          date !== compareDate && { compareDate, split }),
+        ...current,
       },
     ]);
     setShotName("");
@@ -775,16 +786,20 @@ export default function ImmersiveWorkspace({
   }
   async function importShots(file?: File) {
     if (!file) return;
+    const attempt = ++latestImport.current;
+    setIncoming(undefined);
+    setMessage("");
     try {
       if (file.size > 200000)
         throw new Error("Choose a scene file smaller than 200 KB.");
       const document = JSON.parse(await file.text());
+      if (attempt !== latestImport.current) return;
       const imported = normalizeDirectorScenes(document, validSatelliteDate);
+      if (!imported.length) throw new Error("The file contains no scenes.");
       setPlaying(false);
-      setShots(imported);
-      setShotIndex(0);
-      setMessage(`${imported.length} scenes imported.`);
+      setIncoming(imported);
     } catch (error) {
+      if (attempt !== latestImport.current) return;
       setMessage(
         error instanceof Error ? error.message : "Could not read scenes.",
       );
@@ -805,7 +820,9 @@ export default function ImmersiveWorkspace({
     <main className="cinema-workspace">
       <GlobeLoader
         ref={globe}
+        creditContainer={globeCredits}
         items={globeItems}
+        paused={paused}
         satellitePosition={satellite.position}
         satelliteHeld={
           satellite.state === "held" || satellite.state === "paused"
@@ -814,6 +831,7 @@ export default function ImmersiveWorkspace({
         selectedId={quakeMode ? selectedQuake?.id : panel === "cameras" ? camera?.id : selectedId}
         track={showTrack && mode !== "cockpit" ? selectedTrack : undefined}
         onSelect={(item) => {
+          if (cameraRecording) return;
           if (item.kind === "flights") chooseFlight(item);
           if (item.kind === "cameras") chooseCamera(item);
           if (item.kind === "earthquakes") chooseQuake(item);
@@ -841,10 +859,23 @@ export default function ImmersiveWorkspace({
         radarAttempt={radarAttempt}
         onRadarTileError={setRadarTileError}
         stormData={weatherVisible && !quakeMode ? storms?.geojson : undefined}
+        onUnavailable={(message, view) => {
+          if (view) recoveryView.current = view;
+          cancelAutomaticScan();
+          setReady(false);
+          setPlaying(false);
+          setPanelOpen(false);
+          setTrafficOpen(false);
+          setShareLink("");
+          if (clip.state === "recording") clip.stop();
+          setGlobeError(message);
+        }}
         onReady={() => {
           setReady(true);
+          const restore = recoveryView.current;
+          recoveryView.current = undefined;
           globe.current?.flyTo({
-            ...(sharedView || {
+            ...(restore || sharedView || {
               ...worldView,
               lat: area.lat,
               lon: area.lon,
@@ -869,14 +900,16 @@ export default function ImmersiveWorkspace({
             viewBeforeSelection.current = undefined;
             globe.current?.flyTo({ ...worldView, duration: 1 });
           }}
-          aria-label="TurboWorld globe overview"
+          title="TurboWorld globe overview"
         >
-          <span>T</span>
-          <strong>
+          <i className="sr-only">TurboWorld globe overview</i>
+          <span aria-hidden="true">T</span>
+          <strong aria-hidden="true">
             TURBOWORLD<small>GLOBAL OBSERVATION</small>
           </strong>
         </button>
-        <FlightSourceStatus feed={feed} paused={paused} variant="header" />
+        {!(panelOpen && panel === "flights") &&
+          <FlightSourceStatus feed={feed} paused={paused} variant="header" />}
         <select
           className="cinema-quality"
           aria-label="Map rendering quality"
@@ -894,15 +927,15 @@ export default function ImmersiveWorkspace({
             }
           }}
         >
-          <option value="4k">4K</option>
-          <option value="auto">Auto</option>
-          <option value="native">Native</option>
+          <option value="auto">Adaptive</option>
           <option value="speed">Speed</option>
+          <option value="native">Detail</option>
+          <option value="4k">4K</option>
         </select>
         <button
           className="cinema-exit"
           aria-label="Atlas & tools"
-          disabled={cameraRecording}
+          disabled={cameraRecording || recordingGlobe}
           onClick={openAtlasView}
         >
           <ArrowLeft size={16} />
@@ -912,16 +945,27 @@ export default function ImmersiveWorkspace({
           </span>
         </button>
       </header>
+      {recordingGlobe && (panel !== "director" || !panelOpen) && (
+        <button type="button" className="cinema-record cinema-record-stop"
+          disabled={clip.state === "finishing"} onClick={clip.stop}>
+          <Square size={14} /> Stop &amp; download
+        </button>
+      )}
       {date && comparison && (
-        <div
-          className="cinema-compare-divider"
-          style={{ left: `${split * 100}%` }}
-          aria-hidden="true"
-        >
-          <span>
+        <>
+          <div
+            className="cinema-compare-divider"
+            style={{ left: `${split * 100}%` }}
+            aria-hidden="true"
+          />
+          <span
+            className="cinema-compare-dates"
+            style={{ left: `clamp(var(--date-start), ${split * 100}%, var(--date-end))` }}
+            aria-hidden="true"
+          >
             {date} | {compareDate}
           </span>
-        </div>
+        </>
       )}
       <nav className="cinema-nav" aria-label="3D workspace tools">
         {tabs.map(({ id, label, icon: Icon }) => (
@@ -930,7 +974,7 @@ export default function ImmersiveWorkspace({
             ref={(element) => {
               if (element) toolButtons.current[id] = element;
             }}
-            disabled={cameraRecording}
+            disabled={cameraRecording || (recordingGlobe && id === "cameras")}
             className={panel === id && panelOpen ? "active" : ""}
             aria-pressed={panel === id && panelOpen}
             onClick={() => {
@@ -951,7 +995,7 @@ export default function ImmersiveWorkspace({
                 if (
                   !cameraCatalogLoading &&
                   cameraCatalogs.some(
-                    (catalog) => !catalog || catalog.status === "unavailable",
+                    (catalog) => !catalog || catalog.partial || catalog.status === "unavailable",
                   )
                 )
                   loadCameraCatalogs();
@@ -960,7 +1004,7 @@ export default function ImmersiveWorkspace({
                 setMode("orbit");
                 setSelectedId(undefined);
                 setPlaying(false);
-                if (selectedId) restoreBeforeSelection();
+                viewBeforeSelection.current = undefined;
               }
             }}
           >
@@ -978,7 +1022,10 @@ export default function ImmersiveWorkspace({
             aria-label={`${tabs.find((tab) => tab.id === panel)?.label} controls`}
           >
             {panel === "space" && (
-              <SatellitePanel tracking={satellite} onLocate={locateStation} />
+              <>
+                <SatellitePanel tracking={satellite} onLocate={locateStation} />
+                <SpaceWeatherPanel report={spaceWeather} />
+              </>
             )}
             {panel === "imagery" && (
               <>
@@ -1019,6 +1066,12 @@ export default function ImmersiveWorkspace({
               </>
             )}
             {panel === "sources" && (
+              <>
+              <label className="cinema-check cinema-auto-refresh">
+                <input type="checkbox" checked={!paused}
+                  onChange={event => onPaused(!event.target.checked)} />
+                Automatic feed updates
+              </label>
               <ImmersiveSourceHealth
                 feed={feed}
                 area={area}
@@ -1029,6 +1082,7 @@ export default function ImmersiveWorkspace({
                 cameraCatalogLoading={cameraCatalogLoading}
                 onLoadCameraCatalogs={loadCameraCatalogs}
               />
+              </>
             )}
             {panel === "director" && (
               <>
@@ -1038,10 +1092,15 @@ export default function ImmersiveWorkspace({
                   </span>
                   <Film size={18} />
                 </div>
-                <p className="cinema-muted">
-                  Frame the globe, capture a scene, then play your camera
-                  sequence.
-                </p>
+                <button className="cinema-record" type="button"
+                  disabled={!ready || !clip.supported || clip.state === "finishing"}
+                  onClick={recordingGlobe ? clip.stop : clip.start}>
+                  {recordingGlobe ? <Square size={14} /> : <Circle size={14} />}
+                  {clip.state === "finishing" ? "Preparing clip…" : recordingGlobe ? "Stop & download" : "Record globe"}
+                </button>
+                {(!clip.supported || clip.notice) && <p role="status" className="cinema-muted">
+                  {clip.supported ? clip.notice : "This browser cannot record the globe. Scene export is still available."}
+                </p>}
                 <label className="cinema-field">
                   Scene name
                   <input
@@ -1102,6 +1161,21 @@ export default function ImmersiveWorkspace({
                     void importShots(event.target.files?.[0])
                   }
                 />
+                {incoming && (
+                  <div className="cinema-import-confirm">
+                    <p role="status">Import {incoming.length} scenes? {shots.length > 0 &&
+                      "This replaces the current sequence. Export it first to keep a copy."}</p>
+                    <button type="button" className="cinema-primary" onClick={() => {
+                      setPlaying(false);
+                      setShotIndex(0);
+                      setShots(incoming);
+                      setMessage(`${incoming.length} scenes imported.`);
+                      setIncoming(undefined);
+                    }}>Import sequence</button>
+                    <button type="button" onClick={() => setIncoming(undefined)}>Cancel</button>
+                  </div>
+                )}
+                {message && <p className="cinema-source" role="status">{message}</p>}
                 {shots.map((shot, index) => (
                   <div
                     className={`cinema-shot ${playing && index === shotIndex ? "playing" : ""}`}
@@ -1158,6 +1232,29 @@ export default function ImmersiveWorkspace({
                         <Trash2 size={15} />
                       </button>
                     </div>
+                    <details className="cinema-edit-shot">
+                      <summary>Edit scene</summary>
+                      <form onSubmit={(event) => {
+                        event.preventDefault();
+                        const title = String(new FormData(event.currentTarget).get("title") || "").trim();
+                        if (!title) return;
+                        setPlaying(false);
+                        setShots(previous => previous.map(item => item.id === shot.id ? { ...item, title } : item));
+                        event.currentTarget.closest("details")?.removeAttribute("open");
+                        setMessage("Scene renamed.");
+                      }}>
+                        <input name="title" key={shot.title} defaultValue={shot.title}
+                          aria-label={`Rename ${shot.title}`} required maxLength={70} pattern=".*[^ ].*" />
+                        <button type="submit">Rename</button>
+                      </form>
+                      <button className="cinema-primary" type="button" disabled={!ready || playing}
+                        onClick={() => {
+                          const current = frame();
+                          if (!current) return;
+                          setShots(previous => previous.map(item => item.id === shot.id ? { ...item, ...current } : item));
+                          setMessage("Updated the scene with the current view and imagery.");
+                        }}>Use current view</button>
+                    </details>
                   </div>
                 ))}
                 {!shots.length && (
@@ -1166,11 +1263,7 @@ export default function ImmersiveWorkspace({
                     <p>Your saved views appear here.</p>
                   </div>
                 )}
-                {message && (
-                  <p className="cinema-source" role="status">
-                    {message}
-                  </p>
-                )}
+
               </>
             )}
           </section>
@@ -1178,6 +1271,8 @@ export default function ImmersiveWorkspace({
       <section
         className="cinema-panel"
         aria-label="Flights controls"
+        onKeyDown={event => resultNavigation(event, ".cinema-search input",
+          ".cinema-places button, .cinema-flight-row-select, .cinema-airfield-results button")}
         hidden={panel !== "flights" || !panelOpen}
       >
         {scanError && (
@@ -1242,6 +1337,7 @@ export default function ImmersiveWorkspace({
               <ImmersiveLocalWeather
                 key={`${area.lat},${area.lon}`}
                 area={area}
+                paused={paused}
                 getCenter={() => globe.current?.getMapCenter()}
               />
               <ImmersiveRadar
@@ -1296,10 +1392,11 @@ export default function ImmersiveWorkspace({
                   className="cinema-notice cinema-search-retry"
                   role="status"
                 >
-                  <span>{stormError}</span>
+                  <span>{storms && "Showing the previous advisory. "}{stormError}</span>
                   <button
                     type="button"
-                    onClick={() => setStormAttempt((number) => number + 1)}
+                    disabled={stormLoading || !!stormRetryAt}
+                    onClick={retryStorms}
                   >
                     Retry
                   </button>
@@ -1382,6 +1479,7 @@ export default function ImmersiveWorkspace({
             <div hidden={weatherTab !== "earthquakes"}>
               <ImmersiveEarthquakePanel
                 active={quakeMode}
+                paused={paused}
                 selectedId={selectedQuake?.id}
                 onSelect={chooseQuake}
                 onVisibleEvents={setVisibleQuakes}
@@ -1394,6 +1492,7 @@ export default function ImmersiveWorkspace({
         <section
           className="cinema-panel"
           aria-label="Cameras controls"
+        onKeyDown={event => resultNavigation(event, ".cinema-camera-search input", ".cinema-camera-row-select")}
           hidden={panel !== "cameras" || !panelOpen}
         >
           {sharedCameraMissing && (
@@ -1414,7 +1513,7 @@ export default function ImmersiveWorkspace({
           />
           {!cameraCatalogLoading &&
             cameraCatalogs.some(
-              (catalog) => catalog?.status === "unavailable",
+              (catalog) => catalog?.partial || catalog?.stale || catalog?.status === "unavailable",
             ) && (
               <div className="cinema-notice cinema-search-retry" role="status">
                 <span>Some traffic camera listings are unavailable.</span>
@@ -1475,50 +1574,21 @@ export default function ImmersiveWorkspace({
         </button>
       )}
       {trafficOpen && !selected && panel === "flights" && (
-        <section className="cinema-traffic-popup" aria-label="Planes in view">
-          <header>
-            <div>
-              <strong>Planes in view</strong>
-              {traffic && traffic.inView > 0 && (
-                <p>{traffic.shown} shown · {traffic.inView} reports in view</p>
-              )}
-            </div>
-            <button
-              type="button"
-              ref={trafficClose}
-              aria-label="Close planes in view"
-              onClick={() => {
-                setTrafficOpen(false);
-                trafficButton.current?.focus({ preventScroll: true });
-              }}
-            >
-              <X size={17} />
-            </button>
-          </header>
-          {traffic?.nearest.length ? (
-            <ul>
-              {traffic.nearest.map((plane) => (
-                <li key={plane.id}>
-                  <button type="button" onClick={() => chooseFlight(plane)}>
-                    <Plane size={16} aria-hidden="true" />
-                    <strong>{plane.title}</strong>
-                    <small>{telemetry(plane.details?.altitude, "ft")}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="cinema-muted">No flight reports in this view.</p>
-          )}
-          <button type="button" className="cinema-traffic-scan" onClick={() => {
+        <ImmersiveTraffic
+          globe={globe}
+          retained={paused || !!feed?.stale || feed?.status !== "live"}
+          onClose={() => {
+            setTrafficOpen(false);
+            trafficButton.current?.focus({ preventScroll: true });
+          }}
+          onScan={() => {
             setTrafficOpen(false);
             setPanelOpen(true);
             scanAircraftHere();
             toolButtons.current.flights?.focus({ preventScroll: true });
-          }}>
-            <Crosshair size={16} aria-hidden="true" /> Scan this area
-          </button>
-        </section>
+          }}
+          onSelect={chooseFlight}
+        />
       )}
       {ready && !camera && panel === "cameras" && (
         <div className="cinema-map-key cinema-camera-key" aria-label="Camera map legend">
@@ -1592,7 +1662,9 @@ export default function ImmersiveWorkspace({
           <Radar size={17} /> Follow
         </button>
         <button
-          disabled={!canTrack}
+          disabled={!canTrack || !Number.isFinite(selected?.details?.heading)}
+          title={canTrack && !Number.isFinite(selected?.details?.heading)
+            ? "Cockpit requires a reported heading or ground track" : "Cockpit"}
           className={mode === "cockpit" ? "active" : ""}
           aria-pressed={mode === "cockpit"}
           onClick={() => {
@@ -1648,15 +1720,16 @@ export default function ImmersiveWorkspace({
           <dl>
             <div>
               <dt>Altitude</dt>
-              <dd>{telemetry(selected.details?.altitude, "ft")}</dd>
+              <dd>{selected.details?.altitude === "ground" ? "Ground" : telemetry(selected.details?.altitude, "ft")}</dd>
             </div>
             <div>
               <dt>Ground speed</dt>
               <dd>{telemetry(selected.details?.speed, "kt")}</dd>
             </div>
             <div>
-              <dt>Heading</dt>
-              <dd>{telemetry(selected.details?.heading, "°")}</dd>
+              <dt>{selected.details?.headingSource === "track" ? "Track" : "Heading"}</dt>
+              <dd>{typeof selected.details?.heading === "number" && Number.isFinite(selected.details.heading)
+                ? `${Math.round(selected.details.heading) % 360}°` : "Unreported"}</dd>
             </div>
           </dl>
           <time>
@@ -1664,12 +1737,12 @@ export default function ImmersiveWorkspace({
               ? new Date(selected.time).toUTCString()
               : "Source time unavailable"}
           </time>
-          {reportAge !== null && (
-            <small className={reportAge > 15 ? "cinema-report-held" : ""}>
-              {reportAge > 15 ? "Position held" : "Recent source report"} ·{" "}
-              {reportAge}s ago
-            </small>
-          )}
+          <small className={reportAge === null || reportAge > 15 || paused || feed?.stale ? "cinema-report-held" : ""}>
+            {paused ? "Updates paused" : feed?.stale || feed?.status === "unavailable"
+              ? "Last known report" : reportAge === null ? "Report time uncertain"
+              : reportAge > 60 ? "Stale report" : reportAge > 15 ? "Position held" : "Recent source report"}
+            {reportAge !== null && ` · ${reportAge}s ago`}
+          </small>
           <ImmersiveFlightDetails
             key={selected.id}
             aircraft={selected}
@@ -1792,7 +1865,7 @@ export default function ImmersiveWorkspace({
       {globeError && (
         <div className="cinema-error" role="status">
           <span>{globeError}</span>
-          <button onClick={() => onExit()}>Open Atlas</button>
+          <button disabled={cameraRecording || recordingGlobe} onClick={openAtlasView}>Open Atlas</button>
         </div>
       )}
       <footer className="cinema-footer">
@@ -1821,10 +1894,11 @@ export default function ImmersiveWorkspace({
           <span className="cinema-footer-radar" aria-label="Rain radar scan">
             <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">RainViewer</a>
             <time dateTime={radarFrameTime(visibleRadar.time)}>
-              {radarFrameTime(visibleRadar.time).slice(11, 16)} UTC
+              {radar.unavailable ? "Last scan · " : radarTileError ? "Partial · " : ""}{radarScanLabel(visibleRadar.time)}
             </time>
           </span>
         )}
+        <div className="cinema-credits" ref={globeCredits} />
       </footer>
     </main>
   );

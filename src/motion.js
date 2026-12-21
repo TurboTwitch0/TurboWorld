@@ -10,7 +10,7 @@ const DEFAULT_HORIZON_MS = 15000;
 // A permissive sanity bound above the recorded speeds of crewed aircraft.
 const MAX_SPEED_KNOTS = 5000;
 
-/** @typedef {{lon:number,lat:number,heading:number|null,speedKnots:number|null,sourceTimeMs:number|null,receivedAtMs:number}} MotionSample */
+/** @typedef {{lon:number,lat:number,heading:number|null,course:number|null,speedKnots:number|null,sourceTimeMs:number|null,receivedAtMs:number}} MotionSample */
 /** @typedef {{id:string,previous:MotionSample|null,current:MotionSample}} MotionTrack */
 /** @typedef {{lon:number,lat:number,heading:number|null,mode:'observed'|'interpolated'|'estimated'|'stale',ageMs:number|null}} AircraftPosition */
 
@@ -98,7 +98,11 @@ export function createMotionTracks(previousMap, items, nowMs = Date.now()) {
     const current = Object.freeze({
       lon: item.lon,
       lat: item.lat,
-      heading: heading(item.details?.heading ?? item.details?.track),
+      heading: heading(item.details?.heading) ?? heading(item.details?.track),
+      // The nose may point across the course in a crosswind. Advance along
+      // ground track only. Legacy responses stored that in "heading".
+      course: heading(Object.hasOwn(item.details ?? {}, "track")
+        ? item.details?.track : item.details?.heading),
       speedKnots: speed(item.details?.speed),
       sourceTimeMs: stamp,
       receivedAtMs: nowMs,
@@ -117,14 +121,14 @@ function destination(sample, durationMs) {
     !durationMs ||
     sample.speedKnots === null ||
     sample.speedKnots === 0 ||
-    sample.heading === null
+    sample.course === null
   )
     return { lon: sample.lon, lat: sample.lat };
   const distanceKm = sample.speedKnots * (durationMs / 3600000) * 1.852;
   const delta = distanceKm / EARTH_RADIUS_KM;
   const phi = sample.lat * DEG,
     lambda = sample.lon * DEG,
-    bearing = sample.heading * DEG;
+    bearing = sample.course * DEG;
   const sinPhi = Math.sin(phi),
     cosPhi = Math.cos(phi),
     sinDelta = Math.sin(delta),
@@ -190,7 +194,7 @@ export function sampleAircraft(track, nowMs = Date.now(), options = {}) {
   const canEstimate =
     current.speedKnots !== null &&
     current.speedKnots > 0 &&
-    current.heading !== null;
+    current.course !== null;
   const stale = ageMs >= horizonMs && ageMs > 0;
   // Freeze the same delayed display clock used immediately before expiry.
   // Jumping straight to destination(current, horizonMs) ignored the delay and

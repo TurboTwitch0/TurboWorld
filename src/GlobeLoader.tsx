@@ -12,17 +12,28 @@ export default forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(function Gl
   const { onError } = props;
   const [Renderer, setRenderer] = useState<GlobeRenderer>();
   const [failed, setFailed] = useState(false);
+  const [moduleError, setModuleError] = useState<Error>();
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    let engineReady = false;
     loadCesium()
-      .then(() => import("./ImmersiveGlobe"))
+      .then(() => {
+        engineReady = true;
+        return import("./ImmersiveGlobe");
+      })
       .then(({ default: Globe }) => {
         if (!cancelled) setRenderer(() => Globe);
       })
-      .catch(() => {
+      .catch(error => {
         if (cancelled) return;
+        // A rejected ES module is cached for the document's lifetime.
+        // Let the workspace offer a reload instead of retrying a dead import.
+        if (engineReady) {
+          setModuleError(error instanceof Error ? error : new Error("3D renderer unavailable"));
+          return;
+        }
         setFailed(true);
         onError?.("The 3D globe could not load.");
       });
@@ -31,7 +42,13 @@ export default forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(function Gl
     };
   }, [attempt, onError]);
 
-  if (Renderer) return <Renderer ref={ref} {...props} />;
+  if (moduleError) throw moduleError;
+  if (Renderer && !failed) return (
+    <Renderer ref={ref} {...props} onUnavailable={(message, view) => {
+      setFailed(true);
+      props.onUnavailable?.(message, view);
+    }} />
+  );
 
   return (
     <div className="cinema-loading">
@@ -44,7 +61,7 @@ export default forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(function Gl
           onClick={() => {
             onError?.("");
             setFailed(false);
-            setAttempt((previous) => previous + 1);
+            if (!Renderer) setAttempt((previous) => previous + 1);
           }}
         >
           Retry 3D globe

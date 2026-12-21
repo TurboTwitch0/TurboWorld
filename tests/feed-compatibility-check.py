@@ -8,6 +8,7 @@ import os
 import time
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
+from browser_helpers import CHROMIUM
 from playwright.sync_api import sync_playwright
 
 base = os.environ.get('TURBOWORLD_TEST_URL', 'http://terminal.local:4180')
@@ -15,7 +16,7 @@ out = Path(os.environ.get('TURBOWORLD_TEST_OUTPUT', '/tmp/turboworld-feed-compat
 out.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch(
-        executable_path='/usr/bin/chromium', headless=True,
+        executable_path=CHROMIUM, headless=True,
         proxy=({'server': os.environ['HTTPS_PROXY'], 'bypass': 'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None),
         args=['--no-sandbox', '--enable-unsafe-swiftshader', '--host-resolver-rules=MAP terminal.local 127.0.0.1'])
     page = browser.new_page(viewport={'width': 1440, 'height': 1000})

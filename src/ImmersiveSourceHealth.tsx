@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useVisibleTime } from "./useVisibleTime";
+import { useMemo } from "react";
 import { Activity, ArrowUpRight, Camera, Plane, RefreshCw } from "lucide-react";
 import { flightSourceState, newestFlightReport } from "./flightSourceState.js";
 import type { FlightArea } from "./LiveFlightPanel";
@@ -104,11 +105,7 @@ export default function ImmersiveSourceHealth({
   cameraCatalogLoading?: boolean;
   onLoadCameraCatalogs?: () => void;
 }) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const now = useVisibleTime();
 
   const newestReport = useMemo(() => newestFlightReport(feed?.items), [feed?.items]);
   const sourceStatus = flightStatuses[

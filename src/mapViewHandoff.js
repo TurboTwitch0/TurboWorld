@@ -7,7 +7,7 @@ const circumferenceMetres = 40075016.686;
 const metresToHeight = circumferenceMetres / (512 * 2 * Math.tan(Math.PI / 6));
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
-/** @typedef {{lat: number, lon: number, zoom: number}} AtlasView */
+/** @typedef {{lat: number, lon: number, zoom: number, pitch?: number, bearing?:number}} AtlasView */
 /** @typedef {import('./ImmersiveGlobe').GlobeView} GlobeView */
 
 /** @param {AtlasView} view @param {number} pixels */

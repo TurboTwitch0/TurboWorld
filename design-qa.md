@@ -1,13 +1,55 @@
-# TurboWorld QA
+# TurboWorld design and browser QA
 
-final result: blocked
+[Current results](docs/verification-2026-12-21.md) · [Performance](docs/map-performance.md) · [Provider coverage](docs/catalog-sources.md) · [Release status](docs/deployment.md)
 
-This result concerns the requested **exact Argos Atlas / all-Pro feature parity**. The independent TurboWorld implementation has passed the functional checks below, but it is not verified as an exact clone and is not handed off as one.
+The December 2026 audit checks the free TurboWorld application on a local production build. The public Argos Atlas references informed the map-first hierarchy and information density. Its private workspace was outside the comparison. The screenshots and measurements in the current record come from TurboWorld.
 
-## Findings
+## What to inspect
 
-- **P1 — Full reference interactions cannot be compared.** The public reference at https://argosatlas.com/map/ stops at a mandatory sign-in/create-account screen. Public landing/pricing pages and advertised screenshots were inspectable; private application states and Pro interactions were not. No login, entitlement or paywall was bypassed. Exact visual/interaction matching requires authorised reference access or source/screenshots of the remaining states.
-- **P1 — Requested service parity remains incomplete.** TurboWorld implements independent free local tools and seven public feeds. It does not implement commercial AIS data, verified conflict/frontline data, sanctions/VIP aggregation, AI model inference, hosted recording/retention, all-satellite prediction, first-person 3D vehicle models, antenna ingestion, remote notifications, account sync or MCP. Source/implementation access and provider/storage/model integrations remain necessary for those parts. Their absence is stated in the app and README.
+| Surface | Expected interaction |
+| --- | --- |
+| Globe | Open sky and terrain at multiple heights, zoom with touch or buttons, pan to a new scan and switch rendering modes. Confirm that terrain, imagery, attribution and controls remain usable through context loss or a network interruption. |
+| Aircraft | See fewer icons from far away, compare silhouette direction with reported bearing, and open the full list of reports. Preserve the identified aircraft through Follow, Cockpit, Free view and Atlas handoff. |
+| Atlas | Keep space for search, credits and controls. Pin, fold or reopen the selected flight while checking that the marker remains reachable. Exercise the mobile drawers, desk, layer settings, radar, distance, fullscreen and projection switches. |
+| Data | Check source timestamps, partial and stale labels, forecast categories, country years, chart keyboard input, sorting and exports. Change place during a delayed request and fail a refresh on the same place. |
+| Media | Opening the directory should preserve the viewpoint. Check the source type, loading or buffering message, frames and media time, image dimensions and last refresh, selection and return focus. Stop recordings before removing a source. |
+| Workspace | Add and remove a zone both from a card and from the full form. Verify alerts, deduplication, the notebook, imported points and saves through reload, cancelled navigation, damaged data, storage failures and simultaneous edits. |
+
+The viewport matrix covers **320×568, 360×800, 390×844, 430×932, 844×390, 768×1024, 1280×860 and 1920×1080** CSS pixels. Inspect both views before and after selection. Look for clipped labels, content under the navigation bar, unwanted horizontal scroll, missing attribution and a control covered at its centre. Allow scroll inside long lists. Body text, compact measurement labels and inline legal links have different sizing needs. Primary phone actions target approximately 44 CSS pixels.
+
+## Reproduce
+
+Run the development server on port 4175 and the built preview on port 4173 as described in [README.md](README.md). Avoid rebuilding while a suite is using hashed preview assets. In a separate shell, create an isolated Python environment and install the browser dependencies.
+
+```sh
+python3 -m venv /tmp/turboworld-qa
+. /tmp/turboworld-qa/bin/activate
+python -m pip install playwright==1.62.0 Pillow
+python -m playwright install chromium webkit
+python scripts/browser_suite.py --list
+python scripts/browser_suite.py core compat
+python scripts/browser_suite.py atlas globe recovery
+python scripts/browser_suite.py mobile access
+python scripts/browser_suite.py media cameras
+python scripts/browser_suite.py performance --endurance
+python scripts/browser_suite.py youtube
+```
+
+On Linux, Playwright's system dependencies are also required. Use its documented OS setup for WebKit, including the TLS backend, fonts and GStreamer codecs. Install FFmpeg for ffprobe verification of recorded files. The audit environment used Chromium 156 and Playwright WebKit 26.5 with user-local Debian libraries and GStreamer libav. HTTPS verification was kept enabled. WebKit on Linux cannot certify Safari on Apple hardware.
+
+The runner supports **all** for all default groups. The real YouTube wall is deliberately separate because it reports a failure when the provider does not deliver advancing frames. Keep the sequential ordering when measuring a software renderer. Each result directory contains a run log, individual evidence and an exit status in the top-level `results.json`. Inspect per-source reports as well as the overall exit code.
+
+- Set `TURBOWORLD_CHROMIUM_EXECUTABLE` or `TURBOWORLD_WEBKIT_EXECUTABLE` for a specific browser binary. Chromium uses a system install if available, then the Playwright copy. The optional `TURBOWORLD_CHROMIUM_GL=mesa` selects ANGLE with software Mesa on Linux in the shared helper. The benchmark and texture checks also exercise SwiftShader.
+- For one script, set `TURBOWORLD_TEST_URL` and `TURBOWORLD_TEST_OUTPUT`. Camera component fixtures require the development server. The suite sets per-script paths and viewport variants automatically.
+- Tests use fresh browser profiles. Failure-injection cases intercept only their stated dependencies. The [provider script](scripts/verify_live.py) runs against real local API handlers independently of browser fixtures.
+- The accessibility group runs axe-core and keyboard and layout tests cover additional interactions. Manual review is still needed for mobile assistive technology, device-specific safe areas and text or graphics drawn inside WebGL.
+
+## Earlier design investigations
+
+<details>
+<summary>Historical screenshots, comparison notes and release-specific measurements</summary>
+
+The entries below refer to earlier builds and retain links to their original evidence. They do not describe December 21 verification.
 
 ## Evidence and comparison target
 
@@ -129,3 +171,5 @@ The map uses clear dark styling, high-contrast aircraft and optional subdued ref
 All 119 deterministic tests, production build and eight actual-provider public interface workflows pass. Public WebKit connects all eight feeds and demonstrates 793 real aircraft coordinate changes plus actual rendered movement. Canonical preview fallback also passes with genuine remote responses. Zero runtime errors were observed. Exact private Argos parity remains a separate unverified request, not the result of these functional checks.
 
 Evidence: [deployment](docs/deployment.md), [domain verification](docs/canonical-domain-check.json), [public workflows](docs/unified-site-public-check.json), [Safari-engine proof](docs/safari-unified-public-check.json), [desktop](docs/unified-desktop.png), [phone](docs/unified-mobile.png), [selected aircraft on phone](docs/unified-mobile-detail.png).
+
+</details>

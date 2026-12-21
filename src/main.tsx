@@ -9,8 +9,6 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "@fontsource/michroma/latin-400.css";
 import "./styles.css";
 import App from "./App";
-import "./readability.css";
-import "./live-atlas.css";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

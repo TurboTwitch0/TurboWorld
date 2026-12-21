@@ -1,10 +1,10 @@
 .tw-desk {
-  height: 242px;
-  min-height: 39px;
-  max-height: 45dvh;
+  height: clamp(318px, 37dvh, 416px);
+  min-height: 52px;
+  max-height: calc(100% - 280px);
   flex-shrink: 0;
   position: relative;
-  z-index: 5;
+  z-index: 14;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -13,53 +13,57 @@
   color: #b7d0db;
   --tw-desk-line: #22404b;
   --tw-desk-accent: #42d7c5;
+  --desk-secondary: #95b4c4;
+  font-size: 13px;
+  container: desk / inline-size;
 }
 .tw-desk.is-expanded {
-  height: 44dvh;
-  max-height: 44dvh;
+  height: 56dvh;
+  max-height: calc(100% - 280px);
 }
 .tw-desk.is-collapsed {
-  height: 39px;
+  height: 52px;
 }
 .tw-desk-header {
-  height: 39px;
-  min-height: 39px;
+  height: 52px;
+  min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 13px;
+  padding: 0 10px;
   border-bottom: 1px solid #233d48;
   background: linear-gradient(90deg, #10333388, #0b1821 65%);
-  gap: 12px;
+  gap: 8px;
 }
 .tw-desk-title {
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: #5cbeb4;
+  gap: 6px;
+  color: #d0eee6;
   min-width: 0;
   white-space: nowrap;
   font:
-    7px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  letter-spacing: 1px;
+  letter-spacing: 0;
 }
 .tw-desk-title > svg {
   color: #47b9ae;
   width: 12px;
 }
 .tw-desk-title > b {
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 0;
   background: #1a4745;
   border: 1px solid #2b645c;
-  border-radius: 9px;
-  height: 16px;
-  min-width: 16px;
+  border-radius: 12px;
+  height: 22px;
+  min-width: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 400;
+  padding-inline: 4px;
 }
 .tw-desk-title > i {
   width: 1px;
@@ -68,31 +72,15 @@
   margin: 0 6px;
 }
 .tw-desk-title > strong {
-  font-size: 7px;
+  font-size: 13px;
   font-weight: 500;
-  color: #8ba9b6;
-  letter-spacing: 1px;
-}
-.tw-desk-network {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  font-size: 6px;
-  color: #5f8b95;
-  margin-left: 8px;
-  letter-spacing: 0.4px;
-}
-.tw-desk-network > em {
-  display: inline-block;
-  height: 4px;
-  width: 4px;
-  border-radius: 50%;
-  background: #30cdb5;
+  color: #b3cedb;
+  letter-spacing: 0;
 }
 .tw-desk-header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   min-width: 0;
   flex-shrink: 0;
 }
@@ -100,20 +88,22 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 44px;
+  color: #c5dce8;
 }
 .tw-desk-workspace {
-  font-size: 8px;
+  font-size: 14px;
   color: #7c9eac;
   padding: 5px 7px;
   white-space: nowrap;
 }
 .tw-desk-add {
   border: 1px solid #2d736b;
-  border-radius: 4px;
+  border-radius: 6px;
   padding: 5px 9px;
   background: #173b3944;
   color: #9ad7cd;
-  font-size: 9px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .tw-desk-add:hover,
@@ -122,14 +112,15 @@
   color: #c5f7ec;
 }
 .tw-desk-icon {
-  width: 22px;
-  height: 22px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #5f8797;
+  color: #9ebdcc;
   padding: 0;
-  border-radius: 3px;
+  border-radius: 6px;
+  flex: none;
 }
 .tw-desk-icon:hover {
   background: #1b3541;
@@ -140,7 +131,7 @@
   opacity: 0.3;
 }
 .tw-desk-board {
-  padding: 7px;
+  padding: 8px;
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -150,14 +141,15 @@
   scrollbar-width: thin;
   scrollbar-color: #35626c transparent;
   scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 8px;
 }
 .tw-desk-panel {
-  width: 276px;
-  min-width: 276px;
+  min-width: 0;
   min-height: 0;
   border: 1px solid #2a5057;
   border-top: 2px solid var(--tw-panel-color);
-  border-radius: 5px;
+  border-radius: 8px;
   background: #0a1820;
   display: flex;
   flex-direction: column;
@@ -165,67 +157,66 @@
   overflow: hidden;
   box-shadow: 0 0 0 1px #01131a33;
   scroll-snap-align: start;
+  flex: 0 0 min(344px, calc(100% - 12px));
 }
 .tw-desk-panel.is-wide {
-  width: 430px;
-  min-width: 430px;
+  flex-basis: min(508px, 100%);
 }
 .tw-desk-panel-header {
-  min-height: 31px;
-  height: 31px;
+  min-height: 46px;
+  height: 46px;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   border-bottom: 1px solid #203d47;
-  padding: 0 8px;
+  padding: 0 4px 0 12px;
   background: #0d222b;
 }
 .tw-desk-panel-header > svg {
   color: var(--tw-panel-color);
-  width: 13px;
-  height: 13px;
+  width: 17px;
+  height: 17px;
+  flex: none;
 }
 .tw-desk-panel-header h3 {
   margin: 0;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.15px;
-  color: #bcd9e2;
-  white-space: nowrap;
+  color: #d2e9f3;
+  white-space: normal;
+  line-height: 1.15;
 }
 .tw-desk-panel-header > span {
   font:
-    7px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  color: #678e9a;
+  color: #abcbda;
   border: 1px solid #294e58;
   padding: 2px 5px;
-  border-radius: 8px;
+  border-radius: 10px;
   margin-right: auto;
 }
 .tw-desk-panel-header > .tw-desk-icon {
-  width: 20px;
-  height: 20px;
+  margin-left: -3px;
 }
 .tw-desk-panel-toolbar {
-  height: 26px;
-  min-height: 26px;
-  padding: 0 9px;
+  min-height: 46px;
+  padding: 0 5px 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid #1a303a;
-  gap: 7px;
+  gap: 6px;
 }
 .tw-desk-panel-toolbar > span {
   font:
-    5px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  letter-spacing: 0.6px;
-  color: #4b7788;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  letter-spacing: 0;
+  color: var(--desk-secondary);
+  white-space: normal;
+  line-height: 1.25;
 }
 .tw-desk-panel-toolbar > div {
   display: flex;
@@ -236,11 +227,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 21px;
-  height: 18px;
+  width: 44px;
+  height: 44px;
   border: 1px solid transparent;
-  border-radius: 2px;
-  color: #4b7785;
+  border-radius: 6px;
+  color: #9ebfcc;
   padding: 0;
 }
 .tw-desk-panel-toolbar button.active {
@@ -262,27 +253,27 @@
   align-items: center;
   justify-content: space-between;
   gap: 7px;
-  height: 21px;
-  min-height: 21px;
+  height: 30px;
+  min-height: 30px;
   border-top: 1px solid #1e343f;
-  padding: 0 9px;
-  color: #426e80;
+  padding: 0 11px;
+  color: var(--desk-secondary);
   background: #0a1921;
   font:
-    5px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
+  font-family: Inter, sans-serif;
 }
 .tw-desk-panel-footer > span {
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  max-width: 76%;
-  text-transform: uppercase;
+  min-width: 0;
 }
 .tw-desk-panel-footer > time {
   white-space: nowrap;
-  color: #557e8b;
+  color: var(--desk-secondary);
 }
 .tw-desk-list > button {
   width: 100%;
@@ -291,9 +282,9 @@
   gap: 7px;
   min-height: 44px;
   border-bottom: 1px solid #18313c;
-  padding: 9px 8px;
+  padding: 11px 10px;
   text-align: left;
-  color: #6c9ea9;
+  color: #9abcd1;
 }
 .tw-desk-list > button:last-child {
   border-bottom: 0;
@@ -302,8 +293,8 @@
   background: #10303b;
 }
 .tw-desk-row-icon {
-  width: 23px;
-  height: 23px;
+  width: 30px;
+  height: 30px;
   border: 1px solid #2d4c54;
   display: flex;
   align-items: center;
@@ -315,7 +306,7 @@
 }
 .tw-desk-row-icon > b {
   font:
-    9px "IBM Plex Mono",
+    14px "IBM Plex Mono",
     monospace;
 }
 .tw-desk-list > button > div {
@@ -323,18 +314,20 @@
   min-width: 0;
 }
 .tw-desk-list strong {
-  font-size: 8px;
+  font-size: 13px;
   font-weight: 500;
-  display: block;
-  white-space: nowrap;
+  display: -webkit-box;
   text-overflow: ellipsis;
   overflow: hidden;
-  color: #acc7d3;
+  color: #d3e6f0;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.45;
 }
 .tw-desk-list small {
-  font-size: 6px;
+  font-size: 12px;
   line-height: 1.5;
-  color: #507b8b;
+  color: var(--desk-secondary);
   display: block;
   white-space: nowrap;
   overflow: hidden;
@@ -343,13 +336,13 @@
 }
 .tw-desk-list time {
   font:
-    5px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   white-space: nowrap;
-  color: #517887;
+  color: var(--desk-secondary);
 }
 .tw-desk-list > button > svg:last-child {
-  color: #3f7785;
+  color: var(--desk-secondary);
 }
 .tw-desk-table {
   width: 100%;
@@ -359,52 +352,55 @@
 }
 .tw-desk-table th {
   font:
-    5px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  letter-spacing: 0.4px;
-  color: #507887;
-  padding: 7px 6px;
+  letter-spacing: 0;
+  color: var(--desk-secondary);
+  padding: 8px 6px;
   border-bottom: 1px solid #26414d;
   position: sticky;
   top: 0;
   background: #10222d;
   z-index: 1;
+  font-family: Inter, sans-serif;
+  font-weight: 500;
 }
 .tw-desk-table th:nth-child(1) {
-  width: 40%;
-}
-.tw-desk-table th:nth-child(2) {
-  width: 38%;
+  width: 36%;
 }
 .tw-desk-table th:nth-child(3) {
-  width: 22%;
+  width: 76px;
 }
 .tw-desk-table td {
-  font-size: 7px;
-  color: #668f9e;
-  padding: 8px 6px;
+  font-size: 13px;
+  color: #a0c0ce;
+  padding: 7px 6px;
   border-bottom: 1px solid #1d3540;
-  line-height: 1.6;
+  line-height: 1.45;
   overflow-wrap: anywhere;
-  vertical-align: top;
+  vertical-align: middle;
 }
 .tw-desk-table td:last-child {
   font:
-    5px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: normal;
 }
 .tw-desk-table td button {
-  color: #b0cbd6;
+  color: #d5ecf3;
   padding: 0;
   text-align: left;
-  font-size: 7px;
-  display: inline;
-  line-height: 1.6;
+  font-size: 13px;
+  display: block;
+  line-height: 1.4;
+  width: 100%;
+  min-height: 44px;
+  overflow-wrap: anywhere;
 }
 .tw-desk-table td button > svg {
   margin-left: 3px;
-  color: #579f9b;
+  color: var(--desk-secondary);
   vertical-align: middle;
 }
 .tw-desk-table tr:hover td {
@@ -412,17 +408,18 @@
 }
 .tw-desk-tiles {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  padding: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(min(148px, 100%), 1fr));
+  gap: 8px;
+  padding: 9px;
 }
 .tw-desk-tiles > button {
   border: 1px solid #284a55;
-  border-radius: 4px;
+  border-radius: 6px;
   background: #0e2630;
-  padding: 8px;
+  padding: 9px;
   text-align: left;
   min-width: 0;
+  color: #a3bece;
 }
 .tw-desk-tiles > button:hover {
   background: #143844;
@@ -436,35 +433,39 @@
   color: var(--tw-panel-color);
 }
 .tw-desk-tiles strong {
-  font-size: 8px;
-  color: #b2d0dc;
+  font-size: 13px;
+  color: #d3e7f2;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
   min-width: 0;
   flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 .tw-desk-tiles > button > div > svg:last-child {
   width: 9px;
-  color: #4b8791;
+  color: var(--desk-secondary);
 }
 .tw-desk-tiles p {
-  font-size: 6px;
-  color: #6a9ead;
-  line-height: 1.6;
-  margin: 8px 0 6px;
+  font-size: 12px;
+  color: #a4c4d1;
+  line-height: 1.45;
+  margin: 6px 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 19px;
+  min-height: 0;
 }
 .tw-desk-tiles small {
   font:
-    5px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  color: #477587;
+  color: var(--desk-secondary);
 }
 .tw-desk-figure {
   padding: 11px 12px;
@@ -484,14 +485,14 @@
   white-space: nowrap;
 }
 .tw-desk-main-number > strong > em {
-  font-size: 13px;
+  font-size: 14px;
   font-style: normal;
   margin-left: 4px;
   color: #729eac;
 }
 .tw-desk-main-number > span {
-  font-size: 7px;
-  color: #648f9e;
+  font-size: 12px;
+  color: var(--desk-secondary);
   line-height: 1.7;
   min-width: 0;
 }
@@ -517,9 +518,9 @@
   display: flex;
   justify-content: space-between;
   font:
-    5px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  color: #3f7182;
+  color: var(--desk-secondary);
   margin-top: 4px;
 }
 .tw-desk-metric-link {
@@ -529,10 +530,11 @@
   width: 100%;
   text-align: left;
   margin-top: 10px;
-  padding: 7px 0 0;
+  padding: 6px 0;
   border-top: 1px solid #24414b;
   color: var(--tw-panel-color);
-  font-size: 7px;
+  font-size: 13px;
+  min-height: 44px;
 }
 .tw-desk-metric-link > span {
   flex: 1;
@@ -555,23 +557,24 @@
 }
 .tw-desk-figure-metrics b {
   font:
-    12px "IBM Plex Mono",
+    14px "IBM Plex Mono",
     monospace;
   color: #9fc9d1;
   display: block;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .tw-desk-figure-metrics span {
   display: block;
-  font-size: 6px;
+  font-size: 12px;
   line-height: 1.7;
-  color: #4c7b8d;
+  color: var(--desk-secondary);
   margin-top: 4px;
 }
 .tw-desk-source-note {
-  font-size: 6px;
+  font-size: 12px;
   line-height: 1.7;
-  color: #436b7e;
+  color: var(--desk-secondary);
   margin: 13px 0 0;
 }
 .tw-desk-category-bars {
@@ -590,13 +593,13 @@
   display: flex;
   justify-content: space-between;
   gap: 7px;
-  font-size: 7px;
+  font-size: 12px;
   color: #7eabb7;
   text-transform: capitalize;
 }
 .tw-desk-category-bars b {
   font:
-    7px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   color: #a8cdd6;
   font-weight: 400;
@@ -617,6 +620,7 @@
   color: #a396d6;
   width: 100%;
   text-align: left;
+  min-height: 44px;
 }
 .tw-desk-iss > span {
   flex: 1;
@@ -631,8 +635,8 @@
 }
 .tw-desk-iss small {
   display: block;
-  font-size: 6px;
-  color: #658196;
+  font-size: 12px;
+  color: var(--desk-secondary);
   margin-top: 6px;
 }
 .tw-desk-quote-grid {
@@ -656,21 +660,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 8px;
+  font-size: 14px;
   color: #9cc3c9;
 }
 .tw-desk-quote > strong {
   display: block;
   margin: 10px 0 7px;
   font:
-    13px "IBM Plex Mono",
+    14px "IBM Plex Mono",
     monospace;
   letter-spacing: -0.4px;
   color: #badbd6;
 }
 .tw-desk-quote > small {
   font:
-    6px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
 }
 .tw-desk-quote .positive {
@@ -683,6 +687,7 @@
   padding: 2px 8px;
 }
 .tw-desk-health-list > button {
+  min-height: 44px;
   width: 100%;
   display: flex;
   align-items: center;
@@ -706,15 +711,15 @@
   min-width: 0;
 }
 .tw-desk-health-list b {
-  font-size: 8px;
+  font-size: 14px;
   font-weight: 500;
   display: block;
   color: #9cc4ce;
 }
 .tw-desk-health-list small {
-  font-size: 6px;
+  font-size: 12px;
   display: block;
-  color: #497b8c;
+  color: var(--desk-secondary);
   margin-top: 3px;
   white-space: nowrap;
   overflow: hidden;
@@ -722,11 +727,12 @@
 }
 .tw-desk-health-list em {
   font:
-    6px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   font-style: normal;
-  color: #7199a5;
-  white-space: nowrap;
+  color: var(--desk-secondary);
+  max-width: 47%;
+  text-align: right;
 }
 .tw-desk-empty {
   display: flex;
@@ -735,19 +741,19 @@
   flex-direction: column;
   padding: 17px 18px;
   min-height: 100%;
-  color: #3a7284;
+  color: var(--desk-secondary);
   text-align: center;
 }
 .tw-desk-empty > b {
-  font-size: 9px;
+  font-size: 14px;
   color: #8ab3c2;
   font-weight: 500;
   margin-top: 10px;
 }
 .tw-desk-empty > p {
-  font-size: 7px;
+  font-size: 12px;
   line-height: 1.8;
-  color: #507b8d;
+  color: var(--desk-secondary);
   margin: 7px 0 10px;
   max-width: 225px;
 }
@@ -755,17 +761,18 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 7px;
+  font-size: 12px;
   color: #65b7af;
 }
 .tw-desk-settings {
   position: relative;
   z-index: 2;
-  padding: 11px;
+  padding: 12px;
   min-height: 0;
   overflow: auto;
   flex: 1;
   background: #102733;
+  overscroll-behavior-y: contain;
 }
 .tw-desk-settings > label {
   display: flex;
@@ -773,7 +780,7 @@
   gap: 6px;
   color: #6f9ba8;
   font:
-    6px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   letter-spacing: 0.8px;
   margin-bottom: 12px;
@@ -783,18 +790,19 @@
   width: 100%;
   min-width: 0;
   border: 1px solid #315363;
-  border-radius: 3px;
-  color: #a9cbd7;
+  border-radius: 6px;
+  color: #c5e1f2;
   background: #0b1c27;
   padding: 7px;
   font:
-    8px Inter,
+    14px Inter,
     sans-serif;
   letter-spacing: 0;
-  outline: none;
+  min-height: 44px;
+  font-size: 14px;
 }
 .tw-desk-settings input::placeholder {
-  color: #456f83;
+  color: var(--desk-secondary);
 }
 .tw-desk-settings-row {
   display: flex;
@@ -806,12 +814,15 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 7px;
-  color: #7fb1bd;
+  font-size: 13px;
+  color: #b6d9e1;
   border: 1px solid #325464;
   background: #173442;
   padding: 6px 7px;
-  border-radius: 3px;
+  border-radius: 6px;
+  min-height: 44px;
+  flex: 1;
+  justify-content: center;
 }
 .tw-desk-settings-row > button:disabled {
   opacity: 0.35;
@@ -821,45 +832,51 @@
   position: relative;
 }
 .tw-desk-picker {
-  position: absolute;
-  right: 0;
-  bottom: 34px;
-  width: 295px;
-  max-height: 360px;
-  display: flex;
+  position: fixed;
+  width: min(388px, 100vw - 24px);
+  max-height: min(560px, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
   flex-direction: column;
   border: 1px solid #355e69;
   box-shadow: 0 10px 45px #0009;
-  border-radius: 7px;
+  border-radius: 12px;
   background: #0c1b25;
   overflow: hidden;
-  z-index: 55;
+  margin: auto;
+  padding: 0;
+  inset: 0;
+  color: #c6dfea;
 }
 .tw-desk-picker-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid #294550;
-  padding: 13px 12px;
+  padding: 4px 8px 4px 16px;
   font:
-    7px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  letter-spacing: 1px;
-  color: #7da7b6;
+  letter-spacing: 0;
+  color: #d7eaf3;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: Inter, sans-serif;
 }
 .tw-desk-picker-heading > button {
-  color: #537d8e;
+  color: var(--desk-secondary);
   padding: 0;
+  min-width: 44px;
+  justify-content: center;
 }
 .tw-desk-picker > label {
   display: flex;
   gap: 7px;
   align-items: center;
-  margin: 10px;
+  margin: 12px;
   border: 1px solid #2d4d5d;
-  border-radius: 4px;
-  padding: 8px;
-  color: #4a798b;
+  border-radius: 6px;
+  padding: 0 10px;
+  color: var(--desk-secondary);
+  flex-shrink: 0;
 }
 .tw-desk-picker > label > input {
   min-width: 0;
@@ -867,25 +884,29 @@
   border: 0;
   outline: none;
   background: none;
-  font-size: 9px;
-  color: #a9c9d8;
+  font-size: 16px;
+  color: #d8ecf3;
+  min-height: 44px;
 }
 .tw-desk-picker > label > input::placeholder {
-  color: #4e7a8d;
+  color: var(--desk-secondary);
 }
 .tw-desk-picker-list {
   overflow: auto;
-  padding: 0 5px 6px;
+  padding: 0 7px 8px;
   min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 .tw-desk-picker-list > button {
   width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 8px;
+  padding: 11px 8px;
   text-align: left;
-  border-radius: 4px;
+  border-radius: 6px;
+  line-height: 1.3;
 }
 .tw-desk-picker-list > button:hover {
   background: #14333e;
@@ -895,29 +916,29 @@
   min-width: 0;
 }
 .tw-desk-picker-list b {
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 500;
-  color: #a1c4d3;
+  color: #d3e6f0;
   display: block;
 }
 .tw-desk-picker-list small {
   display: block;
   font:
-    5px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
-  letter-spacing: 0.6px;
-  color: #49758a;
-  margin-top: 5px;
+  letter-spacing: 0;
+  color: var(--desk-secondary);
+  margin-top: 3px;
 }
 .tw-desk-picker-list em {
   font:
-    8px "IBM Plex Mono",
+    14px "IBM Plex Mono",
     monospace;
-  color: #6a9ba9;
+  color: var(--desk-secondary);
   font-style: normal;
 }
 .tw-desk-picker-list > button > svg:last-child {
-  color: #458b91;
+  color: var(--desk-secondary);
 }
 .tw-desk-empty-board {
   display: flex;
@@ -928,18 +949,18 @@
   width: 100%;
   min-width: 200px;
   padding: 20px;
-  color: #48798b;
+  color: var(--desk-secondary);
 }
 .tw-desk-empty-board h3 {
   margin: 3px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: #a6c7d7;
 }
 .tw-desk-empty-board p {
   margin: 0;
-  font-size: 8px;
-  color: #547d91;
+  font-size: 14px;
+  color: var(--desk-secondary);
 }
 .tw-desk-empty-board button {
   display: flex;
@@ -948,349 +969,15 @@
   border: 1px solid #356960;
   background: #143b38;
   padding: 8px 11px;
-  font-size: 9px;
+  font-size: 14px;
   color: #89d5c5;
   border-radius: 4px;
   margin-top: 6px;
 }
-@media (min-width: 1700px) {
-  .tw-desk {
-    height: 270px;
-  }
-  .tw-desk-panel {
-    width: 302px;
-    min-width: 302px;
-  }
-  .tw-desk-panel.is-wide {
-    width: 470px;
-    min-width: 470px;
-  }
-  .tw-desk-panel-header h3 {
-    font-size: 11px;
-  }
-  .tw-desk-panel-toolbar > span {
-    font-size: 6px;
-  }
-  .tw-desk-list strong {
-    font-size: 9px;
-  }
-  .tw-desk-list small {
-    font-size: 7px;
-  }
-  .tw-desk-tiles strong {
-    font-size: 9px;
-  }
-  .tw-desk-tiles p {
-    font-size: 7px;
-  }
-  .tw-desk-table td,
-  .tw-desk-table td button {
-    font-size: 8px;
-  }
-  .tw-desk-main-number > strong {
-    font-size: 33px;
-  }
-  .tw-desk-figure {
-    padding: 14px;
-  }
-  .tw-desk-spark-bars {
-    height: 43px;
-  }
-  .tw-desk-figure-metrics b {
-    font-size: 14px;
-  }
-  .tw-desk-category-bars span {
-    font-size: 8px;
-  }
-  .tw-desk-quote > strong {
-    font-size: 15px;
-  }
-}
-@media (max-width: 1180px) {
-  .tw-desk-network {
-    display: none;
-  }
-  .tw-desk-workspace {
-    display: none;
-  }
-  .tw-desk-title > strong {
-    font-size: 6px;
-    letter-spacing: 0.7px;
-  }
-  .tw-desk-title > i {
-    margin: 0 3px;
-  }
-  .tw-desk-header {
-    padding-left: 10px;
-    padding-right: 8px;
-    gap: 7px;
-  }
-  .tw-desk-header-actions {
-    gap: 5px;
-  }
-  .tw-desk-add {
-    font-size: 8px;
-    padding: 5px 7px;
-  }
-  .tw-desk-title {
-    font-size: 6px;
-    gap: 5px;
-  }
-}
-@media (max-width: 700px) {
-  .tw-desk {
-    height: 191px;
-    max-height: 40dvh;
-  }
-  .tw-desk.is-expanded {
-    height: 40dvh;
-    max-height: 40dvh;
-  }
-  .tw-desk.is-collapsed {
-    height: 35px;
-    min-height: 35px;
-  }
-  .tw-desk-header {
-    height: 35px;
-    min-height: 35px;
-    padding: 0 8px;
-    gap: 5px;
-  }
-  .tw-desk-title {
-    gap: 4px;
-    font-size: 5px;
-    letter-spacing: 0.5px;
-  }
-  .tw-desk-title > svg {
-    width: 10px;
-    height: 10px;
-  }
-  .tw-desk-title > b {
-    font-size: 6px;
-    height: 14px;
-    min-width: 14px;
-  }
-  .tw-desk-title > strong {
-    font-size: 5px;
-    letter-spacing: 0.5px;
-  }
-  .tw-desk-title > i {
-    height: 9px;
-    margin: 0 2px;
-  }
-  .tw-desk-header-actions {
-    gap: 3px;
-  }
-  .tw-desk-add {
-    padding: 4px 6px;
-    font-size: 7px;
-    gap: 3px !important;
-  }
-  .tw-desk-add svg {
-    width: 10px;
-    height: 10px;
-  }
-  .tw-desk-header > .tw-desk-header-actions > .tw-desk-icon:first-of-type {
-    display: none;
-  }
-  .tw-desk-icon {
-    width: 19px;
-    height: 20px;
-  }
-  .tw-desk-board {
-    padding: 5px;
-    gap: 6px;
-  }
-  .tw-desk-panel {
-    width: 258px;
-    min-width: 258px;
-  }
-  .tw-desk-panel.is-wide {
-    width: calc(100vw - 80px);
-    min-width: calc(100vw - 80px);
-  }
-  .tw-desk-panel-header {
-    height: 28px;
-    min-height: 28px;
-    gap: 5px;
-    padding: 0 7px;
-  }
-  .tw-desk-panel-header h3 {
-    font-size: 9px;
-  }
-  .tw-desk-panel-header > span {
-    font-size: 6px;
-    padding: 2px 4px;
-  }
-  .tw-desk-panel-toolbar {
-    height: 23px;
-    min-height: 23px;
-    padding: 0 7px;
-  }
-  .tw-desk-panel-toolbar > span {
-    font-size: 5px;
-    letter-spacing: 0.4px;
-  }
-  .tw-desk-panel-footer {
-    height: 18px;
-    min-height: 18px;
-    font-size: 5px;
-    padding: 0 7px;
-  }
-  .tw-desk-figure {
-    padding: 9px 10px;
-  }
-  .tw-desk-main-number > strong {
-    font-size: 24px;
-  }
-  .tw-desk-main-number > span {
-    font-size: 6px;
-  }
-  .tw-desk-spark-bars {
-    height: 24px;
-    margin-top: 8px;
-  }
-  .tw-desk-metric-link {
-    font-size: 6px;
-    margin-top: 7px;
-    padding-top: 6px;
-  }
-  .tw-desk-chart-axis {
-    font-size: 5px;
-  }
-  .tw-desk-figure-metrics {
-    margin-top: 10px;
-    gap: 6px;
-  }
-  .tw-desk-figure-metrics b {
-    font-size: 10px;
-  }
-  .tw-desk-source-note {
-    font-size: 5px;
-    margin-top: 8px;
-  }
-  .tw-desk-figure-metrics span {
-    font-size: 5px;
-  }
-  .tw-desk-picker {
-    width: min(280px, calc(100vw - 67px));
-    right: -19px;
-    max-height: 360px;
-  }
-  .tw-desk-picker-list b {
-    font-size: 10px;
-  }
-  .tw-desk-picker-list small {
-    font-size: 5px;
-  }
-  .tw-desk-settings {
-    padding: 8px;
-  }
-  .tw-desk-settings > label {
-    font-size: 5px;
-    margin-bottom: 8px;
-  }
-  .tw-desk-settings input,
-  .tw-desk-settings select {
-    padding: 6px;
-    font-size: 7px;
-  }
-  .tw-desk-settings-row {
-    margin-top: 6px;
-  }
-  .tw-desk-settings-row > button {
-    font-size: 6px;
-    padding: 5px;
-  }
-  .tw-desk-empty {
-    padding: 12px;
-  }
-  .tw-desk-empty > b {
-    font-size: 8px;
-    margin-top: 7px;
-  }
-  .tw-desk-empty > p {
-    font-size: 6px;
-    margin: 6px 0;
-  }
-  .tw-desk-empty > svg {
-    width: 19px;
-  }
-  .tw-desk-tiles {
-    padding: 5px;
-    gap: 4px;
-  }
-  .tw-desk-tiles > button {
-    padding: 6px;
-  }
-  .tw-desk-tiles strong {
-    font-size: 7px;
-  }
-  .tw-desk-tiles p {
-    font-size: 5px;
-    margin: 5px 0;
-    min-height: 16px;
-  }
-  .tw-desk-tiles small {
-    font-size: 5px;
-  }
-  .tw-desk-list > button {
-    padding: 7px;
-    min-height: 40px;
-  }
-  .tw-desk-list strong {
-    font-size: 8px;
-  }
-  .tw-desk-list small {
-    font-size: 6px;
-  }
-  .tw-desk-table th {
-    font-size: 5px;
-    padding: 6px;
-  }
-  .tw-desk-table td,
-  .tw-desk-table td button {
-    font-size: 6px;
-    padding: 6px;
-  }
-  .tw-desk-table td button {
-    padding: 0;
-  }
-  .tw-desk-table td:last-child {
-    font-size: 5px;
-  }
-  .tw-desk-quote-grid {
-    padding: 6px;
-    gap: 5px;
-  }
-  .tw-desk-quote {
-    padding: 7px;
-  }
-  .tw-desk-quote > strong {
-    font-size: 12px;
-    margin: 7px 0 5px;
-  }
-  .tw-desk-category-bars {
-    margin-top: 8px;
-    gap: 7px;
-  }
-  .tw-desk-category-bars > div {
-    height: 20px;
-  }
-  .tw-desk-category-bars span {
-    font-size: 6px;
-  }
-  .tw-desk-iss b {
-    font-size: 20px;
-  }
-  .tw-desk-iss > svg {
-    width: 28px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .tw-desk * {
-    scroll-behavior: auto !important;
-    transition: none !important;
+    scroll-behavior: auto;
+    transition: none;
   }
 }
 .tw-desk-camera-preview {
@@ -1313,28 +1000,122 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   flex-direction: column;
   height: 100%;
-  color: #3b7b8b;
+  color: var(--desk-secondary);
+  padding: 5px;
+  text-align: center;
 }
 .tw-desk-camera-preview > span > small {
-  font-size: 5px;
-  color: #527c89 !important;
-  margin-top: 0 !important;
+  font-size: 12px;
+  color: var(--desk-secondary);
+  margin-top: 0;
 }
 .tw-desk-camera-preview > i {
   position: absolute;
-  top: 3px;
-  left: 3px;
   border: 1px solid #32645e;
-  background: #072625d9;
-  color: #65cdb8;
+  background: #072625;
+  color: #a3f7e7;
   font:
-    4px "IBM Plex Mono",
+    12px "IBM Plex Mono",
     monospace;
   letter-spacing: 0.3px;
-  padding: 2px 3px;
-  border-radius: 2px;
+  padding: 3px 6px;
+  border-radius: 4px;
   font-style: normal;
+  bottom: 5px;
+  right: 5px;
+}
+.tw-desk-export {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px;
+  min-height: 44px;
+  background: #13372f;
+  border: 1px solid #287261;
+  color: #a2f6d6;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.tw-desk-picker[open] { display: flex }
+.tw-desk-picker::backdrop { background: #01090fc2 }
+.tw-desk-picker > label:focus-within { border-color: #3ee3cd }
+.tw-desk-header .tw-desk-picker-list > p { margin: 6px 10px 18px; color: #b1cbd7 }
+.tw-desk :is(input, select, button):focus-visible { outline: 2px solid #65eddb; outline-offset: -2px }
+.tw-desk :is(.tw-desk-icon, .tw-desk-panel-toolbar button, .tw-desk-picker-heading button) > svg {
+  width: 17px;
+  height: 17px;
+}
+.tw-desk-icon[aria-expanded="true"]:not(.tw-desk-header-actions > button) {
+  color: #8ef7e4;
+  background: #12413f;
+}
+.tw-desk-panel-toolbar > div:empty { display: none }
+.tw-desk-panel-toolbar:has(> div:empty) { min-height: 29px }
+.tw-desk-row-icon + div { overflow-wrap: anywhere }
+.tw-desk-empty button, .tw-desk-empty-board button { min-height: 44px }
+.tw-desk-camera-preview:not(:has(img)) {
+  aspect-ratio: auto;
+  height: 72px;
+}
+.tw-desk-tiles .tw-desk-camera-preview:not(:has(img)) > span > small { font-size: 12px }
+.tw-desk-tiles .tw-desk-camera-preview:not(:has(img)) > i { display: none }
+.tw-desk-panel-header:has(+ .tw-desk-settings) { border-bottom-color: #267565 }
+.tw-desk-panel-body { overscroll-behavior-y: contain }
+.tw-desk-quote { overflow-wrap: anywhere }
+.tw-desk-quote > strong { line-height: 1.35 }
+.tw-desk-settings .tw-desk-export { width: 100% }
+.tw-desk-navigation { display: flex; gap: 0 }
+@container desk (max-width: 744px) {
+  .tw-desk-title > :is(i, span, svg) { display: none }
+  .tw-desk-header .tw-desk-workspace { display: none }
+  .tw-desk-title > b { order: 1 }
+}
+@container desk (max-width: 480px) {
+  .tw-desk-header { padding: 0 6px; gap: 4px }
+  .tw-desk-header-actions { gap: 2px }
+  .tw-desk-add { padding: 6px; gap: 3px }
+  .tw-desk-title { flex: 1 }
+  .tw-desk-title > strong { font-size: 12px }
+  .tw-desk-header:has(.tw-desk-navigation) .tw-desk-title { display: none }
+  .tw-desk-header-actions { flex: 1 }
+  .tw-desk-add-wrap { margin-left: auto }
+}
+@container desk (max-width: 359px) {
+  .tw-desk-title > b { display: none }
+  .tw-desk-panel-header { gap: 4px; padding-left: 8px }
+  .tw-desk-panel-header > svg { display: none }
+  .tw-desk-panel-toolbar { padding-left: 8px }
+  .tw-desk-panel-toolbar > span { font-family: Inter, sans-serif }
+}
+@media (pointer: coarse) {
+  .tw-desk-settings :is(input,select) { font-size: 16px }
+}
+@media (max-width: 900px) {
+  .tw-desk:not(.is-collapsed) { height: 46dvh }
+  .tw-desk.is-expanded:not(.is-collapsed) { height: 64dvh }
+}
+/* On very short screens the open desk has its own sheet. The map stays
+   mounted and keeps its viewport, with covered controls out of the tab order. */
+@media (min-width: 901px) {
+  .tw-desk:not(.is-collapsed) { max-height: calc(100% - 390px) }
+}
+@media (max-height: 700px), (min-width: 901px) and (max-height: 800px) {
+  .atlas-main > .tw-desk:not(.is-collapsed) {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    max-height: none;
+  }
+  .atlas-main:has(.tw-desk:not(.is-collapsed)) > .map-area { visibility: hidden }
+  .tw-desk-header-actions > .tw-desk-expand { display: none }
+}
+@media (max-height: 500px) {
+  .tw-desk-board { padding-block: 4px }
+  .tw-desk-panel-footer { min-height: 24px }
+  .tw-desk-panel:has(.tw-desk-settings) .tw-desk-panel-footer { display: none }
 }

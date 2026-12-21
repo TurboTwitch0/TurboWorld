@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
+import { useDetailFocus } from "./useDetailFocus";
 import { Clock, ExternalLink, Newspaper, TrendingUp, X } from "lucide-react";
 import type { Observation } from "./types";
 import "./source-detail-card.css";
@@ -43,31 +44,15 @@ function sourceTime(value: unknown) {
 /** RSS summaries and quote fields stay on TurboWorld; original pages are optional. */
 export default function SourceDetailCard({
   item,
+  notice,
   onClose,
 }: {
   item: Observation;
+  notice?: string;
   onClose: () => void;
 }) {
   const titleId = useId();
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-  useEffect(() => {
-    const previous =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    closeButton.current?.focus({ preventScroll: true });
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close.current();
-    };
-    window.addEventListener("keydown", escape);
-    return () => {
-      window.removeEventListener("keydown", escape);
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
-    };
-  }, [item.id]);
-
+  const closeButton = useDetailFocus(item.id);
   const quote = item.kind === "quotes";
   const details = item.details || {};
   const original = sourceLink(item.url);
@@ -131,6 +116,7 @@ export default function SourceDetailCard({
         </button>
       </header>
       <h2 id={titleId}>{item.title}</h2>
+      {notice && <p role="status" className="env-warning">{notice}</p>}
       <p className="source-detail-byline">{item.source}</p>
       {quote ? (
         <>

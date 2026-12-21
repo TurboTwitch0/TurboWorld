@@ -1,141 +1,98 @@
 # TurboWorld
 
-A free, independent world observation workspace inspired by the public Argos Atlas feature descriptions. React, TypeScript, MapLibre GL and Vercel Functions. No accounts, subscriptions, tracking analytics or paid feature gates are implemented.
+[Open TurboWorld](https://turboworld.vercel.app/) · [Verification](docs/verification-2026-12-21.md) · [Design QA](design-qa.md) · [Data sources](docs/catalog-sources.md) · [Map performance](docs/map-performance.md)
 
-## Develop
+TurboWorld is a free global observation workspace. Follow a reported aircraft, explore a region in 3D, compare satellite images, watch public cameras, or use Atlas to investigate a place. The application has no sign-in, premium tiers, paid API keys or hosted account storage. This README describes the working tree. See [deployment status](docs/deployment.md) for what has reached the public site.
 
-Requires Node.js 22.17 or later (validated with Node 24.22.1).
+## Run locally
+
+Use Node.js 22.17 or newer. The December audit used Node.js 24.22.1. Run the commands from the project root.
 
 ```sh
 npm ci
-npm run dev -- --host 0.0.0.0 --port 4173 --strictPort
+npm run dev -- --host 127.0.0.1 --port 4175 --strictPort
 ```
 
-The Vite server runs the same `api/feed.js` handler used by Vercel. Use the existing checkout; cloud tasks are already isolated and do not need a Git worktree. Installation leaves tracked dependency files unchanged when using `npm ci`.
+Vite serves the same four API handlers in development and preview. Rebuild the production bundle in a second terminal. Use the production preview for browser QA.
 
 ```sh
-npm test        # deterministic API and workspace utility tests
-npm run build  # TypeScript + production bundle
-npm run preview -- --host 0.0.0.0 --port 4173
+npx tsc --noEmit
+npm test
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-`preview` includes the local API middleware, so production-bundle checks exercise the same feed integration. External data is not required for unit tests. Live feeds and basemaps need network access; the app shows unavailable sources rather than invented data.
+Development and build generate the local place and airport lookup index from the checked-in PMTiles archive. The generated files are ignored in Git. No external download is required for indexing or unit tests. Browser tests and public data require internet access. WebGL2 is needed for the 3D globe.
 
-## Available now
+## Explore the world
 
-The default 3D workspace includes satellite terrain, aircraft follow and cockpit views, dated NASA imagery comparisons, NOAA forecasts, USGS earthquakes and local weather. Use the optional Auto quality setting to reduce map resolution while moving and restore native resolution when the map settles. The Atlas & tools button opens the 2D workspace at the visible map center. If the 3D renderer fails to start, the error panel provides a shortcut to Atlas. Director scenes and watchlists are saved in the current browser. Director sequences support JSON import and export, including saved imagery comparisons.
+| Workspace | Controls and coverage |
+| --- | --- |
+| 3D | CesiumJS globe, Esri imagery and terrain, dated NASA imagery and split comparisons. Choose Adaptive, Speed, Detail or 4K. Share the current viewpoint with the scan location, or share a catalogue camera. |
+| Flights | Pick a scan region, search by callsign or registration, locate a reference airfield, or scan where you pan. Use Planes in view for reports hidden by a panel or by icon spacing. Select an aircraft for Free view, Follow and Cockpit when its telemetry allows. |
+| Space and weather | Track the ISS and its next 45 minutes of predicted ground track. Check local weather and forecasts, modelled air quality, NOAA space weather, USGS earthquakes, storms and past RainViewer radar scans. |
+| Director | Save up to 30 camera views, rename, replace, reorder and time them at 3–30 seconds each. Play a sequence, transfer it as JSON or record a globe video with a supported browser. |
+| Atlas | Switch between flat and globe projection, measure distance, choose a basemap, search, inspect countries and reports, and toggle layers. Regional trails use deck.gl on demand in 2D with a native MapLibre fallback. |
+| Analyst Desk | Pin, add, remove, resize and reorder panels. Filter, sort, change layouts, inspect news and Coinbase quotes, explore AQI and Kp charts, and export data. |
+| Cameras | Browse all, sort nearby, filter by media type and save favourites. The wall has grid, featured and rotating layouts for up to 16 sources. Record supported direct media locally. |
+| Tools | Manage alerts, zones, a watchlist, imported points and a notebook. The local assistant searches loaded observations. It uses no remote model. |
 
+On a phone, use the bottom tools on the globe. In Atlas, use **Layers** and **Activity** to open drawers. The aircraft summary can fold to give the selected marker more room. In desktop Atlas, use **Ctrl / Cmd + K** for search, **/** for layer search, the arrow keys and **Enter** to choose results, and **Escape** to close the active panel.
 
-- Worldwide continuous webcam sources on a globe-wide initial/reset map, with bright green webcam rings and visible observation glows in every rendering mode. Camera filters keep continuous streams, recent clips and still snapshots separate. Official YouTube embeds and public HLS report actual player status; static source labels never imply that video is playing.
-- Clear dark interactive 2D map and 3D globe; dark/light basemaps and satellite imagery, zoom, global reset, distance measurement and fullscreen. Wide views show a spaced subset of aircraft. Zooming in reveals more nearby planes, and the flight list retains the full scan. Dense reference layers are optional.
-- Search each activity feed, sort actual reports by speed, distance or source time, filter saved observations, and load additional results in batches. Aircraft classifications stay consistent between the map and activity list.
-- Live public USGS earthquakes, NASA EONET open natural events, community ADS-B aircraft within 250 nautical miles of the selected scan area, ISS position, Open-Meteo city search/weather and BBC world headlines.
-- Open **Space** on the globe to locate the ISS or display its predicted ground track for the next 45 minutes. The live marker uses the public tracker when available and a labeled estimate from CelesTrak during an outage. Resium manages the globe's marker and dashed track. The track uses satellite.js and shows the date of the published orbital elements.
-- Aircraft and event detail cards, attribution, source observation times and original-source links. Flight cards put Follow, telemetry and live source age above the tabs; stale positions are explicitly held. News is explicitly not geolocated. Weather is modelled, not a ground-station observation.
-- **2,527 official camera catalogue entries:** 889 TfL recent traffic clips and 1,638 Caltrans cameras across districts 3, 4 and 7. Select a camera to play video or an updating snapshot in its detail card. Counts describe catalogue coverage, not simultaneous verified playback.
-- Live cameras with Previous/Next switching, including official coastal players in South Africa and New Zealand. The Images filter includes six updating GeoNet volcano cameras.
-- **177 clickable country boundaries and rich profiles**, with World Bank capital/income-region metadata and six latest-available national indicators, retaining actual published years.
-- **RainViewer weather radar** in both map views. The 3D globe can show earlier observed scans and adjust radar opacity. The weather panel shows six upcoming forecast hours in local time, and Atlas weather cards retain the five-day forecast.
-- **Coinbase BTC, ETH and SOL quotes**, actual trade times, 24-hour changes, high/low and volume. Non-geolocated prices are never plotted as incidents.
-- An **editable analyst desk** with pinned panels, list/table/tile/figure formats, filter/sort, width, reorder, add/remove and local persistence.
-- Aircraft filters, observed trails, altitude and speed charts, and reported vertical rate when the provider supplies it. Choose one of 21 regions, turn on scanning as you pan, or look up an exact callsign. **Flights → Airfields** searches nearby reference airfields by name or code. Select an airfield to start a flight scan around it.
-- In Atlas, open **Map layers & map style → Regional flight trails** to see recent paths for aircraft in the active scan. The optional deck.gl renderer loads only when there are tracks to show. Atlas can draw the same trails with native map layers if the deck.gl renderer cannot run.
-- Share a globe viewpoint or a public camera using a TurboWorld link. Camera bookmarks sync with the same browser's Atlas watchlist. The streaming-video filter separates HLS cameras from clips and snapshots. **Go live** resumes near the current stream position where the player supports seeking.
-- Curated reference airports, ports, power facilities, stock-exchange locations and official public webcam directories. Reference locations are approximate and never represented as live telemetry or current market prices.
-- Browser-local watchlists, notebook, unlimited local circular geofences and deduplicated area-match alerts while the app is open. Optional browser notifications honour configured quiet hours.
-- A **16-source video wall** with real default camera sources, grid/hero/single layouts, rotation, catalogue search and custom image/video/HLS URLs; updating operator snapshots, periodic clip reloads, fullscreen and browser-supported local video clip download. Recording depends on codec support, media permissions and CORS. Official camera-directory links open at the operator site; they are not embedded streams.
-- Observed aircraft/ISS history collected during this session, retained locally for 24 hours (up to 5,000 observations). No historical data is invented or extrapolated.
-- GeoJSON point import and GeoJSON/CSV export, with input validation and spreadsheet formula escaping.
-- A deterministic local observation-search assistant. It is **not an AI model** and does not claim generated intelligence.
-- The portrait globe starts with an open map and a bottom tool bar. **Planes in view** offers a short list near the map center. **Cameras → Nearby** sorts the current camera matches by distance, and **Browse all** opens the full library. Maps, tools, and extensions are free to use.
+## Understand the data
 
-## Scope and remaining integrations
+- **Aircraft** come from real community ADS-B reports in a 250 nautical mile scan. A marker uses reported true heading when available, otherwise ground track. A position without a direction uses a nondirectional mark. Movement between reports is display-only. Forward estimates require valid speed, track and time, and stop after 15 seconds of source age. Saved paths and alerts use received positions. Wide views deliberately show a spaced subset. The searchable list retains the reports.
+- **Cameras** include public HLS streams, approved operator players, [official YouTube embeds](docs/youtube-player.md), periodically updated stills and recent traffic clips. A catalogue listing or a previous successful test cannot guarantee current playback. Source availability, CORS, codecs, location restrictions and device capacity affect video and recording. TV broadcasts are identified separately.
+- **Environment** uses Open-Meteo forecasts and CAMS air-quality models. US and European AQI have different scales. The chart includes an hourly forecast, particles, gases and UV where available. NOAA SWPC data separates observations, estimates and predictions. Radar times refer to actual scans. Historical storm examples remain labelled as archives.
+- **Space** uses the public ISS tracker with a labelled orbital estimate when needed. Predictions use dated CelesTrak elements and satellite.js. They are excluded from observation history.
+- **Countries** combine Natural Earth boundaries with World Bank metadata and six national indicators. Each value retains its own year. Partial results and dated Natural Earth population or GDP estimates are identified in the card.
+- **Reference data** includes 237,174 GeoNames places and 86,366 OurAirports records. The 323,540 locations include closed airfields and heliports. Other optional layers comprise regional Fintraffic AIS reports, annual conflict statistics by country and generalized European cable routes. [Read their coverage and licensing](docs/catalog-sources.md).
+- **Freshness** depends on the source. When a refresh fails, the UI can show the last successful response for the same selection with a warning. A different location starts a separate request. Updates pause when hidden. The Sources panel distinguishes a catalogue, a model and a live observation.
 
-This is not an exact copy of the signed-in Argos Atlas service. Its private map and Pro workflows could not be inspected without an account. No Argos authentication, entitlements, proprietary API or paid dataset is bypassed or reused.
+Data can be missing, delayed or approximate. Use official services for aviation, marine navigation and emergency decisions.
 
-AIS vessel tracking, verified conflict/frontline intelligence, cable datasets, sanctions/VIP tracking, all-satellite prediction, photorealistic city meshes, AI language-model analysis, hosted/scheduled camera recordings, long-range historical data, notification delivery through email/Slack/Discord/Telegram, antenna/WebUSB ingestion, account sync and MCP require additional implementation and/or provider integrations. They are not represented as working features. Cloud storage, commercial data and model inference may have costs even when TurboWorld has no paywall. See the in-app Data sources section for coverage.
+## Protect local work
 
-Workspaces use localStorage in the current browser. Closing the app stops collection and alert evaluation. Clearing site data removes local records; use exports/notebook backups where needed. This app does not send camera URLs, notes, watchlists or geofences to a server.
+Workspace data belongs to this browser profile and origin. Closing the app stops collection and watch-zone evaluation. Browser storage and the operating system can limit retention, notifications and recording.
 
-## API
+| Content | Local bounds |
+| --- | --- |
+| Research notebook | 50,000 characters. Use Save notebook to persist edits. |
+| Imported GeoJSON | Up to 5,000 points, 10,000,000 bytes per file. Imports remain personal markers. |
+| Watch zones | Up to 500 circular zones with optional category filters. Vessel alerts require the AIS layer and explicit opt-in. |
+| Alert history | The latest 250 entries. Seen identifiers suppress repeats even after an alert is deleted. |
+| Observation history | Up to 5,000 actual aircraft and ISS records over 24 hours. |
+| Camera wall | Up to 16 selected sources and 16 custom HTTPS entries. Recording support varies by browser and source. |
 
-`GET /api/feed?kind=earthquakes|events|flights|flightLookup|iss|weather|search|news|cameras`
+Use **Tools → History, geofences & exports → Import & export → Download backup** before clearing browser data. The versioned JSON includes settings, Director scenes, the notebook, saved items, custom camera URLs and other local data. Keep it private. Restore accepts up to 10,000,000 bytes, validates the file, previews its contents, and replaces the known workspace keys only after confirmation. Storage quota may be lower than the file limit. Failed writes attempt rollback and report any failure. Downloaded recordings are independent files. CSV and GeoJSON exports are for analysis.
 
-Camera catalogues accept `region=london|california`. Additional routes are `GET /api/country?code=USA`, `GET /api/markets`, and `GET /api/storms?mode=active|archive`. Country statistics are dated national series, not streaming demographic estimates.
+## API and providers
 
-Regional aircraft and weather accept bounded `lat` and `lon`. Place search accepts `q`. The on-demand `flightLookup` route accepts an exact, case-insensitive callsign of 2–8 letters or numbers in `q`. Replies include `items`, `source`, `updatedAt` and `status`. Provider requests have timeouts and short caches. Failures return a non-success status and an unavailable result. Public deployment must follow each provider's current terms and fair-use limits.
+| Read-only route | Inputs and sources |
+| --- | --- |
+| `/api/feed?kind=flights` | `lat` and `lon` for a regional scan via adsb.fi or adsb.lol |
+| `/api/feed?kind=flightLookup` | Exact callsign in `q`, 2–8 letters or digits |
+| `/api/feed?kind=weather`, `airQuality`, `search` | Open-Meteo. Use coordinates for weather and air quality, or `q` for geocoding. |
+| `/api/feed?kind=iss`, `issOrbit`, `spaceWeather` | Where the ISS at?, CelesTrak and NOAA SWPC |
+| `/api/feed?kind=earthquakes`, `events`, `news`, `ships` | USGS, NASA EONET, BBC World and Fintraffic |
+| `/api/feed?kind=cameras` | `region=london` or `region=california` for TfL or Caltrans. Additional sources are curated in the client. |
+| `/api/country?code=USA` | World Bank indicators and country metadata |
+| `/api/markets` | Coinbase Exchange BTC, ETH and SOL quotes |
+| `/api/storms?mode=active` or `mode=archive` | Current advisories or a separately labelled historical case |
 
-## Deploy to Vercel
+Public providers receive requests for relevant locations or media. Browser-local notes and zones have no hosted storage API. A static preview can fall back to the canonical site's fixed read-only routes when local functions are missing. The fallback omits credentials and respects access denials and rate limits. The public deployment may not yet have every new route.
 
-`vercel.json` configures Vite output and serverless API routes. An owned deployment can use the Vercel integration or a signed-in CLI:
+## Verify the application
 
 ```sh
-npx vercel deploy --prod
+node scripts/verify_catalog.js --lookup public
+python3 scripts/verify_live.py
+python3 scripts/browser_suite.py --list
+python3 scripts/browser_suite.py core compat
+python3 scripts/browser_suite.py all --endurance
+python3 scripts/browser_suite.py youtube
 ```
 
-The logged-out CLI also offers a **temporary**, claimable deployment:
+Use Python 3.11 or newer with Playwright, Pillow, Chromium and Playwright WebKit. Install FFmpeg for recorded-file inspection. The browser runner accepts `--preview`, `--dev` and `--out`. Keep both local servers running. Screenshots, logs and structured results go in dedicated directories under `playwright-results`. See the [QA notes](design-qa.md) for browser setup, failure injection, live-provider checks and the separate 16-player YouTube audit.
 
-```sh
-npx --yes vercel@65.16.0 deploy --temporary --yes --non-interactive
-```
-
-Temporary deployment lifetime is assigned by Vercel. Claim it using the private claim link before expiry, then use your own account for future deployments. Never commit claim links, tokens or `.vercel` credentials. Verify both the deployed UI and `/api/feed` after publishing.
-
-## Sources and attribution
-
-USGS · NASA EONET · ADSB.fi / ADSB.lol communities · Where the ISS at? · Open-Meteo / GeoNames · BBC World RSS · Caltrans · Transport for London · Deutsche Welle · World Bank · Natural Earth (public domain) · RainViewer · Coinbase Exchange · Esri basemaps/imagery and their credited providers · official infrastructure operators and NPS webcam pages. Font files are bundled locally (Inter, IBM Plex Mono and Michroma). Provider availability and source licences remain independent of TurboWorld's free local tools.
-
-## Browser validation
-
-With Python Playwright and the corresponding browser installed, run the checks against a compiled preview. The live checks use third-party sources, so provider availability can affect the result. `npm test` runs the deterministic suite without those connections.
-
-- `TURBOWORLD_TEST_URL=http://127.0.0.1:4173 python3 tests/product-polish-check.py` covers Atlas on desktop and a phone viewport.
-- `TW_4K_URL=http://127.0.0.1:4173 python3 tests/4k-rendering-check.py` measures 4K and Retina rendering in WebKit.
-- `python3 tests/globe-atlas-handoff-check.py` checks that a real selected flight or live camera carries between Atlas and the globe.
-- `python3 tests/globe-imagery-recovery-check.py` stages an Esri outage in the test browser and verifies that Retry loads real Esri tiles.
-
-WebKit checks use the installed Playwright browser by default. Set `TURBOWORLD_WEBKIT_EXECUTABLE` when your environment provides a different executable.
-
-See [design-qa.md](design-qa.md) for functional evidence and the remaining exact-reference-parity blocker, and [docs/preview-desktop.png](docs/preview-desktop.png) for the browser-rendered dashboard.
-
-Video playback checks require advancing decoded frames or increasing video time. Camera catalog counts describe available listings and do not verify playback.
-
-Current verified production build: https://turboworld.vercel.app . See [deployment evidence](docs/deployment.md).
-
-## Scalable map and live motion
-
-The global reference catalogue contains **323,540 genuine records**: 237,174 GeoNames populated places and 86,366 OurAirports airfield records. These are reference locations, including heliports and closed airfields; they are not 323,540 live cameras or aircraft. The archive is 19.3 MB on disk, but PMTiles loads only needed byte ranges and viewport tiles. Zooms 0–5 aggregate genuine record counts; zoom 6 and overzoom show individual source records. Credits, licence links, source checksums, snapshot dates and validated counts are in `public/catalog-metadata.json` and `docs/catalog-sources.md`. `scripts/build_catalog.py` reproduces the data with the documented Python dependencies.
-
-Aircraft have a separate motion layer. Display positions interpolate actual reports and may use source speed/heading for up to 15 seconds after the latest observation, then freeze and become stale. Estimated display positions never overwrite source data or saved history. Flight/ISS API caching is 5 seconds; independent browser polling is an 8-second start-to-start target, one request per feed at a time. Slow catalogues refresh separately. Failed feeds retain their last received data with an unavailable/stale state; background tabs pause automatic polls.
-
-Map quality has Adaptive, Speed and Detail choices. Adaptive lowers canvas resolution on a software renderer; UI controls retain normal resolution. Catalogue points are GPU vector tiles, not hundreds of thousands of DOM markers or React objects. Performance depends on hardware, current scene and network availability; measurements are recorded rather than promising universal zero lag.
-
-The map revision passes 92 deterministic tests and 27 production browser checks. Anonymous production requests verify actual changed aircraft/ISS coordinates and HTTP 206 catalogue access. See [performance evidence and reproduction](docs/map-performance.md) and [live API checks](docs/map-live-api-checks.json).
-
-## Feed recovery and worldwide live webcams
-
-The current revision removes the browser-only `AbortSignal.any`/`AbortSignal.timeout` dependency that prevented every API request on some otherwise supported browsers. Plain AbortController cancellation and timeouts, independent bounded failure retries, visibility/online recovery and the provider's canonical regional aircraft route restore real requests. Stale last-good observations remain visibly unavailable; errors are not replaced by simulated data.
-
-The continuous directory contains **17 camera sources across six continents and 12 countries**. WLNG's indoor studio webcam was verified through advancing decoded HLS frames and a current live playlist. Sixteen official YouTube webcam embeds reported current `isLive`/`isPlayable` metadata. Googlevideo media delivery is blocked by this build environment's egress, so those sixteen were **not** claimed to have decoded video here. At runtime a YouTube camera is labelled LIVE only when its current player metadata says live and its actual state is PLAYING. Otherwise the app offers reconnect and the official source, with explicit paused/buffering/blocked/ended states. Stable channel embeds are supported where the operator publishes them. No signed-stream restrictions or embed denials are bypassed. See [source verification](docs/global-live-cameras.json) and [player checks](docs/youtube-player.md).
-
-The current feed/webcam revision passes 98 deterministic tests, 19 controlled YouTube protocol checks, and real local/public browser workflows. See [current deployment and limitations](docs/deployment.md). Sampled TfL clips currently return upstream404 despite operator catalogue availability; the live view defaults to continuous webcam sources.
-
-
-## Current actual-flight and Safari revision
-
-The latest public build opens directly on fresh real aircraft at close zoom, with regional switching, responding-provider credit, source-age labels and changed-observation counts. The documented ADSB.fi regional API is primary and ADSB.lol is an independent fallback. ADSB.fi data is for personal/noncommercial use with attribution and at most one request per second; source code paces requests locally and documents the serverless limit. Invalid/missing source times never become current observations.
-
-Primary live-camera views now contain six actually decoded direct HLS streams (five outdoor), and the sixteen YouTube sources are a separate optional filter. Playback/history are never invented. The older17-camera metadata-first layout is superseded.
-
-All 119 deterministic tests and the build pass. Public Linux WebKit checks show all 8 feeds,759 actual aircraft coordinate changes and visible rendered movement; static-previewCORS recovery also passes. Linux WebKit is not a physical user-device test. Use the [fresh build](https://turboworld.vercel.app/); see [current deployment evidence](docs/deployment.md).
-
-
-## One canonical TurboWorld site
-
-Use **https://turboworld.vercel.app** for flights, live cameras, events, news, markets and workspace tools. The existing Vercel project was renamed `turboworld`; this project domain follows future production deployments. The previous owned production address redirects permanently to it, including API paths.
-
-The current interface has larger text/controls, a clear map, muted optional reference layers, a collapsed desk, and readable phone/tablet detail sheets. News and market details open within the app. All 132 deterministic tests and eight public interface workflows pass; real WebKit verifies all eight feeds, changing actual aircraft positions, rendered movement and preview API recovery. See [current deployment evidence](docs/deployment.md).
-
-## Feed explorer and recovery checks
-
-`npm test` covers 192 deterministic checks. `python tests/product-polish-check.py` checks aircraft search and sorting, shared map filters, Follow, decoded live HLS camera switching, and phone navigation. `python tests/polish-recovery-check.py` checks same-region retention, new-region isolation, and place-search recovery. Its outage fixtures return no observations. Successful reports and timestamps come from the providers. Set `TURBOWORLD_TEST_URL` and `TURBOWORLD_TEST_OUTPUT` to check a production deployment and choose an evidence directory.
+Respect the terms and attribution of all providers. Basemaps credit Esri and contributors, dated imagery credits NASA, and radar credits RainViewer. Inter, IBM Plex Mono and Michroma are bundled locally. The project takes functional inspiration from public Argos Atlas descriptions and uses an independent implementation.

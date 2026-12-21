@@ -1,3 +1,30 @@
+# Map performance and catalogue validation
+
+[December verification](verification-2026-12-21.md) · [Data and licensing](catalog-sources.md)
+
+The PMTiles archive contains **323,540 unique records**, including 237,174 GeoNames populated places and 86,366 OurAirports records. Zooms 0–5 use aggregates and zoom 6 stores the individual features. Original coordinates remain in properties. Run `node scripts/verify_catalog.js --lookup dist` after building to verify the checksum, decoded totals and generated aliases. Search fetches a routing table and the appropriate name bucket, retaining up to five recent buckets. The full index stays off the startup path.
+
+Aircraft icons use observed positions, true heading when available and ground track otherwise. Short forward estimates use reported track and speed and stop after 15 seconds of source age. History and alerts use the observations. Flights and ISS target eight-second polls with five-second server caches. Inactive tabs suspend automatic work. Lighting, terrain and resolution depend on the renderer. Adaptive reduces geometry work on software renderers. Detail and 4K remain selectable.
+
+## Local comparison on December 21
+
+Two runs per version used Chromium 156 with SwiftShader, the same 1440×1000 viewport and 1040×840 map, a captured initial set of 460 real aircraft and subsequent provider responses. The order was baseline, update, update, baseline. A common replay clock preserved observation ages. Tiles still used the network. Values are means for a 15-second sequence of three pans and two zooms. The updated build was measured during development, before the last recovery and validation changes.
+
+| Measurement | ab34461 | Updated build |
+| --- | ---: | ---: |
+| Animation callbacks per second | 16.91 | 27.27 |
+| Main-thread tasks over 50 ms | 199 | 72.5 |
+| Combined long-task duration | 13,028 ms | 4,163.5 ms |
+| Sampled peak JS heap | 66.09 MB | 79.37 MB |
+| Settled JS heap after collection | 17.67 MB | 18.32 MB |
+
+Scheduling improved while peak memory increased. These measurements describe browser scheduling on a software renderer. They cannot establish presented GPU frame rates. A separate 12-cycle Atlas and globe session checked detached contexts and settled heap. The player now loads the HLS engine on demand. The camera module fell from roughly 620 kB to 31 kB uncompressed, with a separate 597 kB HLS chunk.
+
+For a new comparison, serve a clean baseline checkout on port 4177 and the updated preview on 4173. Run `python3 scripts/compare_atlas.py --baseline http://127.0.0.1:4177` without other test browsers. Run `python3 scripts/browser_suite.py performance --endurance` separately for motion, terrain, cadence and repeated switching. Use the browser setup in [design QA](../design-qa.md).
+
+<details>
+<summary>Archived performance report from the earlier public version</summary>
+
 # Catalogue and moving-map validation
 
 The reference archive contains 323,540 unique records: 237,174 GeoNames populated places and 86,366 OurAirports airfield records. They are reference locations, including closed airfields and heliports, rather than live telemetry. Source snapshots, licences and counts are recorded in [catalog-sources.md](catalog-sources.md) and `public/catalog-metadata.json`.
@@ -35,3 +62,5 @@ Run `npm test` and `npm run build`, then serve `npm run preview -- --host 0.0.0.
 ## Slow-response regression
 
 An isolated browser test delayed its first flight response by 9.003 seconds and returned an empty unavailable test payload. The second flight request started 10.009 seconds after the first, with at most one flight request active and no runtime errors. This verifies that slow replies do not add another full eight-second wait. No synthetic aircraft were supplied or shipped. See [fixture result](flight-cadence-check.json); `tests/flight-cadence-check.py` reproduces the check.
+
+</details>

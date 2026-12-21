@@ -45,11 +45,13 @@ function retryDelay(value: string | null) {
 
 export default function ImmersiveEarthquakePanel({
   active = true,
+  paused = false,
   selectedId,
   onVisibleEvents,
   onSelect,
 }: {
   active?: boolean;
+  paused?: boolean;
   selectedId?: string;
   onVisibleEvents: (events: Observation[]) => void;
   onSelect?: (event: Observation) => void;
@@ -63,26 +65,36 @@ export default function ImmersiveEarthquakePanel({
   const [limit, setLimit] = useState(pageSize);
   const nextAllowedAt = useRef(0);
 
+  const wake = useRef<() => void>(() => {});
+  const stopped = useRef(paused);
+  useEffect(() => {
+    stopped.current = paused;
+    if (!paused) wake.current();
+  }, [paused]);
+
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
     let timer: number | undefined;
 
+    let due = 0;
+    let running = false;
     const schedule = (delay: number) => {
+      due = Date.now() + delay;
+      window.clearTimeout(timer);
       timer = window.setTimeout(() => void refresh(), delay);
     };
 
     async function refresh() {
-      if (document.hidden) {
-        schedule(reportInterval);
-        return;
-      }
+      if (controller.signal.aborted || running || document.hidden ||
+          Date.now() < due || (stopped.current && due > 0)) return;
       if (Date.now() < nextAllowedAt.current) {
         setCoolingDown(true);
         schedule(nextAllowedAt.current - Date.now());
         return;
       }
       setCoolingDown(false);
+      running = true;
       setLoading(true);
       try {
         const { result, response } = await requestFeed(feedUrl, {
@@ -106,6 +118,7 @@ export default function ImmersiveEarthquakePanel({
           }),
         );
       } finally {
+        running = false;
         if (!controller.signal.aborted) {
           setLoading(false);
           schedule(
@@ -115,8 +128,12 @@ export default function ImmersiveEarthquakePanel({
       }
     }
 
+    wake.current = refresh;
+    document.addEventListener("visibilitychange", refresh);
     void refresh();
     return () => {
+      wake.current = () => {};
+      document.removeEventListener("visibilitychange", refresh);
       window.clearTimeout(timer);
       controller.abort();
     };

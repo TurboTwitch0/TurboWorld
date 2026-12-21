@@ -80,9 +80,9 @@ export default function ExplorerControls({
           value={query}
           placeholder={
             mode === "flights"
-              ? "Callsign, registration, aircraft…"
+              ? "Callsign or aircraft…"
               : mode === "cameras"
-                ? "Camera, country, operator…"
+                ? "Camera or country…"
                 : "Search this feed…"
           }
           onChange={(event) => onQuery(event.target.value)}

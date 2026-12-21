@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { LocateFixed, Radar, RefreshCw } from "lucide-react";
+import { useVisibleTime } from "./useVisibleTime";
+import { ChevronDown, LocateFixed, Radar, RefreshCw } from "lucide-react";
 import type { FeedResult, Observation } from "./types";
 
 const regionGroups = [
@@ -67,6 +67,8 @@ export default function LiveFlightPanel({
   onRegion,
   onRefresh,
   onScan,
+  collapsed,
+  onToggle,
 }: {
   feed?: FeedResult;
   center: FlightArea;
@@ -76,12 +78,10 @@ export default function LiveFlightPanel({
   onRegion: (region: FlightArea) => void;
   onRefresh: () => void;
   onScan?: () => void;
+  collapsed?: boolean;
+  onToggle?: () => void;
 }) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const now = useVisibleTime();
   const items = feed?.items || [];
   const fresh = freshMovingFlights(items, now).length;
   const latestTime = items.reduce((latest, item) => {
@@ -91,21 +91,20 @@ export default function LiveFlightPanel({
   const age = latestTime
     ? Math.max(0, Math.floor((now - latestTime) / 1000))
     : null;
-  const live = !paused && feed?.status === "live" && fresh > 0;
+  const live = !paused && !feed?.stale && feed?.status === "live" && fresh > 0;
   const region = flightRegions.find(
     (r) =>
       Math.abs(r.lat - center.lat) < 0.01 &&
       Math.abs(r.lon - center.lon) < 0.01,
   );
-  const status = paused
-    ? "Paused"
-    : live
-      ? "Live ADS-B"
-      : feed?.status === "unavailable"
-        ? "Retrying source"
-        : feed?.status === "live"
-          ? "Waiting for fresh reports"
-          : "Connecting";
+  const status = paused ? "Paused"
+    : feed?.stale && items.length ? "Last known"
+    : live ? "Live ADS-B"
+    : feed?.status === "unavailable" ? "Retrying source"
+    : feed?.status === "live" ? (items.length ? "Waiting for reports" : "No reports")
+    : "Connecting";
+  const count = live ? fresh : items.length;
+  const label = region?.name || center.name || "Map area";
   const sourceUrl = feed?.sourceUrl?.startsWith("https://")
     ? feed.sourceUrl
     : "https://adsb.fi/";
@@ -115,6 +114,19 @@ export default function LiveFlightPanel({
       aria-label="Live flight feed"
       data-fresh-aircraft={fresh}
     >
+      {onToggle ? (
+        <button type="button" className="flight-coverage-disclosure"
+          aria-description={live ? "Fresh moving aircraft" : "Regional reports"}
+          aria-expanded={!collapsed} onClick={onToggle}>
+          <span className="sr-only">{collapsed ? "Show flight controls" : "Hide flight controls"}</span>
+          <span className="flight-coverage-count">
+            <strong>{count.toLocaleString()}</strong>
+            <span>{label}</span>
+          </span>
+          <span className="flight-feed-status"><i />{status}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+      ) : <>
       <div className="flight-coverage-status">
         <span className="flight-feed-status">
           <i />
@@ -123,8 +135,10 @@ export default function LiveFlightPanel({
         {age !== null && <span>Newest {age}s ago</span>}
       </div>
       <div className="flight-coverage-count">
-        <strong>{fresh.toLocaleString()}</strong> fresh moving aircraft
+        <strong>{count.toLocaleString()}</strong> {live ? "fresh moving aircraft" : "regional reports"}
       </div>
+      </>}
+      {!collapsed && <>
       <div className="flight-coverage-controls">
         <select
           aria-label="Live flight region"
@@ -175,13 +189,14 @@ export default function LiveFlightPanel({
         )}
       </div>
       <footer>
-        <span>250 nm radius</span>
+        <span>250 nm radius{onToggle && age !== null ? ` · Newest ${age}s ago` : ""}</span>
         {feed && (
           <a href={sourceUrl} target="_blank" rel="noreferrer">
-            {feed.source}
+            {feed.source?.startsWith("adsb.fi") ? "adsb.fi" : feed.source}
           </a>
         )}
       </footer>
+      </>}
     </section>
   );
 }

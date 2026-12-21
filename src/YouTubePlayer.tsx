@@ -107,6 +107,7 @@ export default function YouTubePlayer({
   const attemptAt = useRef(Date.now());
   const providerError = useRef(false);
   const stalled = useRef(false);
+  const advancedWhilePlaying = useRef(false);
   const source = id
     ? `https://www.youtube.com/watch?v=${id}`
     : channel
@@ -167,10 +168,15 @@ export default function YouTubePlayer({
     let stopped = false;
     let lastProgressAt = Date.now();
     let lastPlayerTime: number | null = null;
+    let resumePlayback = false;
+    advancedWhilePlaying.current = false;
+    let videoIdentity: string | undefined;
+    let lastPublished = -1;
+    // The official iframe accepts a listening handshake before onReady.
+    // Calling its commands while the player API is booting throws inside
+    // the provider, and re-sending listening from onReady can form a loop.
     function subscribe() {
-      listen();
       for (const name of [
-        "onReady",
         "onStateChange",
         "onError",
         "onAutoplayBlocked",
@@ -182,15 +188,20 @@ export default function YouTubePlayer({
       setObserved(true);
       setState(next);
       info.current.playerState = next;
-      // Repeated idle/buffering metadata is not recovery from a failure.
-      // A provider error needs real PLAYING; a stall needs advancing media time.
-      if (next === 1) providerError.current = false;
+      // A pause, buffering event, stall or denial ends this period of
+      // playback. A new PLAYING event alone cannot reuse its old progress.
+      if (next !== 1) advancedWhilePlaying.current = false;
       if (providerError.current || stalled.current) return;
       if (next === 1) {
         const isLive = info.current.videoData?.isLive;
         // A once-live ID may later become a recording. Current player metadata,
         // rather than the catalogue's original description, decides this label.
         const actualLive = isLive === true;
+        if (!advancedWhilePlaying.current) {
+          setStatus("connecting");
+          setMessage("Waiting for playback to advance…");
+          return;
+        }
         setLiveConfirmed(actualLive);
         setStatus(actualLive ? "live" : "video");
         setMessage(
@@ -231,30 +242,53 @@ export default function YouTubePlayer({
       }
       if (!data || typeof data !== "object") return;
       if (data.event === "onReady") {
+        if (ready) return;
         ready = true;
         setObserved(true);
         subscribe();
         command("mute");
-        command("playVideo");
+        if (!document.hidden) command("playVideo");
+        else resumePlayback = true;
         if (!providerError.current && !stalled.current)
           setMessage("Starting the embedded YouTube stream…");
-      } else if (data.event === "onStateChange") playback(Number(data.info));
-      else if (
+      } else if (data.event === "onStateChange") {
+        if (info.current.playerState === 2 && data.info === 1)
+          lastProgressAt = Date.now();
+        playback(Number(data.info));
+      } else if (
         ["infoDelivery", "initialDelivery"].includes(String(data.event))
       ) {
         const next = data.info as PlayerInfo | undefined;
         if (!next || typeof next !== "object") return;
+        const identity = next.videoData?.video_id;
+        if (identity && videoIdentity && identity !== videoIdentity) {
+          // A channel URL may start a different broadcast in the same iframe.
+          lastPlayerTime = null;
+          lastPublished = -1;
+          setPlayerTime(null);
+          advancedWhilePlaying.current = false;
+        }
+        if (identity) videoIdentity = identity;
+        if (info.current.playerState === 2 && next.playerState === 1)
+          lastProgressAt = Date.now();
         info.current = { ...info.current, ...next };
         let advanced = false;
         if (
           typeof next.currentTime === "number" &&
           Number.isFinite(next.currentTime)
         ) {
-          setPlayerTime(next.currentTime);
-          advanced =
+          if (Math.floor(next.currentTime) !== lastPublished) {
+            lastPublished = Math.floor(next.currentTime);
+            setPlayerTime(next.currentTime);
+          }
+          advanced = info.current.playerState === 1 &&
             lastPlayerTime !== null && next.currentTime > lastPlayerTime;
           if (lastPlayerTime === null || advanced) lastProgressAt = Date.now();
-          if (advanced) stalled.current = false;
+          if (advanced) {
+            providerError.current = false;
+            stalled.current = false;
+            advancedWhilePlaying.current = true;
+          }
           lastPlayerTime = next.currentTime;
         }
         if (typeof next.playerState === "number") playback(next.playerState);
@@ -262,6 +296,8 @@ export default function YouTubePlayer({
           playback(1);
       } else if (data.event === "onAutoplayBlocked") {
         setObserved(true);
+        advancedWhilePlaying.current = false;
+        info.current.playerState = 2;
         if (!providerError.current && !stalled.current) {
           setStatus("paused");
           setMessage("Autoplay was blocked. Press play in the YouTube player.");
@@ -269,6 +305,8 @@ export default function YouTubePlayer({
       } else if (data.event === "onError") {
         const code = Number(data.info);
         providerError.current = true;
+        advancedWhilePlaying.current = false;
+        info.current.playerState = undefined;
         setObserved(true);
         setStatus("unavailable");
         setLiveConfirmed(false);
@@ -283,26 +321,47 @@ export default function YouTubePlayer({
         );
       }
     }
+    function visibilityChanged() {
+      if (document.hidden) {
+        if (info.current.playerState === 1) {
+          resumePlayback = true;
+          advancedWhilePlaying.current = false;
+          command("pauseVideo");
+        }
+      } else {
+        lastProgressAt = Date.now();
+        if (resumePlayback && !providerError.current) command("playVideo");
+        resumePlayback = false;
+      }
+    }
+    document.addEventListener("visibilitychange", visibilityChanged);
     window.addEventListener("message", receive);
-    subscribe();
+    listen();
     const timer = window.setInterval(() => {
-      if (!ready) subscribe();
+      if (document.hidden) return;
+      if (!ready && !stalled.current && !providerError.current) listen();
       if (
         !providerError.current &&
         info.current.playerState !== 2 &&
+        info.current.playerState !== 0 && !stalled.current &&
         Date.now() - Math.max(lastProgressAt, attemptAt.current) > 20000
       ) {
         stalled.current = true;
+        const wasPlaying = advancedWhilePlaying.current;
+        advancedWhilePlaying.current = false;
         setStatus("unavailable");
         setLiveConfirmed(false);
         setMessage(
-          "The YouTube video has not started on this connection. Your network or the provider may block playback. Open the official stream or reconnect.",
+          wasPlaying
+            ? "YouTube playback stopped advancing. Open the official stream or reconnect."
+            : "The YouTube video has not started on this connection. Your network or the provider may block playback. Open the official stream or reconnect.",
         );
       }
     }, 1000);
     return () => {
       stopped = true;
-      command("pauseVideo");
+      if (ready) command("pauseVideo");
+      document.removeEventListener("visibilitychange", visibilityChanged);
       window.removeEventListener("message", receive);
       window.clearInterval(timer);
     };
@@ -347,6 +406,8 @@ export default function YouTubePlayer({
             onLoad={listen}
             onError={() => {
               providerError.current = true;
+              advancedWhilePlaying.current = false;
+              info.current.playerState = undefined;
               setStatus("unavailable");
               setMessage(
                 "The embedded YouTube player could not load. Open the official stream or try another camera.",
@@ -362,8 +423,8 @@ export default function YouTubePlayer({
       <div className="tw-camera-freshness">
         <span aria-live="polite">{message}</span>
         <small>
-          Playback is provided by YouTube. Live status appears only after the
-          player reports playback; ads and operator restrictions may apply.
+          YouTube controls playback and ads. Live status requires an advancing
+          video and confirmation from the player.
         </small>
         {source && (
           <a
@@ -384,6 +445,8 @@ export default function YouTubePlayer({
               attemptAt.current = Date.now();
               providerError.current = false;
               stalled.current = false;
+              advancedWhilePlaying.current = false;
+              info.current.playerState = undefined;
               setStatus("connecting");
               setMessage("Starting the embedded YouTube stream…");
               command("mute");

@@ -1,14 +1,20 @@
 # YouTube webcam playback
 
-YouTube sources use the official privacy-enhanced iframe. Video IDs and channel IDs are validated before a fixed `youtube-nocookie.com` embed URL is built. Stable channel sources use the operator’s published `embed/live_stream?channel=...` endpoint.
+TurboWorld uses the official privacy-enhanced iframe. It validates a complete video ID or a channel ID before building the embed URL on `youtube-nocookie.com`. A channel link opens the operator's published live-stream endpoint. The official controls, playback rules and provider restrictions remain in effect. Local recording is unavailable for YouTube.
 
-Status is read from the embedded player’s API messages, checking both message origin and the exact iframe window. An iframe load, a source title containing “live”, or a catalogue flag cannot turn the status green. **Live YouTube** requires current `videoData.isLive === true` and player state `PLAYING`. Buffering, pause, ended broadcasts and embedding errors have distinct messages. A stream that makes no progress for 20 seconds reports that it has not started on this connection. Provider-denial messages remain latched through repeated idle/buffering/ready metadata until actual PLAYING or user retry. A no-progress failure requires genuinely increasing media time or explicit user retry; unchanged PLAYING metadata cannot hide it. The regression advances the browser clock rather than sleeping for 20 seconds. Play/reconnect controls and an operator source link remain available; the app does not bypass YouTube embedding rules or extract its media URLs. Local recording is not offered for YouTube sources.
+A listing describes a potential camera source. **Live YouTube** requires a playing state, the provider's current `videoData.isLive` flag and observed advancement of the media clock. The recorded-video label also requires a moving clock. After pausing, buffering, an error or a channel switching broadcasts, the player must demonstrate fresh progress. Catalogue metadata, a loaded iframe and a single unchanging timestamp cannot establish playback. The app checks both the message origin and the exact window of the active iframe.
 
-The existing direct-video, HLS, clip and snapshot player remains a separate component with its prior recording/fallback behavior.
+Pausing, buffering, an ended broadcast, autoplay denial and an embedding restriction have separate messages. A stalled player reports no progress after 20 seconds in the foreground. Repeated metadata with the same time cannot clear the stall. A user can reconnect or follow the operator link. Hidden pages pause an active player where the iframe permits it.
 
-## Evidence
+## Reproduce both levels of testing
 
-- [19 controlled protocol checks](youtube-player-check.json) passed, including spoofed-origin/window rejection, VOD never inheriting a live label, paused/buffering behavior, embedding denial, channel sources, ID validation and cleanup. `tests/youtube-player-check.py` runs these against a **local Vite development server**, not a deployed static bundle. The fixture contains no video and does not establish provider playback.
-- [Actual Shibuya source check](youtube-source-check.json): YouTube’s official player reported the current broadcast as live and playable, with the operator’s title/author. In the build environment, Googlevideo media requests were blocked by the network proxy; decoded frames remained zero. The app did not report this as playing live. Current-live metadata and successful decoded playback are separate facts.
+Run the servers described in [the README](../README.md). The two checks answer different questions.
 
-Source records should include `mediaType: "youtube"`, `mode: "video"`, `youtubeVideoId` or `youtubeChannelId`, and an official `streamUrl`/`providerUrl`. Catalogue verification metadata documents the inspection, while runtime player events decide the visible playback state. No signed media URL, token or private claim link is saved in this evidence.
+- `python3 scripts/browser_suite.py media` includes `tests/youtube-player-check.py` on a local development server. It sends controlled cross-origin iframe events to exercise the status logic, origin checks, invalid identifiers, stalls, recovery and unmount. This fixture contains no video.
+- `python3 scripts/browser_suite.py youtube` opens the production preview with the 16 public webcam entries. Playwright samples the actual video elements inside the official frames. Verification requires both a growing count of presented frames and advancing video time. The check returns a nonzero exit code if any player remains unverified. It does not extract or relay media.
+
+The December audit's network could reach the YouTube player but failed to establish media connections to Googlevideo. **Zero of the 16 streams had confirmed advancing video on that network.** The in-app wall limit and real mixed HLS/snapshot playback are tested separately. See [the audit record](verification-2026-12-21.md) and the earlier [single-camera investigation](youtube-source-check.json).
+
+## Source records
+
+Use `mediaType: "youtube"`, `mode: "video"`, a valid `youtubeVideoId` or `youtubeChannelId`, and the operator's public viewing URL. Include attribution, the location basis and the date and scope of any prior check. Do not store expiring media URLs or credentials.

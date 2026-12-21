@@ -1,0 +1,143 @@
+"""Record a real HLS stream on both maps, test navigation guards and decode both downloads."""
+import json
+import os
+import subprocess
+
+from playwright.sync_api import expect, sync_playwright
+from browser_helpers import (BASE, OUTPUT, assert_video_advances, by_button, extension,
+                             launch, new_page, wait_for_globe)
+
+width = int(os.getenv("TW_WIDTH","1280"))
+height = int(os.getenv("TW_HEIGHT","860"))
+out = OUTPUT / f"camera-recording-{width}"
+out.mkdir(exist_ok=True, parents=True)
+name = "Sag Harbor · WLNG studio webcam"
+report = {"clips":{}, "errors":[], "passed":[]}
+
+
+def passed(message):
+    print("PASS",message,flush=True)
+    report["passed"].append(message)
+
+
+def photo(name):
+    page.screenshot(path=out/(name+".png"),scale="css",timeout=45000)
+
+
+def start(panel):
+    video = panel.locator("video")
+    assert_video_advances(video,timeout=60000)
+    record = by_button(panel, "Start recording " + name)
+    expect(record).to_be_enabled()
+    record.click()
+    stop = by_button(panel, "Stop recording " + name + " and download")
+    expect(stop).to_be_visible(timeout=18000)
+    return stop
+
+
+def finish(panel, stop, view):
+    assert_video_advances(panel.locator("video"), min_frames=40)
+    photo("recording-" + view)
+    if width <= 900:
+        visibility = panel.evaluate("""root=>{
+            const zone=root.getBoundingClientRect();
+            const header=root.querySelector(':scope > header');
+            const upper=header && getComputedStyle(header).position==='sticky'
+                ? Math.max(zone.top,header.getBoundingClientRect().bottom) : zone.top;
+            function visible(selector){
+                const rect=root.querySelector(selector).getBoundingClientRect();
+                return Math.max(0,Math.min(rect.bottom,zone.bottom)-Math.max(upper,rect.top))/rect.height;
+            }
+            return {video:visible('video'),stop:visible('.tw-camera-record-stop')};
+        }""")
+        report[view+"Visible"]=visibility
+        assert visibility["video"] > 0.9 and visibility["stop"] >= 0.99, visibility
+        passed(f"{view} keeps picture and Stop action together on the phone {visibility}")
+    with page.expect_download(timeout=35000) as event:
+        stop.click()
+    clip = out / (view + "-" + event.value.suggested_filename)
+    event.value.save_as(clip)
+    assert clip.stat().st_size > 4000
+    decoded = subprocess.run(["ffprobe","-v","error","-select_streams","v:0","-count_frames",
+        "-show_entries","stream=codec_name,width,height,nb_read_frames","-of","json",str(clip)],
+        capture_output=True,check=True,text=True)
+    info = json.loads(decoded.stdout)["streams"][0]
+    assert int(info["nb_read_frames"]) > 15 and info["width"] and info["height"], info
+    report["clips"][view] = info
+    passed(f"{view} downloaded and decoded {info}")
+    expect(by_button(panel,"Start recording " + name)).to_be_enabled()
+
+
+def check_atlas():
+    page.goto(BASE,wait_until="domcontentloaded",timeout=60000)
+    page.wait_for_function("document.querySelector('.world-map')?.dataset.baseReady === 'true' || document.querySelector('.maplibregl-canvas')?.width > 0", timeout=45000)
+    field = page.get_by_role("textbox",name="Search the world")
+    field.fill("WLNG studio")
+    expect(page.locator(".search-results > button").first).to_contain_text("WLNG")
+    field.press("Enter")
+    panel = page.locator(".observation-card")
+    expect(panel).to_contain_text("WLNG")
+    stop = start(panel)
+    nav = page.get_by_role("navigation", name="TurboWorld sections")
+    by_button(nav,"3D").click()
+    expect(page.locator(".toast")).to_contain_text("Stop and download")
+    page.keyboard.press("Escape")
+    expect(by_button(panel,"Close observation")).to_be_disabled()
+    expect(stop).to_be_visible()
+    for action in ["Flights","Cameras","Events"]:
+        control = by_button(nav,action)
+        if control.is_visible():
+            control.click()
+            expect(stop).to_be_visible()
+    passed("Escape, close and navigation preserve the active Atlas recording")
+    dialog = extension(page, "Import & export")
+    backup = dialog.get_by_role("region",name="Workspace backup")
+    expect(backup).to_contain_text("Stop and download")
+    with page.expect_download(timeout=20000) as event:
+        by_button(backup,"Download backup").click()
+    file = out / "camera-workspace.json"
+    event.value.save_as(file)
+    backup.get_by_label("Workspace JSON file").set_input_files(file)
+    expect(by_button(backup,"Restore workspace")).to_be_disabled()
+    photo("restore-protection")
+    by_button(dialog,"Close extensions").click()
+    expect(stop).to_be_visible()
+    passed("Backup remains usable, restoration waits for the recording to finish")
+    finish(panel,stop,"Atlas")
+    by_button(nav,"3D").click()
+
+
+def check_globe():
+    wait_for_globe(page, timeout=120000)
+    panel = page.get_by_role("complementary", name="Geolocated live camera")
+    expect(panel).to_contain_text("WLNG",timeout=60000)
+    stop = start(panel)
+    for button in ("Close 3D camera","Atlas & tools","TurboWorld globe overview"):
+        expect(by_button(page,button)).to_be_disabled()
+    for button in panel.locator(".cinema-camera-navigation button").all():
+        expect(button).to_be_disabled()
+    nav = page.get_by_role("navigation",name="3D workspace tools")
+    expect(nav.locator("button:enabled")).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(stop).to_be_visible()
+    passed("Selected camera survives Atlas → 3D and recording locks the map and source switches")
+    finish(panel,stop,"3D")
+    by_button(page,"Atlas & tools").click()
+    expect(page.locator(".world-map")).to_be_visible(timeout=35000)
+    assert_video_advances(page.locator(".observation-card video"),timeout=60000)
+    passed("Camera is playable again on return to Atlas")
+
+
+with sync_playwright() as p:
+    browser = launch(p)
+    page = new_page(browser,width,height,"atlas",report["errors"])
+    try:
+        check_atlas()
+        check_globe()
+        assert not report["errors"],report["errors"]
+    except Exception:
+        photo("failure")
+        raise
+    finally:
+        (out/"report.json").write_text(json.dumps(report,indent=2))
+        browser.close()
