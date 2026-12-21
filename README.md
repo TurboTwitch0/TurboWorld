@@ -93,6 +93,6 @@ python3 scripts/browser_suite.py all --endurance
 python3 scripts/browser_suite.py youtube
 ```
 
-Use Python 3.11 or newer with Playwright, Pillow, Chromium and Playwright WebKit. Install FFmpeg for recorded-file inspection. The browser runner accepts `--preview`, `--dev` and `--out`. Keep both local servers running. Screenshots, logs and structured results go in dedicated directories under `playwright-results`. See the [QA notes](design-qa.md) for browser setup, failure injection, live-provider checks and the separate 16-player YouTube audit.
+Use Python 3.11 or newer with Playwright, Pillow, Chromium and Playwright WebKit. Install FFmpeg for recorded-file inspection. The browser runner accepts `--preview`, `--dev` and `--out`. Keep both local servers running. Screenshots, logs and structured results go in dedicated directories under `playwright-results`. See the [QA notes](design-qa.md) for browser setup, failure injection, live-provider checks and the separate 16-player YouTube audit. [WebM recording compatibility](docs/recording-compatibility.md) explains how downloads are repaired for WebKit/GStreamer and which tests verify playback.
 
 Respect the terms and attribution of all providers. Basemaps credit Esri and contributors, dated imagery credits NASA, and radar credits RainViewer. Inter, IBM Plex Mono and Michroma are bundled locally. The project takes functional inspiration from public Argos Atlas descriptions and uses an independent implementation.

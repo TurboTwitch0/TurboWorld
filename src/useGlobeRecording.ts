@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { download } from "./download";
+import { prepareRecordingBlob } from "./webmRecording.js";
 import type { ImmersiveGlobeHandle } from "./ImmersiveGlobe";
 
 type Session = { recorder: MediaRecorder; release: () => void };
@@ -116,10 +117,16 @@ export function useGlobeRecording(
           setNotice("Too few globe frames arrived to save a clip. Allow the view to load and retry.");
           return;
         }
-        const type = chunks[0].type || recorder.mimeType;
+        const type = chunks[0].type || recorder.mimeType || "video/webm";
         const suffix = type.includes("mp4") ? "mp4" : "webm";
-        download("turboworld-globe-" + Date.now() + "." + suffix, new Blob(chunks, { type }), type);
-        setNotice("Globe clip saved to downloads.");
+        const name = "turboworld-globe-" + Date.now() + "." + suffix;
+        const raw = new Blob(chunks, { type });
+        // The capture canvas is opaque. Clear Chromium's false alpha flag and
+        // trim trailing audio so the file plays in WebKit and GStreamer.
+        void prepareRecordingBlob(raw, { opaqueSource: true }).then(blob => {
+          download(name, blob, type);
+          setNotice("Globe clip saved to downloads.");
+        });
       };
       detach = globe.current.subscribeFrames(draw);
       if (!detach) throw new Error();

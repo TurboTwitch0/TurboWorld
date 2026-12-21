@@ -3,7 +3,8 @@ import json
 import os
 import subprocess
 from playwright.sync_api import sync_playwright, expect
-from browser_helpers import BASE, OUTPUT, new_page, launch, by_button
+from browser_helpers import (BASE, OUTPUT, new_page, launch, by_button,
+                             assert_recording_compatible, play_downloaded_clip)
 
 engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("director-" + engine)
@@ -93,8 +94,19 @@ with sync_playwright() as p:
         assert int(metadata["nb_read_frames"]) >= 3 and clip.stat().st_size > 10000, metadata
         assert metadata["width"] >= 900 and metadata["height"] >= 680, metadata
         report["clip"] = {**metadata, "bytes": clip.stat().st_size}
+        compat = assert_recording_compatible(clip, "Director globe recording")
+        report["compatibility"] = compat and {key: compat[key] for key in (
+            "alphaMode", "videoFrames", "audioPackets", "videoDuration", "audioDuration")}
+        report["playback"] = {}
+        for playback_engine in ("chromium", "webkit"):
+            played = play_downloaded_clip(clip, playback_engine)
+            report["playback"][playback_engine] = {
+                "endTime": round(played["endTime"], 2), "duration": round(played["duration"], 2),
+                "frames": played["frames"], "samples": len(played["samples"])}
+            print("PASS", f"Downloaded Director clip plays start to end in {playback_engine}", report["playback"][playback_engine], flush=True)
         expect(by_button(page,"Atlas & tools")).to_be_enabled()
         report["checks"].append("Record real Cesium frames through a two-scene transition and decode the downloaded movie")
+        report["checks"].append("Downloaded Director clip has valid alpha and timestamps, and plays start to end in Chromium and WebKit")
         assert not report["errors"], report["errors"]
         report["passed"] = True
     except Exception:

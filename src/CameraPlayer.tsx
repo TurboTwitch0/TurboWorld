@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { Camera } from "./types";
 import { captureVideo, directVideoCapture, cameraRecordingAvailable } from "./videoCapture";
+import { prepareRecordingBlob } from "./webmRecording.js";
 import { download } from "./download";
 import { approvedCameraEmbed } from "./providerCameras";
 import YouTubePlayer, {
@@ -935,21 +936,25 @@ function DirectCameraPlayer({
         setRecording(false);
         setFinishing(false);
         if (!saveRequested.current) return;
-        const blob = new Blob(chunks, {
-          type: recorder.mimeType || "video/webm",
-        });
-        if (!blob.size) {
+        const type = recorder.mimeType || "video/webm";
+        const raw = new Blob(chunks, { type });
+        if (!raw.size) {
           setRecordingMessage(
             "No video frames were captured. The provider may prevent recording; no empty clip was downloaded.",
           );
           return;
         }
         const name = camera.title.replace(/[^a-z0-9_-]+/gi, "-").slice(0, 70) || "camera";
-        const extension = blob.type.includes("mp4") ? "mp4" : "webm";
-        download(`turboworld-${name}-${Date.now()}.${extension}`, blob, blob.type);
-        setRecordingMessage(
-          "Clip downloaded. Nothing was uploaded or stored in the cloud.",
-        );
+        const extension = raw.type.includes("mp4") ? "mp4" : "webm";
+        // Camera captures have no alpha channel. Clear Chromium's false alpha
+        // flag and trim trailing audio so the file plays in WebKit and GStreamer.
+        void prepareRecordingBlob(raw, { opaqueSource: true }).then(blob => {
+          download(`turboworld-${name}-${Date.now()}.${extension}`, blob, blob.type);
+          if (!mounted.current) return;
+          setRecordingMessage(
+            "Clip downloaded. Nothing was uploaded or stored in the cloud.",
+          );
+        });
       };
       recorder.onerror = () => {
         saveRequested.current = false;
