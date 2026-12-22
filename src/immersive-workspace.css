@@ -4,6 +4,7 @@
   --cinema-muted: #a9bdcb;
   --cinema-safe-top: env(safe-area-inset-top, 0px);
   --cinema-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --cinema-credit-height: 31px;
   --cinema-edge-left: max(12px, env(safe-area-inset-left, 0px));
   --cinema-edge-right: max(12px, env(safe-area-inset-right, 0px));
   position: fixed;
@@ -938,7 +939,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  min-height: 31px;
+  min-height: var(--cinema-credit-height);
   gap: 16px;
   align-items: center;
   justify-content: space-between;
@@ -1136,7 +1137,7 @@
     font-size: 16px;
   }
   .cinema-view-controls {
-    bottom: calc(39px + var(--cinema-safe-bottom));
+    bottom: calc(var(--cinema-credit-height) + 8px + var(--cinema-safe-bottom));
     max-width: calc(100% - var(--cinema-edge-left) - var(--cinema-edge-right));
   }
   .cinema-view-controls button {
@@ -1146,7 +1147,7 @@
   .cinema-footer {
     padding: 0 var(--cinema-edge-right) var(--cinema-safe-bottom)
       var(--cinema-edge-left);
-    min-height: calc(31px + var(--cinema-safe-bottom));
+    min-height: calc(var(--cinema-credit-height) + var(--cinema-safe-bottom));
     font-size: 8px;
     gap: 8px;
   }
@@ -1196,22 +1197,37 @@
   }
 }
 
-@media (max-width: 365px) {
+@media (max-width: 430px) {
+  .cinema-nav {
+    left: max(4px, env(safe-area-inset-left, 0px));
+    right: max(4px, env(safe-area-inset-right, 0px));
+    gap: 2px;
+  }
+  /* Share spare space by label width while keeping each target at least 44px. */
+  .cinema-nav button {
+    flex: 1 1 auto;
+    letter-spacing: -0.32px;
+    padding-inline: 0;
+  }
+}
+@media (max-width: 355px) {
   .cinema-nav {
     left: max(3px, env(safe-area-inset-left, 0px));
     right: max(3px, env(safe-area-inset-right, 0px));
     gap: 1px;
   }
+  .cinema-nav button { font-size: 11px; letter-spacing: -0.25px }
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .cinema-workspace {
-    --cinema-dock-top: calc(91px + var(--cinema-safe-bottom));
+    --cinema-dock-top: calc(var(--cinema-credit-height) + 56px + var(--cinema-safe-bottom));
   }
   .cinema-nav {
     top: auto;
-    bottom: calc(33px + var(--cinema-safe-bottom));
+    bottom: calc(var(--cinema-credit-height) + 2px + var(--cinema-safe-bottom));
   }
   .cinema-nav button {
+    min-height: 48px;
     background: #071720f7;
     color: #e4f0f6;
   }
@@ -1323,7 +1339,7 @@
   }
   .cinema-panel {
     top: calc(109px + var(--cinema-safe-top));
-    bottom: calc(41px + var(--cinema-safe-bottom));
+    bottom: calc(var(--cinema-credit-height) + 10px + var(--cinema-safe-bottom));
     left: var(--cinema-edge-left);
     right: auto;
     width: clamp(230px, 39vw, 325px);
@@ -1350,7 +1366,7 @@
     top: calc(109px + var(--cinema-safe-top));
     left: var(--cinema-edge-left);
     right: auto;
-    max-height: calc(100dvh - 149px - var(--cinema-safe-top) - var(--cinema-safe-bottom));
+    max-height: calc(100dvh - 118px - var(--cinema-credit-height) - var(--cinema-safe-top) - var(--cinema-safe-bottom));
   }
   .cinema-map-zoom button + button {
     border-top: 0;
@@ -1361,7 +1377,7 @@
     right: var(--cinema-edge-right);
     width: min(330px, 49vw);
     max-height: calc(
-      100dvh - 204px - var(--cinema-safe-top) - var(--cinema-safe-bottom)
+      100dvh - 173px - var(--cinema-credit-height) - var(--cinema-safe-top) - var(--cinema-safe-bottom)
     );
     overflow-y: auto;
     display: grid;
@@ -1385,7 +1401,7 @@
   .cinema-view-controls {
     left: auto;
     right: var(--cinema-edge-right);
-    bottom: calc(39px + var(--cinema-safe-bottom));
+    bottom: calc(var(--cinema-credit-height) + 8px + var(--cinema-safe-bottom));
     transform: none;
     padding: 3px;
     gap: 2px;
@@ -1404,7 +1420,7 @@
     bottom: auto;
     width: min(350px, 48vw);
     max-height: calc(
-      100dvh - 204px - var(--cinema-safe-top) - var(--cinema-safe-bottom)
+      100dvh - 173px - var(--cinema-credit-height) - var(--cinema-safe-top) - var(--cinema-safe-bottom)
     );
     overflow-y: auto;
     padding: 8px 10px;
@@ -1442,7 +1458,7 @@
     object-fit: contain;
   }
   .cinema-footer {
-    min-height: calc(31px + var(--cinema-safe-bottom));
+    min-height: calc(var(--cinema-credit-height) + var(--cinema-safe-bottom));
     padding: 0 var(--cinema-edge-right) var(--cinema-safe-bottom)
       var(--cinema-edge-left);
   }
@@ -1458,7 +1474,7 @@
   z-index: 2;
   pointer-events: none;
   top: 86px;
-  bottom: 33px;
+  bottom: calc(var(--cinema-credit-height) + 2px);
   width: 1px;
   background: #d2eeffb3;
   box-shadow: 0 0 7px #0a223f;
@@ -1498,7 +1514,7 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .cinema-compare-divider {
     top: calc(109px + var(--cinema-safe-top));
-    bottom: calc(33px + var(--cinema-safe-bottom));
+    bottom: calc(var(--cinema-credit-height) + 2px + var(--cinema-safe-bottom));
   }
   .cinema-compare-dates {
     --date-end: calc(100% - var(--cinema-edge-right) - 237px);
@@ -1558,11 +1574,23 @@
   display: inline-flex;
   min-height: 30px;
   align-items: center;
+  /* Cesium switches the link to display:inline, blockified by the flex parent. */
+  align-content: center;
   color: #c4e4ef;
   padding: 0 3px;
 }
 .cinema-credits a:focus-visible {
   outline: 2px solid #aafbe6;
+}
+@media (max-width: 900px), (pointer: coarse) {
+  .cinema-workspace { --cinema-credit-height: 45px }
+  .cinema-credits .cesium-credit-logoContainer a,
+  .cinema-credits .cesium-credit-expand-link {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    min-height: 44px;
+  }
 }
 .cinema-view-controls:not(.has-aircraft) {
   display: none;
@@ -1693,12 +1721,20 @@
 .cinema-flight-hud dt, .cinema-flight-hud > time {
   font-size: 12px;
 }
+/* Expose the resolved pixel height to the Follow camera even when closed.
+   Keep at least 80 px of map between the header and the largest report. */
+@property --cinema-flight-open-height {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 @media (max-width: 700px) and (orientation: portrait) {
   .cinema-flight-hud:not(.cinema-quake-hud) {
+    --cinema-flight-open-height: min(49dvh, calc(100dvh - var(--cinema-dock-top) - 58px - 146px - var(--cinema-safe-top)));
     max-height: min(34dvh, 230px);
   }
   .cinema-flight-hud:has(.cinema-flight-details[open]) {
-    max-height: min(49dvh, calc(100dvh - 228px - var(--cinema-safe-bottom) - var(--cinema-safe-top)));
+    max-height: var(--cinema-flight-open-height);
   }
   .cinema-workspace:has(.cinema-panel:not([hidden])) :is(.cinema-view-controls, .cinema-flight-hud, .cinema-camera-player),
   .cinema-workspace:has(.cinema-traffic-popup, .cinema-share-panel) .cinema-panel {
@@ -1717,7 +1753,7 @@
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .cinema-flight-hud:not(.cinema-quake-hud) {
-    max-height: calc(100dvh - 204px - var(--cinema-safe-top) - var(--cinema-safe-bottom));
+    max-height: calc(100dvh - 173px - var(--cinema-credit-height) - var(--cinema-safe-top) - var(--cinema-safe-bottom));
   }
   .cinema-workspace:has(.cinema-share-panel) :is(.cinema-map-key, .cinema-camera-player),
   .cinema-workspace:has(.cinema-traffic-popup) .cinema-panel {
@@ -1833,18 +1869,13 @@
 }
 .cinema-workspace .cinema-camera-player .tw-camera-provenance { color: #90e1df }
 
-@media (max-width: 430px) {
-  .cinema-nav button { font-size: 11px; letter-spacing: -0.2px; padding-inline: 0 }
-}
 @media (max-width: 375px) {
   .cinema-brand strong { font-size: 12px; letter-spacing: -0.65px }
   .cinema-brand > span { width: 22px; height: 27px; font-size: 20px }
   .cinema-header { gap: 5px }
-  .cinema-nav button { letter-spacing: -0.35px; padding-inline: 0 }
   .cinema-footer .cinema-footer-flight-status { font-family: Inter, sans-serif }
 }
 @media (max-width: 345px) {
-  .cinema-nav button { font-size: 11px; letter-spacing: -0.25px }
   .cinema-nav button span { transform: scaleX(.88) }
   .cinema-footer .cinema-footer-flight-status { font-size: 11px }
 }

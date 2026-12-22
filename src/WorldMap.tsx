@@ -1,5 +1,6 @@
 import { clearAircraftTarget } from "./globeVisibility.js";
-import { atlasControlBounds } from "./atlasLayout";
+import { addLayerCredits } from "./atlasCredits";
+import { atlasControlBounds, atlasFocusOffset } from "./atlasLayout";
 import { atlasTileRecovery, type TileProblem } from "./atlasTileRecovery";
 import { corridorHitLayer, updateCorridors, updateVessels, vesselHitLayers } from "./atlasRegional";
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSprite } from "./aircraftSprite";
@@ -1828,6 +1829,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     });
     // Keep attribution in its own row even as radar and boundary credits change.
     const area = container.current.parentElement;
+    const removeLayerCredits = addLayerCredits(container.current);
     const credits = container.current.querySelector(".maplibregl-ctrl-bottom-right");
     const creditObserver = new ResizeObserver(([entry]) => {
       area?.style.setProperty("--atlas-credit-height", Math.ceil(entry.contentRect.height) + "px");
@@ -1850,6 +1852,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       window.removeEventListener("pointercancel", releasePress, true);
       window.removeEventListener("blur", releaseAll);
       creditObserver.disconnect();
+      removeLayerCredits?.();
       area?.style.removeProperty("--atlas-credit-height");
       clearTimeout(settleTimer);
       clearTimeout(aircraftViewTimer);
@@ -2076,6 +2079,30 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       addCatalog(m, props.catalogKinds, "observed-track");
     }
   }, [props.catalog, props.catalogKinds, loaded]);
+  // Enabling radar or receiving a longer status can cover an aircraft that
+  // was already selected. Only move the map if the badge obscures the ring.
+  useEffect(() => {
+    const m = map.current;
+    const area = container.current?.parentElement;
+    const badge = area?.querySelector(".radar-timestamp");
+    if (!loaded || !props.radar || !m || !area || !badge) return;
+    const observer = new ResizeObserver(() => {
+      const id = latest.current.selectedId;
+      const point = id && renderedAircraft.current.get(id)?.geometry;
+      if (!point || map.current !== m || !badge.getClientRects().length) return;
+      const [lon, lat] = point.coordinates;
+      const pixel = m.project([lon, lat]);
+      const canvas = m.getCanvas().getBoundingClientRect();
+      const badgeBox = badge.getBoundingClientRect();
+      const x = canvas.left + pixel.x, y = canvas.top + pixel.y;
+      if (x < canvas.left || x > canvas.right || y < canvas.top || y > canvas.bottom) return;
+      if (x + 30 > badgeBox.left && x - 30 < badgeBox.right &&
+          y + 30 > badgeBox.top && y - 30 < badgeBox.bottom)
+        m.easeTo({center: [lon, lat], offset: atlasFocusOffset(area), animate: false, duration: 0});
+    });
+    observer.observe(badge);
+    return () => observer.disconnect();
+  }, [props.radar, loaded]);
   useEffect(() => {
     const m = map.current;
     if (!m?.getSource("observations")) return;

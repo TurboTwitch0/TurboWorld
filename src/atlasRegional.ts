@@ -3,7 +3,7 @@ import type { Observation } from "./types";
 
 export const vesselHitLayers = ["vessel-clusters", "vessel-symbols", "vessel-positions"];
 export const corridorHitLayer = "cable-corridors";
-const license = '<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>';
+const license = '<a class="layer-credit" href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>';
 
 function vesselSprite(map: LibreMap) {
   if (map.hasImage("ais-vessel")) return;

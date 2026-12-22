@@ -86,12 +86,20 @@ with sync_playwright() as playwright:
     try:
         enter(True)
         page.wait_for_timeout(2500)
-        check_symbol(photo("model-outage"), exposure())
+        collapsed_center = exposure()
+        check_symbol(photo("model-outage"), collapsed_center)
         passed("A real selected aircraft keeps its bright symbol through a failed 3D asset request")
         hud.locator("summary").tap()
         expect(hud.locator("details")).to_have_attribute("open","")
+        # The sheet can paint before the next 3D frame on a slow device.
+        # It must leave room for the existing aircraft, even during that gap.
+        assert collapsed_center[1] + 25 < hud.bounding_box()["y"], (
+            "Opening reports covered the previous frame", collapsed_center, hud.bounding_box())
         page.wait_for_timeout(1200)
-        check_symbol(photo("expanded"), exposure())
+        expanded = photo("expanded")
+        expanded_center = exposure()
+        check_symbol(expanded, expanded_center)
+        assert math.dist(collapsed_center, expanded_center) <= 2, (collapsed_center, expanded_center)
         passed("Opening Reports & aircraft info still leaves the plane visible above the 320px sheet")
         page.close()
         enter(False)

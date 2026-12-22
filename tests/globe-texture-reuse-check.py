@@ -23,6 +23,14 @@ with sync_playwright() as playwright:
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.add_init_script("""(() => {
       localStorage.setItem('turboworld.renderQuality', JSON.stringify('speed'));
+      // Vite development builds inject workspace CSS before Cesium starts.
+      // A rule targeting the overlay must not replace its base stylesheet.
+      document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style');
+        style.id = 'credit-override';
+        style.textContent = '.cinema-workspace .cesium-credit-lightbox-overlay { --qa-overlay: 1 }';
+        document.head.append(style);
+      }, {once:true});
       window.planeTextureUploads = 0;
       window.planeVariants = [];
       for (const engine of [WebGLRenderingContext, WebGL2RenderingContext]) {
@@ -49,6 +57,19 @@ with sync_playwright() as playwright:
     page.wait_for_function("window.planeTextureUploads>0")
     first_count = int(globe.get_attribute("data-aircraft-icons"))
     assert page.evaluate("window.planeTextureUploads") == 1
+
+    credits = page.get_by_role("button", name="Data attribution", exact=True)
+    overlay = page.locator(".cesium-credit-lightbox-overlay")
+    expect(overlay).to_be_hidden()
+    expect(page.locator("#credit-override")).to_have_count(1)
+    credits.press("Enter")
+    expect(overlay).to_be_visible()
+    expect(overlay).to_have_css("position", "absolute")
+    expect(page.locator(".cesium-credit-lightbox-close")).to_be_focused()
+    assert overlay.bounding_box() == globe.bounding_box()
+    page.keyboard.press("Escape")
+    expect(overlay).to_be_hidden()
+    expect(credits).to_be_focused()
 
     flight = page.locator(".cinema-flight-row-select").first
     flight.press("Enter")

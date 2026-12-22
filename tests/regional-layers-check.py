@@ -45,6 +45,35 @@ def note(message):
     print("PASS", message, flush=True)
 
 
+def narrow_credits():
+    page.set_viewport_size({"width": 320, "height": 568})
+    try:
+        more = by_button(credits, "All credits")
+        expect(more).to_be_visible()
+        controls = credits.locator(".atlas-credit-bar")
+        assert controls.evaluate("""el => el.scrollWidth <= el.clientWidth &&
+          [...el.querySelectorAll('a,button')].every(item => {
+            const r = item.getBoundingClientRect();
+            return r.left >= 0 && r.right <= innerWidth && r.height >= 44 &&
+              item.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+          })""")
+        more.press("Enter")
+        dialog = page.get_by_role("dialog", name="Map credits")
+        expect(dialog).to_be_visible()
+        expect(by_button(dialog, "Close")).to_be_focused()
+        for provider in ("Fintraffic", "EMODnet"):
+            expect(dialog.get_by_role("link", name=re.compile(provider))).to_be_visible()
+        expect(dialog.get_by_role("link", name="CC BY 4.0")).to_have_count(2)
+        assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
+        snap("map-credits")
+        page.keyboard.press("Escape")
+        expect(dialog).to_be_hidden()
+        expect(more).to_be_focused()
+        note("320px credits stay within the map, with keyboard access to sources and licences")
+    finally:
+        page.set_viewport_size({"width": width, "height": height})
+
+
 def snap(name):
     page.screenshot(path=out / (name + ".png"), scale="css")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -232,6 +261,7 @@ def conflict():
     snap("together")
     assert credits.bounding_box()["y"] >= page.locator(".mobile-layer-toggle").evaluate(
         "e=>e.getBoundingClientRect().bottom")
+    narrow_credits()
     page.reload(wait_until="domcontentloaded")
     open_layers()
     for label in ("AIS vessels", "Submarine cables", "Conflict statistics"):
@@ -243,6 +273,7 @@ def conflict():
     expect(layers.locator(".layer-coverage")).to_have_count(0)
     expect(credits).not_to_contain_text("Fintraffic")
     expect(credits).not_to_contain_text("EMODnet")
+    expect(by_button(credits, "All credits")).to_have_count(0)
     note("Combined attribution, reload and removal of all three sources")
 
 

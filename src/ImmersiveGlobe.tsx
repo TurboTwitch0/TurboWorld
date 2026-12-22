@@ -272,10 +272,15 @@ function addAircraftModel(
 /** Cesium's CreditDisplay appends its credit CSS to <head> for every viewer
  * without removing it on destroy. Keep one identical copy per document. */
 function keepOneCreditStyle() {
-  const styles = Array.from(document.head.querySelectorAll("style")).filter(
-    (style) => style.textContent?.includes(".cesium-credit-lightbox-overlay"),
-  );
-  for (const duplicate of styles.slice(1)) duplicate.remove();
+  // Vite also injects our workspace overrides into a style element. They
+  // reference the same selector but do not supply Cesium's base layout.
+  const seen = new Set<string>();
+  for (const style of document.head.querySelectorAll("style")) {
+    const css = style.textContent;
+    if (!css?.trimStart().startsWith(".cesium-credit-lightbox-overlay")) continue;
+    if (seen.has(css)) style.remove();
+    else seen.add(css);
+  }
 }
 
 const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
@@ -1053,7 +1058,15 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
                 frustum instanceof Cesium.PerspectiveFrustum) {
               const box = canvas.getBoundingClientRect();
               const header = parent?.querySelector(".cinema-header")?.getBoundingClientRect();
-              const bottom = hud.getBoundingClientRect().top;
+              // Expanding the sheet is a DOM change. Slow WebGL frames can
+              // trail it by seconds. Keep the Follow target clear in both
+              // layouts without waiting for ResizeObserver to move the plane.
+              const sheet = hud.getBoundingClientRect();
+              const maxHeight = mode === "follow"
+                ? parseFloat(getComputedStyle(hud).getPropertyValue("--cinema-flight-open-height"))
+                : 0;
+              const bottom = Number.isFinite(maxHeight)
+                ? Math.min(sheet.top, sheet.bottom - maxHeight) : sheet.top;
               frame = portraitTrackingFrame(box.height, Math.max(0, (header?.bottom ?? box.top) - box.top),
                 Math.min(box.height, bottom - box.top), frustum.fovy ?? Math.PI / 3);
             }

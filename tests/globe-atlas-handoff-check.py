@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from browser_helpers import assert_video_advances, launch, by_button
+from browser_helpers import AtlasTiles, assert_video_advances, launch, by_button, wait_for_globe
 base=os.getenv("TW_HANDOFF_URL","http://127.0.0.1:4173/")
 out=Path(os.getenv("TW_HANDOFF_OUT","/tmp/tw-midnight-handoff"));out.mkdir(exist_ok=True,parents=True)
 report={"url":base,"checks":[],"errors":[],"passed":False}
@@ -31,16 +31,30 @@ with sync_playwright() as p:
         name=aircraft.locator("strong").inner_text()
         aircraft.tap()
         expect(globe).to_have_attribute("data-camera-mode","follow",timeout=30000)
+        wait_for_globe(page)
+        flight_id = json.loads(globe.get_attribute("data-motion-sample"))["id"]
         page.screenshot(path=str(out/"selected-phone.png"),scale="css")
         expect(page.get_by_role("complementary",name="Selected 3D flight").locator("strong").first).to_have_text(name)
+        tiles = AtlasTiles(page)
         page.get_by_role("button",name="Atlas & tools").click()
         atlas=page.locator(".observation-card")
         expect(atlas).to_be_visible(timeout=45000)
         expect(atlas.locator("h2")).to_have_text(name)
+        page.wait_for_function("""id => {
+            const map = document.querySelector('.world-map');
+            const point = JSON.parse(map?.dataset.selectedAircraft || "null");
+            if (!point || point.id !== id || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
+            const rect = map.getBoundingClientRect();
+            return document.elementFromPoint(rect.x+point.x, rect.y+point.y)?.tagName === "CANVAS";
+        }""", arg=flight_id, timeout=45000)
+        tiles.wait()
+        assert not tiles.failures, tiles.failures[:3]
+        report["atlasTiles"] = tiles.completed
         page.screenshot(path=str(out/"atlas-phone.png"),scale="css")
         atlas.get_by_role("button",name="Open in 3D globe").click()
         expect(globe).to_have_attribute("data-camera-mode","follow",timeout=60000)
         expect(page.get_by_role("complementary",name="Selected 3D flight").locator("strong").first).to_have_text(name)
+        assert json.loads(globe.get_attribute("data-motion-sample"))["id"] == flight_id
         report["checks"].append("Real flight remains selected through 3D → Atlas → 3D round trip")
         nav=page.get_by_role("navigation", name="3D workspace tools")
         nav.get_by_role("button",name="Cameras",exact=True).click()
@@ -50,6 +64,7 @@ with sync_playwright() as p:
         title=card.locator("header strong").inner_text()
         page.get_by_role("button",name="Atlas & tools").click()
         expect(atlas.locator("h2")).to_have_text(title)
+        assert_video_advances(atlas.locator("video"),timeout=45000)
         atlas.get_by_role("button",name="Open in 3D globe").click()
         expect(card.locator("header strong")).to_have_text(title,timeout=60000)
         assert_video_advances(card.locator("video"),timeout=45000)

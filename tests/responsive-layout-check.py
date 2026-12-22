@@ -40,6 +40,7 @@ measure = """() => {
     if (clipped) continue;
     const top = document.elementFromPoint(x,y);
     controls.push({name:(el.getAttribute('aria-label')||el.title||el.innerText||el.placeholder||info(el)).slice(0,65),
+      attribution: !!el.closest('.cinema-credits,.maplibregl-ctrl-attrib'),
       box:bounds(el), class: info(el), blocked:el.contains(top) || el.disabled ? null : top?info(top):"offscreen",
       small: r.width<42 || r.height<42, overflow:el.scrollWidth-el.clientWidth});
   }
@@ -66,6 +67,13 @@ def snapshot(pg, filename, report):
         report["overlap"][filename] = blocked
     if metrics["overflow"] > 0:
         report["failures"].append("Horizontal document overflow at " + filename)
+    if metrics["width"] <= 900:
+        links = [el for el in metrics["controls"] if el["attribution"]]
+        if not links:
+            report["failures"].append("No visible attribution controls at " + filename)
+        for link in links:
+            if link["box"][3] < 44 or link["box"][2] < 42 or link["overflow"] > 1:
+                report["failures"].append(f"Small or clipped attribution at {filename}: {link}")
     regions = metrics["regions"]
     if ".maplibregl-ctrl-attrib" in regions:
         top = regions[".maplibregl-ctrl-attrib"][1]
@@ -79,6 +87,35 @@ def snapshot(pg, filename, report):
 def without_query(url):
     parsed = urlparse(url)
     return (parsed.hostname or "") + parsed.path[:128]
+
+
+def check_radar_clearance(pg, filename, report):
+    # The centre can remain clear while the badge hides both wings. Check
+    # the marker itself after toggling radar on a previously selected flight.
+    by_button(pg, "Layers").tap()
+    drawer = pg.get_by_role("complementary", name="Map layers")
+    drawer.locator(".layer-row").filter(has_text="Weather radar").first.tap()
+    if by_button(drawer, "Close layers").is_visible():
+        by_button(drawer, "Close layers").tap()
+    expect(pg.locator(".radar-timestamp time")).to_be_visible(timeout=40000)
+    for state in ("radar", "radar-follow"):
+        if state == "radar-follow":
+            by_button(pg.locator(".flight-detail"), "Follow aircraft on the map").tap()
+            expect(by_button(pg, "Stop following aircraft")).to_be_visible()
+        pg.wait_for_function("""() => {
+            const map = document.querySelector(".world-map");
+            const point = JSON.parse(map?.dataset.selectedAircraft || "null");
+            if (!point) return false;
+            const r = map.getBoundingClientRect();
+            for (let i = 0; i < 16; i++) {
+              const x = r.x + point.x + 24 * Math.cos(i * Math.PI / 8);
+              const y = r.y + point.y + 24 * Math.sin(i * Math.PI / 8);
+              if (document.elementFromPoint(x, y)?.tagName !== "CANVAS") return false;
+            }
+            return true;
+        }""", timeout=15000)
+        snapshot(pg, filename + "-" + state, report)
+
 
 def check_page(pg, view, width, height, filename, report):
     start = time.monotonic()
@@ -141,6 +178,8 @@ def check_page(pg, view, width, height, filename, report):
         exposed = pg.evaluate("([x,y])=>document.elementFromPoint(x,y)?.tagName", [x,y])
         if exposed!="CANVAS":
             report["failures"].append("Atlas aircraft obscured at " + repr([x,y,exposed]))
+        if width == 320:
+            check_radar_clearance(pg, filename, report)
 
 failures = {}
 with sync_playwright() as p:

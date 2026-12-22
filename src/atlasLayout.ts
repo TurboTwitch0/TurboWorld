@@ -16,8 +16,7 @@ export function atlasFocusOffset(area: HTMLElement | null): [number, number] {
   const bar = rect(".map-bottom-controls") ?? rect(".mobile-layer-toggle");
   let top = Math.max(box.top, search?.bottom ?? 0, following?.bottom ?? 0);
   let bottom = bar?.top ?? box.bottom;
-  if (radar && radar.top < box.top + box.height * 0.5) top = Math.max(top, radar.bottom);
-  else if (radar) bottom = Math.min(bottom, radar.top);
+  let left = box.left;
   let right = box.right;
   if (card) {
     if (card.left - box.left >= box.width * 0.27) right = card.left;
@@ -25,9 +24,20 @@ export function atlasFocusOffset(area: HTMLElement | null): [number, number] {
   } else if (tools && tools.left > box.left + box.width * 0.6) {
     right = tools.left;
   }
+  if (radar && radar.top < bottom && radar.bottom > top) {
+    // On a short phone there may only be a few pixels between the radar
+    // timestamp and flight sheet. Leave room for the full 54px selection
+    // ring and some movement by using the space beside the timestamp.
+    const above = radar.top - top;
+    const below = bottom - radar.bottom;
+    if (Math.max(above, below) < 72 && right - radar.right >= 72)
+      left = radar.right;
+    else if (below >= above) top = radar.bottom;
+    else bottom = radar.top;
+  }
   if (top >= bottom) top = box.top;
   return [
-    Math.round((right - box.right) / 2),
+    Math.round((left + right - box.left - box.right) / 2),
     Math.round((top + bottom - box.top - box.bottom) / 2),
   ];
 }

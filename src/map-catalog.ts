@@ -69,7 +69,7 @@ export function addCatalog(
     url: `pmtiles://${archiveUrl()}`,
     promoteId: "id",
     attribution:
-      'Reference places © <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0) · Airfield records © <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> (public domain)',
+      'Reference places © <a class="layer-credit" href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0) · Airfield records © <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> (public domain)',
   });
   map.addLayer(
     {
