@@ -97,7 +97,26 @@ def rotation(mode,flight_id):
         expect(page.locator(".cinema-flight-hud" if mode=="3d" else ".flight-detail")).to_be_visible()
         if mode=="atlas":
             expect(by_button(page,"Stop following aircraft")).to_have_attribute("aria-pressed","true")
+        else:
+            # A scrollable sheet can pass to_be_visible with half a label cut off.
+            summary = page.locator(".cinema-flight-details > summary")
+            bounds = summary.evaluate("""button => {
+                const hud = button.closest('.cinema-flight-hud').getBoundingClientRect();
+                const r = button.getBoundingClientRect();
+                return {height:r.height, above:r.top-hud.top, below:hud.bottom-r.bottom};
+            }""")
+            assert bounds["height"] >= 44 and min(bounds["above"], bounds["below"]) >= 0, (width, bounds)
+            result.setdefault("reportButtons", {})[width] = bounds
         snap(f"{mode}-follow-{width}")
+        if mode=="3d" and width==844:
+            summary.tap()
+            chart = page.get_by_role("region",name="Aircraft information and report charts")
+            expect(chart).to_be_visible()
+            chart.locator(".cinema-flight-attribution").scroll_into_view_if_needed()
+            expect(chart.locator(".cinema-flight-attribution")).to_be_in_viewport()
+            summary.tap()
+            expect(chart).to_have_count(0)
+            expect(by_button(page,"Follow")).to_have_attribute("aria-pressed","true")
         if mode=="atlas" and width==320:
             fold_sheet(flight_id)
     note(f"{mode} follows the same aircraft above the controls after four resizes")
