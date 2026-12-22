@@ -27,7 +27,7 @@ with sync_playwright() as p:
   page.locator('.activity-list .activity-item').nth(index).click();page.wait_for_timeout(1800)
   candidate=sample();point=candidate.get('motion') or {};rendered=candidate.get('rendered') or {}
   if (point.get('speedKnots') or 0)>100 and (point.get('ageMs') or 0)<12000 and rendered.get('source')=='rendered':
-   first=candidate;action_notes.append('Selected a genuine moving aircraft through the public Aircraft activity list; selection centres the map at zoom7.');break
+   first=candidate;action_notes.append('Selected a moving aircraft through the public Aircraft activity list.');break
  if first is None:first=sample();action_notes.append('No moving rendered aircraft was confirmed from the first ten public activity items; result may be inconclusive.')
  canvas=page.locator('.world-map canvas').first;box=canvas.bounding_box();assert box
  zoom=page.get_by_role('button',name='Zoom in',exact=True)

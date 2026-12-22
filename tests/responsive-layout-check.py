@@ -1,6 +1,7 @@
 """Rendered controls, tap targets and map visibility in real Chromium/WebKit contexts."""
 import argparse
 import json
+import re
 import time
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -87,6 +88,32 @@ def snapshot(pg, filename, report):
 def without_query(url):
     parsed = urlparse(url)
     return (parsed.hostname or "") + parsed.path[:128]
+
+
+def check_flight_zoom(pg, filename, flight_id):
+    # At normal flight-card offsets two centre zooms can push the aircraft
+    # completely out of view. Wait for each *real* zoom and check the hit target.
+    readout = pg.locator(".coordinate-readout")
+    level = float(re.search(r"Z ([0-9.]+)", readout.text_content()).group(1))
+    for index, delta in enumerate((1, 1, -1, -1)):
+        button = by_button(pg, "Zoom in" if delta > 0 else "Zoom out")
+        if pg.viewport_size["width"] <= 900:
+            button.tap()
+        else:
+            button.click()
+        level += delta
+        expect(readout).to_contain_text(f"Z {level:.1f}", timeout=15000)
+        if index == 1:
+            pg.screenshot(path=out / (filename + "-zoom.png"), scale="css", timeout=60000)
+        marker = pg.locator(".world-map").evaluate("""map => {
+            const point = JSON.parse(map.dataset.selectedAircraft || 'null');
+            if (!point) return null;
+            const rect = map.getBoundingClientRect();
+            const target = document.elementFromPoint(rect.left + point.x, rect.top + point.y);
+            return {...point, visible: target === map.querySelector('canvas.maplibregl-canvas')};
+        }""")
+        assert marker and marker["id"] == flight_id and marker["visible"], (filename, level, marker)
+    print("PASS", filename, "keeps the selected aircraft visible through two zooms in and out", flush=True)
 
 
 def check_radar_clearance(pg, filename, report):
@@ -178,6 +205,8 @@ def check_page(pg, view, width, height, filename, report):
         exposed = pg.evaluate("([x,y])=>document.elementFromPoint(x,y)?.tagName", [x,y])
         if exposed!="CANVAS":
             report["failures"].append("Atlas aircraft obscured at " + repr([x,y,exposed]))
+        if width in (320, 844, 1280):
+            check_flight_zoom(pg, filename, marker["id"])
         if width == 320:
             check_radar_clearance(pg, filename, report)
 

@@ -942,6 +942,31 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       }
     }
   }
+  function zoomByStep(step: 1 | -1) {
+    const m = map.current;
+    if (!m) return;
+    const id = latest.current.selectedId;
+    const point = id && renderedAircraft.current.get(id)?.geometry;
+    if (point) {
+      // The flight card shifts the target away from the canvas centre. A
+      // centre zoom doubles that displacement at every step. Anchor the zoom
+      // at the displayed aircraft, unless the user already panned away.
+      const [lon, lat] = point.coordinates;
+      const canvas = m.getCanvas();
+      const rect = canvas.getBoundingClientRect();
+      const { x, y } = m.project([lon, lat]);
+      if (Number.isFinite(x) && Number.isFinite(y) &&
+          document.elementFromPoint(rect.left + x, rect.top + y) === canvas) {
+        m.zoomTo(m.getZoom() + step, {
+          center: [lon, lat],
+          offset: [x - rect.width / 2, y - rect.height / 2],
+        });
+        return;
+      }
+    }
+    if (step === 1) m.zoomIn();
+    else m.zoomOut();
+  }
   useImperativeHandle(ref, () => ({
     getView() {
       const current = map.current;
@@ -1024,10 +1049,10 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       });
     },
     zoomIn() {
-      map.current?.zoomIn();
+      zoomByStep(1);
     },
     zoomOut() {
-      map.current?.zoomOut();
+      zoomByStep(-1);
     },
     reset() {
       if (map.current) showWorld(map.current);
