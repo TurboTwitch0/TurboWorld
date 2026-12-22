@@ -114,6 +114,11 @@ def rotation(mode,flight_id):
             expect(chart).to_be_visible()
             chart.locator(".cinema-flight-attribution").scroll_into_view_if_needed()
             expect(chart.locator(".cinema-flight-attribution")).to_be_in_viewport()
+            source = chart.locator(".cinema-flight-attribution a")
+            expect(source).to_be_in_viewport(ratio=1)
+            target = source.bounding_box()
+            assert min(target["width"], target["height"]) >= 44, target
+            result["reportSource"] = target
             summary.tap()
             expect(chart).to_have_count(0)
             expect(by_button(page,"Follow")).to_have_attribute("aria-pressed","true")
