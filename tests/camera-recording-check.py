@@ -5,8 +5,8 @@ import subprocess
 
 from playwright.sync_api import expect, sync_playwright
 from browser_helpers import (BASE, OUTPUT, assert_video_advances, by_button, extension,
-                             launch, new_page, wait_for_globe,
-                             assert_recording_compatible, play_downloaded_clip)
+                             launch, new_page, wait_for_globe, stop_and_check_export,
+                             assert_recording_compatible, play_downloaded_clip, playback_summary)
 
 width = int(os.getenv("TW_WIDTH","1280"))
 height = int(os.getenv("TW_HEIGHT","860"))
@@ -55,7 +55,7 @@ def finish(panel, stop, view):
         assert visibility["video"] > 0.9 and visibility["stop"] >= 0.99, visibility
         passed(f"{view} keeps picture and Stop action together on the phone {visibility}")
     with page.expect_download(timeout=35000) as event:
-        stop.click()
+        stop_and_check_export(page, stop, globe=view == "3D")
     clip = out / (view + "-" + event.value.suggested_filename)
     event.value.save_as(clip)
     assert clip.stat().st_size > 4000
@@ -69,9 +69,7 @@ def finish(panel, stop, view):
     info["playback"] = {}
     for playback_engine in ("chromium", "webkit"):
         played = play_downloaded_clip(clip, playback_engine)
-        info["playback"][playback_engine] = {
-            "endTime": round(played["endTime"], 2), "duration": round(played["duration"], 2),
-            "frames": played["frames"], "samples": len(played["samples"])}
+        info["playback"][playback_engine] = playback_summary(played)
         passed(f"{view} clip plays start to end in {playback_engine}: {info['playback'][playback_engine]}")
     report["clips"][view] = info
     passed(f"{view} downloaded and decoded {info}")
@@ -149,5 +147,5 @@ with sync_playwright() as p:
         photo("failure")
         raise
     finally:
-        (out/"report.json").write_text(json.dumps(report,indent=2))
+        (out/"report.json").write_text(json.dumps(report,indent=2,allow_nan=False))
         browser.close()

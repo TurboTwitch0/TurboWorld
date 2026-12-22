@@ -67,7 +67,8 @@ function simpleBlock(track, relative, key = false) {
   payload[5] = 0xbb;
   return element(0xa3, [...payload]);
 }
-function buildWebm({ video = true, alpha = 1, blocks, knownClusterSize = false, extraClusterElement = false }) {
+function buildWebm({ video = true, alpha = 1, blocks, knownClusterSize = false, extraClusterElement = false,
+                     extraInfo = [], beforeInfo = [], timecode = 0 }) {
   const header = element(0x1a45dfa3, [
     ...element(0x4286, uint(1)),
     ...element(0x4282, ascii("webm")),
@@ -77,6 +78,7 @@ function buildWebm({ video = true, alpha = 1, blocks, knownClusterSize = false, 
   const info = element(0x1549a966, [
     ...element(0x2ad7b1, uint(1000000, 3)),
     ...element(0x4d80, ascii("tests")),
+    ...extraInfo,
   ]);
   const trackList = [
     ...trackEntry(1, 2, "A_OPUS"),
@@ -84,14 +86,14 @@ function buildWebm({ video = true, alpha = 1, blocks, knownClusterSize = false, 
   ];
   const tracks = element(0x1654ae6b, trackList);
   const clusterPayload = [
-    ...element(0xe7, uint(0)),
+    ...element(0xe7, uint(timecode)),
     ...(extraClusterElement ? element(0x5854, uint(0)) : []),
     ...blocks.flatMap(([track, time, key]) => simpleBlock(track, time, key)),
   ];
   const cluster = knownClusterSize
     ? element(0x1f43b675, clusterPayload)
     : [...idBytes(0x1f43b675), ...UNKNOWN, ...clusterPayload];
-  const segment = [...idBytes(0x18538067), ...UNKNOWN, ...info, ...tracks, ...cluster];
+  const segment = [...idBytes(0x18538067), ...UNKNOWN, ...beforeInfo, ...info, ...tracks, ...cluster];
   return new Blob([new Uint8Array([...header, ...segment])], { type: "video/webm;codecs=vp8,opus" });
 }
 
@@ -119,10 +121,35 @@ function readOutput(buffer) {
   const ebml = header(0);
   const segment = header(ebml.dataStart + ebml.size);
   let pos = segment.dataStart;
-  const result = { tracks: [], blocks: [], alpha: [] };
+  const result = { tracks: [], blocks: [], alpha: [], durations: [], cues: [], clusters: [] };
+  function children(el) {
+    const entries = [];
+    for (let i = el.dataStart; i < el.dataStart + el.size;) {
+      const child = header(i);
+      i = child.dataStart + child.size;
+      assert.ok(i <= el.dataStart + el.size);
+      entries.push(child);
+    }
+    return entries;
+  }
+  function numeric(el) {
+    return bytes.slice(el.dataStart, el.dataStart + el.size).reduce((value, b) => value*256+b, 0);
+  }
   while (pos < bytes.length) {
     const el = header(pos);
-    if (el.id === 0x1654ae6b) {
+    if (el.id === 0x1549a966) {
+      let p = el.dataStart;
+      while (p < el.dataStart + el.size) {
+        const child = header(p);
+        if (child.id === 0x4489) {
+          assert.equal(child.size, 8);
+          result.durations.push(new DataView(buffer).getFloat64(child.dataStart));
+        }
+        p = child.dataStart + child.size;
+      }
+      assert.equal(p, el.dataStart + el.size);
+      pos = p;
+    } else if (el.id === 0x1654ae6b) {
       let p = el.dataStart;
       const end = el.dataStart + el.size;
       while (p < end) {
@@ -149,7 +176,20 @@ function readOutput(buffer) {
         p = entryEnd;
       }
       pos = end;
+    } else if (el.id === 0x1c53bb6b) {
+      for (const cue of children(el)) {
+        assert.equal(cue.id, 0xbb);
+        const fields = children(cue);
+        const time = numeric(fields.find(field => field.id === 0xb3));
+        const address = children(fields.find(field => field.id === 0xb7));
+        const track = numeric(address.find(field => field.id === 0xf7));
+        const offset = numeric(address.find(field => field.id === 0xf1));
+        assert.equal(header(segment.dataStart + offset).id, 0x1f43b675);
+        result.cues.push({ time, track, offset });
+      }
+      pos = el.dataStart + el.size;
     } else if (el.id === 0x1f43b675) {
+      result.clusters.push(pos - segment.dataStart);
       const end = el.unknown ? bytes.length : el.dataStart + el.size;
       let p = el.dataStart;
       while (p < end) {
@@ -174,6 +214,70 @@ function readOutput(buffer) {
 const standardBlocks = [
   [1, 0, true], [2, 32, true], [1, 64], [2, 96], [2, 96], [1, 128], [2, 200], [1, 256], [1, 300],
 ];
+
+test("a streaming WebM declares its end in segment ticks, including a repaired final frame", async () => {
+  const source = buildWebm({
+    timecode: 7000,
+    blocks: [[2, 0, true], [2, 529], [2, 529], [1, 740]],
+  });
+  const fixed = await prepareRecordingBlob(source, { opaqueSource: true });
+  const out = readOutput(await fixed.arrayBuffer());
+  assert.deepEqual(out.durations, [7531]);
+  assert.deepEqual(out.cues, [{ time: 7000, track: 2, offset: out.clusters[0] }]);
+  assert.deepEqual(out.blocks.map(b => b.time), [0, 529, 530]);
+  assert.deepEqual(readOutput(await source.arrayBuffer()).durations, []);
+  const again = await prepareRecordingBlob(fixed, { opaqueSource: true });
+  assert.deepEqual(await again.arrayBuffer(), await fixed.arrayBuffer());
+});
+
+test("retain existing duration and avoid growing indexed or checksummed WebM headers", async () => {
+  const bytes = new Uint8Array(8);
+  new DataView(bytes.buffer).setFloat64(0, 275.25);
+  for (const [opts, expected] of [
+    [{ extraInfo: element(0x4489, bytes) }, [275.25]],
+    [{ extraInfo: element(0xbf, [1, 2, 3, 4]) }, []],
+    [{ beforeInfo: element(0x114d9b74, []) }, []],
+    [{ beforeInfo: element(0x1c53bb6b, []) }, []],
+    [{ knownClusterSize: true }, []],
+  ]) {
+    const source = buildWebm({ blocks: standardBlocks, ...opts });
+    const fixed = await prepareRecordingBlob(source, { opaqueSource: true });
+    const out = readOutput(await fixed.arrayBuffer());
+    assert.deepEqual(out.durations, expected);
+    assert.equal(out.blocks.filter(b => b.track === 2).length, 4);
+  }
+});
+
+test("an Info size crossing the one-byte limit keeps keyframe offsets valid", async () => {
+  const source = buildWebm({
+    extraInfo: element(0x5741, ascii("x".repeat(103))),
+    blocks: [[1, 0, true], [2, 35, true], [2, 85, true], [2, 134]],
+  });
+  const fixed = await prepareRecordingBlob(source, { opaqueSource: true });
+  const out = readOutput(await fixed.arrayBuffer());
+  assert.deepEqual(out.durations, [135]);
+  assert.deepEqual(out.cues, [{ time: 35, track: 2, offset: out.clusters[0] }]);
+  assert.deepEqual(out.blocks.map(b => b.time), [0, 35, 85, 134]);
+});
+
+test("unchanged media stays in contiguous ranges instead of one Blob per packet", async () => {
+  const blocks = Array.from({length: 1000}, (_, i) => [2, i * 30, i === 0]);
+  const recording = buildWebm({ blocks });
+  let slices = 0;
+  class MeasuredBlob extends Blob {
+    slice(...args) {
+      slices++;
+      return super.slice(...args);
+    }
+  }
+  const fixed = await prepareRecordingBlob(new MeasuredBlob([recording], { type: recording.type }),
+    { opaqueSource: true });
+  const out = readOutput(await fixed.arrayBuffer());
+  assert.equal(out.blocks.length, 1000);
+  assert.equal(out.tracks.find(t => t.type === 1).alpha, 0);
+  assert.deepEqual(out.durations, [29971]);
+  assert.ok(slices < 20, `unexpectedly created ${slices} blob slices for one range`);
+});
 
 test("false alpha metadata is cleared while audio and video frames survive", async () => {
   const source = buildWebm({ alpha: 1, blocks: standardBlocks });
@@ -258,10 +362,10 @@ test("audio between video-bearing clusters is kept while trailing clusters are r
     ...trackEntry(1, 2, "A_OPUS"), ...trackEntry(2, 1, "V_VP8", 1),
   ]);
   const cluster = (time, blocks) => [...idBytes(0x1f43b675), ...UNKNOWN,
-    ...element(0xe7, uint(time)), ...blocks.flatMap(([track, relative]) => simpleBlock(track, relative))];
+    ...element(0xe7, uint(time)), ...blocks.flatMap(([track, relative, key]) => simpleBlock(track, relative, key))];
   const clusters = [
-    cluster(0, [[1, 0], [2, 32], [1, 64]]),
-    cluster(100, [[1, 0], [1, 20], [2, 40], [2, 40], [1, 60]]),
+    cluster(0, [[1, 0, true], [2, 32, true], [1, 64]]),
+    cluster(100, [[1, 0], [1, 20], [2, 40, true], [2, 40], [1, 60]]),
     cluster(200, [[1, 0]]),
   ].flat();
   const source = new Blob([new Uint8Array([...header, ...idBytes(0x18538067), ...UNKNOWN, ...info, ...tracks, ...clusters])],
@@ -271,6 +375,12 @@ test("audio between video-bearing clusters is kept while trailing clusters are r
   assert.equal(out.tracks.find(t => t.type === 1).alpha, 0);
   assert.deepEqual(out.blocks.map(b => b.track), [1, 2, 1, 1, 1, 2, 2]);
   assert.deepEqual(out.blocks.map(b => b.time), [0, 32, 64, 0, 20, 40, 41]);
+  assert.deepEqual(out.durations, [142]);
+  assert.equal(out.clusters.length, 2);
+  assert.deepEqual(out.cues, [
+    { time: 32, track: 2, offset: out.clusters[0] },
+    { time: 140, track: 2, offset: out.clusters[1] },
+  ]);
 });
 
 test("known-size clusters still receive the alpha repair and stay valid", async () => {

@@ -28,7 +28,7 @@ export function useGlobeRecording(
   }
 
   useEffect(() => {
-    if (state !== "recording") return;
+    if (state === "idle") return;
     function hidden() {
       if (document.hidden) stop();
     }
@@ -108,25 +108,31 @@ export function useGlobeRecording(
         }
         release();
       };
-      recorder.onstop = () => {
+      recorder.onstop = async () => {
         release();
         if (session.current?.recorder !== recorder || failed) return;
-        session.current = null;
-        setState("idle");
-        if (rendered < 2 || !bytes) {
-          setNotice("Too few globe frames arrived to save a clip. Allow the view to load and retry.");
-          return;
-        }
-        const type = chunks[0].type || recorder.mimeType || "video/webm";
-        const suffix = type.includes("mp4") ? "mp4" : "webm";
-        const name = "turboworld-globe-" + Date.now() + "." + suffix;
-        const raw = new Blob(chunks, { type });
-        // The capture canvas is opaque. Clear Chromium's false alpha flag and
-        // trim trailing audio so the file plays in WebKit and GStreamer.
-        void prepareRecordingBlob(raw, { opaqueSource: true }).then(blob => {
+        setState("finishing");
+        setNotice("Capture stopped. Keep this tab open until the download starts.");
+        try {
+          if (rendered < 2 || !bytes) {
+            setNotice("Too few globe frames arrived to save a clip. Allow the view to load and retry.");
+            return;
+          }
+          const type = chunks[0].type || recorder.mimeType || "video/webm";
+          const suffix = type.includes("mp4") ? "mp4" : "webm";
+          const name = "turboworld-globe-" + Date.now() + "." + suffix;
+          const raw = new Blob(chunks, { type });
+          const blob = await prepareRecordingBlob(raw, { opaqueSource: true });
           download(name, blob, type);
-          setNotice("Globe clip saved to downloads.");
-        });
+          if (session.current?.recorder === recorder) setNotice("Globe clip saved to downloads.");
+        } catch {
+          if (session.current?.recorder === recorder) setNotice("Could not save the globe clip. Check available storage and try again.");
+        } finally {
+          if (session.current?.recorder === recorder) {
+            session.current = null;
+            setState("idle");
+          }
+        }
       };
       detach = globe.current.subscribeFrames(draw);
       if (!detach) throw new Error();

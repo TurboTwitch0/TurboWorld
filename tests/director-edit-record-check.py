@@ -3,8 +3,8 @@ import json
 import os
 import subprocess
 from playwright.sync_api import sync_playwright, expect
-from browser_helpers import (BASE, OUTPUT, new_page, launch, by_button,
-                             assert_recording_compatible, play_downloaded_clip)
+from browser_helpers import (BASE, OUTPUT, new_page, launch, by_button, stop_and_check_export,
+                             assert_recording_compatible, play_downloaded_clip, playback_summary)
 
 engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("director-" + engine)
@@ -84,7 +84,7 @@ with sync_playwright() as p:
         page.wait_for_function("document.querySelector('.cinema-footer').innerText.includes('2 / 2')", timeout=30000)
         page.screenshot(path=out / "recording.png", scale="css")
         with page.expect_download(timeout=30000) as info:
-            stop.click()
+            stop_and_check_export(page, stop, globe=True)
         clip = out / info.value.suggested_filename
         info.value.save_as(clip)
         metadata = json.loads(subprocess.check_output([
@@ -100,9 +100,7 @@ with sync_playwright() as p:
         report["playback"] = {}
         for playback_engine in ("chromium", "webkit"):
             played = play_downloaded_clip(clip, playback_engine)
-            report["playback"][playback_engine] = {
-                "endTime": round(played["endTime"], 2), "duration": round(played["duration"], 2),
-                "frames": played["frames"], "samples": len(played["samples"])}
+            report["playback"][playback_engine] = playback_summary(played)
             print("PASS", f"Downloaded Director clip plays start to end in {playback_engine}", report["playback"][playback_engine], flush=True)
         expect(by_button(page,"Atlas & tools")).to_be_enabled()
         report["checks"].append("Record real Cesium frames through a two-scene transition and decode the downloaded movie")
@@ -114,6 +112,6 @@ with sync_playwright() as p:
         (out/"failure.txt").write_text(page.locator("body").aria_snapshot())
         raise
     finally:
-        (out/"report.json").write_text(json.dumps(report,indent=2))
+        (out/"report.json").write_text(json.dumps(report,indent=2,allow_nan=False))
         browser.close()
-print(json.dumps(report, indent=2))
+print(json.dumps(report, indent=2, allow_nan=False))

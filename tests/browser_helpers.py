@@ -95,6 +95,39 @@ def assert_video_advances(video, min_frames=12, timeout=35000):
     })""", {"min":min_frames,"timeout":timeout})
 
 
+def stop_and_check_export(page, stop, *, globe=False):
+    """Hold the first WebM read to check locks, then return the original file bytes."""
+    if not page.evaluate("MediaRecorder.isTypeSupported('video/webm;codecs=vp8')"):
+        stop.click()  # Native MP4 needs no WebM preparation.
+        return
+    page.evaluate("""() => {
+      const slice = Blob.prototype.slice;
+      const gate = window.exportGate = { restore: () => { Blob.prototype.slice = slice } };
+      Blob.prototype.slice = function(...args) {
+        const part = slice.apply(this, args);
+        if (this.type.startsWith('video/webm') && args[0] === 0) {
+          gate.restore();
+          part.arrayBuffer = async () => {
+            await new Promise(resolve => { gate.release = resolve });
+            return Blob.prototype.arrayBuffer.call(part);
+          };
+        }
+        return part;
+      };
+    }""")
+    try:
+        stop.click()
+        page.wait_for_function("!!window.exportGate.release", timeout=12000)
+        expect(page.get_by_text("Preparing clip…", exact=True)).to_be_disabled()
+        expect(page.locator(".tw-camera-rec-badge")).to_have_count(0)
+        expect(page.get_by_text("Capture stopped.", exact=False)).to_be_visible()
+        if globe:
+            expect(by_button(page, "Atlas & tools")).to_be_disabled()
+        print("PASS Recording controls stay locked during WebM preparation", flush=True)
+    finally:
+        page.evaluate("() => { exportGate.restore(); exportGate.release?.(); delete window.exportGate }")
+
+
 def probe_recording(path):
     """Read stream metadata and packet timestamps from a downloaded recording."""
     if not which("ffprobe"):
@@ -102,7 +135,8 @@ def probe_recording(path):
     def probe(args):
         output = subprocess.check_output(["ffprobe", "-v", "error", *args, "-of", "json", str(path)], text=True)
         return json.loads(output)
-    streams = probe(["-show_streams"])["streams"]
+    description = probe(["-show_streams", "-show_format"])
+    streams = description["streams"]
     video = next((stream for stream in streams if stream["codec_type"] == "video"), None)
     audio = next((stream for stream in streams if stream["codec_type"] == "audio"), None)
     def packets(selector):
@@ -116,6 +150,7 @@ def probe_recording(path):
         "videoPts": video_pts,
         "audioPts": audio_pts,
         "alphaMode": (video or {}).get("tags", {}).get("alpha_mode"),
+        "duration": float(description["format"].get("duration", 0)),
         "videoDuration": video_pts[-1] if video_pts else None,
         "audioDuration": audio_pts[-1] if audio_pts else None,
         "videoFrames": len(video_pts),
@@ -135,6 +170,9 @@ def assert_recording_compatible(path, label="recording"):
         assert info["alphaMode"] in (None, "0"), f"{label}: false alpha metadata alpha_mode={info['alphaMode']}"
     times = info["videoPts"]
     assert times, f"{label}: no video packets"
+    if Path(path).suffix.lower() == ".webm" and video["codec_name"] in ("vp8", "vp9"):
+        assert 0 < info["duration"] - times[-1] < 0.25, (
+            f"{label}: invalid container duration {info['duration']} for last frame {times[-1]}")
     # Repeated video timestamps make some players jump or stall. They must move forward.
     duplicates = [index for index in range(1, len(times)) if times[index] <= times[index - 1]]
     assert not duplicates, f"{label}: duplicate or out-of-order video timestamps at packets {duplicates[:5]}"
@@ -161,6 +199,13 @@ def play_downloaded_clip(path, engine="chromium", timeout_ms=45000):
     assert completed.returncode == 0 and result and result.get("ok"), (
         f"{engine}: {path.name} playback check failed: {result or completed.stderr[-1200:]}")
     return result
+
+
+def playback_summary(played):
+    duration = played["duration"]
+    return {"endTime": round(played["endTime"], 3),
+            "duration": round(duration, 3) if duration is not None else None,
+            "seek": played.get("seek"), "frames": played["frames"], "samples": len(played["samples"])}
 
 
 def wait_for_globe(page, timeout=90000, stable_ms=800):

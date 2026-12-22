@@ -14,12 +14,13 @@ from playwright.sync_api import sync_playwright
 from browser_helpers import launch
 
 PLAYBACK_PAGE = """<!doctype html><meta charset="utf-8"><video id="clip" controls muted playsinline preload="auto"></video>
+<input id="file" type="file" hidden>
 <script>
 const video = document.getElementById('clip');
 const clip = window.__clip = { state: 'loading', samples: [], error: null, frames: 0, width: 0, height: 0, endTime: 0, lastTime: 0 };
 video.muted = true;
 video.addEventListener('loadedmetadata', () => {
-  clip.state = 'ready'; clip.duration = video.duration;
+  clip.state = 'ready'; clip.duration = Number.isFinite(video.duration) ? video.duration : null;
   clip.width = video.videoWidth; clip.height = video.videoHeight;
 });
 video.addEventListener('error', () => {
@@ -74,6 +75,27 @@ def play(path, engine, timeout_ms):
                         window.__clip.state = 'rejected'; window.__clip.error = String(error); finish();
                       });
                     })""", timeout_ms)
+                    if result["state"] == "ended" and suffix == ".webm":
+                        # Test seeking before playback in a fresh player. File input
+                        # supports random access even on a server without byte ranges.
+                        page.set_input_files("#file", path.resolve())
+                        result["seek"] = page.evaluate("""target => new Promise((resolve, reject) => {
+                          const video = document.createElement('video');
+                          video.muted = true;
+                          video.playsInline = true;
+                          video.preload = 'auto';
+                          document.body.append(video);
+                          const url = URL.createObjectURL(document.querySelector('#file').files[0]);
+                          const timer = setTimeout(() => reject(new Error('File seek timed out')), 15000);
+                          video.onerror = () => reject(new Error(video.error?.message || 'File seek failed'));
+                          video.onloadeddata = () => { video.currentTime = target; };
+                          video.onseeked = () => {
+                            clearTimeout(timer);
+                            URL.revokeObjectURL(url);
+                            resolve({target, actual:video.currentTime, readyState:video.readyState});
+                          };
+                          video.src = url;
+                        })""", result["endTime"] / 2)
                 finally:
                     browser.close()
         finally:
@@ -83,6 +105,13 @@ def play(path, engine, timeout_ms):
     assert not result["error"], f"{engine} playback error for {path.name}: {result['error']}"
     assert result["width"] > 0 and result["height"] > 0, f"{engine} has no picture for {path.name}: {result}"
     assert result["endTime"] > 0.2, f"{engine} ended too early for {path.name}: {result}"
+    if suffix == ".webm":
+        duration = result["duration"]
+        assert duration and abs(duration - result["endTime"]) < 0.25, (
+            f"{engine} incorrect initial duration for {path.name}: {duration} vs {result['endTime']}")
+        seek = result["seek"]
+        assert seek["readyState"] >= 2 and abs(seek["target"] - seek["actual"]) < 0.15, (
+            f"{engine} did not seek to the middle of {path.name}: {seek}")
     samples = result["samples"]
     if result["endTime"] > 1.2:
         assert samples and samples[0] < min(1.5, result["endTime"] / 2) and max(samples) > samples[0], (
@@ -102,7 +131,7 @@ if __name__ == "__main__":
     path, engine = sys.argv[1], sys.argv[2]
     timeout_ms = int(sys.argv[3]) if len(sys.argv) > 3 else 45000
     try:
-        print(json.dumps(play(path, engine, timeout_ms)), flush=True)
+        print(json.dumps(play(path, engine, timeout_ms), allow_nan=False), flush=True)
     except Exception as error:
         print(json.dumps({"ok": False, "engine": engine, "error": str(error)}), flush=True)
         raise

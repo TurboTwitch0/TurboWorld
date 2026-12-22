@@ -8,11 +8,13 @@
  * caller knows the source had no alpha channel, and leaves genuine alpha
  * recordings untouched.
  *
- * It also repairs two capture quirks without re-encoding the media:
+ * It also repairs capture timing without re-encoding the media:
  * - Two video frames can share a millisecond timestamp. Later duplicates move
  *   forward by 1 ms so timestamps stay strictly increasing.
  * - Audio captured from a live element can run past the last video frame.
  *   Trailing audio blocks after the last video frame are dropped.
+ * - A streaming recording has no duration or seek table. Supply the end
+ *   of its video timeline and index clusters containing keyframes.
  *
  * Unsupported, truncated or malformed input is returned unchanged. MP4 and
  * non-WebM inputs are never touched.
@@ -20,6 +22,10 @@
 
 const EBML_ID = 0x1a45dfa3;
 const SEGMENT_ID = 0x18538067;
+const INFO_ID = 0x1549a966;
+const DURATION_ID = 0x4489;
+const CRC32_ID = 0xbf;
+const CUES_ID = 0x1c53bb6b;
 const TRACKS_ID = 0x1654ae6b;
 const TRACK_ENTRY_ID = 0xae;
 const TRACK_NUMBER_ID = 0xd7;
@@ -36,10 +42,57 @@ const LEVEL_ONE_IDS = new Set([
   0x1043a770, // Chapters
   0x1254c367, // Tags
   0x1941a469, // Attachments
-  0x1c53bb6b, // Cues
+  CUES_ID,
 ]);
 const MAX_TRACKS_BYTES = 1024 * 1024;
 const READ_CHUNK = 65536;
+
+// Chrome writes a small Segment Info followed by Tracks and unindexed,
+// unknown-size Clusters. Never move data referenced by a seek table or Cues.
+// Duration is a big-endian float measured in the same ticks as block times.
+async function addDuration(reader, info, ticks) {
+  const size = info.size + 11; // ID (2), size (1), float64 (8)
+  if (size >= 0x3fff || !Number.isSafeInteger(ticks) || ticks <= 1) return null;
+  const bytes = await reader.read(info.dataStart, info.size);
+  if (!bytes) return null;
+  for (let pos = 0; pos < bytes.length;) {
+    const child = readHeader(bytes, pos);
+    if (!child || child.unknown || child.id === DURATION_ID || child.id === CRC32_ID) return null;
+    pos = child.dataStart + child.size;
+    if (pos > bytes.length) return null;
+  }
+  const length = size < 0x7f ? [0x80 | size] : [0x40 | (size >> 8), size & 0xff];
+  const header = new Uint8Array([0x15, 0x49, 0xa9, 0x66, ...length]);
+  const duration = new Uint8Array(11);
+  duration.set([0x44, 0x89, 0x88]);
+  new DataView(duration.buffer).setFloat64(3, ticks);
+  return new Blob([header, bytes, duration]);
+}
+
+// Put the index before the first Cluster so a player can seek immediately.
+// Fixed-width fields let us account for the index's own size in every
+// Segment-relative position. Timestamp repairs never change block lengths.
+function seekTable(cues, segmentStart, headerGrowth) {
+  if (!cues.length || cues.length > 65536) return null;
+  const length = cues.length * 19;
+  const bytes = new Uint8Array(8 + length);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(0, CUES_ID);
+  view.setUint32(4, 0x10000000 | length); // four-byte EBML size
+  let pos = 8;
+  for (const { time, track, start } of cues) {
+    const offset = start - segmentStart + headerGrowth + bytes.length;
+    if (!Number.isSafeInteger(time) || time < 0 || time > 0xffffffff ||
+        offset > 0xffffffff || track < 1 || track > 255) return null;
+    // CuePoint containing CueTime, CueTrackPositions, CueTrack and CueClusterPosition.
+    bytes.set([0xbb, 0x91, 0xb3, 0x84], pos);
+    view.setUint32(pos + 4, time);
+    bytes.set([0xb7, 0x89, 0xf7, 0x81, track, 0xf1, 0x84], pos + 8);
+    view.setUint32(pos + 15, offset);
+    pos += 19;
+  }
+  return bytes;
+}
 
 function vintLength(first) {
   if (!first) return 0;
@@ -181,14 +234,14 @@ class BlobReader {
 /**
  * Copy one unknown-size Cluster. Chromium ends such a cluster at the next
  * level-1 element (usually the next Cluster) instead of storing a size.
- * Audio blocks wait in `pending` until a video block arrives. At the end of
- * the file anything still pending is audio after the last video frame and is
- * dropped. The same pending queue crosses cluster boundaries, so audio between
- * two clusters that both contain video is kept.
+ * Keep contiguous bytes as one Blob range across clusters. Only split at
+ * edited timestamps, then end the final range at the last video frame.
+ * This retains audio between frames without allocating a Blob per packet.
  * @returns {Promise<number>} offset of the next level-1 element or the file end
  */
-async function rebuildCluster(reader, cluster, videoTracks, pending, parts, state) {
+async function rebuildCluster(reader, cluster, videoTracks, parts, state) {
   const blob = reader.blob;
+  let indexed = false;
   let clusterTime = 0;
   let pos = cluster.dataStart;
   while (pos < blob.size) {
@@ -204,7 +257,6 @@ async function rebuildCluster(reader, cluster, videoTracks, pending, parts, stat
       let value = 0;
       for (let i = 0; i < raw.length; i++) value = value * 256 + raw[i];
       clusterTime = value;
-      pending.push(blob.slice(el.start, end));
     } else if (el.id === SIMPLE_BLOCK_ID) {
       const prefix = await reader.read(el.dataStart, Math.min(12, el.size));
       if (!prefix) throw new Error("Truncated WebM block");
@@ -214,9 +266,7 @@ async function rebuildCluster(reader, cluster, videoTracks, pending, parts, stat
       const rawTime = (prefix[at] << 8) | prefix[at + 1];
       const signed = rawTime >= 0x8000 ? rawTime - 0x10000 : rawTime;
       if (videoTracks.has(track.value)) {
-        state.sawVideo = true;
-        for (const part of pending) parts.push(part);
-        pending.length = 0;
+        state.videoEnd = end;
         let relative = signed;
         let time = clusterTime + signed;
         if (time <= state.lastVideoTime) {
@@ -228,16 +278,16 @@ async function rebuildCluster(reader, cluster, videoTracks, pending, parts, stat
           }
         }
         if (time > state.lastVideoTime) state.lastVideoTime = time;
+        if (!indexed && (prefix[at + 2] & 0x80)) {
+          state.cues.push({ time, track: track.value, start: cluster.start });
+          indexed = true;
+        }
         if (relative !== signed) {
           const timecodeAt = el.dataStart + at;
-          parts.push(blob.slice(el.start, timecodeAt));
+          parts.push(blob.slice(state.rangeStart, timecodeAt));
           parts.push(new Uint8Array([(relative >> 8) & 0xff, relative & 0xff]));
-          parts.push(blob.slice(timecodeAt + 2, end));
-        } else {
-          parts.push(blob.slice(el.start, end));
+          state.rangeStart = timecodeAt + 2;
         }
-      } else {
-        pending.push(blob.slice(el.start, end));
       }
     } else {
       throw new Error("Unsupported WebM cluster element");
@@ -259,26 +309,35 @@ async function rebuildWebm(blob, opaqueSource) {
   if (!segment.unknown && segmentEnd > blob.size) return blob;
 
   const parts = [blob.slice(0, segment.dataStart)];
-  const pending = [];
-  const state = { lastVideoTime: -Infinity, sawVideo: false, sawKnownCluster: false };
+  const state = { lastVideoTime: -Infinity, videoEnd: -1, rangeStart: -1, cues: [] };
+  let firstClusterSlot = -1;
   let tracks = null;
+  let info = null;
+  let canGrow = segment.unknown;
   let pos = segment.dataStart;
   while (pos < segmentEnd) {
     const el = await reader.header(pos);
     if (!el) return blob;
     if (el.unknown) {
       if (el.id !== CLUSTER_ID || !segment.unknown || !tracks) return blob;
-      pending.push(blob.slice(el.start, el.dataStart));
+      if (firstClusterSlot < 0) firstClusterSlot = parts.length;
+      if (state.rangeStart < 0) state.rangeStart = el.start;
       const videoTracks = new Set(tracks.filter(t => t.type === 1).map(t => t.number));
-      pos = await rebuildCluster(reader, el, videoTracks, pending, parts, state);
+      pos = await rebuildCluster(reader, el, videoTracks, parts, state);
       continue;
     }
-    if (pending.length) {
-      for (const part of pending) parts.push(part);
-      pending.length = 0;
+    if (state.rangeStart >= 0) {
+      parts.push(blob.slice(state.rangeStart, el.start));
+      state.rangeStart = -1;
     }
     const end = el.dataStart + el.size;
     if (end > segmentEnd) return blob;
+    if (el.id === INFO_ID && !info && !tracks) {
+      info = { ...el, slot: parts.length };
+    } else if (el.id !== TRACKS_ID || tracks) {
+      // Preserve offsets for every layout outside the streamed recorder format.
+      canGrow = false;
+    }
     if (el.id === TRACKS_ID) {
       if (el.size > MAX_TRACKS_BYTES) return blob;
       const raw = await reader.read(el.dataStart, el.size);
@@ -296,7 +355,6 @@ async function rebuildWebm(blob, opaqueSource) {
       parts.push(blob.slice(el.start, el.dataStart), bytes);
     } else if (el.id === CLUSTER_ID) {
       if (!tracks) return blob;
-      state.sawKnownCluster = true;
       parts.push(blob.slice(el.start, end));
     } else {
       parts.push(blob.slice(el.start, end));
@@ -304,8 +362,21 @@ async function rebuildWebm(blob, opaqueSource) {
     pos = end;
   }
   if (segment.unknown && pos < blob.size) return blob;
-  if (pending.length && !state.sawVideo && !state.sawKnownCluster) return blob;
-  // Anything still pending came after the last video frame. Drop it.
+  if (firstClusterSlot >= 0 && state.videoEnd < 0) return blob;
+  if (state.rangeStart >= 0 && state.videoEnd > state.rangeStart) {
+    parts.push(blob.slice(state.rangeStart, state.videoEnd));
+  }
+  if (canGrow && info && firstClusterSlot >= 0) {
+    // SimpleBlock does not specify the final frame's length. Use the first
+    // tick past that frame, without assuming a frame rate for a variable feed.
+    const replacement = await addDuration(reader, info, state.lastVideoTime + 1);
+    if (replacement) {
+      const growth = replacement.size - parts[info.slot].size;
+      parts[info.slot] = replacement;
+      const cues = seekTable(state.cues, segment.dataStart, growth);
+      if (cues) parts.splice(firstClusterSlot, 0, cues);
+    }
+  }
   if (segmentEnd < blob.size) parts.push(blob.slice(segmentEnd));
   return new Blob(parts, { type: blob.type });
 }

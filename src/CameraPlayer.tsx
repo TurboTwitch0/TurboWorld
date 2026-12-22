@@ -488,7 +488,7 @@ function DirectCameraPlayer({
   useEffect(() => {
     if (!recording) return;
     const started = performance.now();
-    const timer = window.setInterval(
+    const timer = finishing ? undefined : window.setInterval(
       () => setElapsed(Math.floor((performance.now() - started) / 1000)), 1000,
     );
     const warn = (event: BeforeUnloadEvent) => {
@@ -500,7 +500,7 @@ function DirectCameraPlayer({
       window.clearInterval(timer);
       window.removeEventListener("beforeunload", warn);
     };
-  }, [recording]);
+  }, [recording, finishing]);
 
   useEffect(() => {
     const element = playerRef.current;
@@ -927,34 +927,40 @@ function DirectCameraPlayer({
         bytes += event.data.size;
         if (bytes >= 200 * 1024 * 1024 && recorder.state === "recording") stopRecording();
       };
-      recorder.onstop = () => {
+      recorder.onstop = async () => {
+        if (recorderRef.current !== recorder) return;
         const chunks = chunksRef.current;
         chunksRef.current = [];
-        recorderRef.current = null;
         stopCapturedTracks();
         if (!mounted.current) return;
-        setRecording(false);
-        setFinishing(false);
-        if (!saveRequested.current) return;
-        const type = recorder.mimeType || "video/webm";
-        const raw = new Blob(chunks, { type });
-        if (!raw.size) {
-          setRecordingMessage(
-            "No video frames were captured. The provider may prevent recording; no empty clip was downloaded.",
-          );
-          return;
-        }
-        const name = camera.title.replace(/[^a-z0-9_-]+/gi, "-").slice(0, 70) || "camera";
-        const extension = raw.type.includes("mp4") ? "mp4" : "webm";
-        // Camera captures have no alpha channel. Clear Chromium's false alpha
-        // flag and trim trailing audio so the file plays in WebKit and GStreamer.
-        void prepareRecordingBlob(raw, { opaqueSource: true }).then(blob => {
+        setFinishing(true);
+        try {
+          if (!saveRequested.current) return;
+          const type = recorder.mimeType || "video/webm";
+          const raw = new Blob(chunks, { type });
+          if (!raw.size) {
+            setRecordingMessage(
+              "No video frames were captured. The provider may prevent recording; no empty clip was downloaded.",
+            );
+            return;
+          }
+          const name = camera.title.replace(/[^a-z0-9_-]+/gi, "-").slice(0, 70) || "camera";
+          const extension = raw.type.includes("mp4") ? "mp4" : "webm";
+          const blob = await prepareRecordingBlob(raw, { opaqueSource: true });
           download(`turboworld-${name}-${Date.now()}.${extension}`, blob, blob.type);
-          if (!mounted.current) return;
-          setRecordingMessage(
+          if (mounted.current && saveRequested.current) setRecordingMessage(
             "Clip downloaded. Nothing was uploaded or stored in the cloud.",
           );
-        });
+        } catch {
+          if (mounted.current && saveRequested.current)
+            setRecordingMessage("Could not save this clip. Check available storage and try again.");
+        } finally {
+          if (mounted.current && recorderRef.current === recorder) {
+            recorderRef.current = null;
+            setRecording(false);
+            setFinishing(false);
+          }
+        }
       };
       recorder.onerror = () => {
         saveRequested.current = false;
@@ -1079,7 +1085,7 @@ function DirectCameraPlayer({
             )}
           </div>
         )}
-        {recording && (
+        {recording && !finishing && (
           <span
             className="tw-camera-rec-badge"
             role="status"
@@ -1099,7 +1105,7 @@ function DirectCameraPlayer({
                 className="tw-camera-record-stop"
                 disabled={finishing}
                 onClick={stopRecording}
-                aria-label={`Stop recording ${camera.title} and download`}
+                aria-label={finishing ? `Preparing ${camera.title} for download` : `Stop recording ${camera.title} and download`}
               >
                 <Square size={11} fill="currentColor" />
                 {finishing ? "Preparing clip…" : "Stop & download"}
@@ -1147,7 +1153,7 @@ function DirectCameraPlayer({
             )}
           </div>
           <p aria-live="polite">
-            {recordingMessage ||
+            {finishing ? "Capture stopped. Keep this tab open until the download starts." : recordingMessage ||
               (!recordingSupported
                 ? "This browser doesn’t support camera recording."
                 : !useCors

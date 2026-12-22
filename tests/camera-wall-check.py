@@ -7,13 +7,14 @@ import subprocess
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from browser_helpers import (BASE, OUTPUT, by_button, extension, launch, new_page, assert_video_advances,
-                             assert_recording_compatible, play_downloaded_clip)
+                             assert_recording_compatible, play_downloaded_clip, playback_summary)
 
 engine = os.getenv("TW_ENGINE","chromium")
 out = OUTPUT / ("camera-wall-" + engine)
 out.mkdir(parents=True,exist_ok=True)
 checks = []
 errors = []
+wall_playback = {}
 source = Path(__file__).resolve().parent.parent / "src"
 snapshots = ["geonet-"+slug for slug in re.findall(r'slug: "([^"]+)"',(source/"geonetCameras.ts").read_text())] + ["noaa-brw","noaa-spo"]
 assert len(snapshots)>=13
@@ -89,12 +90,9 @@ def run():
         compat = assert_recording_compatible(clip, "Camera wall recording")
         if compat:
             assert compat["video"]["codec_name"] not in ("vp8", "vp9") or compat["alphaMode"] in (None, "0")
-        wall_playback = {}
         for playback_engine in ("chromium", "webkit"):
             played = play_downloaded_clip(clip, playback_engine)
-            wall_playback[playback_engine] = {
-                "endTime": round(played["endTime"], 2), "duration": round(played["duration"], 2),
-                "frames": played["frames"], "samples": len(played["samples"])}
+            wall_playback[playback_engine] = playback_summary(played)
             record(f"Wall clip plays start to end in {playback_engine}: {wall_playback[playback_engine]}")
     else:
         expect(start).to_be_disabled()
@@ -226,5 +224,5 @@ with sync_playwright() as p:
         snap("error")
         raise
     finally:
-        (out/"wall.json").write_text(json.dumps({"checks":checks,"errors":errors},indent=2))
+        (out/"wall.json").write_text(json.dumps({"checks":checks,"errors":errors,"playback":wall_playback},indent=2,allow_nan=False))
         browser.close()

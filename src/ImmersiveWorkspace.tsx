@@ -948,7 +948,7 @@ export default function ImmersiveWorkspace({
       {recordingGlobe && (panel !== "director" || !panelOpen) && (
         <button type="button" className="cinema-record cinema-record-stop"
           disabled={clip.state === "finishing"} onClick={clip.stop}>
-          <Square size={14} /> Stop &amp; download
+          <Square size={14} /> {clip.state === "finishing" ? "Preparing clip…" : "Stop & download"}
         </button>
       )}
       {date && comparison && (
