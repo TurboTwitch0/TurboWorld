@@ -78,18 +78,20 @@ def hidden_interval(view):
 def run():
     page.add_init_script("("+script+")()")
     page.goto(BASE,wait_until="domcontentloaded")
-    page.wait_for_function("Number(document.querySelector('.world-map')?.dataset.trackedAircraft)>0",timeout=70000)
-    page.wait_for_function("pollProbe.log.length>=8 && Object.values(pollProbe.active).every(n=>!n)")
-    assert calls("flights")==1
-    assert calls("iss")==1
-    for key in ("cameraslondon","camerascalifornia","events","markets","earthquakes","news"):
-        assert calls(key)==1,key
+    # Exercise the rapid switches as soon as the initial requests settle.
+    # Waiting for a software GPU first can cross the next 8 s flight / ISS poll.
+    page.wait_for_function("pollProbe.log.length>=8 && Object.values(pollProbe.active).every(n=>!n)", polling=50)
+    initial = page.evaluate("pollProbe.log.map(e=>e.name)")
+    assert sorted(initial) == sorted(["flights","iss","cameraslondon","camerascalifornia",
+                                      "events","markets","earthquakes","news"]), initial
     for _ in range(3):
         change(True)
         change(False)
     page.wait_for_timeout(450)
     assert calls()==8,page.evaluate("pollProbe.log")
+    report["rapidSwitchElapsedMs"] = page.evaluate("Date.now()-pollProbe.log[0].at")
     record("Eight independent sources, no duplicate initial polls or refetch burst after rapid tab switches")
+    page.wait_for_function("Number(document.querySelector('.world-map')?.dataset.trackedAircraft)>0",timeout=70000)
     hidden_interval("atlas")
     by_button(page,"Layers").click()
     check=page.get_by_role("checkbox",name="Automatic feed updates",exact=True)

@@ -135,7 +135,7 @@ def projection(mode, scale, bounds, view):
     return globe
 
 
-def angles(markers, items, project, match):
+def angles(markers, items, project):
     # Discard ambiguous matches by distance alone before reading heading.
     reports = []
     for item in items:
@@ -144,12 +144,11 @@ def angles(markers, items, project, match):
         position = project(item["lon"], item["lat"], altitude if isinstance(altitude,(float,int)) else 0)
         reports.append((position, item["id"], details.get("heading")))
     deviations = []
-    for x, y, crop in markers:
+    for x, y, (residual, angle) in markers:
         order = sorted((math.dist((x,y), pt), fid, bearing) for pt, fid, bearing in reports)
         if order[0][0] > 8 or order[1][0] < 13 or order[0][2] is None:
             continue
         _, flight, actual = order[0]
-        residual, angle = match(crop)
         delta = round(abs((angle-actual+180) % 360-180), 2)
         deviations.append({"id":flight, "heading":actual, "measured":angle,
                            "difference":delta, "residual":round(residual,3)})
@@ -177,15 +176,20 @@ def record(mode, label):
     items = latest
     path = out / (mode + "-" + label + ".png")
     page.screenshot(path=path, scale="css", timeout=45000)
-    markers = list(blobs(Image.open(path)))
     sprite = page.evaluate("window.__planeTexture.toDataURL()")
     measure = fit_angles(Image.open(BytesIO(base64.b64decode(sprite.split(',')[1]))))
-    samples = angles(markers, items, projection(mode, scale, layer.bounding_box(), view), measure)
+    # Desert features can have the same colour and dimensions as a plane.
+    # Also require a rotated sprite match with at most 20% pixel disagreement.
+    # Keep all candidates for the independent heading and raw count checks.
+    with Image.open(path) as image:
+        markers = [(x, y, measure(crop)) for x, y, crop in blobs(image)]
+    silhouettes = sum(residual <= 0.20 for _, _, (residual, _) in markers)
+    samples = angles(markers, items, projection(mode, scale, layer.bounding_box(), view))
     result = {"map":mode, "level":label, "scale":round(scale,1), "reports":len(items),
-              "shown":shown, "pixels":len(markers), "orientations":samples}
+              "shown":shown, "pixels":len(markers), "silhouettes":silhouettes, "orientations":samples}
     report["checks"].append(result)
     print({**result, "orientations":len(samples)}, flush=True)
-    assert shown and markers, result
+    assert shown and markers and silhouettes, result
     return result
 
 
@@ -252,7 +256,7 @@ def check_map(mode):
     if mode == "atlas":
         print(f"Atlas responses: {tiles.completed} completed, {len(tiles.failures)} failed",flush=True)
         assert not tiles.failures, tiles.failures[:5]
-    for key in ("shown","pixels"):
+    for key in ("shown","pixels","silhouettes"):
         assert views[0][key]<views[1][key]<views[2][key],(mode,key,[v[key] for v in views])
     samples = [s for view in views for s in view["orientations"]]
     deviations = [s["difference"] for s in samples]
