@@ -2214,8 +2214,22 @@ export default function App() {
                   ) : (
                     <>
                       <span className="micro-label" role="status">
-                        OBSERVATIONS &amp; PLACES {searchingPlaces && "· SEARCHING"}
+                        {!searchingPlaces ? "OBSERVATIONS & PLACES"
+                          : references.loading && online.loading ? "SEARCHING PLACES"
+                          : references.loading ? "SEARCHING CATALOGUE" : "SEARCHING ONLINE"}
                       </span>
+                      {references.error && (
+                        <div className="search-provider-error" role="status">
+                          <span>{references.error}</span>
+                          <button onClick={references.retry}>Retry catalogue</button>
+                        </div>
+                      )}
+                      {online.error && (
+                        <div className="search-provider-error" role="status">
+                          <span>{online.error}</span>
+                          <button onClick={online.retry}>Retry place search</button>
+                        </div>
+                      )}
                       {searchMatches.map((o) => (
                         <button key={o.kind + ":" + o.id} onClick={() => {
                           if (o.kind === "search") {
@@ -2239,22 +2253,6 @@ export default function App() {
                           </p>
                         )}
                     </>
-                  )}
-                  {references.error && (
-                    <div className="search-provider-error" role="status">
-                      <span>{references.error}</span>
-                      <button onClick={references.retry}>Retry catalogue</button>
-                    </div>
-                  )}
-                  {online.error && (
-                    <div className="search-provider-error" role="status">
-                      <span>{online.error}</span>
-                      <button
-                        onClick={online.retry}
-                      >
-                        Retry place search
-                      </button>
-                    </div>
                   )}
                 </div>
               )}

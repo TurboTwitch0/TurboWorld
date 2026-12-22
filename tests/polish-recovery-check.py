@@ -141,14 +141,34 @@ with sync_playwright() as p:
         # Place failure must provide an actionable retry and recover actual results.
         search = page.get_by_role('textbox', name='Search the world', exact=True)
         state['search'] = 'fail'
+        # The two providers finish independently. Hold the real local index
+        # until the online error arrives, then verify both transitions.
+        catalogue = []
+        page.route('**/reference/lookup-v*/routes.json', lambda route: catalogue.append(route), times=1)
         search.fill('Lisbon')
         error = page.locator('.search-provider-error')
         expect(error).to_contain_text('Isolated test connection failure', timeout=25000)
-        expect(error.get_by_role('button', name='Retry place search', exact=True)).to_be_visible()
+        retry_place = error.get_by_role('button', name='Retry place search', exact=True)
+        expect(retry_place).to_be_visible()
+        wait_until(page, lambda: bool(catalogue), timeout=5000)
+        expect(page.locator('.search-results')).to_contain_text('SEARCHING CATALOGUE')
+        catalogue[0].continue_()
+        local = page.locator('.search-results > button').first
+        expect(local).to_contain_text('PT · GeoNames', timeout=6500)
+        expect(local).to_contain_text('Lisbon')
         assert 'SEARCHING' not in page.locator('.search-results').inner_text()
+        expect(retry_place).to_be_in_viewport(ratio=1)
+        expect(local).to_be_in_viewport(ratio=1)
         page.screenshot(path=str(out / 'place-search-failure.png'), full_page=True)
+        page.set_viewport_size({'width': 320, 'height': 568})
+        expect(retry_place).to_be_in_viewport(ratio=1)
+        expect(local).to_be_in_viewport(ratio=1)
+        assert page.locator('.search-results').evaluate('el => el.scrollWidth <= el.clientWidth')
+        page.screenshot(path=str(out / 'place-search-phone.png'))
+        page.set_viewport_size({'width': 1440, 'height': 1000})
+        passed('A late catalogue result keeps online retry and the top local match in view at desktop and phone sizes')
         state['search'] = 'live'
-        error.get_by_role('button', name='Retry place search', exact=True).click()
+        retry_place.click()
         expect(error).to_have_count(0, timeout=25000)
         wait_until(page, lambda: len(state['searchResponses']) > 0, timeout=45000)
         real_places = state['searchResponses'][-1]['items']
@@ -162,7 +182,7 @@ with sync_playwright() as p:
         state['search'] = 'hold'
         search.fill('Reykjavik')
         wait_until(page, lambda: state['held'] is not None, timeout=10000)
-        expect(page.locator('.search-results')).to_contain_text('SEARCHING')
+        expect(page.locator('.search-results')).to_contain_text('SEARCHING ONLINE')
         assert not page.locator('.search-results').get_by_role('button').filter(has_text=first_place).count()
         search.fill('x')
         expect(page.locator('.search-results')).to_contain_text('EXPLORE THE WORLD')
