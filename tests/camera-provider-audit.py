@@ -44,11 +44,13 @@ def media_sample(page):
             continue
     return None
 
+# Operator iframes may need WPE's native HLS demuxer. Set the default before
+# starting Playwright. Its driver inherits the environment at startup and
+# launches the browser later, even if Python's environment has since changed.
+if engine == "webkit" and sys.platform.startswith("linux"):
+    os.environ.setdefault("WEBKIT_GST_ENABLE_HLS_SUPPORT", "1")
+
 with sync_playwright() as p:
-    # WPE disables its native HLS demuxer by default. An operator iframe can
-    # rely on it even when TurboWorld's own player can fall back to HLS.js.
-    if engine == "webkit" and sys.platform.startswith("linux"):
-        os.environ.setdefault("WEBKIT_GST_ENABLE_HLS_SUPPORT", "1")
     browser = launch(p, engine)
     page = browser.new_page(viewport={"width": 720, "height": 720})
     page.on("pageerror", lambda e: errors.append(str(e).splitlines()[0][:200]))
