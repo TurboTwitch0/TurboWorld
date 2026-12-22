@@ -31,6 +31,21 @@ with sync_playwright() as p:
  aircraft.select_option('emergency')
  assert page.locator('select[aria-label="Aircraft filter"]').input_value()=='emergency'
  aircraft.select_option('airborne')
+ # Night-time scans can legitimately have fewer than 51 airborne aircraft.
+ # Check the short list first, then find a dense live region for pagination.
+ more=page.get_by_role('button',name=re.compile('^Show 50 more'))
+ matches=page.locator('.explorer-result-count span[aria-live]')
+ picker=page.get_by_role('combobox',name='Live flight region',exact=True)
+ for region in ('london','los-angeles','tokyo'):
+  total=int(re.search(r'of ([\d,]+) matches',matches.inner_text()).group(1).replace(',',''))
+  if total>50:break
+  expect(page.locator('.activity-item')).to_have_count(total)
+  expect(more).to_have_count(0)
+  passed(f'{picker.input_value()} shows all {total} airborne matches without a redundant next page')
+  picker.select_option(region)
+  expect(picker).to_have_value(region)
+  expect(page.locator('.activity-item').first).to_be_visible(timeout=45000)
+  expect(aircraft).to_have_value('airborne')
  sort=page.locator('.explorer-selects select').last;sort.select_option('speed')
  descriptions=page.locator('.activity-item .activity-text p').all_text_contents()
  speeds=[]
@@ -40,8 +55,8 @@ with sync_playwright() as p:
  assert len(speeds)>10,(descriptions,speeds)
  assert speeds==sorted(speeds,reverse=True),speeds
  passed('Activity and map share aircraft classification; Fastest sorts actual reported speeds')
- more=page.get_by_role('button',name=re.compile('^Show 50 more'))
  before=page.locator('.activity-item').count()
+ assert before==50,(picker.input_value(),matches.inner_text())
  expect(more).to_be_visible();more.click()
  assert page.locator('.activity-item').count()>before
  page.get_by_role('button',name='Reset',exact=True).click()
