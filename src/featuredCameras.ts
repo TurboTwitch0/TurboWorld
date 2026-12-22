@@ -49,8 +49,8 @@ const youtubeLiveSources: YouTubeLiveCamera[] = [
     operator: "Whitsunday Reflections",
     sourcePage:
       "https://www.webcamtaxi.com/en/australia/queensland/airlie-beach-cam.html",
-    verifiedVideoId: "09kxk_KOx-U",
-    youtubeVideoId: "09kxk_KOx-U",
+    verifiedVideoId: "7EqdsR1KAq0",
+    youtubeVideoId: "7EqdsR1KAq0",
   },
   {
     id: "live-auckland-viaduct",
@@ -65,7 +65,7 @@ const youtubeLiveSources: YouTubeLiveCamera[] = [
     operator: "Auckland Viaduct View",
     sourcePage:
       "https://www.webcamtaxi.com/en/new-zealand/auckland-region/viaduct-harbour-cam.html",
-    verifiedVideoId: "nLCMw_Fh0u0",
+    verifiedVideoId: "wVtzYZkjQS8",
     youtubeChannelId: "UCfNoVlW5-BHsoCKTGs_F0WQ",
   },
   {
@@ -111,9 +111,9 @@ const youtubeLiveSources: YouTubeLiveCamera[] = [
     region: "brazil",
     operator: "FVF DRONE LIVES 24H",
     sourcePage:
-      "https://www.webcamtaxi.com/en/brazil/rio-grande-do-norte/natal-beach-cam.html",
-    verifiedVideoId: "8quWDK9i-v0",
-    youtubeVideoId: "8quWDK9i-v0",
+      "https://seetheview.com/cam/1054/praia-dos-artistas-forte-dos-reis-magos-ponte-newton-navarro-natal-live",
+    verifiedVideoId: "REMzX0-Sths",
+    youtubeVideoId: "REMzX0-Sths",
   },
   {
     id: "live-buenos-aires-obelisco",
@@ -125,11 +125,11 @@ const youtubeLiveSources: YouTubeLiveCamera[] = [
     country: "Argentina",
     continent: "South America",
     region: "argentina",
-    operator: "Buenos Aires Panorama",
+    operator: "ARGENTINA NEWS",
     sourcePage:
-      "https://www.webcamtaxi.com/en/argentina/buenos-aires/obelisco-livecam.html",
-    verifiedVideoId: "yJUkpUO16TU",
-    youtubeVideoId: "yJUkpUO16TU",
+      "https://overlookcams.com/es/cam/obelisco-de-buenos-aires/",
+    verifiedVideoId: "1aEodCn83mI",
+    youtubeVideoId: "1aEodCn83mI",
   },
   {
     id: "live-koh-samui-bang-po",
@@ -144,8 +144,8 @@ const youtubeLiveSources: YouTubeLiveCamera[] = [
     operator: "STREETS OF THAILAND",
     sourcePage:
       "https://www.webcamtaxi.com/en/thailand/surat-thani/karma-two-palms-beach-cam.html",
-    verifiedVideoId: "IkK0jDdISVs",
-    youtubeVideoId: "IkK0jDdISVs",
+    verifiedVideoId: "lB7qoou_-hc",
+    youtubeVideoId: "lB7qoou_-hc",
   },
   {
     id: "live-vancouver-english-bay",
@@ -255,8 +255,8 @@ const youtubeLiveSources: YouTubeLiveCamera[] = [
     operator: "Madeira-Web",
     sourcePage:
       "https://www.webcamtaxi.com/en/portugal/madeira/funchalmarina-cam2.html",
-    verifiedVideoId: "BYd19W4uy0Y",
-    youtubeVideoId: "BYd19W4uy0Y",
+    verifiedVideoId: "sf8BtlhCHo4",
+    youtubeVideoId: "sf8BtlhCHo4",
   },
   {
     id: "live-fort-myers-beach",
@@ -304,7 +304,7 @@ function publicYouTubeCamera(camera: YouTubeLiveCamera): Camera {
       isLive: true,
       sourceLiveVerified: true,
       livePlaybackVerified: false,
-      liveVerifiedAt: "2026-11-16T12:59:29Z",
+      liveVerifiedAt: "2026-12-22T07:28:26Z",
       verificationMethod:
         "Official YouTube iframe videoData.isLive and isPlayable; actual playback status is required at runtime",
       locationType: "Public webcam · approximate locality",

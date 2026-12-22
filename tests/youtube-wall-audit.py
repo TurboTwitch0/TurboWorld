@@ -17,6 +17,31 @@ report = {"verified":[],"errors":errors,"count":len(ids)}
 
 
 def check():
+    # A retired broadcast and a blocked media host can look identical in the
+    # wall. Record the official iframe's public metadata separately. Only the
+    # frame and time checks below can establish actual playback.
+    page.add_init_script("""if (window === window.top) {
+      window.playerReports = {};
+      window.addEventListener('message', event => {
+        if (event.origin !== 'https://www.youtube-nocookie.com') return;
+        const frames = Array.from(document.querySelectorAll('.tw-youtube-player iframe'));
+        const index = frames.findIndex(frame => frame.contentWindow === event.source);
+        if (index < 0) return;
+        let data = event.data;
+        if (typeof data === 'string') {
+          try { data = JSON.parse(data); } catch { return; }
+        }
+        const video = data?.info?.videoData;
+        if (!video && data?.event !== 'onError') return;
+        const row = window.playerReports[index] ||= {};
+        if (data.event === 'onError' && Number.isInteger(data.info)) row.playerError = data.info;
+        if (!video) return;
+        if (/^[\\w-]{11}$/.test(video.video_id)) row.videoId = video.video_id;
+        if (typeof video.author === 'string') row.operator = video.author.slice(0, 120);
+        if (typeof video.isLive === 'boolean') row.isLive = video.isLive;
+        if (typeof video.isPlayable === 'boolean') row.isPlayable = video.isPlayable;
+      });
+    }""")
     page.add_init_script(f"""if(window===window.top) {{
       localStorage.setItem('turboworld.wallIds', JSON.stringify({json.dumps(ids)}));
       localStorage.setItem('turboworld.wallLayout', JSON.stringify('grid'));
@@ -57,6 +82,11 @@ def check():
             break
     report["elapsed"] = round(time.monotonic()-start,1)
     report["frames"] = samples
+    metadata = page.evaluate("window.playerReports")
+    report["playerMetadata"] = {key: metadata.get(str(index), {}) for index, key in enumerate(ids)}
+    advertised = sum(row.get("isLive") is True and row.get("isPlayable") is True
+                     for row in report["playerMetadata"].values())
+    print(advertised, "players report a playable live broadcast in metadata", flush=True)
     report["labels"] = dict(zip(ids,tiles.locator("[role=status]").all_inner_texts(),strict=True))
     report["failures"] = sorted(failures)
     report["claimedLive"] = dialog.locator('.tw-youtube-player[data-live-confirmed=true]').count()

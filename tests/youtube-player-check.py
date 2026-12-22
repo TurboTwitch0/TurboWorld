@@ -27,6 +27,23 @@ with sync_playwright() as p:
  page.evaluate('''async()=>{const[{default:React},rootModule,{default:Player}]=await Promise.all([import('/node_modules/.vite/deps/react.js'),import('/node_modules/.vite/deps/react-dom_client.js'),import('/src/CameraPlayer.tsx')]);const node=document.createElement('div');node.style.cssText='position:fixed;inset:0;z-index:999999;background:#07121a;padding:20px;overflow:auto;';document.body.append(node);window.__ytTest={React,Player,node,root:(rootModule.createRoot||rootModule.default.createRoot)(node)};window.__ytTest.show=details=>window.__ytTest.root.render(React.createElement(Player,{camera:{id:'fixture-camera',kind:'cameras',title:'Controlled camera protocol',lat:0,lon:0,source:'TEST FIXTURE',description:'No provider video',details}}));window.__ytTest.show({mode:'video',mediaType:'youtube',youtubeVideoId:'dfVK7ld38Ys',continuousLive:true,verifiedLive:true})}''')
  validation=page.evaluate('''async()=>{const m=await import('/src/YouTubePlayer.tsx');return {video:m.youtubeVideoId('https://youtu.be/dfVK7ld38Ys'),channel:m.youtubeChannelId('https://www.youtube.com/channel/UCfNoVlW5-BHsoCKTGs_F0WQ/live'),bad:[m.youtubeVideoId('javascript:alert(1)'),m.youtubeVideoId('https://www.youtube.com.evil.test/watch?v=dfVK7ld38Ys'),m.youtubeVideoId('https://user:pass@www.youtube.com/watch?v=dfVK7ld38Ys'),m.youtubeChannelId('https://youtube-nocookie.com.evil.test/embed/live_stream?channel=UCfNoVlW5-BHsoCKTGs_F0WQ')]}}''')
  assert validation['video']=='dfVK7ld38Ys' and validation['channel']=='UCfNoVlW5-BHsoCKTGs_F0WQ' and validation['bad']==[None]*4;checks.append('Video/channel parsing rejects script URLs, credentials and lookalike hosts')
+ catalog=page.evaluate("""async () => {
+   const {featuredCameras} = await import('/src/featuredCameras.ts');
+   const {matchesCameraFilter} = await import('/src/cameras.ts');
+   const {youtubeVideoId, youtubeChannelId} = await import('/src/YouTubePlayer.tsx');
+   return featuredCameras.filter(c => c.details.mediaType === 'youtube').map(c => {
+     const d = c.details;
+     const target = d.youtubeChannelId || d.youtubeVideoId;
+     const parsed = d.youtubeChannelId ? youtubeChannelId(c.url) : youtubeVideoId(c.url);
+     return {id:c.id, target, valid:target === parsed && c.url === d.streamUrl &&
+       d.verifiedVideoId === youtubeVideoId(d.verifiedVideoId) &&
+       (!d.youtubeVideoId || d.youtubeVideoId === d.verifiedVideoId) &&
+       matchesCameraFilter(c, 'youtube') && !matchesCameraFilter(c, 'live')};
+   });
+ }""")
+ assert len(catalog)==len({c['id'] for c in catalog})==len({c['target'] for c in catalog})==16
+ assert all(c["valid"] for c in catalog), [c for c in catalog if not c["valid"]]
+ checks.append("16 distinct operator links match their embeds and stay out of the playback-verified filter")
  player=page.locator('.tw-youtube-player');expect(player).to_be_visible();frame=page.frame_locator('iframe');frame.locator('body').wait_for();page.wait_for_timeout(200)
  assert player.get_attribute('data-live-confirmed')=='false';checks.append('Iframe load and static live flags alone never claim LIVE')
  page.evaluate('''()=>window.dispatchEvent(new MessageEvent('message',{origin:'https://www.youtube-nocookie.com',source:window,data:JSON.stringify({event:'infoDelivery',info:{playerState:1,currentTime:10,videoData:{isLive:true}}})}))''');page.wait_for_timeout(100);assert player.get_attribute('data-live-confirmed')=='false';checks.append('Trusted-looking origin with wrong window source is ignored')
