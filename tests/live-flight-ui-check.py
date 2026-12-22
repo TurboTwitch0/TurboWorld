@@ -2,7 +2,7 @@
 import os, json, re, math
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
-from browser_helpers import CHROMIUM
+from browser_helpers import AtlasTiles, CHROMIUM
 from playwright.sync_api import sync_playwright, expect
 
 base = os.environ.get('TURBOWORLD_TEST_URL', 'http://terminal.local:4174')
@@ -58,6 +58,7 @@ with sync_playwright() as p:
         proxy=({'server':os.environ['HTTPS_PROXY'], 'bypass':'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None),
         args=['--no-sandbox','--enable-unsafe-swiftshader','--host-resolver-rules=MAP terminal.local 127.0.0.1'])
     page = browser.new_page(viewport={'width':1440,'height':1000})
+    desktop_tiles = AtlasTiles(page)
     page.on('pageerror',lambda error:errors.append(str(error)))
     def received(response):
         if '/api/feed?' not in response.url or 'kind=flights' not in response.url:return
@@ -88,8 +89,11 @@ with sync_playwright() as p:
         }""",timeout=30000)
     wait_for_zoom(page,6.5)
     assert page.locator('.observation-card').count()==0
+    # The flight symbols can be ready before any raster imagery has arrived.
+    desktop_tiles.wait()
     page.screenshot(path=str(out/'default-moving-flights.png'),full_page=True)
     close_zoom(page,6.5)
+    desktop_tiles.wait()
     page.screenshot(path=str(out/'close-moving-flights.png'),full_page=True)
     passed('Fresh aircraft open in a clear regional overview, real public controls reach zoom 8.5 with rendered aircraft')
     page.wait_for_timeout(9000)
@@ -105,6 +109,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(2500)
     assert any(r['center'] and abs(r['center']['lat']-51.5)<.01 and abs(r['center']['lon']+.12)<.01 for r in rows)
     assert '51.' in page.locator('.coordinate-readout').inner_text()
+    desktop_tiles.wait()
     page.screenshot(path=str(out/'london-live-flights.png'),full_page=True)
     passed('Region switching waits for real new-region reports and focuses its actual flights')
     page.get_by_role("navigation",name="TurboWorld sections").get_by_role("button",name="Cameras",exact=True).click()
@@ -120,10 +125,13 @@ with sync_playwright() as p:
     after=video.evaluate('(v)=>({time:v.currentTime,frames:v.getVideoPlaybackQuality().totalVideoFrames})')
     assert after['time']>before['time']+1 and after['frames']>before['frames']
     expect(page.locator('.observation-card [role=status]')).to_have_text('Live HLS')
+    desktop_tiles.wait()
     page.screenshot(path=str(out/'actual-outdoor-camera.png'),full_page=True)
+    assert not desktop_tiles.failures, desktop_tiles.failures[:3]
     passed(f'Primary live camera list matches the {count} playback-verified sources and outdoor HLS advances')
     page.close()
     mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    mobile_tiles = AtlasTiles(mobile)
     mobile.on('pageerror',lambda error:errors.append(str(error)))
     mobile_reports, centers = [], []
     def mobile_response(response):
@@ -140,7 +148,10 @@ with sync_playwright() as p:
     mobile.wait_for_function("Number(document.querySelector('.live-flight-panel')?.dataset.freshAircraft)>0",timeout=60000)
     close_zoom(mobile,6)
     assert not mobile.evaluate('document.documentElement.scrollWidth>innerWidth')
+    mobile_tiles.wait()
     mobile.screenshot(path=str(out/'mobile-live-flights.png'),full_page=True)
+    assert not mobile_tiles.failures, mobile_tiles.failures[:3]
+    passed(f"Desktop and phone captures waited for imagery ({desktop_tiles.completed} and {mobile_tiles.completed} tile responses)")
     passed('Mobile overview and zoom 8 show fresh real aircraft without document overflow')
     mobile.remove_listener("response", mobile_response)
     check_focus_scan(mobile, mobile_reports, centers)
