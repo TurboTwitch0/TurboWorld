@@ -351,7 +351,9 @@ export default function App() {
     text: string;
     items: Observation[];
   } | null>(null);
-  const [position, setPosition] = useState({ lat: 28, lon: -22, zoom: 1.65 });
+  const [position, setPosition] = useState<AtlasView & { focusId?: string }>(
+    { lat: 28, lon: -22, zoom: 1.65 },
+  );
   const [flightCenter, setFlightCenter] = useState<FlightArea>(
     sharedGlobeView?.area || {
       lat: 40.7,
@@ -900,6 +902,11 @@ export default function App() {
     observer.observe(area);
     return () => observer.disconnect();
   }, [selected?.kind, mapReady, immersive]);
+  // Focusing an existing report can place the map centre hundreds of km
+  // from the scan centre. A new scan would briefly discard the very feed
+  // that enables Follow. A user pan or a missing report still allows a scan.
+  const focusedInScan = selected?.kind === "flights" &&
+    selected.id === position.focusId && Boolean(latestReport);
   useEffect(() => {
     if (
       immersive ||
@@ -908,6 +915,7 @@ export default function App() {
       paused ||
       position.zoom < 4 ||
       followId ||
+      focusedInScan ||
       mapMode !== "flights"
     )
       return;
@@ -930,6 +938,7 @@ export default function App() {
     autoScan,
     paused,
     followId,
+    focusedInScan,
     mapMode,
     immersive,
     mapReady,
@@ -2134,7 +2143,7 @@ export default function App() {
                 }
                 onSelect={(o) => select(o, false)}
                 onLocation={location}
-                onMove={(lat, lon, zoom) => setPosition({ lat, lon, zoom })}
+                onMove={(lat, lon, zoom, focusId) => setPosition({ lat, lon, zoom, focusId })}
                 onReady={() => setMapReady(true)}
                 onContextLost={view => {
                   setMapReady(false);

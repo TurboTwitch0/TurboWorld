@@ -1,6 +1,7 @@
 """Real-provider flight UI: default focus, fresh positions, region change and live camera."""
 import os, json, re, math
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 from browser_helpers import CHROMIUM
 from playwright.sync_api import sync_playwright, expect
 
@@ -11,6 +12,46 @@ checks, errors, rows = [], [], []
 def passed(message):
     checks.append(message)
     print('PASS', message, flush=True)
+
+def check_focus_scan(page, reports, centers):
+    # Pick a genuine regional report far beyond the 100 km auto-scan threshold.
+    # Recentring on it must not clear the source that enables the Follow button.
+    page.get_by_role("button", name="Activity", exact=True).tap()
+    expect(page.locator(".activity-item h3").first).to_be_visible()
+    titles = set(page.locator(".activity-item h3").all_text_contents())
+    origin = centers[-1]
+    def distance(item):
+        return math.hypot((item["lat"]-origin[0])*111, (item["lon"]-origin[1])*84)
+    candidates = [i for i in reports if i["title"] in titles and distance(i) > 180]
+    assert candidates, "No distant aircraft among the visible live reports"
+    flight = min(candidates, key=distance)
+    heading = page.get_by_role("heading", name=flight["title"], exact=True)
+    page.locator(".activity-item").filter(has=heading).first.tap()
+    follow = page.get_by_role("button", name="Follow aircraft on the map")
+    expect(follow).to_be_enabled()
+    page.wait_for_function("document.querySelector('.coordinate-readout').textContent.includes('Z 9.0')")
+    page.wait_for_timeout(2200)  # Cover the 1.4 s auto-scan debounce.
+    assert all(c == origin for c in centers), centers
+    follow.tap()
+    stop = page.get_by_role("button", name="Stop following aircraft")
+    expect(stop).to_have_attribute("aria-pressed", "true")
+    stop.tap()
+    # A deliberate pan with the card still open must resume auto-scan.
+    box = page.locator(".world-map").bounding_box()
+    x, y = box["x"]+80, box["y"]+100
+    with page.expect_request(lambda r: bool((c := flight_center(r)) and c != origin), timeout=15000):
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x+70, y, steps=10)
+        page.mouse.up()
+    passed("Focusing an aircraft retains the active scan and Follow. A manual pan starts a new regional scan")
+
+def flight_center(request):
+    if "kind=flights" not in request.url:
+        return None
+    query = parse_qs(urlsplit(request.url).query)
+    if query.get("kind") == ["flights"]:
+        return tuple(float(query[axis][0]) for axis in ("lat", "lon"))
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROMIUM, headless=True,
@@ -84,6 +125,16 @@ with sync_playwright() as p:
     page.close()
     mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     mobile.on('pageerror',lambda error:errors.append(str(error)))
+    mobile_reports, centers = [], []
+    def mobile_response(response):
+        if flight_center(response.request) and response.ok:
+            mobile_reports[:] = response.json()["items"]
+    def mobile_request(request):
+        center = flight_center(request)
+        if center:
+            centers.append(center)
+    mobile.on("response", mobile_response)
+    mobile.on("request", mobile_request)
     mobile.add_init_script('localStorage.setItem("turboworld.viewMode", JSON.stringify("atlas"))')
     mobile.goto(base,wait_until='domcontentloaded')
     mobile.wait_for_function("Number(document.querySelector('.live-flight-panel')?.dataset.freshAircraft)>0",timeout=60000)
@@ -91,6 +142,8 @@ with sync_playwright() as p:
     assert not mobile.evaluate('document.documentElement.scrollWidth>innerWidth')
     mobile.screenshot(path=str(out/'mobile-live-flights.png'),full_page=True)
     passed('Mobile overview and zoom 8 show fresh real aircraft without document overflow')
+    mobile.remove_listener("response", mobile_response)
+    check_focus_scan(mobile, mobile_reports, centers)
     assert not errors,errors
     (out/'report.json').write_text(json.dumps({'checks':checks,'actualChangedAircraft':changed,'sharedAircraft':len(common),'source':same[-1]['source'],'outdoorPlayback':{'before':before,'after':after},'pageErrors':errors,'passed':True},indent=2)+'\n')
     browser.close()

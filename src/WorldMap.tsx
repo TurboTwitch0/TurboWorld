@@ -136,7 +136,7 @@ type Props = {
   showFlightTrails?: boolean;
   onSelect: (o: Observation) => void;
   onLocation: (lat: number, lon: number) => void;
-  onMove: (lat: number, lon: number, zoom: number) => void;
+  onMove: (lat: number, lon: number, zoom: number, focusId?: string) => void;
   onReady: () => void;
   onMapError: (message: string) => void;
   onContextLost: (view?: AtlasView) => void;
@@ -960,7 +960,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         m.zoomTo(m.getZoom() + step, {
           center: [lon, lat],
           offset: [x - rect.width / 2, y - rect.height / 2],
-        });
+        }, { focusId: id });
         return;
       }
     }
@@ -986,7 +986,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         offset,
         duration: 1300,
         pitch: 0,
-      });
+      }, { focusId: latest.current.selectedId });
     },
     uncover(lng, lat, offset) {
       const m = map.current;
@@ -1019,7 +1019,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         offset,
         duration: 0,
         animate: false,
-      });
+      }, { focusId: latest.current.selectedId });
     },
     fitFlightCoverage(lon, lat) {
       const m = map.current;
@@ -1800,7 +1800,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         refreshAircraftView();
       }, 160);
     });
-    m.on("moveend", () => {
+    m.on("moveend", event => {
       tiles.prune();
       if (ratioGuard.current) return;
       finishMotion();
@@ -1808,7 +1808,10 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       aircraftViewTimer = undefined;
       refreshAircraftView();
       const p = m.getCenter();
-      latest.current.onMove(p.lat, p.lng, m.getZoom());
+      // MapLibre forwards the event data from flyTo/easeTo/zoomTo. A
+      // subsequent drag has no focus ID and resumes ordinary auto-scanning.
+      const focusId = "focusId" in event && typeof event.focusId === "string" ? event.focusId : undefined;
+      latest.current.onMove(p.lat, p.lng, m.getZoom(), focusId);
       if (hoverPoint && !hoverTimer) hoverTimer = setTimeout(updateHover, 60);
     });
     m.on("render", () => {
@@ -2123,7 +2126,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       if (x < canvas.left || x > canvas.right || y < canvas.top || y > canvas.bottom) return;
       if (x + 30 > badgeBox.left && x - 30 < badgeBox.right &&
           y + 30 > badgeBox.top && y - 30 < badgeBox.bottom)
-        m.easeTo({center: [lon, lat], offset: atlasFocusOffset(area), animate: false, duration: 0});
+        m.easeTo({center: [lon, lat], offset: atlasFocusOffset(area), animate: false, duration: 0}, { focusId: id });
     });
     observer.observe(badge);
     return () => observer.disconnect();
