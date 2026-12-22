@@ -3,7 +3,7 @@ import json
 import re
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright, expect
-from browser_helpers import BASE, OUTPUT, assert_video_advances, by_button, launch, new_page, tools
+from browser_helpers import AtlasTiles, BASE, OUTPUT, assert_video_advances, by_button, launch, new_page, tools
 
 out = OUTPUT / "atlas-expanded"
 out.mkdir(exist_ok=True, parents=True)
@@ -13,6 +13,13 @@ checks, errors = [], []
 def passed(message):
     checks.append(message)
     print("PASS", message, flush=True)
+
+
+def map_capture(page, tiles, name):
+    # A visible canvas can still be blank or halfway through changing basemaps.
+    tiles.wait()
+    assert not tiles.failures, tiles.failures[:3]
+    page.screenshot(path=out / f"{name}.png")
 
 
 def open_wlng(page):
@@ -30,6 +37,7 @@ def open_wlng(page):
 with sync_playwright() as p:
     browser = launch(p)
     page = new_page(browser, 1600, 1000, "atlas", errors)
+    tiles = AtlasTiles(page)
     try:
         page.goto(BASE,wait_until="domcontentloaded",timeout=60000)
         expect(page.locator(".source-button")).to_contain_text("8 feeds connected",timeout=45000)
@@ -39,7 +47,7 @@ with sync_playwright() as p:
         page.wait_for_function("JSON.parse(localStorage.getItem('turboworld.clearMapStyle'))==='satellite'")
         by_button(page,"Close layers").click()
         assert not page.evaluate("performance.getEntriesByType('resource').some(r => /assets\\/hls-.*js/.test(r.name))")
-        page.screenshot(path=str(out/"atlas.png"))
+        map_capture(page, tiles, "atlas")
         passed("Eight real source connections, satellite map preference, pinned desk, no eager HLS")
         player = open_wlng(page)
         video = player.locator("video")
@@ -86,15 +94,18 @@ with sync_playwright() as p:
         expect(page.locator(".indicator-list a")).to_have_count(len(country["indicators"]),timeout=10000)
         if country.get("warnings") or len(country["indicators"]) < 6:
             expect(page.locator(".country-partial-notice")).to_be_visible()
-        page.screenshot(path=str(out/"country-indicators.png"))
+        map_capture(page, tiles, "country-indicators")
         passed("Real World Bank country overview, publication years, available indicators and partial warnings")
         by_button(page,"Close observation").click()
         tools(page,"Map layers & map style")
         radar = page.get_by_role("button",name="Weather radar",exact=False).filter(has=page.locator(".switch"))
-        radar.click()
+        with page.expect_response(lambda r: r.url.startswith("https://tilecache.rainviewer.com/")
+                                  and r.status == 200, timeout=45000):
+            radar.click()
         expect(page.locator(".radar-timestamp")).to_contain_text("RADAR",timeout=20000)
+        expect(page.locator(".radar-timestamp time")).to_have_attribute("datetime", re.compile(r"^\d{4}-"))
         by_button(page, "Close layers").click()
-        page.screenshot(path=str(out/"radar.png"))
+        map_capture(page, tiles, "radar")
         tools(page,"Map layers & map style")
         radar.click()
         expect(radar).to_have_attribute("aria-pressed","false")
@@ -115,13 +126,14 @@ with sync_playwright() as p:
         passed("Both aircraft category filters are interactive")
         page.close()
         page = new_page(browser,390,844,"atlas",errors)
+        tiles = AtlasTiles(page)
         page.goto(BASE,wait_until="domcontentloaded")
         expect(page.locator(".world-map canvas").first).to_be_visible()
         assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
-        page.screenshot(path=str(out/"mobile-atlas.png"))
+        map_capture(page, tiles, "mobile-atlas")
         open_wlng(page)
         assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
-        page.screenshot(path=str(out/"mobile-camera.png"))
+        map_capture(page, tiles, "mobile-camera")
         passed("Mobile Atlas, camera directory and real live camera without overflow")
         assert not errors,errors
         passed("No browser runtime errors during expanded workflows")

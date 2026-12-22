@@ -6,11 +6,12 @@ or signed URLs appear in the output. An iframe load never counts as playback.
 """
 import json
 import os
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
-from browser_helpers import CHROMIUM
+from browser_helpers import launch
 from playwright.sync_api import sync_playwright, Error
 
 base = os.getenv("TURBOWORLD_TEST_URL", "http://127.0.0.1:4175").rstrip("/")
@@ -44,15 +45,11 @@ def media_sample(page):
     return None
 
 with sync_playwright() as p:
-    options = {"headless": True}
-    if os.getenv("HTTPS_PROXY"):
-        options["proxy"] = {"server": os.environ["HTTPS_PROXY"], "bypass": "localhost,127.0.0.1,terminal.local"}
-    if engine == "chromium":
-        options.update(executable_path=CHROMIUM,
-                       args=["--no-sandbox", "--enable-unsafe-swiftshader"])
-    elif os.getenv("TURBOWORLD_WEBKIT_EXECUTABLE"):
-        options["executable_path"] = os.environ["TURBOWORLD_WEBKIT_EXECUTABLE"]
-    browser = getattr(p, engine).launch(**options)
+    # WPE disables its native HLS demuxer by default. An operator iframe can
+    # rely on it even when TurboWorld's own player can fall back to HLS.js.
+    if engine == "webkit" and sys.platform.startswith("linux"):
+        os.environ.setdefault("WEBKIT_GST_ENABLE_HLS_SUPPORT", "1")
+    browser = launch(p, engine)
     page = browser.new_page(viewport={"width": 720, "height": 720})
     page.on("pageerror", lambda e: errors.append(str(e).splitlines()[0][:200]))
     failures = set()
@@ -64,6 +61,7 @@ with sync_playwright() as p:
     page.route(harness, lambda route: route.fulfill(
         content_type="text/html", body="<!doctype html><style>body{background:#07151f;color:white}main{width:680px}</style><main></main>"))
     page.goto(harness)
+    native_hls = page.evaluate("document.createElement('video').canPlayType('application/vnd.apple.mpegurl')")
     entries = page.evaluate("""async () => {
       const {default: Refresh} = await import('/@react-refresh');
       Refresh.injectIntoGlobalHook(window);
@@ -122,9 +120,12 @@ with sync_playwright() as p:
             if result in {"advancing frames", "snapshot", "snapshot fallback"} or entry["type"] == "youtube" and not any(r["type"] == "youtube" for r in rows[:-1]):
                 page.screenshot(path=out / f"{engine}-{entry['id']}.png")
     finally:
+        unverified = [r["id"] for r in rows if r["result"] !=
+                      ("snapshot" if r["type"] == "snapshot" else "advancing frames")]
         (out / f"{engine}-providers.json").write_text(json.dumps({
             "checkedAt": datetime.now(timezone.utc).isoformat(), "browser": engine,
-            "version": browser.version, "entries": rows, "pageErrors": errors,
+            "version": browser.version, "nativeHls": native_hls, "entries": rows,
+            "unverified": unverified, "pageErrors": errors,
         }, indent=2) + "\n")
         browser.close()
     assert len(rows) == sum(e["type"] in kinds and os.getenv("TW_CAMERA_MATCH", "") in e["id"] for e in entries)
@@ -132,3 +133,4 @@ with sync_playwright() as p:
     assert not errors, errors
     if "hls" in kinds and not os.getenv("TW_CAMERA_MATCH"):
         assert any(r["type"] == "hls" and r["result"] == "advancing frames" for r in rows)
+    assert not unverified, f"Playback or snapshot unavailable for {len(unverified)} source(s): {unverified}"
