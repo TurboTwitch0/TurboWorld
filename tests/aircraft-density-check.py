@@ -1,6 +1,6 @@
 """Verify progressive disclosure and the actual silhouette orientation in both renderers.
 
-Use a dense live New York scan. No route overrides. Screen captures are compared
+Use a dense live regional scan. No route overrides. Screen captures are compared
 with the North-facing texture and independent projections of provider reports.
 """
 import base64
@@ -11,7 +11,8 @@ import math
 import os
 import re
 from statistics import median
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import urlopen
 
 from PIL import Image, ImageChops
 from playwright.sync_api import expect, sync_playwright
@@ -22,8 +23,29 @@ engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / f"aircraft-density-{engine}"
 out.mkdir(parents=True, exist_ok=True)
 report = {"checks": [], "errors": [], "tileErrors": []}
-lon, lat = -74, 40.7
 width, height = 1440, 1000
+regions = {"new-york": (-74, 40.7), "london": (-0.12, 51.5), "tokyo": (139.76, 35.68)}
+
+
+def choose_scan():
+    """Choose before launching either renderer. Never retry based on a screenshot."""
+    fixed = os.getenv("TW_DENSITY_REGION")
+    if fixed:
+        assert fixed in regions, f"Use one of {list(regions)}"
+        return fixed
+    # At night most of a New York scan can be parked aircraft. Count genuine
+    # moving reports, independent of the application's zoom and visibility logic.
+    counts = report["movingReports"] = {}
+    for name, (x, y) in regions.items():
+        query = urlencode({"kind": "flights", "lon": x, "lat": y})
+        with urlopen(f"{BASE}/api/feed?{query}", timeout=30) as response:
+            feed = json.load(response)
+        assert feed.get("status") == "live" and not feed.get("stale"), name
+        counts[name] = sum(1 for item in feed["items"]
+                           if (item["details"].get("speed") or 0) > 80)
+        if counts[name] > 65:
+            return name
+    raise AssertionError(f"No dense live regional scan available: {counts}")
 
 
 def blobs(image):
@@ -171,7 +193,9 @@ def receive(response):
     global latest
     url = urlsplit(response.url)
     if url.path == "/api/feed" and parse_qs(url.query).get("kind") == ["flights"] and response.ok:
-        latest = response.json()["items"]
+        query = parse_qs(url.query)
+        if float(query["lat"][0]) == lat and float(query["lon"][0]) == lon:
+            latest = response.json()["items"]
     if AtlasTiles.tile(response.url) and response.status >= 400:
         report["tileErrors"].append([url.path, response.status])
 
@@ -198,7 +222,7 @@ def check_map(mode):
             return original.apply(this,args);
         };
     """)
-    page.goto(BASE+("/?view=3d&lon=-74&lat=40.7&height=4800000&pitch=-90&heading=0&scanLat=40.7&scanLon=-74"
+    page.goto(BASE+(f"/?view=3d&lon={lon}&lat={lat}&height=4800000&pitch=-90&heading=0&scanLat={lat}&scanLon={lon}"
                     if mode=="3d" else "/"),wait_until="domcontentloaded")
     if mode == "3d":
         layer = page.locator(".immersive-globe")
@@ -210,6 +234,14 @@ def check_map(mode):
         page.wait_for_function("document.querySelector('.immersive-globe').dataset.shownAircraft>0",timeout=45000)
     else:
         layer = page.locator(".world-map")
+        if region != "new-york":
+            picker = page.get_by_role("combobox", name="Live flight region")
+            page.wait_for_function("document.querySelector('.world-map')?.dataset.visibleAircraft>0",timeout=45000)
+            picker.select_option(region)
+            expect(picker).to_have_value(region)
+            readout = page.locator(".coordinate-readout")
+            expect(readout).to_contain_text(f"{lat:.3f}° N", timeout=30000)
+            expect(readout).to_contain_text(f"{abs(lon):.3f}° {'E' if lon > 0 else 'W'}")
         page.wait_for_function("document.querySelector('.world-map')?.dataset.visibleAircraft>15",timeout=45000)
         zoom("out",4,mode)
     views = []
@@ -231,15 +263,20 @@ def check_map(mode):
 
 
 with sync_playwright() as playwright:
-    browser = launch(playwright,engine)
+    browser = page = None
     try:
+        region = report["region"] = choose_scan()
+        lon, lat = regions[region]
+        print("Density region", region, report.get("movingReports", {}), flush=True)
+        browser = launch(playwright,engine)
         for name in os.getenv("TW_DENSITY_MAPS", "3d atlas").split():
             check_map(name)
         assert not report["errors"],report["errors"]
     except Exception:
-        if not page.is_closed():
+        if page and not page.is_closed():
             page.screenshot(path=out/"failure.png",scale="css")
         raise
     finally:
         (out/"results.json").write_text(json.dumps(report,indent=2))
-        browser.close()
+        if browser:
+            browser.close()
