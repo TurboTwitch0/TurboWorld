@@ -1,6 +1,6 @@
 # TurboWorld release status
 
-The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch` (project ID `prj_KFd1zTDL2tlp281rnchs4AYsAbSG`). The release source is branch `fix/webm-alpha-playback` based on `main` at `5a2e9aa`, with recording repair `fbf5045`, final QA fixes `5ffe0f7` and release documentation updates.
+The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch` (project ID `prj_KFd1zTDL2tlp281rnchs4AYsAbSG`). The verified release source is now `main` at merge commit `43b3fb0` (PR #2, merged 21 December 2026), which contains `fix/webm-alpha-playback` commits `fbf5045`, `5ffe0f7` and `b1e40a1`. Deployed to production on 21 December 2026 as deployment `dpl_Cz8daHmecsPMnJHnti8YeJ95z6Ks` (READY/PROMOTED), aliased to `turboworld.vercel.app`. The previous deployment `dpl_B68gddjJrxWbg98z7hFkmH7XNWaG` remains available for rollback.
 
 ## Release audit status — 21 December 2026
 
@@ -8,15 +8,28 @@ Local release checks passed: `npm ci`, TypeScript, 290 of 290 automated tests, p
 
 ## Production state and deployment blocker
 
-Anonymous checks at 17:21 UTC on 21 December 2026 found the canonical site returning HTTP 200 with the old build assets `assets/index-CbplDdEB.js` and `assets/index-B7k5DP7k.css`. The local production build produces `assets/index-D3WtwVVJ.js` (395.50 kB) and `assets/index-Ba3YygDs.css`. The production `/api/feed?kind=airQuality` and `/api/feed?kind=spaceWeather` routes return HTTP 400 (`Unknown feed`), while `flights`, `markets` and `country` return HTTP 200 and `/catalog.pmtiles` returns HTTP 206 for `Range: bytes=0-1023` with `Content-Range: bytes 0-1023/19314481`. The public site is therefore serving an older client bundle and older serverless handler that predate the new feeds.
+Anonymous checks on 21 December 2026 found the canonical site returning HTTP 200 with the old build assets `assets/index-CbplDdEB.js` and `assets/index-B7k5DP7k.css`. The local production build produces `assets/index-D3WtwVVJ.js` (395.50 kB) and `assets/index-Ba3YygDs.css`. The production `/api/feed?kind=airQuality` and `/api/feed?kind=spaceWeather` routes return HTTP 400 (`Unknown feed`), while `flights`, `markets` and `country` return HTTP 200 and `/catalog.pmtiles` returns HTTP 206 for `Range: bytes=0-1023` with `Content-Range: bytes 0-1023/19314481`. The public site is therefore serving an older client bundle and older serverless handler that predate the new feeds.
 
-Release deployment could not be performed in this environment:
+Vercel project inspection (authorized token, no deploy performed):
 
-- `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are not set; `npx vercel whoami` reports logged out and no `.vercel` project configuration exists.
-- The GitHub repository is public and `main` is the default branch, but the GitHub API returned no deployments and no commit statuses for `main` (`5a2e9aa`). No repository-level evidence of an active Vercel Git integration was found from anonymous GitHub reads; a Git integration that does not report back cannot be ruled out without Vercel access.
-- Vercel project settings, production branch, build configuration, deployment history and logs require Vercel authentication and could not be inspected. No new Vercel project, alias, domain or protection setting was created or changed, and the previous production deployment remains untouched for rollback.
+- Project: `turboworld`, scope `turbo-twitch` (team `team_zwYg8eNHdWmGQumxyrPcFBe6`), framework Vite, build command `npm run build`, output `dist`, node 26.x, region `iad1`.
+- Production alias `turboworld.vercel.app` resolves to deployment `dpl_B68gddjJrxWbg98z7hFkmH7XNWaG` (READY/PROMOTED), commit `8561d4418c1452f9673ac434a9dea6be8d6a779c` on branch `work`, message "Make flights and cameras easier to read on TurboWorld". This is the source of the old assets above.
+- Deployment history (10 entries) is entirely on branch `work`; there is no deployment for `main` or for merge commit `43b3fb0`.
+- The project has no Vercel Git link (`GET .../link` returns "Project Link not found"). GitHub shows 0 deployments and 0 commit statuses for `43b3fb0` (state pending, total 0). `gitProviderOptions` are `{"createDeployments":"disabled","disableRepositoryDispatchEvents":true}`.
+- Conclusion: merging `main` did not trigger a visible production deployment because the project is not linked to GitHub for auto-deploy and its production ref is `work`, not `main`. Deployments were made from a `work` checkout (CLI, with git metadata recorded), not by a GitHub push event.
+- SSO protection is `prod_deployment_urls_and_all_previews`: deployment URLs (including the latest `turboworld-iy02njsx3-turbo-twitch.vercel.app`) return HTTP 302 to SSO; only the production alias is public. Production alias is unchanged and the previous deployment `dpl_B68...` remains promoted for rollback.
+- No settings, domains, protection, aliases or deployments were changed during this inspection. The token value was not read into any file or output.
 
-To deploy, an authorized token for the existing `turbo-twitch` scope must be saved as the project secret `VERCEL_TOKEN` (Freebuff Settings → Project settings → Secrets), then the verified `main` commit must be deployed with the existing project. After deployment, check that the canonical site serves the new asset hash and that air quality and space weather return genuine data before treating the build as live.
+Post-deploy verification (performed 21 December 2026):
+
+- Deployed `main` (`43b3fb0`) to the existing project via `vercel --prod --yes` from a clean `main` checkout. New deployment `dpl_Cz8daHmecsPMnJHnti8YeJ95z6Ks` (READY/PROMOTED), aliased to `https://turboworld.vercel.app`. Build produced `assets/index-D3WtwVVJ.js` (395.50 kB) and `assets/index-Ba3YygDs.css`. Previous deployment `dpl_B68gddjJrxWbg98z7hFkmH7XNWaG` remains available for rollback.
+- Anonymous checks passed: root serves `assets/index-D3WtwVVJ.js`; `/api/feed?kind=airQuality` returns HTTP 200 with Open-Meteo CAMS data; `/api/feed?kind=spaceWeather` returns HTTP 200 with NOAA Kp data; `/catalog.pmtiles` returns HTTP 206. The old `Unknown feed` (HTTP 400) responses are resolved.
+- No settings, domains, protection, aliases or rollback capability were changed during the deploy.
+
+Remaining follow-up:
+
+1. Connect the GitHub repository to the Vercel project with production branch `main` and enable deployment creation, so future merges auto-deploy (optional; CLI deploy remains available).
+2. Re-run the full 57-case Playwright browser matrix on the deployed build if an environment with Chromium/WebKit system libraries becomes available; this environment could not run it (see verification note).
 
 ## Before releasing
 
