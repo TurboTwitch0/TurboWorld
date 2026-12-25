@@ -1,0 +1,164 @@
+{
+  "method": "A real flight was chosen from the first page of the activity list. All centre pairs are [latitude, longitude] in requests to the flight feed. Each transition records [milliseconds since navigation, disabled, aria-pressed, notice]. Pressed state is a string.",
+  "before": "index-CGSVW5C0.js",
+  "after": "index-7i2Uvc-c.js",
+  "beforeTrace": {
+    "engine": "chromium",
+    "initialKm": 315,
+    "whileOpen": [
+      [
+        40.7,
+        -74.0
+      ],
+      [
+        40.7,
+        -74.0
+      ],
+      [
+        38.6,
+        -76.8
+      ]
+    ],
+    "transitions": [
+      [
+        9835,
+        false,
+        "false",
+        ""
+      ],
+      [
+        12654,
+        true,
+        "false",
+        "Last known data. Checking the source…"
+      ],
+      [
+        12901,
+        false,
+        "false",
+        ""
+      ]
+    ],
+    "afterClose": [
+      [
+        40.7,
+        -74.0
+      ],
+      [
+        40.7,
+        -74.0
+      ],
+      [
+        38.6,
+        -76.8
+      ]
+    ],
+    "pageErrors": []
+  },
+  "afterTrace": {
+    "engine": "chromium",
+    "initialKm": 337,
+    "whileOpen": [
+      [
+        40.7,
+        -74.0
+      ],
+      [
+        40.7,
+        -74.0
+      ]
+    ],
+    "transitions": [
+      [
+        8193,
+        false,
+        "false",
+        ""
+      ]
+    ],
+    "afterClose": [
+      [
+        40.7,
+        -74.0
+      ],
+      [
+        40.7,
+        -74.0
+      ],
+      [
+        40.7,
+        -74.0
+      ],
+      [
+        38.6,
+        -77.1
+      ]
+    ],
+    "pageErrors": []
+  },
+  "observedDisabledMs": 247,
+  "separatePanTest": {
+    "method": "The first candidate beyond 180 km was selected. Check that no centre changed during the selection and Follow. Require a new centre on panning with the card open. The test in the repository now takes the closest qualifying candidate.",
+    "beforeChromium": {
+      "errors": [],
+      "checks": [],
+      "centers": [
+        [
+          40.7,
+          -74.0
+        ],
+        [
+          40.7,
+          -74.0
+        ],
+        [
+          39.1,
+          -78.8
+        ]
+      ],
+      "engine": "chromium"
+    },
+    "afterChromium": {
+      "errors": [],
+      "checks": [
+        "Focusing an aircraft retains the active scan and Follow. A manual pan starts a new regional scan"
+      ],
+      "centers": [
+        [
+          40.7,
+          -74.0
+        ],
+        [
+          40.7,
+          -74.0
+        ],
+        [
+          39.1,
+          -79.0
+        ]
+      ],
+      "engine": "chromium"
+    },
+    "afterWebKit": {
+      "errors": [],
+      "checks": [
+        "Focusing an aircraft retains the active scan and Follow. A manual pan starts a new regional scan"
+      ],
+      "centers": [
+        [
+          40.7,
+          -74.0
+        ],
+        [
+          40.7,
+          -74.0
+        ],
+        [
+          39.1,
+          -79.1
+        ]
+      ],
+      "engine": "webkit"
+    }
+  }
+}

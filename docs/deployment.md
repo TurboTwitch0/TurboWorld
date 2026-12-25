@@ -1,27 +1,22 @@
 # TurboWorld release status
 
-The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch` (project ID `prj_KFd1zTDL2tlp281rnchs4AYsAbSG`). The release source is branch `fix/webm-alpha-playback` based on `main` at `5a2e9aa`, with recording repair `fbf5045`, final QA fixes `5ffe0f7` and release documentation updates.
+The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch` (project ID `prj_KFd1zTDL2tlp281rnchs4AYsAbSG`).
 
-## Release audit status — 21 December 2026
+## Public verification on 22 December 2026
 
-Local release checks passed: `npm ci`, TypeScript, 290 of 290 automated tests, production build, catalogue validation (323,540 records), 23 of 23 live endpoint checks, fresh Chromium/WebKit recording playback tests, browser smoke checks and the final endurance session check. See [verification](verification-2026-12-21.md), [audit evidence](qa/2026-12-21-audit/README.md) and [recording compatibility](recording-compatibility.md). No critical application defect was found in the verified scope; software-rendering, provider and Linux WebKit limitations are listed in the audit.
+[PR #2](https://github.com/TurboTwitch0/TurboWorld/pull/2) was merged into [`main` at `43b3fb0`](https://github.com/TurboTwitch0/TurboWorld/commit/43b3fb0ab81f16c2cf38e4792ec288014ccfdab3). Anonymous requests between 05:23 and 05:38 UTC confirmed that the public site had moved past the older bundle recorded on 21 December.
 
-## Production state and deployment blocker
+- The deployed HTML and all 31 JavaScript and CSS files in `dist/assets` matched a clean local build of `43b3fb0` byte for byte. The entry files are `index-D3WtwVVJ.js` and `index-Ba3YygDs.css`. The aircraft model and catalogue metadata also matched.
+- The globe and WLNG camera deep links returned the expected HTML. A byte-range request to `/catalog.pmtiles` returned HTTP 206 with `bytes 0-1023/19314481`. Those bytes matched the local archive. Missing JavaScript, Cesium, reference and model files returned HTTP 404.
+- All 18 public API checks succeeded. Air quality returned a 24-hour forecast for New York and space weather returned a Kp observation and 17 forecast intervals. Both endpoints had returned HTTP 400 on the older deployment. A separate local run passed 23 live-provider checks, including comparisons against upstream sources.
+- The release handoff identified deployment `dpl_Cz8daHmecsPMnJHnti8YeJ95z6Ks`. Public responses establish the deployed content. Verifying that specific Vercel identifier requires access to deployment history.
 
-Anonymous checks at 17:21 UTC on 21 December 2026 found the canonical site returning HTTP 200 with the old build assets `assets/index-CbplDdEB.js` and `assets/index-B7k5DP7k.css`. The local production build produces `assets/index-D3WtwVVJ.js` (395.50 kB) and `assets/index-Ba3YygDs.css`. The production `/api/feed?kind=airQuality` and `/api/feed?kind=spaceWeather` routes return HTTP 400 (`Unknown feed`), while `flights`, `markets` and `country` return HTTP 200 and `/catalog.pmtiles` returns HTTP 206 for `Range: bytes=0-1023` with `Content-Range: bytes 0-1023/19314481`. The public site is therefore serving an older client bundle and older serverless handler that predate the new feeds.
-
-Release deployment could not be performed in this environment:
-
-- `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are not set; `npx vercel whoami` reports logged out and no `.vercel` project configuration exists.
-- The GitHub repository is public and `main` is the default branch, but the GitHub API returned no deployments and no commit statuses for `main` (`5a2e9aa`). No repository-level evidence of an active Vercel Git integration was found from anonymous GitHub reads; a Git integration that does not report back cannot be ruled out without Vercel access.
-- Vercel project settings, production branch, build configuration, deployment history and logs require Vercel authentication and could not be inspected. No new Vercel project, alias, domain or protection setting was created or changed, and the previous production deployment remains untouched for rollback.
-
-To deploy, an authorized token for the existing `turbo-twitch` scope must be saved as the project secret `VERCEL_TOKEN` (Freebuff Settings → Project settings → Secrets), then the verified `main` commit must be deployed with the existing project. After deployment, check that the canonical site serves the new asset hash and that air quality and space weather return genuine data before treating the build as live.
+See the [public checks and browser evidence](qa/2026-12-22/README.md). These observations apply to the release at the time of the checks. Subsequent changes to recording exports and phone layout need a separate release.
 
 ## Before releasing
 
 1. Use the repository's Node.js lockfile and the existing Vercel project. Confirm project, scope, branch and deployment authorization before publishing. Keep the canonical alias and protection settings intact.
-2. Run the [local checks](../README.md#verify-the-application) and review the [verification record](verification-2026-12-21.md). Confirm the four serverless handlers and their shared `lib/` dependencies are included with the frontend.
+2. Run the [local checks](../README.md#verify-the-application) and review the [verification record](qa/2026-12-22/README.md). Confirm the four serverless handlers and their shared `lib/` dependencies are included with the frontend.
 3. Keep `npm run build` as the build command. It generates the sharded place index before compiling the Vite assets to `dist/`. The checked-in PMTiles and regional reference files must be present. Deploy the functions and the matching built client together.
 4. On an authorized deployment, verify anonymous reads of the root, a globe link and a catalogue-camera link. Check the air-quality, space-weather, regional aircraft, country, markets and storm endpoints. Check a real HTTP range on `/catalog.pmtiles` for status 206 and an accurate Content-Range. Confirm missing reference chunks and engine assets return errors instead of the SPA shell.
 5. Inspect a new browser profile and an existing local workspace on the canonical domain. Verify viewport handoff, visible attribution, media playback, alerts and a backup round trip. Preserve previous deployment history for rollback.

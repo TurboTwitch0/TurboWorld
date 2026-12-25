@@ -1,12 +1,12 @@
 # TurboWorld
 
-[Open TurboWorld](https://turboworld.vercel.app/) · [Verification](docs/verification-2026-12-21.md) · [Audit evidence](docs/qa/2026-12-21-audit/README.md) · [Browser captures](docs/qa-2026-12-21/screens/) · [Design QA](design-qa.md) · [Data sources](docs/catalog-sources.md) · [Map performance](docs/map-performance.md)
+[Open TurboWorld](https://turboworld.vercel.app/) · [Latest verification](docs/qa/2026-12-22/README.md) · [Release status](docs/deployment.md) · [Browser captures](docs/qa-2026-12-21/screens/) · [Design QA](design-qa.md) · [Data sources](docs/catalog-sources.md) · [Map performance](docs/map-performance.md)
 
 TurboWorld is a free global observation workspace. Follow a reported aircraft, explore a region in 3D, compare satellite images, watch public cameras, or use Atlas to investigate a place. The application has no sign-in, premium tiers, paid API keys or hosted account storage. This README describes the working tree. See [deployment status](docs/deployment.md) for what has reached the public site.
 
 ## Run locally
 
-Use Node.js 22.17 or newer. The final December 21 release checks used Node.js 24.22.1. Run the commands from the project root.
+Use Node.js 22.17 or newer. The December verification runs used Node.js 24.22.1. Run the commands from the project root.
 
 ```sh
 npm ci
@@ -93,7 +93,7 @@ python3 scripts/browser_suite.py all --endurance
 python3 scripts/browser_suite.py youtube
 ```
 
-The December 21 release checks passed `npm ci`, TypeScript, 290 of 290 Node tests, the production build, catalogue validation (323,540 records, 486,321 aliases, 2,039 buckets), 23 of 23 live endpoint checks, and recording playback in Chromium and WebKit. Browser coverage, environment limits and evidence are in the [audit record](docs/qa/2026-12-21-audit/README.md).
+The [22 December checks](docs/qa/2026-12-22/README.md) cover the public release and a separate local build. The latter passed the TypeScript check, all 297 Node tests and the production build. Catalogue validation found 323,540 records, 486,321 aliases and 2,039 buckets. The [21 December audit](docs/qa/2026-12-21-audit/README.md) preserves the earlier results.
 
 Use Python 3.11 or newer with Playwright, Pillow, Chromium and Playwright WebKit. Install FFmpeg for recorded-file inspection. The browser runner accepts `--preview`, `--dev` and `--out`. Keep both local servers running. Screenshots, logs and structured results go in dedicated directories under `playwright-results`. See the [QA notes](design-qa.md) for browser setup, failure injection, live-provider checks and the separate 16-player YouTube audit. [WebM recording compatibility](docs/recording-compatibility.md) explains how downloads are repaired for WebKit/GStreamer and which tests verify playback.
 

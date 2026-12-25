@@ -1,0 +1,6731 @@
+{
+  "casesPerFullBuild": 57,
+  "release": {
+    "commit": "43b3fb0ab81f16c2cf38e4792ec288014ccfdab3",
+    "asset": "index-D3WtwVVJ.js",
+    "startedAt": "2026-12-22T05:24:22.939438+00:00",
+    "summary": {
+      "passed": 55,
+      "failed": [
+        "tracking-visual-check",
+        "flight-cadence-check"
+      ]
+    },
+    "results": [
+      {
+        "case": "aircraft-density-check",
+        "seconds": 42.2,
+        "exit": 0
+      },
+      {
+        "case": "director-edit-record-check",
+        "seconds": 42.6,
+        "exit": 0
+      },
+      {
+        "case": "safari-hosted-fallback-check",
+        "seconds": 2.6,
+        "exit": 0
+      },
+      {
+        "case": "globe-atlas-handoff-check",
+        "seconds": 13.1,
+        "exit": 0
+      },
+      {
+        "case": "4k-rendering-check",
+        "seconds": 156.2,
+        "exit": 0
+      },
+      {
+        "case": "tracking-visual-check",
+        "seconds": 39.6,
+        "exit": 1
+      },
+      {
+        "case": "safari-flight-check",
+        "seconds": 30.9,
+        "exit": 0
+      },
+      {
+        "case": "globe-imagery-recovery-check",
+        "seconds": 19.7,
+        "exit": 0
+      },
+      {
+        "case": "camera-wall-check",
+        "seconds": 72.5,
+        "exit": 0
+      },
+      {
+        "case": "camera-wall-check:webkit",
+        "seconds": 47.6,
+        "exit": 0
+      },
+      {
+        "case": "camera-wall-check:canvas",
+        "seconds": 80.3,
+        "exit": 0
+      },
+      {
+        "case": "camera-recording-check",
+        "seconds": 62.8,
+        "exit": 0
+      },
+      {
+        "case": "camera-recording-check:phone",
+        "seconds": 48.2,
+        "exit": 0
+      },
+      {
+        "case": "mobile-workflows-check",
+        "seconds": 87.5,
+        "exit": 0
+      },
+      {
+        "case": "mobile-workflows-check:webkit",
+        "seconds": 113.6,
+        "exit": 0
+      },
+      {
+        "case": "responsive-layout-check",
+        "seconds": 199.7,
+        "exit": 0
+      },
+      {
+        "case": "responsive-layout-check:webkit",
+        "seconds": 390.7,
+        "exit": 0
+      },
+      {
+        "case": "atlas-tiles-check:webkit",
+        "seconds": 16.8,
+        "exit": 0
+      },
+      {
+        "case": "workspace-actions-check:webkit",
+        "seconds": 26.3,
+        "exit": 0
+      },
+      {
+        "case": "youtube-player-check:webkit",
+        "seconds": 5.7,
+        "exit": 0
+      },
+      {
+        "case": "camera-refresh-check:webkit",
+        "seconds": 57.2,
+        "exit": 0
+      },
+      {
+        "case": "camera-provider-audit:webkit",
+        "seconds": 142.8,
+        "exit": 0
+      },
+      {
+        "case": "immersive-workspace-check",
+        "seconds": 91.8,
+        "exit": 0
+      },
+      {
+        "case": "browser-smoke",
+        "seconds": 36.9,
+        "exit": 0
+      },
+      {
+        "case": "expanded-browser-smoke",
+        "seconds": 38.0,
+        "exit": 0
+      },
+      {
+        "case": "feed-compatibility-check",
+        "seconds": 12.7,
+        "exit": 0
+      },
+      {
+        "case": "polish-recovery-check",
+        "seconds": 28.7,
+        "exit": 0
+      },
+      {
+        "case": "product-polish-check",
+        "seconds": 24.2,
+        "exit": 0
+      },
+      {
+        "case": "unified-site-check",
+        "seconds": 35.4,
+        "exit": 0
+      },
+      {
+        "case": "live-camera-smoke",
+        "seconds": 51.6,
+        "exit": 0
+      },
+      {
+        "case": "live-flight-ui-check",
+        "seconds": 42.8,
+        "exit": 0
+      },
+      {
+        "case": "globe-texture-reuse-check",
+        "seconds": 8.4,
+        "exit": 0
+      },
+      {
+        "case": "atlas-tiles-check",
+        "seconds": 17.4,
+        "exit": 0
+      },
+      {
+        "case": "workspace-actions-check",
+        "seconds": 26.1,
+        "exit": 0
+      },
+      {
+        "case": "atlas-interactions-check",
+        "seconds": 127.3,
+        "exit": 0
+      },
+      {
+        "case": "environment-browser-check",
+        "seconds": 31.7,
+        "exit": 0
+      },
+      {
+        "case": "atlas-recovery-check",
+        "seconds": 15.3,
+        "exit": 0
+      },
+      {
+        "case": "reference-search-check",
+        "seconds": 21.9,
+        "exit": 0
+      },
+      {
+        "case": "regional-layers-check",
+        "seconds": 40.2,
+        "exit": 0
+      },
+      {
+        "case": "imported-points-check",
+        "seconds": 16.8,
+        "exit": 0
+      },
+      {
+        "case": "workspace-restore-check",
+        "seconds": 33.0,
+        "exit": 0
+      },
+      {
+        "case": "globe-tools-check",
+        "seconds": 111.0,
+        "exit": 0
+      },
+      {
+        "case": "graphics-recovery-check",
+        "seconds": 37.3,
+        "exit": 0
+      },
+      {
+        "case": "startup-recovery-check",
+        "seconds": 28.9,
+        "exit": 0
+      },
+      {
+        "case": "visibility-polling-check",
+        "seconds": 54.9,
+        "exit": 0
+      },
+      {
+        "case": "flight-cadence-check",
+        "seconds": 16.2,
+        "exit": 1
+      },
+      {
+        "case": "accessibility-browser-check:phone",
+        "seconds": 60.4,
+        "exit": 0
+      },
+      {
+        "case": "accessibility-browser-check:landscape",
+        "seconds": 52.4,
+        "exit": 0
+      },
+      {
+        "case": "accessibility-browser-check",
+        "seconds": 66.8,
+        "exit": 0
+      },
+      {
+        "case": "camera-playback-recovery-check",
+        "seconds": 9.9,
+        "exit": 0
+      },
+      {
+        "case": "youtube-player-check",
+        "seconds": 8.5,
+        "exit": 0
+      },
+      {
+        "case": "camera-refresh-check",
+        "seconds": 59.2,
+        "exit": 0
+      },
+      {
+        "case": "camera-provider-audit",
+        "seconds": 92.8,
+        "exit": 0
+      },
+      {
+        "case": "map-motion-proof",
+        "seconds": 36.5,
+        "exit": 0
+      },
+      {
+        "case": "map-performance",
+        "seconds": 54.2,
+        "exit": 0
+      },
+      {
+        "case": "terrain-performance",
+        "seconds": 59.2,
+        "exit": 0
+      },
+      {
+        "case": "session-check",
+        "seconds": 767.1,
+        "exit": 0
+      }
+    ]
+  },
+  "beforeZoomAndDriverFixes": {
+    "commit": "f60ef3fb09a19506522d715c2e9ca97961cde6c0",
+    "asset": "index-Z9aheLzv.js",
+    "method": "After the search change the first 24 development cases were repeated. The remaining 33 used the rebuilt preview.",
+    "summary": {
+      "passed": 54,
+      "failed": [
+        "product-polish-check",
+        "camera-provider-audit:webkit",
+        "map-motion-proof"
+      ]
+    },
+    "results": [
+      {
+        "case": "polish-recovery-check",
+        "seconds": 27.7,
+        "exit": 0
+      },
+      {
+        "case": "camera-wall-check:webkit",
+        "seconds": 55.5,
+        "exit": 0
+      },
+      {
+        "case": "director-edit-record-check",
+        "seconds": 52.3,
+        "exit": 0
+      },
+      {
+        "case": "camera-recording-check:phone",
+        "seconds": 55.2,
+        "exit": 0
+      },
+      {
+        "case": "tracking-visual-check",
+        "seconds": 109.1,
+        "exit": 0
+      },
+      {
+        "case": "globe-atlas-handoff-check",
+        "seconds": 39.2,
+        "exit": 0
+      },
+      {
+        "case": "responsive-layout-check",
+        "seconds": 151.8,
+        "exit": 0
+      },
+      {
+        "case": "responsive-layout-check:webkit",
+        "seconds": 313.4,
+        "exit": 0
+      },
+      {
+        "case": "mobile-workflows-check",
+        "seconds": 84.0,
+        "exit": 0
+      },
+      {
+        "case": "mobile-workflows-check:webkit",
+        "seconds": 106.5,
+        "exit": 0
+      },
+      {
+        "case": "globe-texture-reuse-check",
+        "seconds": 8.6,
+        "exit": 0
+      },
+      {
+        "case": "4k-rendering-check",
+        "seconds": 254.3,
+        "exit": 0
+      },
+      {
+        "case": "camera-recording-check",
+        "seconds": 92.7,
+        "exit": 0
+      },
+      {
+        "case": "camera-wall-check",
+        "seconds": 111.7,
+        "exit": 0
+      },
+      {
+        "case": "camera-wall-check:canvas",
+        "seconds": 107.7,
+        "exit": 0
+      },
+      {
+        "case": "aircraft-density-check",
+        "seconds": 70.2,
+        "exit": 0
+      },
+      {
+        "case": "immersive-workspace-check",
+        "seconds": 123.5,
+        "exit": 0
+      },
+      {
+        "case": "browser-smoke",
+        "seconds": 42.1,
+        "exit": 0
+      },
+      {
+        "case": "expanded-browser-smoke",
+        "seconds": 53.5,
+        "exit": 0
+      },
+      {
+        "case": "feed-compatibility-check",
+        "seconds": 13.7,
+        "exit": 0
+      },
+      {
+        "case": "product-polish-check",
+        "seconds": 13.3,
+        "exit": 1
+      },
+      {
+        "case": "unified-site-check",
+        "seconds": 56.4,
+        "exit": 0
+      },
+      {
+        "case": "live-camera-smoke",
+        "seconds": 64.1,
+        "exit": 0
+      },
+      {
+        "case": "live-flight-ui-check",
+        "seconds": 45.1,
+        "exit": 0
+      },
+      {
+        "case": "safari-flight-check",
+        "seconds": 36.1,
+        "exit": 0
+      },
+      {
+        "case": "globe-imagery-recovery-check",
+        "seconds": 23.5,
+        "exit": 0
+      },
+      {
+        "case": "safari-hosted-fallback-check",
+        "seconds": 9.7,
+        "exit": 0
+      },
+      {
+        "case": "atlas-tiles-check",
+        "seconds": 21.0,
+        "exit": 0
+      },
+      {
+        "case": "atlas-tiles-check:webkit",
+        "seconds": 18.4,
+        "exit": 0
+      },
+      {
+        "case": "workspace-actions-check",
+        "seconds": 28.7,
+        "exit": 0
+      },
+      {
+        "case": "workspace-actions-check:webkit",
+        "seconds": 25.5,
+        "exit": 0
+      },
+      {
+        "case": "atlas-interactions-check",
+        "seconds": 124.7,
+        "exit": 0
+      },
+      {
+        "case": "environment-browser-check",
+        "seconds": 28.7,
+        "exit": 0
+      },
+      {
+        "case": "atlas-recovery-check",
+        "seconds": 22.2,
+        "exit": 0
+      },
+      {
+        "case": "reference-search-check",
+        "seconds": 26.3,
+        "exit": 0
+      },
+      {
+        "case": "regional-layers-check",
+        "seconds": 37.6,
+        "exit": 0
+      },
+      {
+        "case": "imported-points-check",
+        "seconds": 13.9,
+        "exit": 0
+      },
+      {
+        "case": "workspace-restore-check",
+        "seconds": 33.7,
+        "exit": 0
+      },
+      {
+        "case": "globe-tools-check",
+        "seconds": 104.9,
+        "exit": 0
+      },
+      {
+        "case": "graphics-recovery-check",
+        "seconds": 35.1,
+        "exit": 0
+      },
+      {
+        "case": "startup-recovery-check",
+        "seconds": 29.6,
+        "exit": 0
+      },
+      {
+        "case": "visibility-polling-check",
+        "seconds": 50.2,
+        "exit": 0
+      },
+      {
+        "case": "flight-cadence-check",
+        "seconds": 14.4,
+        "exit": 0
+      },
+      {
+        "case": "accessibility-browser-check:phone",
+        "seconds": 47.8,
+        "exit": 0
+      },
+      {
+        "case": "accessibility-browser-check:landscape",
+        "seconds": 47.5,
+        "exit": 0
+      },
+      {
+        "case": "accessibility-browser-check",
+        "seconds": 57.9,
+        "exit": 0
+      },
+      {
+        "case": "camera-playback-recovery-check",
+        "seconds": 10.3,
+        "exit": 0
+      },
+      {
+        "case": "youtube-player-check",
+        "seconds": 5.9,
+        "exit": 0
+      },
+      {
+        "case": "youtube-player-check:webkit",
+        "seconds": 5.2,
+        "exit": 0
+      },
+      {
+        "case": "camera-refresh-check",
+        "seconds": 51.9,
+        "exit": 0
+      },
+      {
+        "case": "camera-refresh-check:webkit",
+        "seconds": 55.5,
+        "exit": 0
+      },
+      {
+        "case": "camera-provider-audit",
+        "seconds": 96.1,
+        "exit": 0
+      },
+      {
+        "case": "camera-provider-audit:webkit",
+        "seconds": 134.1,
+        "exit": 1
+      },
+      {
+        "case": "map-motion-proof",
+        "seconds": 24.1,
+        "exit": 1
+      },
+      {
+        "case": "map-performance",
+        "seconds": 49.4,
+        "exit": 0
+      },
+      {
+        "case": "terrain-performance",
+        "seconds": 41.5,
+        "exit": 0
+      },
+      {
+        "case": "session-check",
+        "seconds": 771.8,
+        "exit": 0
+      }
+    ]
+  },
+  "beforeScanFix": {
+    "asset": "index-CGSVW5C0.js",
+    "method": "Partial run, 53 cases. Media fixtures used the development server. Other tests used the production preview at the listed asset. live-flight-ui-check contains the regression assertion added while diagnosing the Follow failure.",
+    "summary": {
+      "passed": 51,
+      "failed": [
+        "mobile-workflows-check",
+        "live-flight-ui-check"
+      ]
+    },
+    "results": [
+      {
+        "case": "camera-provider-audit:webkit",
+        "seconds": 186.3,
+        "exit": 0,
+        "run": "native-final"
+      },
+      {
+        "case": "camera-playback-recovery-check",
+        "seconds": 14.0,
+        "exit": 0,
+        "run": "validated-media"
+      },
+      {
+        "case": "youtube-player-check",
+        "seconds": 10.6,
+        "exit": 0,
+        "run": "validated-media"
+      },
+      {
+        "case": "youtube-player-check:webkit",
+        "seconds": 7.6,
+        "exit": 0,
+        "run": "validated-media"
+      },
+      {
+        "case": "camera-refresh-check",
+        "seconds": 58.3,
+        "exit": 0,
+        "run": "validated-media"
+      },
+      {
+        "case": "camera-refresh-check:webkit",
+        "seconds": 61.0,
+        "exit": 0,
+        "run": "validated-media"
+      },
+      {
+        "case": "camera-provider-audit",
+        "seconds": 101.6,
+        "exit": 0,
+        "run": "validated-media"
+      },
+      {
+        "case": "session-check",
+        "seconds": 765.1,
+        "exit": 0,
+        "run": "validated-mobile"
+      },
+      {
+        "case": "mobile-workflows-check",
+        "seconds": 74.8,
+        "exit": 1,
+        "run": "validated-mobile"
+      },
+      {
+        "case": "mobile-workflows-check:webkit",
+        "seconds": 140.4,
+        "exit": 0,
+        "run": "validated-mobile"
+      },
+      {
+        "case": "responsive-layout-check",
+        "seconds": 210.5,
+        "exit": 0,
+        "run": "validated-mobile"
+      },
+      {
+        "case": "responsive-layout-check:webkit",
+        "seconds": 437.2,
+        "exit": 0,
+        "run": "validated-mobile"
+      },
+      {
+        "case": "accessibility-browser-check:phone",
+        "seconds": 48.1,
+        "exit": 0,
+        "run": "validated-mobile"
+      },
+      {
+        "case": "accessibility-browser-check:landscape",
+        "seconds": 58.5,
+        "exit": 0,
+        "run": "validated-mobile"
+      },
+      {
+        "case": "accessibility-browser-check",
+        "seconds": 76.8,
+        "exit": 0,
+        "run": "validated-mobile"
+      },
+      {
+        "case": "4k-rendering-check",
+        "seconds": 253.0,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "camera-wall-check:webkit",
+        "seconds": 72.0,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "atlas-interactions-check",
+        "seconds": 136.6,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "immersive-workspace-check",
+        "seconds": 115.4,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "camera-wall-check",
+        "seconds": 98.1,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "camera-wall-check:canvas",
+        "seconds": 105.5,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "atlas-tiles-check",
+        "seconds": 18.3,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "atlas-tiles-check:webkit",
+        "seconds": 14.2,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "graphics-recovery-check",
+        "seconds": 40.4,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "director-edit-record-check",
+        "seconds": 60.5,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "camera-recording-check",
+        "seconds": 76.7,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "camera-recording-check:phone",
+        "seconds": 55.9,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "globe-tools-check",
+        "seconds": 121.2,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "globe-atlas-handoff-check",
+        "seconds": 35.1,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "polish-recovery-check",
+        "seconds": 26.9,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "regional-layers-check",
+        "seconds": 47.7,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "tracking-visual-check",
+        "seconds": 127.9,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "aircraft-density-check",
+        "seconds": 60.1,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "safari-hosted-fallback-check",
+        "seconds": 7.9,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "safari-flight-check",
+        "seconds": 35.7,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "globe-imagery-recovery-check",
+        "seconds": 16.1,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "workspace-actions-check:webkit",
+        "seconds": 33.0,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "browser-smoke",
+        "seconds": 34.2,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "expanded-browser-smoke",
+        "seconds": 45.5,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "feed-compatibility-check",
+        "seconds": 13.1,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "product-polish-check",
+        "seconds": 29.5,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "unified-site-check",
+        "seconds": 40.7,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "live-camera-smoke",
+        "seconds": 57.7,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "live-flight-ui-check",
+        "seconds": 56.2,
+        "exit": 1,
+        "run": "validated-app"
+      },
+      {
+        "case": "globe-texture-reuse-check",
+        "seconds": 16.6,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "workspace-actions-check",
+        "seconds": 31.4,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "environment-browser-check",
+        "seconds": 28.8,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "atlas-recovery-check",
+        "seconds": 17.6,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "reference-search-check",
+        "seconds": 28.7,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "imported-points-check",
+        "seconds": 22.4,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "workspace-restore-check",
+        "seconds": 50.1,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "startup-recovery-check",
+        "seconds": 40.6,
+        "exit": 0,
+        "run": "validated-app"
+      },
+      {
+        "case": "visibility-polling-check",
+        "seconds": 53.1,
+        "exit": 0,
+        "run": "validated-app"
+      }
+    ]
+  },
+  "patched": {
+    "commit": "0b5cdd08a5882f2683d9287f18d45f4851102c70",
+    "asset": "index-CtUGbhDp.js",
+    "method": "python scripts/browser_suite.py all --endurance. The media group uses the Vite development server. All other groups use the local production preview.",
+    "startedAt": "2026-12-22T07:30:43.991995+00:00",
+    "summary": {
+      "passed": 54,
+      "failed": [
+        "aircraft-density-check",
+        "visibility-polling-check",
+        "camera-provider-audit:webkit"
+      ]
+    },
+    "results": [
+      {
+        "case": "immersive-workspace-check",
+        "seconds": 116.9,
+        "exit": 0
+      },
+      {
+        "case": "4k-rendering-check",
+        "seconds": 214.0,
+        "exit": 0
+      },
+      {
+        "case": "globe-atlas-handoff-check",
+        "seconds": 52.1,
+        "exit": 0
+      },
+      {
+        "case": "browser-smoke",
+        "seconds": 43.7,
+        "exit": 0
+      },
+      {
+        "case": "expanded-browser-smoke",
+        "seconds": 42.4,
+        "exit": 0
+      },
+      {
+        "case": "feed-compatibility-check",
+        "seconds": 12.5,
+        "exit": 0
+      },
+      {
+        "case": "polish-recovery-check",
+        "seconds": 23.6,
+        "exit": 0
+      },
+      {
+        "case": "product-polish-check",
+        "seconds": 23.3,
+        "exit": 0
+      },
+      {
+        "case": "unified-site-check",
+        "seconds": 25.5,
+        "exit": 0
+      },
+      {
+        "case": "live-camera-smoke",
+        "seconds": 45.6,
+        "exit": 0
+      },
+      {
+        "case": "live-flight-ui-check",
+        "seconds": 44.0,
+        "exit": 0
+      },
+      {
+        "case": "safari-flight-check",
+        "seconds": 33.8,
+        "exit": 0
+      },
+      {
+        "case": "globe-texture-reuse-check",
+        "seconds": 5.7,
+        "exit": 0
+      },
+      {
+        "case": "globe-imagery-recovery-check",
+        "seconds": 22.5,
+        "exit": 0
+      },
+      {
+        "case": "safari-hosted-fallback-check",
+        "seconds": 7.0,
+        "exit": 0
+      },
+      {
+        "case": "atlas-tiles-check",
+        "seconds": 12.2,
+        "exit": 0
+      },
+      {
+        "case": "atlas-tiles-check:webkit",
+        "seconds": 10.7,
+        "exit": 0
+      },
+      {
+        "case": "workspace-actions-check",
+        "seconds": 18.3,
+        "exit": 0
+      },
+      {
+        "case": "workspace-actions-check:webkit",
+        "seconds": 15.5,
+        "exit": 0
+      },
+      {
+        "case": "atlas-interactions-check",
+        "seconds": 78.1,
+        "exit": 0
+      },
+      {
+        "case": "environment-browser-check",
+        "seconds": 19.4,
+        "exit": 0
+      },
+      {
+        "case": "atlas-recovery-check",
+        "seconds": 13.3,
+        "exit": 0
+      },
+      {
+        "case": "reference-search-check",
+        "seconds": 20.3,
+        "exit": 0
+      },
+      {
+        "case": "regional-layers-check",
+        "seconds": 25.9,
+        "exit": 0
+      },
+      {
+        "case": "imported-points-check",
+        "seconds": 9.1,
+        "exit": 0
+      },
+      {
+        "case": "workspace-restore-check",
+        "seconds": 30.8,
+        "exit": 0
+      },
+      {
+        "case": "aircraft-density-check",
+        "seconds": 87.5,
+        "exit": 1
+      },
+      {
+        "case": "globe-tools-check",
+        "seconds": 92.8,
+        "exit": 0
+      },
+      {
+        "case": "tracking-visual-check",
+        "seconds": 88.5,
+        "exit": 0
+      },
+      {
+        "case": "director-edit-record-check",
+        "seconds": 47.7,
+        "exit": 0
+      },
+      {
+        "case": "graphics-recovery-check",
+        "seconds": 49.3,
+        "exit": 0
+      },
+      {
+        "case": "startup-recovery-check",
+        "seconds": 43.0,
+        "exit": 0
+      },
+      {
+        "case": "visibility-polling-check",
+        "seconds": 12.1,
+        "exit": 1
+      },
+      {
+        "case": "flight-cadence-check",
+        "seconds": 15.9,
+        "exit": 0
+      },
+      {
+        "case": "mobile-workflows-check",
+        "seconds": 97.9,
+        "exit": 0
+      },
+      {
+        "case": "mobile-workflows-check:webkit",
+        "seconds": 98.9,
+        "exit": 0
+      },
+      {
+        "case": "responsive-layout-check",
+        "seconds": 165.9,
+        "exit": 0
+      },
+      {
+        "case": "responsive-layout-check:webkit",
+        "seconds": 347.6,
+        "exit": 0
+      },
+      {
+        "case": "accessibility-browser-check:phone",
+        "seconds": 42.9,
+        "exit": 0
+      },
+      {
+        "case": "accessibility-browser-check:landscape",
+        "seconds": 43.5,
+        "exit": 0
+      },
+      {
+        "case": "accessibility-browser-check",
+        "seconds": 54.3,
+        "exit": 0
+      },
+      {
+        "case": "camera-wall-check",
+        "seconds": 83.4,
+        "exit": 0
+      },
+      {
+        "case": "camera-wall-check:webkit",
+        "seconds": 46.2,
+        "exit": 0
+      },
+      {
+        "case": "camera-wall-check:canvas",
+        "seconds": 79.7,
+        "exit": 0
+      },
+      {
+        "case": "camera-recording-check",
+        "seconds": 55.1,
+        "exit": 0
+      },
+      {
+        "case": "camera-recording-check:phone",
+        "seconds": 45.1,
+        "exit": 0
+      },
+      {
+        "case": "camera-playback-recovery-check",
+        "seconds": 10.9,
+        "exit": 0
+      },
+      {
+        "case": "youtube-player-check",
+        "seconds": 5.8,
+        "exit": 0
+      },
+      {
+        "case": "youtube-player-check:webkit",
+        "seconds": 6.0,
+        "exit": 0
+      },
+      {
+        "case": "camera-refresh-check",
+        "seconds": 51.1,
+        "exit": 0
+      },
+      {
+        "case": "camera-refresh-check:webkit",
+        "seconds": 53.9,
+        "exit": 0
+      },
+      {
+        "case": "camera-provider-audit",
+        "seconds": 95.3,
+        "exit": 0
+      },
+      {
+        "case": "camera-provider-audit:webkit",
+        "seconds": 169.8,
+        "exit": 1
+      },
+      {
+        "case": "map-motion-proof",
+        "seconds": 21.7,
+        "exit": 0
+      },
+      {
+        "case": "map-performance",
+        "seconds": 46.9,
+        "exit": 0
+      },
+      {
+        "case": "terrain-performance",
+        "seconds": 29.6,
+        "exit": 0
+      },
+      {
+        "case": "session-check",
+        "seconds": 730.9,
+        "exit": 0
+      }
+    ],
+    "resumedAt": "2026-12-25T23:30:20.026797+00:00",
+    "completedBeforeRestart": 51
+  },
+  "earlierDevelopmentRuns": [
+    {
+      "case": "director-edit-record-check",
+      "seconds": 59.7,
+      "exit": 0
+    },
+    {
+      "case": "camera-recording-check:phone",
+      "seconds": 59.2,
+      "exit": 0
+    },
+    {
+      "case": "tracking-visual-check",
+      "seconds": 82.1,
+      "exit": 0
+    },
+    {
+      "case": "globe-atlas-handoff-check",
+      "seconds": 31.3,
+      "exit": 0
+    },
+    {
+      "case": "responsive-layout-check",
+      "seconds": 215.8,
+      "exit": 0
+    },
+    {
+      "case": "responsive-layout-check:webkit",
+      "seconds": 460.9,
+      "exit": 0
+    },
+    {
+      "case": "mobile-workflows-check",
+      "seconds": 154.0,
+      "exit": 0
+    },
+    {
+      "case": "mobile-workflows-check:webkit",
+      "seconds": 100.7,
+      "exit": 0
+    },
+    {
+      "case": "globe-texture-reuse-check",
+      "seconds": 8.8,
+      "exit": 0
+    },
+    {
+      "case": "4k-rendering-check",
+      "seconds": 189.8,
+      "exit": 0
+    },
+    {
+      "case": "camera-recording-check",
+      "seconds": 64.7,
+      "exit": 0
+    },
+    {
+      "case": "camera-wall-check",
+      "seconds": 86.6,
+      "exit": 0
+    },
+    {
+      "case": "camera-wall-check:canvas",
+      "seconds": 88.8,
+      "exit": 0
+    },
+    {
+      "case": "camera-wall-check:webkit",
+      "seconds": 13.5,
+      "exit": 1
+    },
+    {
+      "case": "aircraft-density-check",
+      "seconds": 103.1,
+      "exit": 0
+    },
+    {
+      "case": "immersive-workspace-check",
+      "seconds": 150.3,
+      "exit": 0
+    },
+    {
+      "case": "browser-smoke",
+      "seconds": 36.8,
+      "exit": 0
+    },
+    {
+      "case": "expanded-browser-smoke",
+      "seconds": 43.9,
+      "exit": 0
+    },
+    {
+      "case": "feed-compatibility-check",
+      "seconds": 12.5,
+      "exit": 0
+    },
+    {
+      "case": "polish-recovery-check",
+      "seconds": 21.0,
+      "exit": 1
+    },
+    {
+      "case": "product-polish-check",
+      "seconds": 27.8,
+      "exit": 0
+    },
+    {
+      "case": "unified-site-check",
+      "seconds": 42.4,
+      "exit": 0
+    },
+    {
+      "case": "live-camera-smoke",
+      "seconds": 54.7,
+      "exit": 0
+    },
+    {
+      "case": "live-flight-ui-check",
+      "seconds": 124.9,
+      "exit": 0
+    }
+  ],
+  "notes": [
+    "Timing data from parallel groups must not be used as a benchmark. Early development case times can include a pause between builds.",
+    "An expanded 320px flight sheet covered the aircraft in the release. The tracking test counted 0 amber pixels.",
+    "On the release a nine-second delayed flight response was followed by a polling interval longer than the 12.5-second limit during concurrent rendering.",
+    "The original WebKit provider audit exited successfully with two embedded players unverified. A stricter assertion caught this in the next run. The Linux HLS environment must be configured before launching the driver.",
+    "Before the search fix one WebKit wall run exceeded five seconds while opening the workspace. Online place search also failed before the local search completed. A controlled delay exposed a retry button hidden below the list.",
+    "A night-time scan had only 40 qualifying aircraft out of 93 reports. The previous script looked for a next page. The revised test first verifies the absence of a redundant page, then requires actual pagination on a busy real scan.",
+    "Two Atlas zooms moved a selected aircraft past the left edge. See the rendered feature samples.",
+    "A Chromium phone tap did not activate Follow. Independent traces found a temporary disabled state when automatic scanning changed the region after a focus move. The trace from the first failure did not include button events. See focus-checks.json for reproductions.",
+    "The overnight New York density run timed out waiting for more than 15 aircraft in Atlas, before zooming. The repeat selected a region using counts of live moving aircraft before browser launch. Both the original thresholds and the original failed run are retained. See aircraft-checks.json.",
+    "During the overnight run the rapid-tab check saw the next flight and ISS requests 8,145 ms after startup. The original eight-request assertion preceded a separate run of the revised check, which starts when the initial calls finish instead of waiting for WebGL.",
+    "The final WebKit camera check could not confirm the Durban stream. The unchanged 39-source test passed on repeat. Both sets of per-source frame counters are in provider-checks.json."
+  ],
+  "endurance": {
+    "release": {
+      "cycles": 12,
+      "dwell": 24.0,
+      "elapsed": 764.72,
+      "errors": 0,
+      "consoleErrors": 0,
+      "samples": [
+        {
+          "n": 0,
+          "mode": "3d",
+          "MiB": 21.8,
+          "jsEventListeners": 310,
+          "gl": {
+            "connected": 1,
+            "detached": 0,
+            "detachedActive": 0,
+            "allocated": 1
+          },
+          "firstRenderS": 21.1,
+          "currentNodes": 634
+        },
+        {
+          "n": 1,
+          "mode": "atlas",
+          "MiB": 32.4,
+          "jsEventListeners": 504,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 2
+          },
+          "firstRenderS": 4.7,
+          "currentNodes": 1467
+        },
+        {
+          "n": 1,
+          "mode": "3d",
+          "MiB": 35.9,
+          "jsEventListeners": 416,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 3
+          },
+          "firstRenderS": 5.51,
+          "currentNodes": 641
+        },
+        {
+          "n": 2,
+          "mode": "atlas",
+          "MiB": 35.9,
+          "jsEventListeners": 589,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 4
+          },
+          "firstRenderS": 1.68,
+          "currentNodes": 1467
+        },
+        {
+          "n": 2,
+          "mode": "3d",
+          "MiB": 37.7,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 5
+          },
+          "firstRenderS": 6.04,
+          "currentNodes": 641
+        },
+        {
+          "n": 3,
+          "mode": "atlas",
+          "MiB": 36.5,
+          "jsEventListeners": 621,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 6
+          },
+          "firstRenderS": 1.45,
+          "currentNodes": 1467
+        },
+        {
+          "n": 3,
+          "mode": "3d",
+          "MiB": 37.5,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 7
+          },
+          "firstRenderS": 5.55,
+          "currentNodes": 641
+        },
+        {
+          "n": 4,
+          "mode": "atlas",
+          "MiB": 38.4,
+          "jsEventListeners": 596,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 8
+          },
+          "firstRenderS": 1.31,
+          "currentNodes": 1467
+        },
+        {
+          "n": 4,
+          "mode": "3d",
+          "MiB": 38.2,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 9
+          },
+          "firstRenderS": 2.02,
+          "currentNodes": 641
+        },
+        {
+          "n": 5,
+          "mode": "atlas",
+          "MiB": 38.8,
+          "jsEventListeners": 616,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 10
+          },
+          "firstRenderS": 1.59,
+          "currentNodes": 1467
+        },
+        {
+          "n": 5,
+          "mode": "3d",
+          "MiB": 38.9,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 11
+          },
+          "firstRenderS": 4.3,
+          "currentNodes": 641
+        },
+        {
+          "n": 6,
+          "mode": "atlas",
+          "MiB": 41.8,
+          "jsEventListeners": 602,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 12
+          },
+          "firstRenderS": 1.79,
+          "currentNodes": 1467
+        },
+        {
+          "n": 6,
+          "mode": "3d",
+          "MiB": 42.1,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 13
+          },
+          "firstRenderS": 3.16,
+          "currentNodes": 641
+        },
+        {
+          "n": 7,
+          "mode": "atlas",
+          "MiB": 40.4,
+          "jsEventListeners": 610,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 14
+          },
+          "firstRenderS": 2.31,
+          "currentNodes": 1467
+        },
+        {
+          "n": 7,
+          "mode": "3d",
+          "MiB": 39.9,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 15
+          },
+          "firstRenderS": 5.05,
+          "currentNodes": 641
+        },
+        {
+          "n": 8,
+          "mode": "atlas",
+          "MiB": 39.8,
+          "jsEventListeners": 623,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 16
+          },
+          "firstRenderS": 1.13,
+          "currentNodes": 1467
+        },
+        {
+          "n": 8,
+          "mode": "3d",
+          "MiB": 40.1,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 17
+          },
+          "firstRenderS": 5.94,
+          "currentNodes": 641
+        },
+        {
+          "n": 9,
+          "mode": "atlas",
+          "MiB": 40.0,
+          "jsEventListeners": 584,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 18
+          },
+          "firstRenderS": 2.01,
+          "currentNodes": 1467
+        },
+        {
+          "n": 9,
+          "mode": "3d",
+          "MiB": 40.5,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 19
+          },
+          "firstRenderS": 7.48,
+          "currentNodes": 641
+        },
+        {
+          "n": 10,
+          "mode": "atlas",
+          "MiB": 40.3,
+          "jsEventListeners": 598,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 20
+          },
+          "firstRenderS": 1.59,
+          "currentNodes": 1467
+        },
+        {
+          "n": 10,
+          "mode": "3d",
+          "MiB": 41.3,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 21
+          },
+          "firstRenderS": 3.27,
+          "currentNodes": 641
+        },
+        {
+          "n": 11,
+          "mode": "atlas",
+          "MiB": 43.6,
+          "jsEventListeners": 604,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 22
+          },
+          "firstRenderS": 1.47,
+          "currentNodes": 1467
+        },
+        {
+          "n": 11,
+          "mode": "3d",
+          "MiB": 43.5,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 23
+          },
+          "firstRenderS": 3.78,
+          "currentNodes": 641
+        },
+        {
+          "n": 12,
+          "mode": "atlas",
+          "MiB": 41.3,
+          "jsEventListeners": 605,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 24
+          },
+          "firstRenderS": 1.7,
+          "currentNodes": 1467
+        },
+        {
+          "n": 12,
+          "mode": "3d",
+          "MiB": 40.8,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 25
+          },
+          "firstRenderS": 4.06,
+          "currentNodes": 641
+        }
+      ],
+      "atlas": {
+        "afterWarmupMiB": 36.5,
+        "endMiB": 41.3,
+        "peakMiB": 43.6,
+        "maxDetachedActive": 0,
+        "listenerDelta": -16,
+        "medianSwitchSeconds": 1.635
+      },
+      "3d": {
+        "afterWarmupMiB": 37.7,
+        "endMiB": 40.8,
+        "peakMiB": 43.5,
+        "maxDetachedActive": 0,
+        "listenerDelta": 0,
+        "medianSwitchSeconds": 4.675
+      }
+    },
+    "beforeZoomFix": {
+      "cycles": 12,
+      "dwell": 24.0,
+      "elapsed": 768.91,
+      "errors": 0,
+      "consoleErrors": 0,
+      "samples": [
+        {
+          "n": 0,
+          "mode": "3d",
+          "MiB": 21.8,
+          "jsEventListeners": 310,
+          "gl": {
+            "connected": 1,
+            "detached": 0,
+            "detachedActive": 0,
+            "allocated": 1
+          },
+          "firstRenderS": 15.57,
+          "currentNodes": 634
+        },
+        {
+          "n": 1,
+          "mode": "atlas",
+          "MiB": 32.7,
+          "jsEventListeners": 493,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 2
+          },
+          "firstRenderS": 5.22,
+          "currentNodes": 1467
+        },
+        {
+          "n": 1,
+          "mode": "3d",
+          "MiB": 35.2,
+          "jsEventListeners": 416,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 3
+          },
+          "firstRenderS": 11.4,
+          "currentNodes": 641
+        },
+        {
+          "n": 2,
+          "mode": "atlas",
+          "MiB": 35.1,
+          "jsEventListeners": 614,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 4
+          },
+          "firstRenderS": 1.89,
+          "currentNodes": 1452
+        },
+        {
+          "n": 2,
+          "mode": "3d",
+          "MiB": 37.0,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 5
+          },
+          "firstRenderS": 4.2,
+          "currentNodes": 641
+        },
+        {
+          "n": 3,
+          "mode": "atlas",
+          "MiB": 36.9,
+          "jsEventListeners": 591,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 6
+          },
+          "firstRenderS": 2.92,
+          "currentNodes": 1452
+        },
+        {
+          "n": 3,
+          "mode": "3d",
+          "MiB": 36.9,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 7
+          },
+          "firstRenderS": 5.71,
+          "currentNodes": 641
+        },
+        {
+          "n": 4,
+          "mode": "atlas",
+          "MiB": 36.0,
+          "jsEventListeners": 612,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 8
+          },
+          "firstRenderS": 1.77,
+          "currentNodes": 1438
+        },
+        {
+          "n": 4,
+          "mode": "3d",
+          "MiB": 37.5,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 9
+          },
+          "firstRenderS": 2.48,
+          "currentNodes": 641
+        },
+        {
+          "n": 5,
+          "mode": "atlas",
+          "MiB": 37.2,
+          "jsEventListeners": 610,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 10
+          },
+          "firstRenderS": 2.47,
+          "currentNodes": 1424
+        },
+        {
+          "n": 5,
+          "mode": "3d",
+          "MiB": 38.2,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 11
+          },
+          "firstRenderS": 3.42,
+          "currentNodes": 641
+        },
+        {
+          "n": 6,
+          "mode": "atlas",
+          "MiB": 41.5,
+          "jsEventListeners": 596,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 12
+          },
+          "firstRenderS": 2.99,
+          "currentNodes": 1424
+        },
+        {
+          "n": 6,
+          "mode": "3d",
+          "MiB": 41.5,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 13
+          },
+          "firstRenderS": 4.64,
+          "currentNodes": 641
+        },
+        {
+          "n": 7,
+          "mode": "atlas",
+          "MiB": 40.1,
+          "jsEventListeners": 609,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 14
+          },
+          "firstRenderS": 1.87,
+          "currentNodes": 1368
+        },
+        {
+          "n": 7,
+          "mode": "3d",
+          "MiB": 39.9,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 15
+          },
+          "firstRenderS": 3.79,
+          "currentNodes": 641
+        },
+        {
+          "n": 8,
+          "mode": "atlas",
+          "MiB": 39.5,
+          "jsEventListeners": 592,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 16
+          },
+          "firstRenderS": 1.47,
+          "currentNodes": 1340
+        },
+        {
+          "n": 8,
+          "mode": "3d",
+          "MiB": 43.3,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 17
+          },
+          "firstRenderS": 5.95,
+          "currentNodes": 641
+        },
+        {
+          "n": 9,
+          "mode": "atlas",
+          "MiB": 39.6,
+          "jsEventListeners": 600,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 18
+          },
+          "firstRenderS": 2.42,
+          "currentNodes": 1340
+        },
+        {
+          "n": 9,
+          "mode": "3d",
+          "MiB": 39.9,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 19
+          },
+          "firstRenderS": 3.17,
+          "currentNodes": 641
+        },
+        {
+          "n": 10,
+          "mode": "atlas",
+          "MiB": 39.6,
+          "jsEventListeners": 608,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 20
+          },
+          "firstRenderS": 2.23,
+          "currentNodes": 1368
+        },
+        {
+          "n": 10,
+          "mode": "3d",
+          "MiB": 40.8,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 21
+          },
+          "firstRenderS": 3.94,
+          "currentNodes": 641
+        },
+        {
+          "n": 11,
+          "mode": "atlas",
+          "MiB": 43.0,
+          "jsEventListeners": 589,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 22
+          },
+          "firstRenderS": 2.19,
+          "currentNodes": 1340
+        },
+        {
+          "n": 11,
+          "mode": "3d",
+          "MiB": 43.0,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 23
+          },
+          "firstRenderS": 4.94,
+          "currentNodes": 641
+        },
+        {
+          "n": 12,
+          "mode": "atlas",
+          "MiB": 40.0,
+          "jsEventListeners": 598,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 24
+          },
+          "firstRenderS": 1.9,
+          "currentNodes": 1368
+        },
+        {
+          "n": 12,
+          "mode": "3d",
+          "MiB": 40.0,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 25
+          },
+          "firstRenderS": 3.63,
+          "currentNodes": 641
+        }
+      ],
+      "atlas": {
+        "afterWarmupMiB": 36.9,
+        "endMiB": 40.0,
+        "peakMiB": 43.0,
+        "maxDetachedActive": 0,
+        "listenerDelta": 7,
+        "medianSwitchSeconds": 2.21
+      },
+      "3d": {
+        "afterWarmupMiB": 37.0,
+        "endMiB": 40.0,
+        "peakMiB": 43.3,
+        "maxDetachedActive": 0,
+        "listenerDelta": 0,
+        "medianSwitchSeconds": 4.07
+      }
+    },
+    "beforeScanFix": {
+      "cycles": 12,
+      "dwell": 24.0,
+      "elapsed": 763.43,
+      "errors": 0,
+      "consoleErrors": 0,
+      "samples": [
+        {
+          "n": 0,
+          "mode": "3d",
+          "MiB": 23.2,
+          "jsEventListeners": 310,
+          "gl": {
+            "connected": 1,
+            "detached": 0,
+            "detachedActive": 0,
+            "allocated": 1
+          },
+          "firstRenderS": 14.74,
+          "currentNodes": 634
+        },
+        {
+          "n": 1,
+          "mode": "atlas",
+          "MiB": 33.7,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 2
+          },
+          "firstRenderS": 2.62,
+          "currentNodes": 1354
+        },
+        {
+          "n": 1,
+          "mode": "3d",
+          "MiB": 36.6,
+          "jsEventListeners": 416,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 3
+          },
+          "firstRenderS": 9.47,
+          "currentNodes": 641
+        },
+        {
+          "n": 2,
+          "mode": "atlas",
+          "MiB": 35.3,
+          "jsEventListeners": 602,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 4
+          },
+          "firstRenderS": 2.27,
+          "currentNodes": 1326
+        },
+        {
+          "n": 2,
+          "mode": "3d",
+          "MiB": 36.9,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 5
+          },
+          "firstRenderS": 5.7,
+          "currentNodes": 641
+        },
+        {
+          "n": 3,
+          "mode": "atlas",
+          "MiB": 36.0,
+          "jsEventListeners": 598,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 6
+          },
+          "firstRenderS": 1.98,
+          "currentNodes": 1312
+        },
+        {
+          "n": 3,
+          "mode": "3d",
+          "MiB": 36.4,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 7
+          },
+          "firstRenderS": 3.55,
+          "currentNodes": 641
+        },
+        {
+          "n": 4,
+          "mode": "atlas",
+          "MiB": 36.1,
+          "jsEventListeners": 596,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 8
+          },
+          "firstRenderS": 1.88,
+          "currentNodes": 1256
+        },
+        {
+          "n": 4,
+          "mode": "3d",
+          "MiB": 37.5,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 9
+          },
+          "firstRenderS": 3.03,
+          "currentNodes": 641
+        },
+        {
+          "n": 5,
+          "mode": "atlas",
+          "MiB": 38.4,
+          "jsEventListeners": 578,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 10
+          },
+          "firstRenderS": 2.11,
+          "currentNodes": 1242
+        },
+        {
+          "n": 5,
+          "mode": "3d",
+          "MiB": 38.1,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 11
+          },
+          "firstRenderS": 4.95,
+          "currentNodes": 641
+        },
+        {
+          "n": 6,
+          "mode": "atlas",
+          "MiB": 41.5,
+          "jsEventListeners": 560,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 12
+          },
+          "firstRenderS": 2.13,
+          "currentNodes": 1214
+        },
+        {
+          "n": 6,
+          "mode": "3d",
+          "MiB": 40.6,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 13
+          },
+          "firstRenderS": 5.0,
+          "currentNodes": 641
+        },
+        {
+          "n": 7,
+          "mode": "atlas",
+          "MiB": 39.1,
+          "jsEventListeners": 590,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 14
+          },
+          "firstRenderS": 2.29,
+          "currentNodes": 1186
+        },
+        {
+          "n": 7,
+          "mode": "3d",
+          "MiB": 38.8,
+          "jsEventListeners": 507,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 15
+          },
+          "firstRenderS": 3.44,
+          "currentNodes": 640
+        },
+        {
+          "n": 8,
+          "mode": "atlas",
+          "MiB": 39.1,
+          "jsEventListeners": 577,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 16
+          },
+          "firstRenderS": 1.81,
+          "currentNodes": 1200
+        },
+        {
+          "n": 8,
+          "mode": "3d",
+          "MiB": 39.0,
+          "jsEventListeners": 507,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 17
+          },
+          "firstRenderS": 4.87,
+          "currentNodes": 641
+        },
+        {
+          "n": 9,
+          "mode": "atlas",
+          "MiB": 39.3,
+          "jsEventListeners": 593,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 18
+          },
+          "firstRenderS": 1.51,
+          "currentNodes": 1200
+        },
+        {
+          "n": 9,
+          "mode": "3d",
+          "MiB": 39.6,
+          "jsEventListeners": 507,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 19
+          },
+          "firstRenderS": 3.62,
+          "currentNodes": 640
+        },
+        {
+          "n": 10,
+          "mode": "atlas",
+          "MiB": 39.8,
+          "jsEventListeners": 566,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 20
+          },
+          "firstRenderS": 1.15,
+          "currentNodes": 1186
+        },
+        {
+          "n": 10,
+          "mode": "3d",
+          "MiB": 40.8,
+          "jsEventListeners": 507,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 21
+          },
+          "firstRenderS": 4.85,
+          "currentNodes": 641
+        },
+        {
+          "n": 11,
+          "mode": "atlas",
+          "MiB": 43.7,
+          "jsEventListeners": 587,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 22
+          },
+          "firstRenderS": 2.05,
+          "currentNodes": 1186
+        },
+        {
+          "n": 11,
+          "mode": "3d",
+          "MiB": 43.0,
+          "jsEventListeners": 507,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 23
+          },
+          "firstRenderS": 6.5,
+          "currentNodes": 640
+        },
+        {
+          "n": 12,
+          "mode": "atlas",
+          "MiB": 40.2,
+          "jsEventListeners": 581,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 24
+          },
+          "firstRenderS": 1.2,
+          "currentNodes": 1186
+        },
+        {
+          "n": 12,
+          "mode": "3d",
+          "MiB": 39.7,
+          "jsEventListeners": 507,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 25
+          },
+          "firstRenderS": 5.1,
+          "currentNodes": 641
+        }
+      ],
+      "atlas": {
+        "afterWarmupMiB": 36.0,
+        "endMiB": 40.2,
+        "peakMiB": 43.7,
+        "maxDetachedActive": 0,
+        "listenerDelta": -17,
+        "medianSwitchSeconds": 2.0149999999999997
+      },
+      "3d": {
+        "afterWarmupMiB": 36.9,
+        "endMiB": 39.7,
+        "peakMiB": 43.0,
+        "maxDetachedActive": 0,
+        "listenerDelta": -1,
+        "medianSwitchSeconds": 4.91
+      }
+    },
+    "patched": {
+      "cycles": 12,
+      "dwell": 24.0,
+      "elapsed": 729.03,
+      "errors": 0,
+      "consoleErrors": 0,
+      "samples": [
+        {
+          "n": 0,
+          "mode": "3d",
+          "MiB": 28.3,
+          "jsEventListeners": 310,
+          "gl": {
+            "connected": 1,
+            "detached": 0,
+            "detachedActive": 0,
+            "allocated": 1
+          },
+          "firstRenderS": 10.03,
+          "currentNodes": 634
+        },
+        {
+          "n": 1,
+          "mode": "atlas",
+          "MiB": 42.4,
+          "jsEventListeners": 505,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 2
+          },
+          "firstRenderS": 3.02,
+          "currentNodes": 1467
+        },
+        {
+          "n": 1,
+          "mode": "3d",
+          "MiB": 46.2,
+          "jsEventListeners": 416,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 3
+          },
+          "firstRenderS": 5.78,
+          "currentNodes": 641
+        },
+        {
+          "n": 2,
+          "mode": "atlas",
+          "MiB": 43.6,
+          "jsEventListeners": 629,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 4
+          },
+          "firstRenderS": 0.88,
+          "currentNodes": 1467
+        },
+        {
+          "n": 2,
+          "mode": "3d",
+          "MiB": 45.3,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 5
+          },
+          "firstRenderS": 2.97,
+          "currentNodes": 641
+        },
+        {
+          "n": 3,
+          "mode": "atlas",
+          "MiB": 44.0,
+          "jsEventListeners": 608,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 6
+          },
+          "firstRenderS": 2.55,
+          "currentNodes": 1467
+        },
+        {
+          "n": 3,
+          "mode": "3d",
+          "MiB": 44.1,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 7
+          },
+          "firstRenderS": 1.94,
+          "currentNodes": 641
+        },
+        {
+          "n": 4,
+          "mode": "atlas",
+          "MiB": 43.8,
+          "jsEventListeners": 601,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 8
+          },
+          "firstRenderS": 1.79,
+          "currentNodes": 1467
+        },
+        {
+          "n": 4,
+          "mode": "3d",
+          "MiB": 43.9,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 9
+          },
+          "firstRenderS": 4.31,
+          "currentNodes": 641
+        },
+        {
+          "n": 5,
+          "mode": "atlas",
+          "MiB": 44.4,
+          "jsEventListeners": 613,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 10
+          },
+          "firstRenderS": 2.2,
+          "currentNodes": 1467
+        },
+        {
+          "n": 5,
+          "mode": "3d",
+          "MiB": 44.0,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 11
+          },
+          "firstRenderS": 2.93,
+          "currentNodes": 641
+        },
+        {
+          "n": 6,
+          "mode": "atlas",
+          "MiB": 47.1,
+          "jsEventListeners": 638,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 12
+          },
+          "firstRenderS": 1.63,
+          "currentNodes": 1467
+        },
+        {
+          "n": 6,
+          "mode": "3d",
+          "MiB": 45.8,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 13
+          },
+          "firstRenderS": 1.9,
+          "currentNodes": 641
+        },
+        {
+          "n": 7,
+          "mode": "atlas",
+          "MiB": 44.3,
+          "jsEventListeners": 638,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 14
+          },
+          "firstRenderS": 2.19,
+          "currentNodes": 1467
+        },
+        {
+          "n": 7,
+          "mode": "3d",
+          "MiB": 44.5,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 15
+          },
+          "firstRenderS": 4.71,
+          "currentNodes": 641
+        },
+        {
+          "n": 8,
+          "mode": "atlas",
+          "MiB": 42.0,
+          "jsEventListeners": 621,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 16
+          },
+          "firstRenderS": 1.32,
+          "currentNodes": 1467
+        },
+        {
+          "n": 8,
+          "mode": "3d",
+          "MiB": 42.9,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 17
+          },
+          "firstRenderS": 2.99,
+          "currentNodes": 641
+        },
+        {
+          "n": 9,
+          "mode": "atlas",
+          "MiB": 43.2,
+          "jsEventListeners": 626,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 18
+          },
+          "firstRenderS": 1.45,
+          "currentNodes": 1467
+        },
+        {
+          "n": 9,
+          "mode": "3d",
+          "MiB": 43.1,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 19
+          },
+          "firstRenderS": 2.31,
+          "currentNodes": 641
+        },
+        {
+          "n": 10,
+          "mode": "atlas",
+          "MiB": 43.9,
+          "jsEventListeners": 643,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 20
+          },
+          "firstRenderS": 1.34,
+          "currentNodes": 1467
+        },
+        {
+          "n": 10,
+          "mode": "3d",
+          "MiB": 44.1,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 21
+          },
+          "firstRenderS": 3.11,
+          "currentNodes": 641
+        },
+        {
+          "n": 11,
+          "mode": "atlas",
+          "MiB": 46.5,
+          "jsEventListeners": 648,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 22
+          },
+          "firstRenderS": 2.02,
+          "currentNodes": 1467
+        },
+        {
+          "n": 11,
+          "mode": "3d",
+          "MiB": 46.3,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 23
+          },
+          "firstRenderS": 3.95,
+          "currentNodes": 641
+        },
+        {
+          "n": 12,
+          "mode": "atlas",
+          "MiB": 44.9,
+          "jsEventListeners": 636,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 24
+          },
+          "firstRenderS": 2.04,
+          "currentNodes": 1467
+        },
+        {
+          "n": 12,
+          "mode": "3d",
+          "MiB": 44.2,
+          "jsEventListeners": 508,
+          "gl": {
+            "connected": 1,
+            "detached": 1,
+            "detachedActive": 0,
+            "allocated": 25
+          },
+          "firstRenderS": 2.56,
+          "currentNodes": 641
+        }
+      ],
+      "atlas": {
+        "afterWarmupMiB": 44.0,
+        "endMiB": 44.9,
+        "peakMiB": 47.1,
+        "maxDetachedActive": 0,
+        "listenerDelta": 28,
+        "medianSwitchSeconds": 1.905
+      },
+      "3d": {
+        "afterWarmupMiB": 45.3,
+        "endMiB": 44.2,
+        "peakMiB": 46.3,
+        "maxDetachedActive": 0,
+        "listenerDelta": 0,
+        "medianSwitchSeconds": 2.9800000000000004
+      }
+    }
+  },
+  "terrain": {
+    "release": {
+      "requests": {
+        "imagery-200": 417,
+        "terrain-200": 39
+      },
+      "levels": {
+        "0": 1,
+        "1": 1,
+        "3": 2,
+        "2": 1,
+        "4": 2,
+        "5": 2,
+        "6": 1,
+        "7": 3,
+        "8": 5,
+        "9": 2,
+        "14": 4,
+        "10": 2,
+        "13": 6,
+        "11": 3,
+        "12": 4
+      },
+      "frames": [
+        {
+          "end": 7272.60000000149,
+          "dt": 7272.60000000149,
+          "draws": 2,
+          "vertices": 12,
+          "counts": {}
+        },
+        {
+          "end": 8894.20000000298,
+          "dt": 1621.6000000014901,
+          "draws": 1,
+          "vertices": 6,
+          "counts": {}
+        },
+        {
+          "end": 9945.40000000596,
+          "dt": 1051.2000000029802,
+          "draws": 6,
+          "vertices": 762,
+          "counts": {}
+        },
+        {
+          "end": 10355.70000000298,
+          "dt": 410.29999999701977,
+          "draws": 7,
+          "vertices": 768,
+          "counts": {}
+        },
+        {
+          "end": 10591.10000000149,
+          "dt": 235.39999999850988,
+          "draws": 6,
+          "vertices": 762,
+          "counts": {}
+        },
+        {
+          "end": 11083.80000000447,
+          "dt": 492.70000000298023,
+          "draws": 6,
+          "vertices": 762,
+          "counts": {}
+        },
+        {
+          "end": 11265.70000000298,
+          "dt": 181.89999999850988,
+          "draws": 6,
+          "vertices": 762,
+          "counts": {}
+        },
+        {
+          "end": 11860.80000000447,
+          "dt": 595.1000000014901,
+          "draws": 23,
+          "vertices": 13722,
+          "counts": {
+            "6912": 1
+          }
+        },
+        {
+          "end": 12664.10000000149,
+          "dt": 803.2999999970198,
+          "draws": 8,
+          "vertices": 400890,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 12687.70000000298,
+          "dt": 23.600000001490116,
+          "draws": 8,
+          "vertices": 400890,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 13072.20000000298,
+          "dt": 384.5,
+          "draws": 8,
+          "vertices": 400890,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 13284.40000000596,
+          "dt": 212.20000000298023,
+          "draws": 8,
+          "vertices": 400890,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 13591.10000000149,
+          "dt": 306.69999999552965,
+          "draws": 8,
+          "vertices": 400890,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 13787.90000000596,
+          "dt": 196.80000000447035,
+          "draws": 8,
+          "vertices": 400890,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 13997.70000000298,
+          "dt": 209.79999999701977,
+          "draws": 8,
+          "vertices": 400890,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 14470.80000000447,
+          "dt": 473.1000000014901,
+          "draws": 8,
+          "vertices": 400890,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 14854.10000000149,
+          "dt": 383.29999999701977,
+          "draws": 8,
+          "vertices": 400890,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 15083,
+          "dt": 228.89999999850988,
+          "draws": 8,
+          "vertices": 400890,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 15314.20000000298,
+          "dt": 231.20000000298023,
+          "draws": 8,
+          "vertices": 400890,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 17170.40000000596,
+          "dt": 1856.2000000029802,
+          "draws": 9,
+          "vertices": 407802,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 18040.60000000149,
+          "dt": 870.1999999955297,
+          "draws": 9,
+          "vertices": 407802,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 18494.90000000596,
+          "dt": 454.30000000447035,
+          "draws": 9,
+          "vertices": 407802,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 18532.60000000149,
+          "dt": 37.69999999552965,
+          "draws": 9,
+          "vertices": 407802,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 19980.90000000596,
+          "dt": 1448.3000000044703,
+          "draws": 9,
+          "vertices": 407892,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 20337,
+          "dt": 356.09999999403954,
+          "draws": 9,
+          "vertices": 407892,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 20688.5,
+          "dt": 351.5,
+          "draws": 9,
+          "vertices": 407892,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 20713.40000000596,
+          "dt": 24.900000005960464,
+          "draws": 9,
+          "vertices": 407892,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 21388,
+          "dt": 674.5999999940395,
+          "draws": 9,
+          "vertices": 407892,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 21436.5,
+          "dt": 48.5,
+          "draws": 9,
+          "vertices": 407892,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 21731,
+          "dt": 294.5,
+          "draws": 13,
+          "vertices": 473940,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 22062.30000000447,
+          "dt": 331.30000000447035,
+          "draws": 13,
+          "vertices": 473940,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 22384.40000000596,
+          "dt": 322.1000000014901,
+          "draws": 13,
+          "vertices": 473940,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 22768.80000000447,
+          "dt": 384.3999999985099,
+          "draws": 13,
+          "vertices": 473940,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 23252.40000000596,
+          "dt": 483.6000000014901,
+          "draws": 13,
+          "vertices": 473940,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 23568.60000000149,
+          "dt": 316.19999999552965,
+          "draws": 13,
+          "vertices": 473940,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 24010.40000000596,
+          "dt": 441.80000000447035,
+          "draws": 13,
+          "vertices": 473940,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 24511,
+          "dt": 500.59999999403954,
+          "draws": 13,
+          "vertices": 473940,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 24933.80000000447,
+          "dt": 422.80000000447035,
+          "draws": 13,
+          "vertices": 473940,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 25566.70000000298,
+          "dt": 632.8999999985099,
+          "draws": 13,
+          "vertices": 473940,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 26472,
+          "dt": 905.2999999970198,
+          "draws": 17,
+          "vertices": 578388,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 26504.10000000149,
+          "dt": 32.100000001490116,
+          "draws": 17,
+          "vertices": 578388,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 28540.20000000298,
+          "dt": 2036.1000000014901,
+          "draws": 17,
+          "vertices": 578304,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 29082.40000000596,
+          "dt": 542.2000000029802,
+          "draws": 17,
+          "vertices": 578304,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 29539.20000000298,
+          "dt": 456.79999999701977,
+          "draws": 17,
+          "vertices": 578304,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 30352.40000000596,
+          "dt": 813.2000000029802,
+          "draws": 17,
+          "vertices": 578304,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 30382.30000000447,
+          "dt": 29.899999998509884,
+          "draws": 17,
+          "vertices": 578304,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 30880.5,
+          "dt": 498.19999999552965,
+          "draws": 17,
+          "vertices": 578304,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 31590.40000000596,
+          "dt": 709.9000000059605,
+          "draws": 17,
+          "vertices": 578304,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 32275,
+          "dt": 684.5999999940395,
+          "draws": 17,
+          "vertices": 578304,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 33474,
+          "dt": 1199,
+          "draws": 17,
+          "vertices": 578304,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 33968.60000000149,
+          "dt": 494.6000000014901,
+          "draws": 17,
+          "vertices": 578304,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 33998.60000000149,
+          "dt": 30,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 34467.5,
+          "dt": 468.8999999985099,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 35731.70000000298,
+          "dt": 1264.2000000029802,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 36167.40000000596,
+          "dt": 435.70000000298023,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 36176,
+          "dt": 8.599999994039536,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 37169.5,
+          "dt": 993.5,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 37187.90000000596,
+          "dt": 18.400000005960464,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 37681.10000000149,
+          "dt": 493.19999999552965,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 38057.70000000298,
+          "dt": 376.6000000014901,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 38661.30000000447,
+          "dt": 603.6000000014901,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 39583.10000000149,
+          "dt": 921.7999999970198,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 40139.90000000596,
+          "dt": 556.8000000044703,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 40167.30000000447,
+          "dt": 27.399999998509884,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 40747.80000000447,
+          "dt": 580.5,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 41391.60000000149,
+          "dt": 643.7999999970198,
+          "draws": 22,
+          "vertices": 708864,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 41801.20000000298,
+          "dt": 409.6000000014901,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 42404,
+          "dt": 602.7999999970198,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 44707.40000000596,
+          "dt": 2303.4000000059605,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 45203.5,
+          "dt": 496.09999999403954,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 45850.20000000298,
+          "dt": 646.7000000029802,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 45883.40000000596,
+          "dt": 33.20000000298023,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 47608.40000000596,
+          "dt": 1725,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 47655.5,
+          "dt": 47.099999994039536,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 48244.20000000298,
+          "dt": 588.7000000029802,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 48944.5,
+          "dt": 700.2999999970198,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 49542.90000000596,
+          "dt": 598.4000000059605,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 50274.90000000596,
+          "dt": 732,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 50979.90000000596,
+          "dt": 705,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 51612,
+          "dt": 632.0999999940395,
+          "draws": 28,
+          "vertices": 865536,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        }
+      ],
+      "settledMs": 44705,
+      "renderRate": 1.59,
+      "pageErrors": 0,
+      "consoleEntries": 0
+    },
+    "patched": {
+      "requests": {
+        "imagery-200": 417,
+        "terrain-200": 40
+      },
+      "levels": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 2,
+        "4": 2,
+        "5": 2,
+        "6": 2,
+        "7": 3,
+        "8": 5,
+        "9": 2,
+        "14": 4,
+        "10": 2,
+        "11": 3,
+        "13": 6,
+        "12": 4
+      },
+      "frames": [
+        {
+          "end": 3121,
+          "dt": 3121,
+          "draws": 2,
+          "vertices": 12,
+          "counts": {}
+        },
+        {
+          "end": 3256.5,
+          "dt": 135.5,
+          "draws": 1,
+          "vertices": 6,
+          "counts": {}
+        },
+        {
+          "end": 4074.5,
+          "dt": 818,
+          "draws": 5,
+          "vertices": 2742,
+          "counts": {}
+        },
+        {
+          "end": 4350.5,
+          "dt": 276,
+          "draws": 5,
+          "vertices": 2742,
+          "counts": {}
+        },
+        {
+          "end": 4410,
+          "dt": 59.5,
+          "draws": 6,
+          "vertices": 2748,
+          "counts": {}
+        },
+        {
+          "end": 4423.20000000007,
+          "dt": 13.20000000006985,
+          "draws": 5,
+          "vertices": 2742,
+          "counts": {}
+        },
+        {
+          "end": 4664.300000000047,
+          "dt": 241.09999999997672,
+          "draws": 5,
+          "vertices": 2742,
+          "counts": {}
+        },
+        {
+          "end": 4708.20000000007,
+          "dt": 43.90000000002328,
+          "draws": 6,
+          "vertices": 2778,
+          "counts": {}
+        },
+        {
+          "end": 4719,
+          "dt": 10.79999999993015,
+          "draws": 6,
+          "vertices": 2778,
+          "counts": {}
+        },
+        {
+          "end": 4858,
+          "dt": 139,
+          "draws": 6,
+          "vertices": 2778,
+          "counts": {}
+        },
+        {
+          "end": 5138.800000000047,
+          "dt": 280.80000000004657,
+          "draws": 23,
+          "vertices": 15738,
+          "counts": {
+            "6912": 1
+          }
+        },
+        {
+          "end": 5486.20000000007,
+          "dt": 347.4000000000233,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 5509.20000000007,
+          "dt": 23,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 5744.599999999977,
+          "dt": 235.39999999990687,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 5770.20000000007,
+          "dt": 25.600000000093132,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 5928.900000000023,
+          "dt": 158.69999999995343,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 5951.400000000023,
+          "dt": 22.5,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 6054.800000000047,
+          "dt": 103.40000000002328,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 6137.599999999977,
+          "dt": 82.79999999993015,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 6148.5,
+          "dt": 10.900000000023283,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 6211,
+          "dt": 62.5,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 6290,
+          "dt": 79,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 6369,
+          "dt": 79,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 6447.400000000023,
+          "dt": 78.40000000002328,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 6537.099999999977,
+          "dt": 89.69999999995343,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 6613.800000000047,
+          "dt": 76.70000000006985,
+          "draws": 8,
+          "vertices": 402906,
+          "counts": {
+            "6912": 1,
+            "393216": 1
+          }
+        },
+        {
+          "end": 7122.300000000047,
+          "dt": 508.5,
+          "draws": 9,
+          "vertices": 409818,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 7505.20000000007,
+          "dt": 382.9000000000233,
+          "draws": 9,
+          "vertices": 409818,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 7520.900000000023,
+          "dt": 15.699999999953434,
+          "draws": 9,
+          "vertices": 409818,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 7957.099999999977,
+          "dt": 436.19999999995343,
+          "draws": 9,
+          "vertices": 409818,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 7972.800000000047,
+          "dt": 15.70000000006985,
+          "draws": 9,
+          "vertices": 409818,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 8458.20000000007,
+          "dt": 485.4000000000233,
+          "draws": 9,
+          "vertices": 409818,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 8468.900000000023,
+          "dt": 10.699999999953434,
+          "draws": 9,
+          "vertices": 409818,
+          "counts": {
+            "6912": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 8603.300000000047,
+          "dt": 134.40000000002328,
+          "draws": 13,
+          "vertices": 475866,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 8718.800000000047,
+          "dt": 115.5,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 9142.599999999977,
+          "dt": 423.79999999993015,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 9857.800000000047,
+          "dt": 715.2000000000698,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 9947.300000000047,
+          "dt": 89.5,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 10345.599999999977,
+          "dt": 398.29999999993015,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 10473.70000000007,
+          "dt": 128.10000000009313,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 10571.300000000047,
+          "dt": 97.59999999997672,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 10704.400000000023,
+          "dt": 133.09999999997672,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 10794.099999999977,
+          "dt": 89.69999999995343,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 10952.900000000023,
+          "dt": 158.80000000004657,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 11094,
+          "dt": 141.09999999997672,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 11186.70000000007,
+          "dt": 92.70000000006985,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 11285.400000000023,
+          "dt": 98.69999999995343,
+          "draws": 13,
+          "vertices": 475854,
+          "counts": {
+            "6912": 4,
+            "26112": 2,
+            "393216": 1
+          }
+        },
+        {
+          "end": 11616.900000000023,
+          "dt": 331.5,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 11631.900000000023,
+          "dt": 15,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 12208.800000000047,
+          "dt": 576.9000000000233,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 12736.400000000023,
+          "dt": 527.5999999999767,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 12938.300000000047,
+          "dt": 201.90000000002328,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 13091,
+          "dt": 152.69999999995343,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 13280.099999999977,
+          "dt": 189.09999999997672,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 13481.099999999977,
+          "dt": 201,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 13675.800000000047,
+          "dt": 194.70000000006985,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 13872.599999999977,
+          "dt": 196.79999999993015,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 14069,
+          "dt": 196.40000000002328,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 14271.70000000007,
+          "dt": 202.70000000006985,
+          "draws": 17,
+          "vertices": 580302,
+          "counts": {
+            "6912": 4,
+            "26112": 6,
+            "393216": 1
+          }
+        },
+        {
+          "end": 14468.5,
+          "dt": 196.79999999993015,
+          "draws": 22,
+          "vertices": 710862,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 14672.400000000023,
+          "dt": 203.90000000002328,
+          "draws": 22,
+          "vertices": 710862,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 14888.20000000007,
+          "dt": 215.80000000004657,
+          "draws": 22,
+          "vertices": 710862,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 15470.800000000047,
+          "dt": 582.5999999999767,
+          "draws": 22,
+          "vertices": 710862,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 15701.70000000007,
+          "dt": 230.90000000002328,
+          "draws": 22,
+          "vertices": 710862,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 15883.5,
+          "dt": 181.79999999993015,
+          "draws": 22,
+          "vertices": 710862,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 16107.599999999977,
+          "dt": 224.09999999997672,
+          "draws": 22,
+          "vertices": 710862,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 16378.300000000047,
+          "dt": 270.70000000006985,
+          "draws": 22,
+          "vertices": 710862,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 16611.400000000023,
+          "dt": 233.09999999997672,
+          "draws": 22,
+          "vertices": 710862,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 16852.599999999977,
+          "dt": 241.19999999995343,
+          "draws": 22,
+          "vertices": 710856,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 17096.800000000047,
+          "dt": 244.20000000006985,
+          "draws": 22,
+          "vertices": 710856,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 17374.900000000023,
+          "dt": 278.0999999999767,
+          "draws": 22,
+          "vertices": 710856,
+          "counts": {
+            "6912": 4,
+            "26112": 11,
+            "393216": 1
+          }
+        },
+        {
+          "end": 17572.400000000023,
+          "dt": 197.5,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 17803.800000000047,
+          "dt": 231.40000000002328,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 18906.800000000047,
+          "dt": 1103,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 18919.800000000047,
+          "dt": 13,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 19334.599999999977,
+          "dt": 414.79999999993015,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 19352.20000000007,
+          "dt": 17.600000000093132,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 19579.20000000007,
+          "dt": 227,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 19799.20000000007,
+          "dt": 220,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 20039.599999999977,
+          "dt": 240.39999999990687,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 20263.70000000007,
+          "dt": 224.10000000009313,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 20572.900000000023,
+          "dt": 309.19999999995343,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 20773.599999999977,
+          "dt": 200.69999999995343,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 20975.900000000023,
+          "dt": 202.30000000004657,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 21205.599999999977,
+          "dt": 229.69999999995343,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 21526.20000000007,
+          "dt": 320.60000000009313,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 21742.400000000023,
+          "dt": 216.19999999995343,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 21952.5,
+          "dt": 210.09999999997672,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 22173.70000000007,
+          "dt": 221.20000000006985,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 22406.20000000007,
+          "dt": 232.5,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 22645.400000000023,
+          "dt": 239.19999999995343,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 22955.70000000007,
+          "dt": 310.30000000004657,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 23308.20000000007,
+          "dt": 352.5,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 23565.5,
+          "dt": 257.29999999993015,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 23797.900000000023,
+          "dt": 232.40000000002328,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 24051.70000000007,
+          "dt": 253.80000000004657,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 24287.099999999977,
+          "dt": 235.39999999990687,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 24535,
+          "dt": 247.90000000002328,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 24778.599999999977,
+          "dt": 243.59999999997672,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 25055.300000000047,
+          "dt": 276.70000000006985,
+          "draws": 28,
+          "vertices": 867528,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 25343.099999999977,
+          "dt": 287.79999999993015,
+          "draws": 28,
+          "vertices": 867534,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 25603.300000000047,
+          "dt": 260.20000000006985,
+          "draws": 28,
+          "vertices": 867534,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 25868.20000000007,
+          "dt": 264.9000000000233,
+          "draws": 28,
+          "vertices": 867534,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 26149.599999999977,
+          "dt": 281.39999999990687,
+          "draws": 28,
+          "vertices": 867534,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 26391.099999999977,
+          "dt": 241.5,
+          "draws": 28,
+          "vertices": 867534,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 26636.5,
+          "dt": 245.40000000002328,
+          "draws": 28,
+          "vertices": 867534,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        },
+        {
+          "end": 26894.400000000023,
+          "dt": 257.9000000000233,
+          "draws": 28,
+          "vertices": 867534,
+          "counts": {
+            "6912": 4,
+            "26112": 17,
+            "393216": 1
+          }
+        }
+      ],
+      "settledMs": 20066,
+      "renderRate": 3.92,
+      "pageErrors": 0,
+      "consoleEntries": 0
+    }
+  },
+  "accessibility": {
+    "release": [
+      {
+        "viewport": "phone",
+        "states": [
+          "atlas",
+          "layers",
+          "weather",
+          "desk",
+          "picker",
+          "extensions",
+          "my",
+          "geofences",
+          "observed",
+          "import",
+          "data",
+          "preferences",
+          "camera",
+          "globe",
+          "globe-flights",
+          "globe-imagery",
+          "globe-space",
+          "globe-weather",
+          "globe-director",
+          "globe-cameras",
+          "globe-sources"
+        ],
+        "scriptErrors": 0,
+        "violations": 0,
+        "manualReview": [
+          "aria-prohibited-attr",
+          "color-contrast",
+          "video-caption"
+        ],
+        "smallTargets": {
+          "maplibregl-ctrl-attrib-inner a": [
+            "Natural Earth",
+            74,
+            15
+          ],
+          "cesium-credit-wrapper a": [
+            "",
+            64,
+            15
+          ],
+          "cesium-credit-expand-link a": [
+            "Data attribution",
+            93,
+            30
+          ]
+        },
+        "smallText": {
+          "cinema-nav span": [
+            "11px",
+            "Cameras"
+          ],
+          "cinema-footer-flight-status span": [
+            "11px",
+            "Receiving ADS-B"
+          ],
+          "active span": [
+            "11px",
+            "Sources"
+          ]
+        }
+      },
+      {
+        "viewport": "landscape",
+        "states": [
+          "atlas",
+          "layers",
+          "weather",
+          "desk",
+          "picker",
+          "extensions",
+          "my",
+          "geofences",
+          "observed",
+          "import",
+          "data",
+          "preferences",
+          "camera",
+          "globe",
+          "globe-flights",
+          "globe-imagery",
+          "globe-space",
+          "globe-weather",
+          "globe-director",
+          "globe-cameras",
+          "globe-sources"
+        ],
+        "scriptErrors": 0,
+        "violations": 0,
+        "manualReview": [
+          "aria-prohibited-attr",
+          "color-contrast",
+          "video-caption"
+        ],
+        "smallTargets": {
+          "maplibregl-ctrl-attrib-inner a": [
+            "Natural Earth",
+            74,
+            15
+          ],
+          "cesium-credit-wrapper a": [
+            "",
+            89,
+            15
+          ],
+          "cesium-credit-expand-link a": [
+            "Data attribution",
+            93,
+            30
+          ]
+        },
+        "smallText": {}
+      },
+      {
+        "viewport": "desktop",
+        "states": [
+          "atlas",
+          "layers",
+          "weather",
+          "desk",
+          "picker",
+          "extensions",
+          "my",
+          "geofences",
+          "observed",
+          "import",
+          "data",
+          "preferences",
+          "camera",
+          "globe",
+          "globe-flights",
+          "globe-imagery",
+          "globe-space",
+          "globe-weather",
+          "globe-director",
+          "globe-cameras",
+          "globe-sources"
+        ],
+        "scriptErrors": 0,
+        "violations": 0,
+        "manualReview": [
+          "aria-prohibited-attr",
+          "color-contrast",
+          "video-caption"
+        ],
+        "smallTargets": {
+          "maplibregl-ctrl-attrib-inner a": [
+            "Natural Earth",
+            74,
+            15
+          ],
+          "system-right button": [
+            "DATA ATTRIBUTION",
+            152,
+            30
+          ],
+          "cesium-credit-wrapper a": [
+            "",
+            89,
+            15
+          ],
+          "cesium-credit-expand-link a": [
+            "Data attribution",
+            93,
+            30
+          ]
+        },
+        "smallText": {}
+      }
+    ],
+    "patched": [
+      {
+        "viewport": "phone",
+        "states": [
+          "atlas",
+          "layers",
+          "weather",
+          "desk",
+          "picker",
+          "extensions",
+          "my",
+          "geofences",
+          "observed",
+          "import",
+          "data",
+          "preferences",
+          "camera",
+          "globe",
+          "globe-flights",
+          "globe-imagery",
+          "globe-space",
+          "globe-weather",
+          "globe-director",
+          "globe-cameras",
+          "globe-sources"
+        ],
+        "scriptErrors": 0,
+        "violations": 0,
+        "manualReview": [
+          "aria-prohibited-attr",
+          "color-contrast",
+          "video-caption"
+        ],
+        "smallTargets": {},
+        "smallText": {
+          "cinema-nav span": [
+            "11px",
+            "Cameras"
+          ],
+          "cinema-footer-flight-status span": [
+            "11px",
+            "Receiving ADS-B"
+          ],
+          "active span": [
+            "11px",
+            "Sources"
+          ]
+        }
+      },
+      {
+        "viewport": "landscape",
+        "states": [
+          "atlas",
+          "layers",
+          "weather",
+          "desk",
+          "picker",
+          "extensions",
+          "my",
+          "geofences",
+          "observed",
+          "import",
+          "data",
+          "preferences",
+          "camera",
+          "globe",
+          "globe-flights",
+          "globe-imagery",
+          "globe-space",
+          "globe-weather",
+          "globe-director",
+          "globe-cameras",
+          "globe-sources"
+        ],
+        "scriptErrors": 0,
+        "violations": 0,
+        "manualReview": [
+          "aria-prohibited-attr",
+          "color-contrast",
+          "video-caption"
+        ],
+        "smallTargets": {},
+        "smallText": {}
+      },
+      {
+        "viewport": "desktop",
+        "states": [
+          "atlas",
+          "layers",
+          "weather",
+          "desk",
+          "picker",
+          "extensions",
+          "my",
+          "geofences",
+          "observed",
+          "import",
+          "data",
+          "preferences",
+          "camera",
+          "globe",
+          "globe-flights",
+          "globe-imagery",
+          "globe-space",
+          "globe-weather",
+          "globe-director",
+          "globe-cameras",
+          "globe-sources"
+        ],
+        "scriptErrors": 0,
+        "violations": 0,
+        "manualReview": [
+          "aria-prohibited-attr",
+          "color-contrast",
+          "video-caption"
+        ],
+        "smallTargets": {
+          "maplibregl-ctrl-attrib-inner a": [
+            "Natural Earth",
+            74,
+            15
+          ],
+          "system-right button": [
+            "DATA ATTRIBUTION",
+            152,
+            30
+          ],
+          "cesium-credit-wrapper a": [
+            "",
+            89,
+            15
+          ],
+          "cesium-credit-expand-link a": [
+            "Data attribution",
+            93,
+            30
+          ]
+        },
+        "smallText": {}
+      }
+    ]
+  },
+  "rendering": {
+    "release": {
+      "engine": "WebKit",
+      "passed": true,
+      "cityDetailTiles": [
+        [
+          14,
+          6159,
+          4823
+        ]
+      ],
+      "cityMapDelta": 58.0,
+      "buffers": {
+        "desktop4k": {
+          "cssWidth": 1920,
+          "cssHeight": 1080,
+          "bufferWidth": "3840",
+          "bufferHeight": "2160",
+          "quality": "4k",
+          "aircraftIcons": "161",
+          "shownAircraft": "46"
+        },
+        "city4k": {
+          "cssWidth": 1920,
+          "cssHeight": 1080,
+          "bufferWidth": "3840",
+          "bufferHeight": "2160",
+          "quality": "4k",
+          "aircraftIcons": "163",
+          "shownAircraft": "0"
+        },
+        "speed": {
+          "cssWidth": 1920,
+          "cssHeight": 1080,
+          "bufferWidth": "1920",
+          "bufferHeight": "1080",
+          "quality": "speed",
+          "aircraftIcons": "163",
+          "shownAircraft": "0"
+        },
+        "retinaPhone": {
+          "cssWidth": 390,
+          "cssHeight": 844,
+          "bufferWidth": "1170",
+          "bufferHeight": "2532",
+          "quality": "native",
+          "aircraftIcons": "164",
+          "shownAircraft": "16"
+        }
+      }
+    },
+    "patched": {
+      "engine": "WebKit",
+      "passed": true,
+      "cityDetailTiles": [
+        [
+          14,
+          6159,
+          4823
+        ]
+      ],
+      "cityMapDelta": 57.45,
+      "buffers": {
+        "desktop4k": {
+          "cssWidth": 1920,
+          "cssHeight": 1080,
+          "bufferWidth": "3840",
+          "bufferHeight": "2160",
+          "quality": "4k",
+          "aircraftIcons": "89",
+          "shownAircraft": "19"
+        },
+        "city4k": {
+          "cssWidth": 1920,
+          "cssHeight": 1080,
+          "bufferWidth": "3840",
+          "bufferHeight": "2160",
+          "quality": "4k",
+          "aircraftIcons": "90",
+          "shownAircraft": "0"
+        },
+        "speed": {
+          "cssWidth": 1920,
+          "cssHeight": 1080,
+          "bufferWidth": "1920",
+          "bufferHeight": "1080",
+          "quality": "speed",
+          "aircraftIcons": "88",
+          "shownAircraft": "0"
+        },
+        "retinaPhone": {
+          "cssWidth": 390,
+          "cssHeight": 844,
+          "bufferWidth": "1170",
+          "bufferHeight": "2532",
+          "quality": "native",
+          "aircraftIcons": "96",
+          "shownAircraft": "11"
+        }
+      }
+    }
+  },
+  "cadence": {
+    "release": {
+      "firstResponseLatencyMs": 9019.686210995133,
+      "firstToSecondRequestMs": 13350.676005000423,
+      "maxConcurrentFlightRequests": 1,
+      "passed": false,
+      "pageErrors": []
+    },
+    "beforeZoomFix": {
+      "firstResponseLatencyMs": 9011.322445003316,
+      "firstToSecondRequestMs": 11892.29957900534,
+      "maxConcurrentFlightRequests": 1,
+      "passed": true,
+      "pageErrors": []
+    },
+    "patched": {
+      "firstResponseLatencyMs": 9091.588933995808,
+      "firstToSecondRequestMs": 12397.914749992196,
+      "maxConcurrentFlightRequests": 1,
+      "passed": true,
+      "pageErrors": []
+    },
+    "cadence-patched-solo": {
+      "firstResponseLatencyMs": 9007.457209999984,
+      "firstToSecondRequestMs": 11442.14658300001,
+      "maxConcurrentFlightRequests": 1,
+      "passed": true,
+      "pageErrors": []
+    },
+    "cadence-release-solo": {
+      "firstResponseLatencyMs": 9011.56950899997,
+      "firstToSecondRequestMs": 11704.033038999967,
+      "maxConcurrentFlightRequests": 1,
+      "passed": true,
+      "pageErrors": []
+    }
+  },
+  "motion": {
+    "release": {
+      "status": "rendered-motion-demonstrated",
+      "observedAtUTC": "2026-12-22T06:14:55Z",
+      "renderedPair": {
+        "renderedScreenDistancePixels": 6.573205553609289,
+        "elapsedMs": 1058,
+        "sameSource": true
+      },
+      "renderedSamples": 20,
+      "observations": 20,
+      "screenX": [
+        165.64829253308358,
+        212.33579253308358
+      ],
+      "pageErrors": 0
+    },
+    "beforeZoomFix": {
+      "status": "estimated-position-updated-only",
+      "observedAtUTC": "2026-12-22T06:45:16Z",
+      "renderedSamples": 0,
+      "observations": 20,
+      "screenX": [
+        -348.7708439097991,
+        -341.8333439097991
+      ],
+      "pageErrors": 0
+    },
+    "patched": {
+      "status": "rendered-motion-demonstrated",
+      "observedAtUTC": "2026-12-25T23:35:06Z",
+      "renderedPair": {
+        "renderedScreenDistancePixels": 5.452207121891097,
+        "elapsedMs": 1329,
+        "sameSource": true
+      },
+      "renderedSamples": 20,
+      "observations": 20,
+      "screenX": [
+        281.92949504346126,
+        294.11699504346126
+      ],
+      "pageErrors": 0
+    }
+  },
+  "mapTiming": {
+    "status": "measured",
+    "observedAtUTC": "2026-12-25T23:35:53Z",
+    "browserVersion": "156.0.8078.79",
+    "viewport": {
+      "width": 1440,
+      "height": 1000,
+      "deviceScaleFactor": 1
+    },
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "width": 1040,
+      "height": 840,
+      "cssWidth": 1040,
+      "cssHeight": 840,
+      "dataset": {}
+    },
+    "canvasBoundingBox": {
+      "x": 66,
+      "y": 76,
+      "width": 1040,
+      "height": 840
+    },
+    "measurement": {
+      "requestedDurationMs": 15000,
+      "actualDurationMs": 15002.300000000047,
+      "phaseStartedAtNavigationMs": 10282.59,
+      "rafSampleCount": 359,
+      "medianFrameIntervalMs": 33.400000000001455,
+      "p95FrameIntervalMs": 66.79999999999964,
+      "p99FrameIntervalMs": 90.33000000000018,
+      "maxFrameIntervalMs": 150,
+      "meanSchedulingFPS": 24.014341712710877,
+      "framesOver50ms": 88,
+      "framesOver100ms": 1,
+      "longTaskCount": 123,
+      "longTaskDurationMs": 7511,
+      "longestTaskMs": 138,
+      "heapPeakSampleBytes": 51169391,
+      "cdpBefore": {
+        "Nodes": 2355,
+        "LayoutCount": 29,
+        "RecalcStyleCount": 30,
+        "LayoutDuration": 0.081802,
+        "RecalcStyleDuration": 0.03024,
+        "ScriptDuration": 1.102843,
+        "TaskDuration": 9.599071,
+        "JSHeapUsedSize": 20851936,
+        "JSHeapTotalSize": 52543488
+      },
+      "cdpAfter": {
+        "Nodes": 2376,
+        "LayoutCount": 110,
+        "RecalcStyleCount": 106,
+        "LayoutDuration": 0.119477,
+        "RecalcStyleDuration": 0.043022,
+        "ScriptDuration": 2.445315,
+        "TaskDuration": 24.613507,
+        "JSHeapUsedSize": 23012840,
+        "JSHeapTotalSize": 84742144
+      },
+      "cdpDurationDeltas": {
+        "ScriptDuration": 1.3424719999999999,
+        "LayoutDuration": 0.037675,
+        "TaskDuration": 15.014435999999998,
+        "RecalcStyleDuration": 0.012781999999999998
+      },
+      "actions": [
+        {
+          "name": "pan-left",
+          "startedAtNavigationMs": 11787.31,
+          "finishedAtNavigationMs": 13221.24,
+          "x": 638.0,
+          "y": 454.0
+        },
+        {
+          "name": "pan-right",
+          "startedAtNavigationMs": 15286.87,
+          "finishedAtNavigationMs": 16683.17,
+          "x": 638.0,
+          "y": 454.0
+        },
+        {
+          "name": "pan-up",
+          "startedAtNavigationMs": 18284.01,
+          "finishedAtNavigationMs": 19538.59,
+          "x": 638.0,
+          "y": 454.0
+        },
+        {
+          "name": "zoom-out",
+          "startedAtNavigationMs": 20783.85,
+          "finishedAtNavigationMs": 20997.92,
+          "x": 638.0,
+          "y": 454.0
+        },
+        {
+          "name": "zoom-in",
+          "startedAtNavigationMs": 22585.98,
+          "finishedAtNavigationMs": 22763.5,
+          "x": 638.0,
+          "y": 454.0
+        }
+      ],
+      "domMapData": {
+        "flightPaths": "0",
+        "flightTrailRenderer": "maplibre",
+        "pixelRatio": "1",
+        "renderingMode": "auto-software",
+        "softwareRenderer": "true",
+        "renderWidth": "1040",
+        "renderHeight": "840",
+        "renderCount": "407",
+        "motionUpdates": "177",
+        "staticUpdates": "1",
+        "motionErrors": "0",
+        "issUpdates": "3",
+        "renderedMotionSample": "{\"id\":\"020123\",\"lon\":-77.23388671875,\"lat\":39.66967073288873,\"heading\":217.26999999999998,\"mode\":\"estimated\",\"screenX\":103.71838117236982,\"screenY\":503.6113694586481,\"source\":\"rendered\"}",
+        "trackedAircraft": "360",
+        "visibleAircraft": "54",
+        "estimatedAircraft": "54",
+        "staleAircraft": "0",
+        "reducedMotion": "false",
+        "catalogLoaded": "false",
+        "lastMotionAt": "1798241732546",
+        "motionSample": "{\"id\":\"020123\",\"lon\":-77.23287807142492,\"lat\":39.66852861274349,\"mode\":\"estimated\",\"sourceLon\":-77.231558,\"sourceLat\":39.670349,\"sourceTime\":1798241729466,\"speedKnots\":285.2,\"heading\":209.16999999999996,\"ageMs\":3082,\"screenX\":103.84821915923366,\"screenY\":503.8023670745393}",
+        "cameraCount": "14"
+      }
+    },
+    "flightPolling": {
+      "requestNavigationTimesMs": [
+        198.98,
+        8261.41,
+        16338.31,
+        24369.82,
+        32509.58,
+        40597.63
+      ],
+      "requestIntervalsMs": [
+        8062.43,
+        8076.9,
+        8031.51,
+        8139.760000000002,
+        8088.049999999996
+      ],
+      "responses": [
+        {
+          "atMs": 247.35,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 454,
+          "providerUpdatedAt": "2026-12-25T23:35:03.239Z"
+        },
+        {
+          "atMs": 8607.01,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 455,
+          "providerUpdatedAt": "2026-12-25T23:35:16.093Z"
+        },
+        {
+          "atMs": 16823.38,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 454,
+          "providerUpdatedAt": "2026-12-25T23:35:24.322Z"
+        },
+        {
+          "atMs": 24640.05,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 456,
+          "providerUpdatedAt": "2026-12-25T23:35:32.121Z"
+        },
+        {
+          "atMs": 33064.57,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 457,
+          "providerUpdatedAt": "2026-12-25T23:35:40.534Z"
+        },
+        {
+          "atMs": 40893.33,
+          "kind": "flights",
+          "region": null,
+          "httpStatus": 200,
+          "feedStatus": "live",
+          "itemCount": 457,
+          "providerUpdatedAt": "2026-12-25T23:35:48.381Z"
+        }
+      ],
+      "commonAircraftFirstLast": 446,
+      "changedCoordinatesFirstLast": 428,
+      "observationWindowMs": 45989.23
+    },
+    "pageErrors": 0,
+    "requestFailures": 0
+  },
+  "liveFlightWorkflow": {
+    "checks": [
+      "Fresh aircraft open in a clear regional overview, real public controls reach zoom 8.5 with rendered aircraft",
+      "Repeated real regional responses change actual aircraft coordinates",
+      "Region switching waits for real new-region reports and focuses its actual flights",
+      "Primary live camera list matches the 14 playback-verified sources and outdoor HLS advances",
+      "Mobile overview and zoom 8 show fresh real aircraft without document overflow",
+      "Focusing an aircraft retains the active scan and Follow. A manual pan starts a new regional scan"
+    ],
+    "actualChangedAircraft": 57,
+    "sharedAircraft": 78,
+    "source": "adsb.fi community ADS-B network",
+    "outdoorPlayback": {
+      "before": {
+        "time": 0.3645,
+        "frames": 9
+      },
+      "after": {
+        "time": 3.0625,
+        "frames": 92
+      }
+    },
+    "pageErrors": [],
+    "passed": true
+  },
+  "webKitFlight": {
+    "engine": "Playwright WebKit",
+    "sourceButton": "8 feeds connected",
+    "realAircraftCoordinateChanges": 58,
+    "sharedAircraft": 77,
+    "regionSwitch": {
+      "region": "London",
+      "http": 200,
+      "status": "live",
+      "items": 504,
+      "source": "adsb.fi community ADS-B network"
+    },
+    "pageErrors": [],
+    "passed": true,
+    "betweenReportMotionPixels": 2.569350598886808
+  },
+  "webKitFallback": {
+    "engine": "Playwright WebKit",
+    "localHtmlReplies": 8,
+    "hostedResponses": [
+      {
+        "feed": "markets",
+        "http": 200,
+        "status": "live",
+        "items": 3,
+        "source": "Coinbase Exchange",
+        "cors": "*"
+      },
+      {
+        "feed": "news",
+        "http": 200,
+        "status": "live",
+        "items": 30,
+        "source": "BBC World News",
+        "cors": "*"
+      },
+      {
+        "feed": "earthquakes",
+        "http": 200,
+        "status": "live",
+        "items": 228,
+        "source": "USGS Earthquake Hazards Program",
+        "cors": "*"
+      },
+      {
+        "feed": "iss",
+        "http": 200,
+        "status": "live",
+        "items": 1,
+        "source": "Where the ISS at?",
+        "cors": "*"
+      },
+      {
+        "feed": "flights",
+        "http": 200,
+        "status": "live",
+        "items": 78,
+        "source": "adsb.fi community ADS-B network",
+        "cors": "*"
+      },
+      {
+        "feed": "cameras:london",
+        "http": 200,
+        "status": "live",
+        "items": 889,
+        "source": "Transport for London JamCams",
+        "cors": "*"
+      },
+      {
+        "feed": "events",
+        "http": 200,
+        "status": "live",
+        "items": 100,
+        "source": "NASA EONET",
+        "cors": "*"
+      },
+      {
+        "feed": "cameras:california",
+        "http": 200,
+        "status": "live",
+        "items": 1665,
+        "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+        "cors": "*"
+      }
+    ],
+    "sourceButton": "8 feeds connected",
+    "pageErrors": [],
+    "passed": true
+  },
+  "webKitImagery": {
+    "checks": [
+      "Known local globe imagery remains available through an Esri outage with real live aircraft",
+      "Retry restores real Esri imagery without leaving the globe",
+      "Keyboard focus returns to Share after Escape",
+      "Mobile camera open and close keep keyboard focus",
+      "Changing scan regions keeps the selected keyboard control focused"
+    ],
+    "detailTileCount": 1,
+    "errors": [],
+    "localTiles": 36,
+    "passed": true
+  },
+  "flightTileRepeat": {
+    "commit": "9522a18a152c3d47be658b7145d69a7e6fb9bd33",
+    "result": {
+      "case": "live-flight-ui-check",
+      "seconds": 57.7,
+      "exit": 0
+    },
+    "measurements": {
+      "checks": [
+        "Fresh aircraft open in a clear regional overview, real public controls reach zoom 8.5 with rendered aircraft",
+        "Repeated real regional responses change actual aircraft coordinates",
+        "Region switching waits for real new-region reports and focuses its actual flights",
+        "Primary live camera list matches the 14 playback-verified sources and outdoor HLS advances",
+        "Desktop and phone captures waited for imagery (508 and 18 tile responses)",
+        "Mobile overview and zoom 8 show fresh real aircraft without document overflow",
+        "Focusing an aircraft retains the active scan and Follow. A manual pan starts a new regional scan"
+      ],
+      "actualChangedAircraft": 57,
+      "sharedAircraft": 75,
+      "source": "adsb.fi community ADS-B network",
+      "outdoorPlayback": {
+        "before": {
+          "time": 0.1548,
+          "frames": 11
+        },
+        "after": {
+          "time": 4.074,
+          "frames": 30
+        }
+      },
+      "pageErrors": [],
+      "passed": true
+    }
+  },
+  "densityRepeats": {
+    "commit": "da5c7c52c6f6f84c351ed5148750c048556ed4ee",
+    "mesa": {
+      "case": "aircraft-density-check",
+      "seconds": 59.3,
+      "exit": 0
+    },
+    "defaultChromium": {
+      "case": "aircraft-density-check",
+      "seconds": 175.5,
+      "exit": 0
+    }
+  },
+  "paginationCheck": [
+    "Callsign search,clearable empty state,and reset work with real aircraft",
+    "new-york shows all 40 airborne matches without a redundant next page",
+    "Activity and map share aircraft classification; Fastest sorts actual reported speeds",
+    "Load more exposes additional actual loaded records beyond the first50",
+    "Actual flight telemetry,source age,and one-click Follow are visible above tabs",
+    "Real HLS video decodes and advances; Previous/Next switches source with one active video",
+    "Phone Activity→Aircraft stays open; readable details fit a42dvh sheet without overflow"
+  ],
+  "preloadCheckPriorToZoomChange": [
+    {
+      "engine": "webkit",
+      "errors": 0,
+      "requests": [
+        {
+          "asset": "index-Z9aheLzv.js",
+          "code": 200,
+          "bytes": 128182
+        }
+      ],
+      "duplicateBodies": [],
+      "timing": [
+        {
+          "by": "script",
+          "decoded": 395638,
+          "transferred": 128482
+        }
+      ],
+      "preloadWarnings": [],
+      "scriptAndStyleResponses": 13
+    },
+    {
+      "engine": "chromium",
+      "errors": 0,
+      "requests": [
+        {
+          "asset": "index-Z9aheLzv.js",
+          "code": 200,
+          "bytes": 128182
+        }
+      ],
+      "duplicateBodies": [],
+      "timing": [
+        {
+          "by": "script",
+          "decoded": 395638,
+          "transferred": 128482
+        }
+      ],
+      "preloadWarnings": [],
+      "scriptAndStyleResponses": 14
+    }
+  ],
+  "preloadCheckPriorToScanChange": [
+    {
+      "width": 320,
+      "engine": "webkit",
+      "errors": 0,
+      "requests": [
+        {
+          "asset": "index-CGSVW5C0.js",
+          "code": 200,
+          "bytes": 128185
+        }
+      ],
+      "duplicateBodies": [],
+      "timing": [
+        {
+          "by": "script",
+          "decoded": 395638,
+          "transferred": 128485
+        }
+      ],
+      "preloadWarnings": [],
+      "scriptAndStyleResponses": 13
+    },
+    {
+      "width": 390,
+      "engine": "webkit",
+      "errors": 0,
+      "requests": [
+        {
+          "asset": "index-CGSVW5C0.js",
+          "code": 200,
+          "bytes": 128185
+        }
+      ],
+      "duplicateBodies": [],
+      "timing": [
+        {
+          "by": "script",
+          "decoded": 395638,
+          "transferred": 128485
+        }
+      ],
+      "preloadWarnings": [],
+      "scriptAndStyleResponses": 13
+    },
+    {
+      "width": 430,
+      "engine": "webkit",
+      "errors": 0,
+      "requests": [
+        {
+          "asset": "index-CGSVW5C0.js",
+          "code": 200,
+          "bytes": 128185
+        }
+      ],
+      "duplicateBodies": [],
+      "timing": [
+        {
+          "by": "script",
+          "decoded": 395638,
+          "transferred": 128485
+        }
+      ],
+      "preloadWarnings": [],
+      "scriptAndStyleResponses": 13
+    }
+  ],
+  "preloadCheck": [
+    {
+      "width": 320,
+      "engine": "webkit",
+      "errors": 0,
+      "requests": [
+        {
+          "asset": "index-CtUGbhDp.js",
+          "code": 200,
+          "bytes": 128249
+        }
+      ],
+      "duplicateBodies": [],
+      "timing": [
+        {
+          "by": "script",
+          "decoded": 395714,
+          "transferred": 128549
+        }
+      ],
+      "preloadWarnings": [],
+      "scriptAndStyleResponses": 13
+    },
+    {
+      "width": 390,
+      "engine": "webkit",
+      "errors": 0,
+      "requests": [
+        {
+          "asset": "index-CtUGbhDp.js",
+          "code": 200,
+          "bytes": 128249
+        }
+      ],
+      "duplicateBodies": [],
+      "timing": [
+        {
+          "by": "script",
+          "decoded": 395714,
+          "transferred": 128549
+        }
+      ],
+      "preloadWarnings": [],
+      "scriptAndStyleResponses": 13
+    },
+    {
+      "width": 430,
+      "engine": "webkit",
+      "errors": 0,
+      "requests": [
+        {
+          "asset": "index-CtUGbhDp.js",
+          "code": 200,
+          "bytes": 128249
+        }
+      ],
+      "duplicateBodies": [],
+      "timing": [
+        {
+          "by": "script",
+          "decoded": 395714,
+          "transferred": 128549
+        }
+      ],
+      "preloadWarnings": [],
+      "scriptAndStyleResponses": 13
+    }
+  ],
+  "isolatedRepeats": [
+    {
+      "case": "visibility-polling-check",
+      "seconds": 46.3,
+      "exit": 0
+    }
+  ],
+  "supplementaryWebKitPhone": {
+    "viewport": [
+      320,
+      568
+    ],
+    "errors": []
+  },
+  "initialVisibilityRequests": [
+    {
+      "name": "flights",
+      "hidden": false,
+      "at": 1797926020804,
+      "lat": "40.7",
+      "status": 200,
+      "finished": 1797926021269
+    },
+    {
+      "name": "iss",
+      "hidden": false,
+      "at": 1797926020805,
+      "lat": null,
+      "status": 200,
+      "finished": 1797926021361
+    },
+    {
+      "name": "earthquakes",
+      "hidden": false,
+      "at": 1797926020806,
+      "lat": null,
+      "status": 200,
+      "finished": 1797926020907
+    },
+    {
+      "name": "news",
+      "hidden": false,
+      "at": 1797926020806,
+      "lat": null,
+      "status": 200,
+      "finished": 1797926020921
+    },
+    {
+      "name": "markets",
+      "hidden": false,
+      "at": 1797926020806,
+      "lat": null,
+      "status": 200,
+      "finished": 1797926020922
+    },
+    {
+      "name": "events",
+      "hidden": false,
+      "at": 1797926020806,
+      "lat": null,
+      "status": 200,
+      "finished": 1797926020955
+    },
+    {
+      "name": "cameraslondon",
+      "hidden": false,
+      "at": 1797926020809,
+      "lat": null,
+      "status": 200,
+      "finished": 1797926020956
+    },
+    {
+      "name": "camerascalifornia",
+      "hidden": false,
+      "at": 1797926020809,
+      "lat": null,
+      "status": 200,
+      "finished": 1797926021057
+    },
+    {
+      "name": "flights",
+      "hidden": false,
+      "at": 1797926028949,
+      "lat": "40.7",
+      "status": 200,
+      "finished": 1797926029181
+    },
+    {
+      "name": "iss",
+      "hidden": false,
+      "at": 1797926028950,
+      "lat": null,
+      "status": 200,
+      "finished": 1797926030248
+    }
+  ],
+  "afterLandscapeChange": {
+    "commit": "2eebb6aa1bc33d9bff18085c877f499bf22cf0ec",
+    "asset": "index-CvRwujQ-.js",
+    "method": "Standalone checks with the same browser suite after a landscape CSS change. The original run remains under patched.",
+    "results": [
+      {
+        "case": "mobile-workflows-check",
+        "seconds": 93.6,
+        "exit": 0,
+        "run": "mobile-touch"
+      },
+      {
+        "case": "mobile-workflows-check:webkit",
+        "seconds": 204.4,
+        "exit": 0,
+        "run": "mobile-touch"
+      },
+      {
+        "case": "visibility-polling-check",
+        "seconds": 47.6,
+        "exit": 0,
+        "run": "repeat-landscape"
+      },
+      {
+        "case": "aircraft-density-check",
+        "seconds": 53.4,
+        "exit": 0,
+        "run": "repeat-landscape"
+      }
+    ],
+    "visibility": {
+      "errors": [],
+      "checks": [
+        "Eight independent sources, no duplicate initial polls or refetch burst after rapid tab switches",
+        "atlas hidden for >10s, unchanged motionUpdates, no polls. Resume fetches overdue sources",
+        "Pausing stops automatic updates. Manual refresh and London scan work while remaining paused",
+        "globe hidden for >10s, unchanged renderCount, no polls. Resume fetches overdue sources",
+        "The same pause state survives Atlas → globe. No duplicate feed requests during transitions",
+        "The active globe camera layer renews each expired catalogue once without waking unrelated Atlas sources"
+      ],
+      "rapidSwitchElapsedMs": 4906,
+      "requests": [
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241207830,
+          "lat": "40.7",
+          "status": 200,
+          "finished": 1798241210812
+        },
+        {
+          "name": "iss",
+          "hidden": false,
+          "at": 1798241207833,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241210989
+        },
+        {
+          "name": "earthquakes",
+          "hidden": false,
+          "at": 1798241207834,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241208191
+        },
+        {
+          "name": "news",
+          "hidden": false,
+          "at": 1798241207834,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241209576
+        },
+        {
+          "name": "markets",
+          "hidden": false,
+          "at": 1798241207834,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241208131
+        },
+        {
+          "name": "events",
+          "hidden": false,
+          "at": 1798241207835,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241209580
+        },
+        {
+          "name": "cameraslondon",
+          "hidden": false,
+          "at": 1798241207835,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241209580
+        },
+        {
+          "name": "camerascalifornia",
+          "hidden": false,
+          "at": 1798241207835,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241212075
+        },
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241223461,
+          "lat": "40.7",
+          "status": 200,
+          "finished": 1798241223813
+        },
+        {
+          "name": "iss",
+          "hidden": false,
+          "at": 1798241223462,
+          "lat": null,
+          "finished": 1798241224034
+        },
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241233246,
+          "lat": "40.7",
+          "status": 200,
+          "finished": 1798241233732
+        },
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241233764,
+          "lat": "51.5",
+          "status": 200,
+          "finished": 1798241234528
+        },
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241252100,
+          "lat": "51.5",
+          "status": 200,
+          "finished": 1798241252330
+        },
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241563774,
+          "lat": "51.5",
+          "status": 200,
+          "finished": 1798241253784
+        },
+        {
+          "name": "cameraslondon",
+          "hidden": false,
+          "at": 1798241563775,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241253801
+        },
+        {
+          "name": "camerascalifornia",
+          "hidden": false,
+          "at": 1798241563777,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241253837
+        }
+      ]
+    },
+    "landscape": {
+      "chromium": {
+        "before": {
+          "top": 109,
+          "bottom": 281,
+          "height": 172,
+          "scrollHeight": 199,
+          "clientHeight": 170,
+          "scrollTop": 0,
+          "summaryTop": 256.78125,
+          "summaryBottom": 300.78125,
+          "summaryHeight": 44,
+          "summaryGap": -19.78125,
+          "controlsGap": 4,
+          "utcHeight": 20.390625,
+          "exposed": "CANVAS"
+        },
+        "after": {
+          "top": 109,
+          "bottom": 278.1875,
+          "height": 169.1875,
+          "scrollHeight": 167,
+          "clientHeight": 167,
+          "scrollTop": 0,
+          "summaryTop": 229.1875,
+          "summaryBottom": 273.1875,
+          "summaryHeight": 44,
+          "summaryGap": 5,
+          "controlsGap": 6.8125,
+          "utcHeight": 15.59375,
+          "exposed": "CANVAS"
+        },
+        "afterClosing": {
+          "top": 109,
+          "bottom": 278.1875,
+          "height": 169.1875,
+          "scrollHeight": 167,
+          "clientHeight": 167,
+          "scrollTop": 0,
+          "summaryTop": 229.1875,
+          "summaryBottom": 273.1875,
+          "summaryHeight": 44,
+          "summaryGap": 5,
+          "controlsGap": 6.8125,
+          "utcHeight": 15.59375,
+          "exposed": "CANVAS"
+        },
+        "positionTime": true,
+        "summaryAudit": {
+          "incomplete": [
+            "aria-prohibited-attr",
+            "color-contrast"
+          ],
+          "violations": [],
+          "small": {},
+          "overflow": {},
+          "tiny": {},
+          "documentOverflow": 0,
+          "passes": 30
+        },
+        "detailsAudit": {
+          "incomplete": [
+            "aria-prohibited-attr",
+            "color-contrast"
+          ],
+          "violations": [],
+          "small": {},
+          "overflow": {},
+          "tiny": {},
+          "documentOverflow": 0,
+          "passes": 32
+        }
+      },
+      "webkit": {
+        "before": {
+          "top": 109,
+          "bottom": 281,
+          "height": 172,
+          "scrollHeight": 199,
+          "clientHeight": 170,
+          "scrollTop": 0,
+          "summaryTop": 256.78125,
+          "summaryBottom": 300.78125,
+          "summaryHeight": 44,
+          "summaryGap": -19.78125,
+          "controlsGap": 4,
+          "utcHeight": 20.390625,
+          "exposed": "CANVAS"
+        },
+        "after": {
+          "top": 109,
+          "bottom": 278.1875,
+          "height": 169.1875,
+          "scrollHeight": 167,
+          "clientHeight": 167,
+          "scrollTop": 0,
+          "summaryTop": 229.1875,
+          "summaryBottom": 273.1875,
+          "summaryHeight": 44,
+          "summaryGap": 5,
+          "controlsGap": 6.8125,
+          "utcHeight": 15.59375,
+          "exposed": "CANVAS"
+        },
+        "afterClosing": {
+          "top": 109,
+          "bottom": 278.1875,
+          "height": 169.1875,
+          "scrollHeight": 167,
+          "clientHeight": 167,
+          "scrollTop": 0,
+          "summaryTop": 229.1875,
+          "summaryBottom": 273.1875,
+          "summaryHeight": 44,
+          "summaryGap": 5,
+          "controlsGap": 6.8125,
+          "utcHeight": 15.59375,
+          "exposed": "CANVAS"
+        },
+        "positionTime": true,
+        "summaryAudit": {
+          "incomplete": [
+            "aria-prohibited-attr",
+            "color-contrast"
+          ],
+          "violations": [],
+          "small": {},
+          "overflow": {},
+          "tiny": {},
+          "documentOverflow": 0,
+          "passes": 30
+        },
+        "detailsAudit": {
+          "incomplete": [
+            "aria-prohibited-attr",
+            "color-contrast"
+          ],
+          "violations": [],
+          "small": {},
+          "overflow": {},
+          "tiny": {},
+          "documentOverflow": 0,
+          "passes": 32
+        }
+      }
+    },
+    "mobile": {
+      "chromium": {
+        "checks": [
+          "Native pinch in and out and one-finger rotation change the globe without tapping a marker",
+          "3d follows the same aircraft above the controls after four resizes",
+          "Touch selection, Follow, Cockpit, Free view and back",
+          "Native multi-touch zoom and pan update Atlas without triggering an accidental observation",
+          "Tapping a rendered aircraft on the canvas selects its exact transponder ID",
+          "Folding the selected aircraft adds 121px of map height without ending Follow",
+          "atlas follows the same aircraft above the controls after four resizes",
+          "Tapping the real WLNG marker in both views reopens the same camera with verified playback"
+        ],
+        "errors": [],
+        "gestures": [
+          [
+            "3d",
+            "in",
+            {
+              "lon": -74,
+              "lat": 40.70000000000007,
+              "height": 1049999.9999980798,
+              "heading": 360,
+              "pitch": -90
+            },
+            {
+              "lon": -74.05307472406263,
+              "lat": 40.86985431318543,
+              "height": 846871.6916506023,
+              "heading": 360,
+              "pitch": -90
+            }
+          ],
+          [
+            "3d",
+            "out",
+            {
+              "lon": -74.05307472406263,
+              "lat": 40.86985431318543,
+              "height": 846871.6916506023,
+              "heading": 360,
+              "pitch": -90
+            },
+            {
+              "lon": -74.00154103567537,
+              "lat": 40.705012564263335,
+              "height": 1046104.0211453582,
+              "heading": 360,
+              "pitch": -90
+            }
+          ],
+          [
+            "3d",
+            "drag",
+            {
+              "lon": -74.00154103567537,
+              "lat": 40.705012564263335,
+              "height": 1046104.0211453582,
+              "heading": 360,
+              "pitch": -90
+            },
+            {
+              "lon": -75.23591853078898,
+              "lat": 41.09549010085977,
+              "height": 1046248.1146749927,
+              "heading": 360,
+              "pitch": -89.99961988179305
+            }
+          ],
+          [
+            "atlas",
+            "in",
+            {
+              "lat": 40.7,
+              "lon": -74.0,
+              "zoom": 6.0
+            },
+            {
+              "lat": 40.999,
+              "lon": -74.113,
+              "zoom": 7.5
+            }
+          ],
+          [
+            "atlas",
+            "out",
+            {
+              "lat": 40.999,
+              "lon": -74.113,
+              "zoom": 7.5
+            },
+            {
+              "lat": 40.674,
+              "lon": -73.989,
+              "zoom": 5.9
+            }
+          ],
+          [
+            "atlas",
+            "drag",
+            {
+              "lat": 40.674,
+              "lon": -73.989,
+              "zoom": 5.9
+            },
+            {
+              "lat": 40.937,
+              "lon": -74.826,
+              "zoom": 5.9
+            }
+          ]
+        ],
+        "warnings": [],
+        "reportButtons": {
+          "320": {
+            "height": 44,
+            "above": 141.78125,
+            "below": 7
+          },
+          "844": {
+            "height": 44,
+            "above": 120.1875,
+            "below": 5
+          },
+          "768": {
+            "height": 44,
+            "above": 196.78125,
+            "below": 57.78125
+          },
+          "390": {
+            "height": 44,
+            "above": 141.78125,
+            "below": 7
+          }
+        },
+        "reportSource": {
+          "x": 495,
+          "y": 182.1875,
+          "width": 212.0625,
+          "height": 44
+        }
+      },
+      "webkit": {
+        "checks": [
+          "3d follows the same aircraft above the controls after four resizes",
+          "Touch selection, Follow, Cockpit, Free view and back",
+          "Tapping a rendered aircraft on the canvas selects its exact transponder ID",
+          "Folding the selected aircraft adds 121px of map height without ending Follow",
+          "atlas follows the same aircraft above the controls after four resizes",
+          "Tapping the real WLNG marker in both views reopens the same camera with verified playback"
+        ],
+        "errors": [],
+        "gestures": [],
+        "warnings": [],
+        "reportButtons": {
+          "320": {
+            "height": 44,
+            "above": 141.78125,
+            "below": 7
+          },
+          "844": {
+            "height": 44,
+            "above": 120.1875,
+            "below": 5
+          },
+          "768": {
+            "height": 44,
+            "above": 196.78125,
+            "below": 57.78125
+          },
+          "390": {
+            "height": 44,
+            "above": 141.78125,
+            "below": 7
+          }
+        },
+        "reportSource": {
+          "x": 495,
+          "y": 182.1875,
+          "width": 212.0625,
+          "height": 44
+        }
+      }
+    },
+    "summary": {
+      "passed": 4,
+      "failed": []
+    },
+    "unchangedVisibilityOnPreviousBuild": {
+      "errors": [],
+      "checks": [
+        "Eight independent sources, no duplicate initial polls or refetch burst after rapid tab switches",
+        "atlas hidden for >10s, unchanged motionUpdates, no polls. Resume fetches overdue sources",
+        "Pausing stops automatic updates. Manual refresh and London scan work while remaining paused",
+        "globe hidden for >10s, unchanged renderCount, no polls. Resume fetches overdue sources",
+        "The same pause state survives Atlas → globe. No duplicate feed requests during transitions",
+        "The active globe camera layer renews each expired catalogue once without waking unrelated Atlas sources"
+      ],
+      "requests": [
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241348172,
+          "lat": "40.7",
+          "status": 200,
+          "finished": 1798241349720
+        },
+        {
+          "name": "iss",
+          "hidden": false,
+          "at": 1798241348173,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241351191
+        },
+        {
+          "name": "earthquakes",
+          "hidden": false,
+          "at": 1798241348173,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241349712
+        },
+        {
+          "name": "news",
+          "hidden": false,
+          "at": 1798241348173,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241349719
+        },
+        {
+          "name": "markets",
+          "hidden": false,
+          "at": 1798241348174,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241348499
+        },
+        {
+          "name": "events",
+          "hidden": false,
+          "at": 1798241348175,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241349713
+        },
+        {
+          "name": "cameraslondon",
+          "hidden": false,
+          "at": 1798241348175,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241349720
+        },
+        {
+          "name": "camerascalifornia",
+          "hidden": false,
+          "at": 1798241348175,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241351188
+        },
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241363327,
+          "lat": "40.7",
+          "finished": 1798241363810
+        },
+        {
+          "name": "iss",
+          "hidden": false,
+          "at": 1798241363328,
+          "lat": null,
+          "finished": 1798241363810
+        },
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241372917,
+          "lat": "40.7",
+          "status": 200,
+          "finished": 1798241373285
+        },
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241373491,
+          "lat": "51.5",
+          "status": 200,
+          "finished": 1798241374158
+        },
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241391534,
+          "lat": "51.5",
+          "status": 200,
+          "finished": 1798241391765
+        },
+        {
+          "name": "flights",
+          "hidden": false,
+          "at": 1798241702930,
+          "lat": "51.5",
+          "status": 200,
+          "finished": 1798241392937
+        },
+        {
+          "name": "cameraslondon",
+          "hidden": false,
+          "at": 1798241702931,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241392944
+        },
+        {
+          "name": "camerascalifornia",
+          "hidden": false,
+          "at": 1798241702931,
+          "lat": null,
+          "status": 200,
+          "finished": 1798241392957
+        }
+      ]
+    },
+    "beforeLinkChange": {
+      "commit": "cc20604cd031bae068761ac1a20e97278d3e6d6c",
+      "asset": "index-mP8S4CeQ.js",
+      "results": [
+        {
+          "case": "mobile-workflows-check",
+          "seconds": 123.8,
+          "exit": 0
+        },
+        {
+          "case": "mobile-workflows-check:webkit",
+          "seconds": 141.4,
+          "exit": 0
+        }
+      ],
+      "sizeByEngine": {
+        "chromium": {
+          "cinema-flight-attribution a": [
+            "adsb.fi community ADS-B network",
+            212,
+            15
+          ]
+        },
+        "webkit": {
+          "cinema-flight-attribution a": [
+            "adsb.fi community ADS-B network",
+            212,
+            15
+          ]
+        }
+      }
+    }
+  },
+  "repeatMedia": [
+    {
+      "case": "camera-provider-audit:webkit",
+      "seconds": 165.0,
+      "exit": 0
+    }
+  ],
+  "coverageAfterFollowUps": {
+    "distinctCasesPassing": 57,
+    "remaining": []
+  }
+}

@@ -1,0 +1,482 @@
+{
+  "pixelMeasurement": "The pixels field counts aircraft-coloured connected components. The silhouettes field additionally checks their fit with the rendered sprite. The application count is sampled separately before capture.",
+  "releaseMesa": {
+    "3d": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 4800000,
+          "reports": 168,
+          "shown": 4,
+          "pixels": 4
+        },
+        {
+          "level": "regional",
+          "scale": 2133105.4,
+          "reports": 167,
+          "shown": 16,
+          "pixels": 16
+        },
+        {
+          "level": "near",
+          "scale": 947999.7,
+          "reports": 169,
+          "shown": 47,
+          "pixels": 47
+        }
+      ],
+      "anglesMeasured": 59,
+      "medianErrorDegrees": 1.87
+    },
+    "atlas": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 2.5,
+          "reports": 169,
+          "shown": 1,
+          "pixels": 1
+        },
+        {
+          "level": "regional",
+          "scale": 4.5,
+          "reports": 164,
+          "shown": 9,
+          "pixels": 9
+        },
+        {
+          "level": "near",
+          "scale": 6.5,
+          "reports": 164,
+          "shown": 41,
+          "pixels": 41
+        }
+      ],
+      "anglesMeasured": 43,
+      "medianErrorDegrees": 0.98
+    },
+    "region": "new-york",
+    "pageErrors": 0,
+    "tileErrors": 0,
+    "tilesCompleted": 380,
+    "tilesFailed": 0
+  },
+  "preSearchMesa": {
+    "3d": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 4800000,
+          "reports": 108,
+          "shown": 4,
+          "pixels": 4
+        },
+        {
+          "level": "regional",
+          "scale": 2133105.4,
+          "reports": 110,
+          "shown": 17,
+          "pixels": 17
+        },
+        {
+          "level": "near",
+          "scale": 947999.7,
+          "reports": 116,
+          "shown": 39,
+          "pixels": 39
+        }
+      ],
+      "anglesMeasured": 50,
+      "medianErrorDegrees": 1.33
+    },
+    "atlas": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 2.5,
+          "reports": 117,
+          "shown": 1,
+          "pixels": 1
+        },
+        {
+          "level": "regional",
+          "scale": 4.5,
+          "reports": 118,
+          "shown": 9,
+          "pixels": 9
+        },
+        {
+          "level": "near",
+          "scale": 6.5,
+          "reports": 118,
+          "shown": 27,
+          "pixels": 27
+        }
+      ],
+      "anglesMeasured": 34,
+      "medianErrorDegrees": 0.9
+    },
+    "region": "new-york",
+    "pageErrors": 0,
+    "tileErrors": 0,
+    "tilesCompleted": 489,
+    "tilesFailed": 0
+  },
+  "preSearchDefault": {
+    "3d": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 4800000,
+          "reports": 112,
+          "shown": 4,
+          "pixels": 4
+        },
+        {
+          "level": "regional",
+          "scale": 2133105.4,
+          "reports": 118,
+          "shown": 17,
+          "pixels": 17
+        },
+        {
+          "level": "near",
+          "scale": 947999.7,
+          "reports": 117,
+          "shown": 40,
+          "pixels": 40
+        }
+      ],
+      "anglesMeasured": 52,
+      "medianErrorDegrees": 1.44
+    },
+    "atlas": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 2.5,
+          "reports": 112,
+          "shown": 1,
+          "pixels": 1
+        },
+        {
+          "level": "regional",
+          "scale": 4.5,
+          "reports": 110,
+          "shown": 9,
+          "pixels": 10
+        },
+        {
+          "level": "near",
+          "scale": 6.5,
+          "reports": 113,
+          "shown": 26,
+          "pixels": 25
+        }
+      ],
+      "anglesMeasured": 33,
+      "medianErrorDegrees": 0.82
+    },
+    "region": "new-york",
+    "pageErrors": 0,
+    "tileErrors": 0
+  },
+  "beforeScanFix": {
+    "3d": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 4800000,
+          "reports": 85,
+          "shown": 4,
+          "pixels": 4
+        },
+        {
+          "level": "regional",
+          "scale": 2133105.4,
+          "reports": 85,
+          "shown": 10,
+          "pixels": 9
+        },
+        {
+          "level": "near",
+          "scale": 947927.7,
+          "reports": 86,
+          "shown": 21,
+          "pixels": 18
+        }
+      ],
+      "anglesMeasured": 27,
+      "medianErrorDegrees": 1.4
+    },
+    "atlas": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 2.5,
+          "reports": 85,
+          "shown": 1,
+          "pixels": 1
+        },
+        {
+          "level": "regional",
+          "scale": 4.5,
+          "reports": 85,
+          "shown": 6,
+          "pixels": 6
+        },
+        {
+          "level": "near",
+          "scale": 6.5,
+          "reports": 85,
+          "shown": 17,
+          "pixels": 17
+        }
+      ],
+      "anglesMeasured": 19,
+      "medianErrorDegrees": 0.94
+    },
+    "region": "new-york",
+    "pageErrors": 0,
+    "tileErrors": 0,
+    "tilesCompleted": 502,
+    "tilesFailed": 0
+  },
+  "beforeRegionSelection": {
+    "3d": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 4800000,
+          "reports": 76,
+          "shown": 3,
+          "pixels": 3
+        },
+        {
+          "level": "regional",
+          "scale": 2133105.4,
+          "reports": 76,
+          "shown": 13,
+          "pixels": 12
+        },
+        {
+          "level": "near",
+          "scale": 947999.7,
+          "reports": 77,
+          "shown": 23,
+          "pixels": 21
+        }
+      ],
+      "anglesMeasured": 31,
+      "medianErrorDegrees": 1.34
+    },
+    "atlas": {
+      "levels": [],
+      "anglesMeasured": 0,
+      "medianErrorDegrees": null
+    },
+    "region": "new-york",
+    "pageErrors": 0,
+    "tileErrors": 0
+  },
+  "patchedMesa": {
+    "3d": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 4800000.0,
+          "reports": 506,
+          "shown": 5,
+          "pixels": 11
+        },
+        {
+          "level": "regional",
+          "scale": 2133252.0,
+          "reports": 507,
+          "shown": 25,
+          "pixels": 25
+        },
+        {
+          "level": "near",
+          "scale": 948099.7,
+          "reports": 508,
+          "shown": 73,
+          "pixels": 73
+        }
+      ],
+      "anglesMeasured": 78,
+      "medianErrorDegrees": 1.92
+    },
+    "atlas": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 2.5,
+          "reports": 512,
+          "shown": 1,
+          "pixels": 1
+        },
+        {
+          "level": "regional",
+          "scale": 4.5,
+          "reports": 514,
+          "shown": 19,
+          "pixels": 19
+        },
+        {
+          "level": "near",
+          "scale": 6.5,
+          "reports": 514,
+          "shown": 48,
+          "pixels": 54
+        }
+      ],
+      "anglesMeasured": 50,
+      "medianErrorDegrees": 1.13
+    },
+    "region": "london",
+    "movingReports": {
+      "new-york": 32,
+      "london": 387
+    },
+    "pageErrors": 0,
+    "tileErrors": 0,
+    "tilesCompleted": 368,
+    "tilesFailed": 0
+  },
+  "patchedDefault": {
+    "3d": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 4800000.0,
+          "reports": 512,
+          "shown": 5,
+          "pixels": 11
+        },
+        {
+          "level": "regional",
+          "scale": 2133252.0,
+          "reports": 516,
+          "shown": 22,
+          "pixels": 23
+        },
+        {
+          "level": "near",
+          "scale": 948099.7,
+          "reports": 508,
+          "shown": 74,
+          "pixels": 73
+        }
+      ],
+      "anglesMeasured": 70,
+      "medianErrorDegrees": 3.01
+    },
+    "atlas": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 2.5,
+          "reports": 514,
+          "shown": 2,
+          "pixels": 2
+        },
+        {
+          "level": "regional",
+          "scale": 4.5,
+          "reports": 514,
+          "shown": 18,
+          "pixels": 18
+        },
+        {
+          "level": "near",
+          "scale": 6.5,
+          "reports": 513,
+          "shown": 54,
+          "pixels": 54
+        }
+      ],
+      "anglesMeasured": 56,
+      "medianErrorDegrees": 0.8
+    },
+    "region": "london",
+    "movingReports": {
+      "new-york": 29,
+      "london": 391
+    },
+    "pageErrors": 0,
+    "tileErrors": 0,
+    "tilesCompleted": 445,
+    "tilesFailed": 0
+  },
+  "withSilhouetteAssertion": {
+    "3d": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 4800000,
+          "reports": 467,
+          "shown": 5,
+          "pixels": 5,
+          "silhouettes": 5
+        },
+        {
+          "level": "regional",
+          "scale": 2133105.4,
+          "reports": 468,
+          "shown": 20,
+          "pixels": 20,
+          "silhouettes": 20
+        },
+        {
+          "level": "near",
+          "scale": 947819.8,
+          "reports": 468,
+          "shown": 72,
+          "pixels": 72,
+          "silhouettes": 72
+        }
+      ],
+      "anglesMeasured": 64,
+      "medianErrorDegrees": 1.55
+    },
+    "atlas": {
+      "levels": [
+        {
+          "level": "wide",
+          "scale": 2.5,
+          "reports": 468,
+          "shown": 1,
+          "pixels": 1,
+          "silhouettes": 1
+        },
+        {
+          "level": "regional",
+          "scale": 4.5,
+          "reports": 469,
+          "shown": 13,
+          "pixels": 12,
+          "silhouettes": 12
+        },
+        {
+          "level": "near",
+          "scale": 6.5,
+          "reports": 469,
+          "shown": 54,
+          "pixels": 54,
+          "silhouettes": 54
+        }
+      ],
+      "anglesMeasured": 48,
+      "medianErrorDegrees": 0.88
+    },
+    "region": "new-york",
+    "movingReports": {
+      "new-york": 371
+    },
+    "pageErrors": 0,
+    "tileErrors": 0,
+    "tilesCompleted": 446,
+    "tilesFailed": 0
+  }
+}

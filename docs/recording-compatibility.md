@@ -15,13 +15,18 @@ Two more capture quirks appeared in the same recordings:
 
 `src/webmRecording.js` parses the EBML structure of the recorded Blob before download. `prepareRecordingBlob(blob, { opaqueSource: true })` is called by both recording paths (`src/useGlobeRecording.ts` and `src/CameraPlayer.tsx`). It never re-encodes media.
 
-- **Alpha metadata:** the parser reads `Tracks` and each `TrackEntry`. It clears `AlphaMode` to 0 only for video tracks with codec `V_VP8` or `V_VP9` when the caller sets `opaqueSource`. Both recorders always capture opaque sources: the globe and canvas fallback use a 2D context with `alpha: false`, and direct video capture has no alpha channel. A recording with genuine transparency (a caller that does not set `opaqueSource`, a non-VP8/VP9 codec, or a file with `BlockGroup` alpha data that the safe path does not rewrite) keeps its metadata. Already-correct or missing `AlphaMode` is left alone.
-- **Duplicate timestamps:** unknown-size `Cluster` elements are walked block by block. When a video block timestamp is not greater than the previous video timestamp, its 16-bit relative timecode moves forward by 1 ms if it still fits the block. Frame payloads, flags and audio are unchanged.
-- **Trailing audio:** non-video blocks wait in a queue until the next video block. At the end of the file, blocks still in the queue came after the last video frame and are dropped. The queue crosses cluster boundaries, so audio between two video-bearing clusters is kept.
-- **Safety:** the parser streams small byte ranges, so a large recording does not get copied into memory. MP4, non-WebM, audio-only, truncated or unusual files are returned unchanged. The file is rebuilt only from parsed element boundaries; there are no hardcoded byte offsets and no byte-sequence replacement.
-- **MP4 support:** unchanged. `prepareRecordingBlob` returns MP4 Blobs untouched.
+- For an opaque VP8 or VP9 source, it clears a false `AlphaMode` flag. The capture canvas is opaque, and the camera paths take video from a media element or an opaque canvas.
+- When a video timestamp repeats, the repair moves it to the next segment tick if that fits the relative timecode. Chrome uses millisecond ticks. Contiguous ranges preserve the original encoded packets across cluster boundaries. The final range ends at the last video block so buffered audio cannot keep a frozen picture playing.
+- Chromium's streaming WebM lacks a duration and keyframe index. For the supported streaming layout, the exporter writes a duration one tick past the last video frame and indexes the first video keyframe in each applicable cluster. It leaves header sizes alone for indexed, checksummed or known-size layouts. It preserves existing durations and skips unsupported cluster structures. MP4 and non-WebM inputs pass through unchanged.
+- The recording controls stay locked while the file is being prepared. The app releases the camera tracks immediately on stop and saves locally.
 
-## Verified real recordings
+## Seeking and timing checks on 22 December
+
+An unmodified Director recording on `43b3fb0` played to 7.53 seconds, but Chromium initially reported infinite duration and Linux WebKit reported 0.776 seconds. WebKit clamped a seek to 4 seconds to that earlier value. Both browsers reported 7.53 seconds and sought to 4 seconds after the fix. A longer wall clip also required an index to seek reliably in WebKit.
+
+Across four files, all 481 audio and video packets and their timestamps matched the release files when adding the duration and index. The [verification record](qa/2026-12-22/README.md) distinguishes these comparisons from recordings freshly captured in the patched app.
+
+## Earlier alpha and timestamp checks
 
 Recorded with Chromium 151 from the built app before the fix and processed through `prepareRecordingBlob` with `opaqueSource: true`:
 
@@ -48,17 +53,16 @@ WebKit used here: Playwright WebKit 26.5 (WPE WebKit 2.53.3) with GStreamer 1.24
 
 ## Automated tests
 
-- `tests/webm-recording.test.js` (runs with `npm test`) builds synthetic MediaRecorder-style WebM files and independently parses the output. It covers alpha clearing, preservation when the source is not opaque, valid/missing metadata, MP4/non-WebM/audio-only/damaged input, duplicate timestamp bursts, trailing audio removal, audio kept across multiple unknown-size clusters, and known-size cluster handling. Eight tests.
-- `tests/browser_helpers.py` adds `assert_recording_compatible` (ffprobe: no false alpha tag, strictly increasing video timestamps, audio not past the last video frame) and `play_downloaded_clip` (real local HTTP server, fresh browser process, plays from 0 to `ended`, checks picture and real-time duration in Chromium and WebKit).
-- `tests/recording-playback.py` is the worker used by `play_downloaded_clip`.
-- The four recording flows now verify their downloaded files: `tests/director-edit-record-check.py`, `tests/camera-recording-check.py` (Atlas and 3D) and `tests/camera-wall-check.py`.
+- `tests/webm-recording.test.js` builds small independent EBML fixtures and checks timestamp repairs, contiguous ranges, duration, keyframe offsets, identity on a second repair, and preservation of existing metadata.
+- `tests/browser_helpers.py` checks downloaded WebM files with ffprobe, including the declared duration and packet times. `tests/recording-playback.py` plays a fresh download from a local HTTP server to its end, then uses a separate file-backed player to test seeking before playback. Results use strict JSON.
+- `tests/director-edit-record-check.py`, `tests/camera-recording-check.py` and `tests/camera-wall-check.py` exercise the Director, the Atlas and globe cameras, and the wall.
 
 ## Developer dependencies
 
 The test environment needs Chromium and WebKit for Playwright, plus FFmpeg/ffprobe and the GStreamer VP8/VP9/Opus/Matroska plugins for WebKit playback:
 
 ```sh
-npx playwright install chromium webkit
+python -m playwright install chromium webkit
 sudo apt-get install ffmpeg gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
   gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-gl
 ```

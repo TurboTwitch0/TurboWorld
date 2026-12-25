@@ -1,0 +1,509 @@
+{
+  "directorSeek": {
+    "release": {
+      "chromium": {
+        "initialSeconds": "Infinity",
+        "seekTargetSeconds": 4,
+        "afterSeekSeconds": 4
+      },
+      "webkit": {
+        "initialSeconds": "0.776",
+        "seekTargetSeconds": 4,
+        "afterSeekSeconds": 0.776
+      }
+    },
+    "withDuration": {
+      "chromium": {
+        "initialSeconds": "7.53",
+        "seekTargetSeconds": 4,
+        "afterSeekSeconds": 4
+      },
+      "webkit": {
+        "initialSeconds": "7.53",
+        "seekTargetSeconds": 4,
+        "afterSeekSeconds": 4
+      }
+    }
+  },
+  "originalOpaqueVp8WebKit": [
+    {
+      "name": "atlas.webm",
+      "fixed": false,
+      "alpha": "1",
+      "videoFrames": 92,
+      "audioPackets": 72,
+      "ok": false
+    },
+    {
+      "name": "atlas.webm",
+      "fixed": true,
+      "alpha": null,
+      "videoFrames": 92,
+      "audioPackets": 72,
+      "ok": true,
+      "state": "ended",
+      "frames": 92,
+      "endTime": 4.327
+    },
+    {
+      "name": "director.webm",
+      "fixed": false,
+      "alpha": "1",
+      "videoFrames": 73,
+      "audioPackets": 0,
+      "ok": false
+    },
+    {
+      "name": "director.webm",
+      "fixed": true,
+      "alpha": null,
+      "videoFrames": 73,
+      "audioPackets": 0,
+      "ok": true,
+      "state": "ended",
+      "frames": 72,
+      "endTime": 7.714
+    },
+    {
+      "name": "globe.webm",
+      "fixed": false,
+      "alpha": "1",
+      "videoFrames": 18,
+      "audioPackets": 39,
+      "ok": false
+    },
+    {
+      "name": "globe.webm",
+      "fixed": true,
+      "alpha": null,
+      "videoFrames": 18,
+      "audioPackets": 11,
+      "ok": true,
+      "state": "ended",
+      "frames": 17,
+      "endTime": 0.662
+    },
+    {
+      "name": "wall.webm",
+      "fixed": false,
+      "alpha": "1",
+      "videoFrames": 64,
+      "audioPackets": 167,
+      "ok": false
+    },
+    {
+      "name": "wall.webm",
+      "fixed": true,
+      "alpha": null,
+      "videoFrames": 64,
+      "audioPackets": 139,
+      "ok": true,
+      "state": "ended",
+      "frames": 64,
+      "endTime": 8.379
+    }
+  ],
+  "matchingPacketDataAndTimestamps": {
+    "atlas": {
+      "originalBytes": 1089992,
+      "outputBytes": 1090049,
+      "matchingPackets": 164,
+      "declaredSeconds": 4.307,
+      "videoFrames": 92
+    },
+    "director": {
+      "originalBytes": 1547556,
+      "outputBytes": 1547594,
+      "matchingPackets": 85,
+      "declaredSeconds": 7.53,
+      "videoFrames": 85
+    },
+    "globe": {
+      "originalBytes": 148303,
+      "outputBytes": 148341,
+      "matchingPackets": 29,
+      "declaredSeconds": 0.604,
+      "videoFrames": 18
+    },
+    "wall": {
+      "originalBytes": 797668,
+      "outputBytes": 797706,
+      "matchingPackets": 203,
+      "declaredSeconds": 8.37,
+      "videoFrames": 64
+    }
+  },
+  "repairedPlayback": [
+    {
+      "file": "fixed-atlas.webm",
+      "engine": "chromium",
+      "duration": 4.307,
+      "endTime": 4.307,
+      "state": "ended",
+      "frames": 92,
+      "seek": {
+        "target": 2.1535,
+        "actual": 2.1535,
+        "readyState": 4
+      }
+    },
+    {
+      "file": "fixed-atlas.webm",
+      "engine": "webkit",
+      "duration": 4.307,
+      "endTime": 4.327,
+      "state": "ended",
+      "frames": 91,
+      "seek": {
+        "target": 2.1635,
+        "actual": 2.1635,
+        "readyState": 4
+      }
+    },
+    {
+      "file": "fixed-director.webm",
+      "engine": "chromium",
+      "duration": 7.53,
+      "endTime": 7.53,
+      "state": "ended",
+      "frames": 85,
+      "seek": {
+        "target": 3.765,
+        "actual": 3.765,
+        "readyState": 4
+      }
+    },
+    {
+      "file": "fixed-director.webm",
+      "engine": "webkit",
+      "duration": 7.53,
+      "endTime": 7.53,
+      "state": "ended",
+      "frames": 84,
+      "seek": {
+        "target": 3.765,
+        "actual": 3.765,
+        "readyState": 4
+      }
+    },
+    {
+      "file": "fixed-globe.webm",
+      "engine": "chromium",
+      "duration": 0.604,
+      "endTime": 0.604,
+      "state": "ended",
+      "frames": 18,
+      "seek": {
+        "target": 0.302,
+        "actual": 0.302,
+        "readyState": 4
+      }
+    },
+    {
+      "file": "fixed-globe.webm",
+      "engine": "webkit",
+      "duration": 0.604,
+      "endTime": 0.662,
+      "state": "ended",
+      "frames": 18,
+      "seek": {
+        "target": 0.331,
+        "actual": 0.331,
+        "readyState": 4
+      }
+    },
+    {
+      "file": "fixed-wall.webm",
+      "engine": "chromium",
+      "duration": 8.37,
+      "endTime": 8.37,
+      "state": "ended",
+      "frames": 64,
+      "seek": {
+        "target": 4.185,
+        "actual": 4.184999,
+        "readyState": 4
+      }
+    },
+    {
+      "file": "fixed-wall.webm",
+      "engine": "webkit",
+      "duration": 8.37,
+      "endTime": 8.379,
+      "state": "ended",
+      "frames": 62,
+      "seek": {
+        "target": 4.1895,
+        "actual": 4.1895,
+        "readyState": 4
+      }
+    }
+  ],
+  "containerStress": {
+    "bytes": 79747118,
+    "clusters": 900,
+    "before": {
+      "elapsedMs": [
+        908,
+        564,
+        682
+      ],
+      "sliceCalls": [
+        23204,
+        23204,
+        23204
+      ]
+    },
+    "after": {
+      "elapsedMs": [
+        214,
+        90,
+        122
+      ],
+      "sliceCalls": [
+        1106,
+        1106,
+        1106
+      ]
+    }
+  },
+  "freshDownloads": {
+    "director-edit-record-check": {
+      "run": "final-browser",
+      "clip": {
+        "codec_name": "vp8",
+        "width": 1418,
+        "height": 1080,
+        "nb_read_frames": "80",
+        "bytes": 1325443
+      },
+      "compatibility": {
+        "alphaMode": null,
+        "videoFrames": 80,
+        "audioPackets": 0,
+        "videoDuration": 7.821,
+        "audioDuration": null
+      },
+      "playback": {
+        "chromium": {
+          "endTime": 7.822,
+          "duration": 7.822,
+          "seek": {
+            "target": 3.911,
+            "actual": 3.911,
+            "readyState": 4
+          },
+          "frames": 80,
+          "samples": 40
+        },
+        "webkit": {
+          "endTime": 7.822,
+          "duration": 7.822,
+          "seek": {
+            "target": 3.911,
+            "actual": 3.911,
+            "readyState": 4
+          },
+          "frames": 79,
+          "samples": 38
+        }
+      }
+    },
+    "camera-recording-check": {
+      "run": "final-browser",
+      "clips": {
+        "Atlas": {
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "96",
+          "alpha_mode": null,
+          "playback": {
+            "chromium": {
+              "endTime": 5.266,
+              "duration": 5.266,
+              "seek": {
+                "target": 2.633,
+                "actual": 2.633,
+                "readyState": 4
+              },
+              "frames": 96,
+              "samples": 25
+            },
+            "webkit": {
+              "endTime": 5.298,
+              "duration": 5.266,
+              "seek": {
+                "target": 2.649,
+                "actual": 2.649,
+                "readyState": 4
+              },
+              "frames": 96,
+              "samples": 26
+            }
+          }
+        },
+        "3D": {
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "63",
+          "alpha_mode": null,
+          "playback": {
+            "chromium": {
+              "endTime": 2.125,
+              "duration": 2.125,
+              "seek": {
+                "target": 1.0625,
+                "actual": 1.0625,
+                "readyState": 4
+              },
+              "frames": 63,
+              "samples": 10
+            },
+            "webkit": {
+              "endTime": 2.171,
+              "duration": 2.125,
+              "seek": {
+                "target": 1.0855,
+                "actual": 1.0855,
+                "readyState": 4
+              },
+              "frames": 63,
+              "samples": 11
+            }
+          }
+        }
+      }
+    },
+    "camera-recording-check-phone": {
+      "run": "final-browser",
+      "clips": {
+        "Atlas": {
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "104",
+          "alpha_mode": null,
+          "playback": {
+            "chromium": {
+              "endTime": 4.568,
+              "duration": 4.568,
+              "seek": {
+                "target": 2.284,
+                "actual": 2.284,
+                "readyState": 4
+              },
+              "frames": 104,
+              "samples": 23
+            },
+            "webkit": {
+              "endTime": 4.573,
+              "duration": 4.568,
+              "seek": {
+                "target": 2.2865,
+                "actual": 2.2865,
+                "readyState": 4
+              },
+              "frames": 102,
+              "samples": 23
+            }
+          }
+        },
+        "3D": {
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "49",
+          "alpha_mode": null,
+          "playback": {
+            "chromium": {
+              "endTime": 1.629,
+              "duration": 1.629,
+              "seek": {
+                "target": 0.8145,
+                "actual": 0.8145,
+                "readyState": 4
+              },
+              "frames": 49,
+              "samples": 9
+            },
+            "webkit": {
+              "endTime": 1.629,
+              "duration": 1.629,
+              "seek": {
+                "target": 0.8145,
+                "actual": 0.8145,
+                "readyState": 4
+              },
+              "frames": 47,
+              "samples": 8
+            }
+          }
+        }
+      },
+      "3DVisible": {
+        "video": 1,
+        "stop": 1
+      },
+      "AtlasVisible": {
+        "video": 1,
+        "stop": 1
+      }
+    },
+    "camera-wall-check": {
+      "run": "final-browser",
+      "playback": {
+        "chromium": {
+          "endTime": 7.644,
+          "duration": 7.644,
+          "seek": {
+            "target": 3.822,
+            "actual": 3.822,
+            "readyState": 4
+          },
+          "frames": 68,
+          "samples": 40
+        },
+        "webkit": {
+          "endTime": 7.696,
+          "duration": 7.644,
+          "seek": {
+            "target": 3.848,
+            "actual": 3.848,
+            "readyState": 4
+          },
+          "frames": 68,
+          "samples": 37
+        }
+      }
+    },
+    "camera-wall-check-canvas": {
+      "run": "final-browser",
+      "playback": {
+        "chromium": {
+          "endTime": 8.91,
+          "duration": 8.91,
+          "seek": {
+            "target": 4.455,
+            "actual": 4.455,
+            "readyState": 4
+          },
+          "frames": 57,
+          "samples": 45
+        },
+        "webkit": {
+          "endTime": 8.91,
+          "duration": 8.91,
+          "seek": {
+            "target": 4.455,
+            "actual": 4.455,
+            "readyState": 4
+          },
+          "frames": 56,
+          "samples": 43
+        }
+      }
+    }
+  }
+}

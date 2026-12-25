@@ -1,10 +1,23 @@
 # TurboWorld design and browser QA
 
-[Current results](docs/verification-2026-12-21.md) · [Audit evidence](docs/qa/2026-12-21-audit/README.md) · [Performance](docs/map-performance.md) · [Provider coverage](docs/catalog-sources.md) · [Release status](docs/deployment.md)
+[Current results](docs/qa/2026-12-22/README.md) · [Previous audit](docs/verification-2026-12-21.md) · [Performance](docs/map-performance.md) · [Provider coverage](docs/catalog-sources.md) · [Release status](docs/deployment.md)
 
 The December 2026 audit checks the free TurboWorld application on a local production build. The public Argos Atlas references informed the map-first hierarchy and information density. Its private workspace was outside the comparison. The screenshots and measurements in the current record come from TurboWorld.
 
-## December 21 audit outcome
+## December 22 regression checks
+
+- With an aircraft selected in Atlas and the flight card open, use the on-map controls to zoom in twice and out twice. Each step must change the zoom level and keep the same aircraft visible. Verify the ordinary map controls without a selection as well.
+- Choose an aircraft well away from the scan centre and let Atlas finish moving to it. The regional feed should keep updating without disabling Follow. After switching Follow off, drag the map to a new region and confirm automatic scanning resumes.
+- On Atlas, interrupt only the online place lookup, then search for Lisbon. The catalogue should keep working independently. Check that both the online retry button and the first Portuguese result fit in the visible list. Confirm the arrow keys still highlight a result and Enter opens it.
+- Open **Reports & aircraft info** in Follow on a 320×568 phone. The selected aircraft should remain above the sheet, even when the renderer has yet to produce another frame. Repeat with the model request deliberately failed.
+- Rotate to 844×390 with the same aircraft selected. The full 44-pixel reports button should fit in the flight card before scrolling. Open it, scroll to the last position and close it. Confirm that Follow stays active.
+- When measuring aircraft density, confirm that both the application count and the screenshot silhouette count grow at each zoom level. Review any colour matches rejected as terrain. Override the live region only when reproducing a particular scan with the standalone density test.
+- Use **Data attribution** in the globe, including on the Vite development server. The dialog should fill the globe, accept keyboard input and restore focus on Escape. In Atlas, enable reference points, vessels, cables and radar together. On a narrow map, use **All credits** to inspect each provider and licence, then close the dialog without changing the selection. Remove the layers and check that the compact control disappears.
+- Record the globe, an Atlas camera, a 3D camera and a wall tile. Verify the preparation lock, open each download in a fresh player, inspect its initial duration, and play it to the end. Use a second player to seek to the middle before playback. The [recording notes](docs/recording-compatibility.md) explain the file checks.
+- Check the handoff with the aircraft identifier and the marker's position on the visible canvas. Wait for real tiles before taking the Atlas screenshot. Check camera frame progress on both sides of the handoff.
+- In Atlas at 320×568, select an aircraft, then turn on Weather radar. Its timestamp and the bottom card must leave the aircraft clear. Check the ring as well as the centre before and during Follow. The same test runs with the reference map and radar together.
+
+## December 21 audit outcome (historical)
 
 The final audit of `fix/webm-alpha-playback` is recorded in the [audit evidence](docs/qa/2026-12-21-audit/README.md). On the final source, TypeScript, 290 of 290 Node tests, the production build, catalogue verification (323,540 records), 23 of 23 live endpoint checks and fresh recording tests passed.
 
@@ -13,7 +26,7 @@ The final audit of `fix/webm-alpha-playback` is recorded in the [audit evidence]
 - Chromium verified 39 of 39 camera sources and WebKit 37 of 39; two IPCamLive embeds stay buffering in WPE WebKit. Real YouTube playback was 0 of 16 because of provider bot checks and unavailable streams; the controlled protocol test passes in both engines.
 - Performance on the local SwiftShader Atlas replay improved from 10.84 to 19.57 animation callbacks per second, with long-task time down from 14,186.5 to 9,432 ms; settled heap rose from 17.30 to 20.03 MB. See [map performance](docs/map-performance.md).
 
-No critical application defect was found in the verified scope. The software-rendering, WPE WebKit and provider limits above remain and are not counted as passed checks.
+The December 21 counts excluded unverified sources. The [December 22 report](docs/qa/2026-12-22/README.md) records the later WebKit and rendering checks, including the original failures.
 
 ## What to inspect
 
@@ -46,7 +59,11 @@ python scripts/browser_suite.py performance --endurance
 python scripts/browser_suite.py youtube
 ```
 
-On Linux, Playwright's system dependencies are also required. Use its documented OS setup for WebKit, including the TLS backend, fonts and GStreamer codecs. Install FFmpeg for ffprobe verification of recorded files. Earlier runs used Chromium 156; the final audit used Chromium 151.0.7922.34 and Playwright WebKit 26.5 (WPE WebKit 2.53.3/WebKit 26.5) with user-local Debian libraries and GStreamer 1.24.2. HTTPS verification was kept enabled. WebKit on Linux cannot certify Safari on Apple hardware.
+On Linux, install the Playwright system dependencies, including the TLS backend, fonts and GStreamer codecs. Install FFmpeg for ffprobe verification of recorded files. The 22 December run used Debian 13, Chromium 156 and Playwright WebKit 26.5 with GStreamer 1.26.2. HTTPS verification stayed enabled. Linux WebKit leaves Safari on Apple hardware untested.
+
+For a headless Linux runner with no X server, use the WPE MiniBrowser included with Playwright WebKit. Check shared libraries for the actual executable and its bundled WebKit library. Verify EGL, GLESv2 and Mesa software rendering, GIO TLS, and the GStreamer HLS demuxer and codec plugins. The [runner setup](docs/qa/2026-12-22/README.md#linux-browser-setup) includes the environment variables used here.
+
+The live provider audit enables native HLS in Linux WebKit by default. To test the alternative path, set `WEBKIT_GST_ENABLE_HLS_SUPPORT=0` explicitly. An iframe owned by a provider may require native HLS even if TurboWorld can use HLS.js elsewhere. The audit saves per-source results and returns an error for an unverified source or a still image delivered in place of video. Review frame counts, media times and image sizes separately from the controlled player recovery tests.
 
 The runner supports **all** for all default groups. The real YouTube wall is deliberately separate because it reports a failure when the provider does not deliver advancing frames. Keep the sequential ordering when measuring a software renderer. Each result directory contains a run log, individual evidence and an exit status in the top-level `results.json`. Inspect per-source reports as well as the overall exit code.
 

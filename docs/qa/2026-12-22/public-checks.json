@@ -1,0 +1,1565 @@
+{
+  "canonical": "https://turboworld.vercel.app/",
+  "comparedWith": "43b3fb0ab81f16c2cf38e4792ec288014ccfdab3",
+  "release": {
+    "startedAt": "2026-12-22T05:24:12.428270+00:00",
+    "checks": {
+      "pmtiles": {
+        "ok": true,
+        "status": 206,
+        "length": 1024,
+        "mime": "application/octet-stream",
+        "range": "bytes 0-1023/19314481",
+        "sha256": "05e41d55f8799356a95bf962669cbc9f45ad72ff0b4a1ea709859851bdeb2215",
+        "matches": true
+      },
+      "missing-js": {
+        "ok": true,
+        "status": 404
+      },
+      "missing-index": {
+        "ok": true,
+        "status": 404
+      },
+      "home": {
+        "ok": true,
+        "status": 200,
+        "length": 999,
+        "mime": "text/html; charset=utf-8",
+        "range": null,
+        "sha256": "ee73ab31bb2b47dc515c7b028e363e59141e2e6ce77aec17ef3c373578275467",
+        "matches": true
+      },
+      "deep": {
+        "ok": true,
+        "status": 200,
+        "length": 999,
+        "mime": "text/html; charset=utf-8",
+        "range": null,
+        "sha256": "ee73ab31bb2b47dc515c7b028e363e59141e2e6ce77aec17ef3c373578275467",
+        "matches": true
+      },
+      "assets/index-D3WtwVVJ.js": {
+        "ok": true,
+        "status": 200,
+        "length": 395497,
+        "mime": "application/javascript; charset=utf-8",
+        "range": null,
+        "sha256": "bc6217f2e79d1aeb10d181c445b805e172af86604fab64b20c7e7ac3bf60efa6",
+        "matches": true
+      },
+      "assets/index-Ba3YygDs.css": {
+        "ok": true,
+        "status": 200,
+        "length": 52540,
+        "mime": "text/css; charset=utf-8",
+        "range": null,
+        "sha256": "efd79d380d6bcdf54128ec9251659c29545b8c686965e4b4c71874ca7da8ff9e",
+        "matches": true
+      },
+      "airQuality": {
+        "ok": true,
+        "source": "Open-Meteo · CAMS",
+        "status": "available",
+        "updatedAt": "2026-12-22T05:24:15.241Z",
+        "providerUpdatedAt": "2026-12-22T05:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 24,
+        "categories": [
+          "Good",
+          "Moderate"
+        ]
+      },
+      "spaceWeather": {
+        "ok": true,
+        "source": "NOAA Space Weather Prediction Center",
+        "status": "available",
+        "updatedAt": "2026-12-22T05:24:15.456Z",
+        "providerUpdatedAt": "2026-12-22T00:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "current": {
+          "time": "2026-12-22T00:00:00.000Z",
+          "kp": 0.33,
+          "type": "observed",
+          "scale": null,
+          "stations": 8
+        },
+        "predictedIntervals": 17,
+        "peak": {
+          "time": "2026-12-24T21:00:00.000Z",
+          "kp": 4,
+          "type": "predicted",
+          "scale": null
+        }
+      },
+      "flights": {
+        "ok": true,
+        "source": "adsb.fi community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:15.971Z",
+        "providerUpdatedAt": "2026-12-22T05:24:14.000Z",
+        "fallbackUsed": false,
+        "count": 170,
+        "headings": {
+          "track": 119,
+          "missing": 26,
+          "true": 25
+        }
+      },
+      "weather": {
+        "ok": true,
+        "source": "Open-Meteo",
+        "status": "available",
+        "updatedAt": "2026-12-22T05:24:16.204Z",
+        "providerUpdatedAt": "2026-12-22T05:15:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 6,
+        "days": 5
+      },
+      "iss": {
+        "ok": true,
+        "source": "Where the ISS at?",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:16.471Z",
+        "providerUpdatedAt": "2026-12-22T05:24:16.000Z",
+        "fallbackUsed": false,
+        "count": 1,
+        "modelBased": false
+      },
+      "issOrbit": {
+        "ok": true,
+        "source": "CelesTrak · predicted ground track",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:16.974Z",
+        "providerUpdatedAt": "2026-12-21T23:06:47.796Z",
+        "count": 1,
+        "points": 46,
+        "epoch": "2026-12-21T23:06:47.796Z"
+      },
+      "ships": {
+        "ok": true,
+        "source": "Fintraffic / Digitraffic",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:17.215Z",
+        "providerUpdatedAt": "2026-12-22T05:23:43.000Z",
+        "partial": false,
+        "count": 605
+      },
+      "earthquakes": {
+        "ok": true,
+        "source": "USGS Earthquake Hazards Program",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:17.412Z",
+        "providerUpdatedAt": "2026-12-22T05:23:37.000Z",
+        "count": 230
+      },
+      "events": {
+        "ok": true,
+        "source": "NASA EONET",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:17.613Z",
+        "count": 100
+      },
+      "news": {
+        "ok": true,
+        "source": "BBC World News",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:17.763Z",
+        "count": 30
+      },
+      "markets": {
+        "ok": true,
+        "source": "Coinbase Exchange",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:18.469Z",
+        "partial": false,
+        "count": 3,
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ]
+      },
+      "search": {
+        "ok": true,
+        "source": "Open-Meteo Geocoding · GeoNames",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:19.139Z",
+        "count": 8
+      },
+      "country": {
+        "ok": true,
+        "status": "available",
+        "updatedAt": "2026-12-22T05:24:19.807Z",
+        "years": {
+          "SP.POP.TOTL": 2025,
+          "NY.GDP.MKTP.CD": 2025,
+          "NY.GDP.PCAP.CD": 2025,
+          "SP.DYN.LE00.IN": 2024,
+          "IT.NET.USER.ZS": 2024,
+          "FP.CPI.TOTL.ZG": 2024
+        },
+        "partial": false
+      },
+      "london": {
+        "ok": true,
+        "source": "Transport for London JamCams",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:20.330Z",
+        "partial": false,
+        "count": 889,
+        "types": {
+          "clip": 889
+        }
+      },
+      "california": {
+        "ok": true,
+        "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:23.963Z",
+        "partial": false,
+        "count": 1665,
+        "types": {
+          "hls": 954,
+          "snapshot": 711
+        }
+      },
+      "storms": {
+        "ok": true,
+        "source": "NOAA National Hurricane Center",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:24.732Z",
+        "storms": 0,
+        "features": 0
+      },
+      "archive": {
+        "ok": true,
+        "source": "NOAA NHC · IDB Hurricane Melissa GIS Data © 2025",
+        "status": "available",
+        "updatedAt": "2026-12-22T05:24:24.943Z",
+        "storms": 1,
+        "features": 65
+      },
+      "lookup": {
+        "ok": true,
+        "source": "adsb.fi community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:25.472Z",
+        "providerUpdatedAt": "2026-12-22T05:24:24.000Z",
+        "fallbackUsed": false,
+        "count": 1,
+        "headings": {
+          "track": 1
+        }
+      }
+    }
+  },
+  "files": {
+    "assets/atlasTools-YoKYntRp.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 97022,
+      "sha256": "d74a9893592257d8c75e7ed47e41a9d36371b06473763b27ddaae6b2a22bb035"
+    },
+    "assets/index-D3WtwVVJ.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 395497,
+      "sha256": "bc6217f2e79d1aeb10d181c445b805e172af86604fab64b20c7e7ac3bf60efa6"
+    },
+    "assets/webmRecording-ePfvZ1Rx.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 5704,
+      "sha256": "b842a62ff83cfdae60a8e9154a1c5ce2d29a6bb6471c447780cb5cf5ba68db2d"
+    },
+    "assets/index-CqcWGMcI.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 18925,
+      "sha256": "651a603663dc721cd8ddc86e5bdd5d4ba4e97a9cc05bf3a5310f0e9eab78ab1c"
+    },
+    "assets/map-geometry-CAU-AULc.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 7083,
+      "sha256": "448c0b216ec38c609c56aab920cda55d59f543928fac293c9c40e8f5caa1787a"
+    },
+    "assets/ImmersiveWorkspace-CYZp7u96.css": {
+      "ok": true,
+      "status": 200,
+      "bytes": 52912,
+      "sha256": "8c5ccf0dd4d8928f7666aa28f8b83aad94eb8f8e12ad8b96b5ce44b9b239388f"
+    },
+    "assets/Extensions-BY_T4FCV.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 50569,
+      "sha256": "ac924506185f14d068df91331ec4a1ccc3ad0b158ceab22adbf6754cd792025b"
+    },
+    "assets/atlasTools-DueinlKN.css": {
+      "ok": true,
+      "status": 200,
+      "bytes": 78338,
+      "sha256": "e80b98a061e4d73f0210e640c47fa757a203b50148b8ed6f96924fc2f9cb9524"
+    },
+    "assets/CameraPlayer-BAi0oWMy.css": {
+      "ok": true,
+      "status": 200,
+      "bytes": 40837,
+      "sha256": "0052e400b44093923cf9cb5360557606c64db1c4a7bfe440ad886594aae24107"
+    },
+    "assets/EnvironmentPanels-DoR3PLZq.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 9873,
+      "sha256": "b8677f1c4da0fbd5a1f1a591f7ab2157c17ab60abaecd2cfac31d2db605bc449"
+    },
+    "assets/external-link-CGo3BlTJ.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 247,
+      "sha256": "3b4d994d7dad81858cc509c76238f4695bc6a5e94d525023ffec4648e29d9b62"
+    },
+    "assets/webgpu-BUqWNSSS.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 16729,
+      "sha256": "2892ae0efa73687885d4d9a189a5a95a92a7a0b34006cdd04cc1555d975cae32"
+    },
+    "assets/download-BbHrYSTr.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 1977,
+      "sha256": "1f0f2876959c23ca9cef8f7b887389adf03990dd5406a71eed7d37d07983337c"
+    },
+    "assets/NearbyAirfields-DAGgt_-c.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 19666,
+      "sha256": "12f80bdcae27f5839aa1b0ace5fb6cd81bddf0135f21d6ffd0b091b75091a022"
+    },
+    "assets/webgl-Czj-QZBw.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 19005,
+      "sha256": "db8b70f1f22380f896f5edee24c652ceb8e4d0624c5528709d8d473983f63eb3"
+    },
+    "assets/expression-Bl_GL2tO.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 1188,
+      "sha256": "71e7147302c7fcea9e45948ec730d772f397a474154231115e5ecd040b6f02d2"
+    },
+    "assets/EnvironmentPanels-536QQSJf.css": {
+      "ok": true,
+      "status": 200,
+      "bytes": 2396,
+      "sha256": "d58250b6eb8d7699d1a62774339d78620b87eb4a2d32238dc51e3ca36c55e39e"
+    },
+    "assets/WorldMap-NJkdfC5x.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 1104817,
+      "sha256": "104eaf5e8c0ac941a75473cb743eb5771588c5cbe9c76bfeae9abaf229c7bcee"
+    },
+    "assets/ImmersiveWorkspace-DzR1cv3d.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 96880,
+      "sha256": "ac3acbe8e76c56aed1471d815ccd428caf6384dac80bce94dacda51c0cc1c038"
+    },
+    "assets/hls-39WTWagW.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 596595,
+      "sha256": "681fc8b5d658299b3fc4c753a99f33e5af628b764487f73d276ab501a1f59ee6"
+    },
+    "assets/atlasSourceState-jJwqbT3F.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 1566,
+      "sha256": "eda77e6bf48387070e2ca53d6f97594a758b9b64a567db69609ccfcff7eac1a9"
+    },
+    "assets/WorldMap-DJeN_fqM.css": {
+      "ok": true,
+      "status": 200,
+      "bytes": 70460,
+      "sha256": "7211a0d2b0794fb6c761f11fdff7a2f9ef591f6e266124462dbecfe138d17a86"
+    },
+    "assets/GlobeOrbitOverlay-CiksTm78.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 62368,
+      "sha256": "9ca5e3e29aba5ee533686d0ff67168adcf24f5c042aa242c3ae623286bb7429f"
+    },
+    "assets/index-Ba3YygDs.css": {
+      "ok": true,
+      "status": 200,
+      "bytes": 52540,
+      "sha256": "efd79d380d6bcdf54128ec9251659c29545b8c686965e4b4c71874ca7da8ff9e"
+    },
+    "assets/NearbyAirfields-CATVIP_i.css": {
+      "ok": true,
+      "status": 200,
+      "bytes": 742,
+      "sha256": "1abf7788eba3b1a3acc040fa0d9397537c9bdb268bb999c19fbda45034fa2331"
+    },
+    "assets/CameraPlayer-B52NkrPx.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 31090,
+      "sha256": "991056ca3e30dda66f8a97a87012bf306f6f2d2037210c9c7111b8b8c6397cf4"
+    },
+    "assets/ImmersiveGlobe-BtbuCezG.css": {
+      "ok": true,
+      "status": 200,
+      "bytes": 25703,
+      "sha256": "630724343e58b598ca4654a7ba3d079b53a657066a307fa3892de9f940c5037d"
+    },
+    "assets/observedFlightTrail-COr1PZXh.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 5823,
+      "sha256": "af0409ee4d233e3f25f5d63b54270f42ec761ec868c6299f5237ea31a03c4561"
+    },
+    "assets/ImmersiveGlobe-CFDHiaVc.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 33178,
+      "sha256": "5f9ea6c899afb0bb5fba18735396b479f486ea11f9a3d4ced346d23833079aef"
+    },
+    "assets/deckFlightTrails-ByV-b3iH.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 784205,
+      "sha256": "708a13825351f01458ad718bcba7af99139421cdfeca67ec394d69338d19df63"
+    },
+    "assets/softwareTerrain-DUYmjJ-z.js": {
+      "ok": true,
+      "status": 200,
+      "bytes": 22878,
+      "sha256": "b037c97535e6881376f0950892ea9f4874d3178716fcaa4b14ddf6648b6bd0fd"
+    },
+    "?camera=live-wlng-studio": {
+      "ok": true,
+      "status": 200,
+      "bytes": 999,
+      "sha256": "ee73ab31bb2b47dc515c7b028e363e59141e2e6ce77aec17ef3c373578275467"
+    },
+    "?view=3d&lon=-74&lat=40.7&height=4800000&pitch=-90&heading=0&scanLat=40.7&scanLon=-74": {
+      "ok": true,
+      "status": 200,
+      "bytes": 999,
+      "sha256": "ee73ab31bb2b47dc515c7b028e363e59141e2e6ce77aec17ef3c373578275467"
+    },
+    "models/turboworld-aircraft.glb": {
+      "ok": true,
+      "status": 200,
+      "bytes": 10820,
+      "sha256": "71a3e9067039e2980f8d2df227e028be5d71e1ec61df798638d82213377c6cc1"
+    },
+    "cesium/absent-check.js": {
+      "ok": true,
+      "status": 404
+    },
+    "models/absent-check.glb": {
+      "ok": true,
+      "status": 404
+    },
+    "catalog-metadata.json": {
+      "ok": true,
+      "status": 200,
+      "bytes": 7298,
+      "sha256": "4e33093d1e391054100dae63c0baec414a571653bdce0d37f18efcb9f9745096"
+    }
+  },
+  "publicWebKit": {
+    "url": "https://turboworld.vercel.app/",
+    "checks": [
+      "Real flight remains selected through 3D → Atlas → 3D round trip",
+      "Live camera remains selected and plays after the same round trip"
+    ],
+    "errors": [],
+    "passed": true,
+    "engine": "webkit",
+    "atlasTiles": 24
+  },
+  "localLiveChecks": {
+    "testedAt": "2026-12-22T05:24:43.339606+00:00",
+    "checks": {
+      "flights": {
+        "ok": true,
+        "source": "adsb.fi community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:24.203Z",
+        "providerUpdatedAt": "2026-12-22T05:24:24.000Z",
+        "cached": true,
+        "fallbackUsed": false,
+        "count": 170,
+        "headings": {
+          "track": 118,
+          "missing": 26,
+          "true": 26
+        },
+        "durationMs": 16
+      },
+      "iss": {
+        "ok": true,
+        "source": "Where the ISS at?",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:29.172Z",
+        "providerUpdatedAt": "2026-12-22T05:24:29.000Z",
+        "fallbackUsed": false,
+        "count": 1,
+        "modelBased": false,
+        "durationMs": 2392
+      },
+      "issOrbit": {
+        "ok": true,
+        "source": "CelesTrak · predicted ground track",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:29.611Z",
+        "providerUpdatedAt": "2026-12-21T23:06:47.796Z",
+        "count": 1,
+        "points": 46,
+        "epoch": "2026-12-21T23:06:47.796Z",
+        "durationMs": 437
+      },
+      "ships": {
+        "ok": true,
+        "source": "Fintraffic / Digitraffic",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:30.149Z",
+        "providerUpdatedAt": "2026-12-22T05:23:43.000Z",
+        "partial": false,
+        "count": 605,
+        "durationMs": 543
+      },
+      "lookup": {
+        "ok": true,
+        "source": "adsb.fi community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:30.400Z",
+        "providerUpdatedAt": "2026-12-22T05:24:30.000Z",
+        "fallbackUsed": false,
+        "count": 1,
+        "headings": {
+          "track": 1
+        },
+        "durationMs": 246
+      },
+      "weather": {
+        "ok": true,
+        "source": "Open-Meteo",
+        "status": "available",
+        "updatedAt": "2026-12-22T05:24:30.638Z",
+        "providerUpdatedAt": "2026-12-22T05:15:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 6,
+        "days": 5,
+        "durationMs": 238
+      },
+      "openMeteoForecast": {
+        "ok": true,
+        "fields": 10,
+        "hours": 6,
+        "days": 5,
+        "durationMs": 59
+      },
+      "airQuality": {
+        "ok": true,
+        "source": "Open-Meteo · CAMS",
+        "status": "available",
+        "updatedAt": "2026-12-22T05:24:31.201Z",
+        "providerUpdatedAt": "2026-12-22T05:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 24,
+        "categories": [
+          "Good",
+          "Moderate"
+        ],
+        "durationMs": 504
+      },
+      "spaceWeather": {
+        "ok": true,
+        "source": "NOAA Space Weather Prediction Center",
+        "status": "available",
+        "updatedAt": "2026-12-22T05:24:31.612Z",
+        "providerUpdatedAt": "2026-12-22T00:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "current": {
+          "time": "2026-12-22T00:00:00.000Z",
+          "kp": 0.33,
+          "type": "observed",
+          "scale": null,
+          "stations": 8
+        },
+        "predictedIntervals": 17,
+        "peak": {
+          "time": "2026-12-24T21:00:00.000Z",
+          "kp": 4,
+          "type": "predicted",
+          "scale": null
+        },
+        "durationMs": 411
+      },
+      "earthquakes": {
+        "ok": true,
+        "source": "USGS Earthquake Hazards Program",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:31.796Z",
+        "providerUpdatedAt": "2026-12-22T05:24:12.000Z",
+        "count": 230,
+        "durationMs": 187
+      },
+      "events": {
+        "ok": true,
+        "source": "NASA EONET",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:34.628Z",
+        "count": 100,
+        "durationMs": 2836
+      },
+      "news": {
+        "ok": true,
+        "source": "BBC World News",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:34.985Z",
+        "count": 30,
+        "durationMs": 350
+      },
+      "markets": {
+        "ok": true,
+        "source": "Coinbase Exchange",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:34.986Z",
+        "partial": false,
+        "count": 3,
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "durationMs": 128
+      },
+      "search": {
+        "ok": true,
+        "source": "Open-Meteo Geocoding · GeoNames",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:35.701Z",
+        "count": 8,
+        "durationMs": 588
+      },
+      "country": {
+        "ok": true,
+        "status": "available",
+        "updatedAt": "2026-12-22T05:24:35.703Z",
+        "years": {
+          "SP.POP.TOTL": 2025,
+          "NY.GDP.MKTP.CD": 2025,
+          "NY.GDP.PCAP.CD": 2025,
+          "SP.DYN.LE00.IN": 2024,
+          "IT.NET.USER.ZS": 2024,
+          "FP.CPI.TOTL.ZG": 2024
+        },
+        "partial": false,
+        "durationMs": 213
+      },
+      "london": {
+        "ok": true,
+        "source": "Transport for London JamCams",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:36.144Z",
+        "partial": false,
+        "count": 889,
+        "types": {
+          "clip": 889
+        },
+        "durationMs": 249
+      },
+      "california": {
+        "ok": true,
+        "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:39.793Z",
+        "partial": false,
+        "count": 1665,
+        "types": {
+          "hls": 954,
+          "snapshot": 711
+        },
+        "durationMs": 3680
+      },
+      "storms": {
+        "ok": true,
+        "source": "NOAA National Hurricane Center",
+        "status": "live",
+        "updatedAt": "2026-12-22T05:24:39.846Z",
+        "storms": 0,
+        "features": 0,
+        "durationMs": 395
+      },
+      "archive": {
+        "ok": true,
+        "source": "NOAA NHC · IDB Hurricane Melissa GIS Data © 2025",
+        "status": "available",
+        "updatedAt": "2026-12-22T05:24:40.243Z",
+        "storms": 1,
+        "features": 65,
+        "durationMs": 319
+      },
+      "radar": {
+        "ok": true,
+        "time": "2026-12-22T05:20:00+00:00",
+        "pngBytes": 353,
+        "durationMs": 1018
+      },
+      "openMeteo": {
+        "ok": true,
+        "fields": 9,
+        "hours": 24,
+        "durationMs": 152
+      },
+      "noaa": {
+        "ok": true,
+        "observations": 7,
+        "forecasts": 17,
+        "durationMs": 603
+      },
+      "worldBank": {
+        "ok": true,
+        "series": 6,
+        "durationMs": 1008
+      }
+    }
+  },
+  "intermediateProviderChecks": {
+    "testedAt": "2026-12-22T07:08:50.554561+00:00",
+    "checks": {
+      "flights": {
+        "ok": true,
+        "source": "adsb.fi community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:08:41.341Z",
+        "providerUpdatedAt": "2026-12-22T07:08:40.000Z",
+        "cached": true,
+        "fallbackUsed": false,
+        "count": 83,
+        "headings": {
+          "track": 31,
+          "true": 16,
+          "missing": 36
+        },
+        "durationMs": 84
+      },
+      "iss": {
+        "ok": true,
+        "source": "Where the ISS at?",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:08:41.546Z",
+        "providerUpdatedAt": "2026-12-22T07:08:41.000Z",
+        "cached": true,
+        "fallbackUsed": false,
+        "count": 1,
+        "modelBased": false,
+        "durationMs": 2
+      },
+      "issOrbit": {
+        "ok": true,
+        "source": "CelesTrak · predicted ground track",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:08:43.283Z",
+        "providerUpdatedAt": "2026-12-21T23:06:47.796Z",
+        "count": 1,
+        "points": 46,
+        "epoch": "2026-12-21T23:06:47.796Z",
+        "durationMs": 17
+      },
+      "ships": {
+        "ok": true,
+        "source": "Fintraffic / Digitraffic",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:08:43.594Z",
+        "providerUpdatedAt": "2026-12-22T07:08:05.000Z",
+        "partial": false,
+        "count": 654,
+        "durationMs": 333
+      },
+      "lookup": {
+        "ok": true,
+        "source": "adsb.fi community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:08:44.550Z",
+        "providerUpdatedAt": "2026-12-22T07:08:44.000Z",
+        "fallbackUsed": false,
+        "count": 1,
+        "headings": {
+          "track": 1
+        },
+        "durationMs": 189
+      },
+      "weather": {
+        "ok": true,
+        "source": "Open-Meteo",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:08:44.841Z",
+        "providerUpdatedAt": "2026-12-22T07:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 6,
+        "days": 5,
+        "durationMs": 286
+      },
+      "openMeteoForecast": {
+        "ok": true,
+        "fields": 10,
+        "hours": 6,
+        "days": 5,
+        "durationMs": 101
+      },
+      "airQuality": {
+        "ok": true,
+        "source": "Open-Meteo · CAMS",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:08:45.430Z",
+        "providerUpdatedAt": "2026-12-22T07:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 24,
+        "categories": [
+          "Good",
+          "Moderate"
+        ],
+        "durationMs": 489
+      },
+      "spaceWeather": {
+        "ok": true,
+        "source": "NOAA Space Weather Prediction Center",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:08:45.856Z",
+        "providerUpdatedAt": "2026-12-22T03:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "current": {
+          "time": "2026-12-22T03:00:00.000Z",
+          "kp": 1,
+          "type": "observed",
+          "scale": null,
+          "stations": 8
+        },
+        "predictedIntervals": 17,
+        "peak": {
+          "time": "2026-12-24T03:00:00.000Z",
+          "kp": 5,
+          "type": "predicted",
+          "scale": "G1"
+        },
+        "durationMs": 428
+      },
+      "earthquakes": {
+        "ok": true,
+        "source": "USGS Earthquake Hazards Program",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:08:11.560Z",
+        "providerUpdatedAt": "2026-12-22T07:07:12.000Z",
+        "cached": true,
+        "count": 228,
+        "durationMs": 9
+      },
+      "events": {
+        "ok": true,
+        "source": "NASA EONET",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:08:11.706Z",
+        "cached": true,
+        "count": 100,
+        "durationMs": 8
+      },
+      "news": {
+        "ok": true,
+        "source": "BBC World News",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:05:31.445Z",
+        "cached": true,
+        "count": 30,
+        "durationMs": 7
+      },
+      "markets": {
+        "ok": true,
+        "source": "Coinbase Exchange",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:08:34.927Z",
+        "partial": false,
+        "cached": true,
+        "count": 3,
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "durationMs": 2
+      },
+      "search": {
+        "ok": true,
+        "source": "Open-Meteo Geocoding · GeoNames",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:08:46.420Z",
+        "count": 8,
+        "durationMs": 537
+      },
+      "country": {
+        "ok": true,
+        "status": "available",
+        "updatedAt": "2026-12-22T07:08:46.422Z",
+        "years": {
+          "SP.POP.TOTL": 2025,
+          "NY.GDP.MKTP.CD": 2025,
+          "NY.GDP.PCAP.CD": 2025,
+          "SP.DYN.LE00.IN": 2024,
+          "IT.NET.USER.ZS": 2024,
+          "FP.CPI.TOTL.ZG": 2024
+        },
+        "partial": false,
+        "durationMs": 228
+      },
+      "london": {
+        "ok": true,
+        "source": "Transport for London JamCams",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:05:31.420Z",
+        "partial": false,
+        "cached": true,
+        "count": 889,
+        "types": {
+          "clip": 889
+        },
+        "durationMs": 35
+      },
+      "california": {
+        "ok": true,
+        "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:08:14.361Z",
+        "partial": false,
+        "cached": true,
+        "count": 1665,
+        "types": {
+          "hls": 954,
+          "snapshot": 711
+        },
+        "durationMs": 57
+      },
+      "storms": {
+        "ok": true,
+        "source": "NOAA National Hurricane Center",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:08:46.747Z",
+        "storms": 0,
+        "features": 0,
+        "durationMs": 363
+      },
+      "archive": {
+        "ok": true,
+        "source": "NOAA NHC · IDB Hurricane Melissa GIS Data © 2025",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:08:47.104Z",
+        "storms": 1,
+        "features": 65,
+        "durationMs": 391
+      },
+      "radar": {
+        "ok": true,
+        "time": "2026-12-22T07:00:00+00:00",
+        "pngBytes": 412,
+        "durationMs": 1065
+      },
+      "openMeteo": {
+        "ok": true,
+        "fields": 9,
+        "hours": 24,
+        "durationMs": 144
+      },
+      "noaa": {
+        "ok": true,
+        "observations": 7,
+        "forecasts": 17,
+        "durationMs": 743
+      },
+      "worldBank": {
+        "ok": true,
+        "series": 6,
+        "durationMs": 1108
+      }
+    }
+  },
+  "afterFocusChange": {
+    "testedAt": "2026-12-22T07:21:30.517219+00:00",
+    "checks": {
+      "flights": {
+        "ok": true,
+        "source": "adsb.fi community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:21:20.229Z",
+        "providerUpdatedAt": "2026-12-22T07:21:20.000Z",
+        "fallbackUsed": false,
+        "count": 88,
+        "headings": {
+          "track": 35,
+          "true": 20,
+          "missing": 33
+        },
+        "durationMs": 212
+      },
+      "iss": {
+        "ok": true,
+        "source": "Where the ISS at?",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:21:20.683Z",
+        "providerUpdatedAt": "2026-12-22T07:21:20.000Z",
+        "fallbackUsed": false,
+        "count": 1,
+        "modelBased": false,
+        "durationMs": 452
+      },
+      "issOrbit": {
+        "ok": true,
+        "source": "CelesTrak · predicted ground track",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:21:21.152Z",
+        "providerUpdatedAt": "2026-12-21T23:06:47.796Z",
+        "count": 1,
+        "points": 46,
+        "epoch": "2026-12-21T23:06:47.796Z",
+        "durationMs": 469
+      },
+      "ships": {
+        "ok": true,
+        "source": "Fintraffic / Digitraffic",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:21:21.507Z",
+        "providerUpdatedAt": "2026-12-22T07:19:47.000Z",
+        "partial": false,
+        "count": 646,
+        "durationMs": 362
+      },
+      "lookup": {
+        "ok": true,
+        "source": "adsb.fi community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:21:21.686Z",
+        "providerUpdatedAt": "2026-12-22T07:21:20.000Z",
+        "fallbackUsed": false,
+        "count": 1,
+        "headings": {
+          "track": 1
+        },
+        "durationMs": 173
+      },
+      "weather": {
+        "ok": true,
+        "source": "Open-Meteo",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:21:21.924Z",
+        "providerUpdatedAt": "2026-12-22T07:15:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 6,
+        "days": 5,
+        "durationMs": 237
+      },
+      "openMeteoForecast": {
+        "ok": true,
+        "fields": 10,
+        "hours": 6,
+        "days": 5,
+        "durationMs": 148
+      },
+      "airQuality": {
+        "ok": true,
+        "source": "Open-Meteo · CAMS",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:21:22.571Z",
+        "providerUpdatedAt": "2026-12-22T07:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 24,
+        "categories": [
+          "Good",
+          "Moderate"
+        ],
+        "durationMs": 496
+      },
+      "spaceWeather": {
+        "ok": true,
+        "source": "NOAA Space Weather Prediction Center",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:21:22.941Z",
+        "providerUpdatedAt": "2026-12-22T03:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "current": {
+          "time": "2026-12-22T03:00:00.000Z",
+          "kp": 1,
+          "type": "observed",
+          "scale": null,
+          "stations": 8
+        },
+        "predictedIntervals": 17,
+        "peak": {
+          "time": "2026-12-24T03:00:00.000Z",
+          "kp": 5,
+          "type": "predicted",
+          "scale": "G1"
+        },
+        "durationMs": 379
+      },
+      "earthquakes": {
+        "ok": true,
+        "source": "USGS Earthquake Hazards Program",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:21:23.324Z",
+        "providerUpdatedAt": "2026-12-22T07:21:12.000Z",
+        "count": 230,
+        "durationMs": 376
+      },
+      "events": {
+        "ok": true,
+        "source": "NASA EONET",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:19:50.573Z",
+        "cached": true,
+        "count": 100,
+        "durationMs": 4
+      },
+      "news": {
+        "ok": true,
+        "source": "BBC World News",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:19:47.547Z",
+        "cached": true,
+        "count": 30,
+        "durationMs": 2
+      },
+      "markets": {
+        "ok": true,
+        "source": "Coinbase Exchange",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:21:23.334Z",
+        "partial": false,
+        "count": 3,
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "durationMs": 125
+      },
+      "search": {
+        "ok": true,
+        "source": "Open-Meteo Geocoding · GeoNames",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:21:24.057Z",
+        "count": 8,
+        "durationMs": 598
+      },
+      "country": {
+        "ok": true,
+        "status": "available",
+        "updatedAt": "2026-12-22T07:21:24.059Z",
+        "years": {
+          "SP.POP.TOTL": 2025,
+          "NY.GDP.MKTP.CD": 2025,
+          "NY.GDP.PCAP.CD": 2025,
+          "SP.DYN.LE00.IN": 2024,
+          "IT.NET.USER.ZS": 2024,
+          "FP.CPI.TOTL.ZG": 2024
+        },
+        "partial": false,
+        "durationMs": 532
+      },
+      "london": {
+        "ok": true,
+        "source": "Transport for London JamCams",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:19:48.076Z",
+        "partial": false,
+        "cached": true,
+        "count": 889,
+        "types": {
+          "clip": 889
+        },
+        "durationMs": 21
+      },
+      "california": {
+        "ok": true,
+        "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:19:49.294Z",
+        "partial": false,
+        "cached": true,
+        "count": 1665,
+        "types": {
+          "hls": 954,
+          "snapshot": 711
+        },
+        "durationMs": 51
+      },
+      "storms": {
+        "ok": true,
+        "source": "NOAA National Hurricane Center",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:21:24.675Z",
+        "storms": 0,
+        "features": 0,
+        "durationMs": 2602
+      },
+      "archive": {
+        "ok": true,
+        "source": "NOAA NHC · IDB Hurricane Melissa GIS Data © 2025",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:21:27.265Z",
+        "storms": 1,
+        "features": 65,
+        "durationMs": 306
+      },
+      "radar": {
+        "ok": true,
+        "time": "2026-12-22T07:20:00+00:00",
+        "pngBytes": 367,
+        "durationMs": 1116
+      },
+      "openMeteo": {
+        "ok": true,
+        "fields": 9,
+        "hours": 24,
+        "durationMs": 191
+      },
+      "noaa": {
+        "ok": true,
+        "observations": 7,
+        "forecasts": 17,
+        "durationMs": 749
+      },
+      "worldBank": {
+        "ok": true,
+        "series": 6,
+        "durationMs": 891
+      }
+    }
+  },
+  "followUpProviderChecks": {
+    "testedAt": "2026-12-22T07:31:01.741408+00:00",
+    "checks": {
+      "flights": {
+        "ok": true,
+        "source": "adsb.fi community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:44.790Z",
+        "providerUpdatedAt": "2026-12-22T07:30:44.000Z",
+        "fallbackUsed": false,
+        "count": 89,
+        "headings": {
+          "track": 39,
+          "missing": 34,
+          "true": 16
+        },
+        "durationMs": 330
+      },
+      "iss": {
+        "ok": true,
+        "source": "Where the ISS at?",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:45.754Z",
+        "providerUpdatedAt": "2026-12-22T07:30:45.000Z",
+        "fallbackUsed": false,
+        "count": 1,
+        "modelBased": false,
+        "durationMs": 958
+      },
+      "issOrbit": {
+        "ok": true,
+        "source": "CelesTrak · predicted ground track",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:46.279Z",
+        "providerUpdatedAt": "2026-12-21T23:06:47.796Z",
+        "count": 1,
+        "points": 46,
+        "epoch": "2026-12-21T23:06:47.796Z",
+        "durationMs": 525
+      },
+      "ships": {
+        "ok": true,
+        "source": "Fintraffic / Digitraffic",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:46.711Z",
+        "providerUpdatedAt": "2026-12-22T07:29:29.000Z",
+        "partial": false,
+        "count": 666,
+        "durationMs": 449
+      },
+      "lookup": {
+        "ok": true,
+        "source": "adsb.fi community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:46.909Z",
+        "providerUpdatedAt": "2026-12-22T07:30:46.000Z",
+        "fallbackUsed": false,
+        "count": 1,
+        "headings": {
+          "track": 1
+        },
+        "durationMs": 180
+      },
+      "weather": {
+        "ok": true,
+        "source": "Open-Meteo",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:30:47.006Z",
+        "providerUpdatedAt": "2026-12-22T07:30:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 6,
+        "days": 5,
+        "durationMs": 97
+      },
+      "openMeteoForecast": {
+        "ok": true,
+        "fields": 10,
+        "hours": 6,
+        "days": 5,
+        "durationMs": 79
+      },
+      "airQuality": {
+        "ok": true,
+        "source": "Open-Meteo · CAMS",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:30:47.232Z",
+        "providerUpdatedAt": "2026-12-22T07:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 24,
+        "categories": [
+          "Good",
+          "Moderate"
+        ],
+        "durationMs": 147
+      },
+      "spaceWeather": {
+        "ok": true,
+        "source": "NOAA Space Weather Prediction Center",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:30:47.615Z",
+        "providerUpdatedAt": "2026-12-22T03:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "current": {
+          "time": "2026-12-22T03:00:00.000Z",
+          "kp": 1,
+          "type": "observed",
+          "scale": null,
+          "stations": 8
+        },
+        "predictedIntervals": 17,
+        "peak": {
+          "time": "2026-12-24T03:00:00.000Z",
+          "kp": 5,
+          "type": "predicted",
+          "scale": "G1"
+        },
+        "durationMs": 384
+      },
+      "earthquakes": {
+        "ok": true,
+        "source": "USGS Earthquake Hazards Program",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:47.945Z",
+        "providerUpdatedAt": "2026-12-22T07:30:12.000Z",
+        "count": 229,
+        "durationMs": 344
+      },
+      "events": {
+        "ok": true,
+        "source": "NASA EONET",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:53.364Z",
+        "count": 100,
+        "durationMs": 5402
+      },
+      "news": {
+        "ok": true,
+        "source": "BBC World News",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:53.644Z",
+        "count": 30,
+        "durationMs": 279
+      },
+      "markets": {
+        "ok": true,
+        "source": "Coinbase Exchange",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:53.646Z",
+        "partial": false,
+        "count": 3,
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "durationMs": 109
+      },
+      "search": {
+        "ok": true,
+        "source": "Open-Meteo Geocoding · GeoNames",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:53.946Z",
+        "count": 8,
+        "durationMs": 209
+      },
+      "country": {
+        "ok": true,
+        "status": "available",
+        "updatedAt": "2026-12-22T07:30:53.964Z",
+        "years": {
+          "SP.POP.TOTL": 2025,
+          "NY.GDP.MKTP.CD": 2025,
+          "NY.GDP.PCAP.CD": 2025,
+          "SP.DYN.LE00.IN": 2024,
+          "IT.NET.USER.ZS": 2024,
+          "FP.CPI.TOTL.ZG": 2024
+        },
+        "partial": false,
+        "durationMs": 245
+      },
+      "london": {
+        "ok": true,
+        "source": "Transport for London JamCams",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:54.793Z",
+        "partial": false,
+        "count": 889,
+        "types": {
+          "clip": 889
+        },
+        "durationMs": 632
+      },
+      "california": {
+        "ok": true,
+        "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:58.107Z",
+        "partial": false,
+        "count": 1665,
+        "types": {
+          "hls": 954,
+          "snapshot": 711
+        },
+        "durationMs": 3320
+      },
+      "storms": {
+        "ok": true,
+        "source": "NOAA National Hurricane Center",
+        "status": "live",
+        "updatedAt": "2026-12-22T07:30:58.162Z",
+        "storms": 0,
+        "features": 0,
+        "durationMs": 412
+      },
+      "archive": {
+        "ok": true,
+        "source": "NOAA NHC · IDB Hurricane Melissa GIS Data © 2025",
+        "status": "available",
+        "updatedAt": "2026-12-22T07:30:58.575Z",
+        "storms": 1,
+        "features": 65,
+        "durationMs": 317
+      },
+      "radar": {
+        "ok": true,
+        "time": "2026-12-22T07:30:00+00:00",
+        "pngBytes": 354,
+        "durationMs": 1071
+      },
+      "openMeteo": {
+        "ok": true,
+        "fields": 9,
+        "hours": 24,
+        "durationMs": 198
+      },
+      "noaa": {
+        "ok": true,
+        "observations": 7,
+        "forecasts": 17,
+        "durationMs": 622
+      },
+      "worldBank": {
+        "ok": true,
+        "series": 6,
+        "durationMs": 959
+      }
+    }
+  },
+  "catalog": {
+    "uniqueRecords": 323540,
+    "bytes": 19314481,
+    "totals": [
+      {
+        "zoom": 0,
+        "tiles": 1,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 1,
+        "tiles": 4,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 2,
+        "tiles": 16,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 3,
+        "tiles": 52,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 4,
+        "tiles": 151,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 5,
+        "tiles": 413,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 6,
+        "tiles": 1146,
+        "places": 237174,
+        "airports": 86366
+      }
+    ],
+    "lookup": {
+      "records": 323540,
+      "aliases": 486321,
+      "buckets": 2039,
+      "bytes": 52026308,
+      "medianBytes": 22694,
+      "maxBytes": 118602
+    },
+    "auditMs": 23133
+  }
+}

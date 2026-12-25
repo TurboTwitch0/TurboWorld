@@ -1,0 +1,333 @@
+{
+  "method": "Recheck saved screenshots against the 48 px sprite from the tested code. Per-shape difference is the minimum normalized absolute pixel mismatch over 120 rotations. Counts only include mismatches of 0.20 or less. The original raw colour counts and measured heading checks are preserved separately.",
+  "runs": {
+    "density-shipping": {
+      "3d-near": {
+        "candidates": 73,
+        "silhouettes": 73,
+        "exclusions": []
+      },
+      "3d-regional": {
+        "candidates": 25,
+        "silhouettes": 25,
+        "exclusions": []
+      },
+      "3d-wide": {
+        "candidates": 11,
+        "silhouettes": 5,
+        "exclusions": [
+          {
+            "x": 1419.5,
+            "y": 713.5,
+            "mismatch": 0.299
+          },
+          {
+            "x": 1349.5,
+            "y": 907.0,
+            "mismatch": 0.341
+          },
+          {
+            "x": 1181.0,
+            "y": 920.5,
+            "mismatch": 0.353
+          },
+          {
+            "x": 1157.5,
+            "y": 959.5,
+            "mismatch": 0.357
+          },
+          {
+            "x": 880.5,
+            "y": 950.0,
+            "mismatch": 0.364
+          },
+          {
+            "x": 926.5,
+            "y": 959.5,
+            "mismatch": 0.378
+          }
+        ],
+        "matches": [
+          {
+            "x": 772.0,
+            "y": 602.5,
+            "mismatch": 0.066
+          },
+          {
+            "x": 688.5,
+            "y": 556.5,
+            "mismatch": 0.087
+          },
+          {
+            "x": 775.5,
+            "y": 501.5,
+            "mismatch": 0.097
+          },
+          {
+            "x": 740.0,
+            "y": 407.0,
+            "mismatch": 0.123
+          },
+          {
+            "x": 642.0,
+            "y": 472.0,
+            "mismatch": 0.133
+          }
+        ]
+      },
+      "atlas-near": {
+        "candidates": 54,
+        "silhouettes": 54,
+        "exclusions": []
+      },
+      "atlas-regional": {
+        "candidates": 19,
+        "silhouettes": 19,
+        "exclusions": []
+      },
+      "atlas-wide": {
+        "candidates": 1,
+        "silhouettes": 1,
+        "exclusions": []
+      }
+    },
+    "density-shipping-default": {
+      "3d-near": {
+        "candidates": 73,
+        "silhouettes": 73,
+        "exclusions": []
+      },
+      "3d-regional": {
+        "candidates": 23,
+        "silhouettes": 23,
+        "exclusions": []
+      },
+      "3d-wide": {
+        "candidates": 11,
+        "silhouettes": 5,
+        "exclusions": [
+          {
+            "x": 1419.5,
+            "y": 713.5,
+            "mismatch": 0.297
+          },
+          {
+            "x": 1349.5,
+            "y": 907.0,
+            "mismatch": 0.325
+          },
+          {
+            "x": 1178.0,
+            "y": 920.5,
+            "mismatch": 0.328
+          },
+          {
+            "x": 869.0,
+            "y": 963.0,
+            "mismatch": 0.348
+          },
+          {
+            "x": 880.5,
+            "y": 950.0,
+            "mismatch": 0.36
+          },
+          {
+            "x": 928.0,
+            "y": 959.5,
+            "mismatch": 0.396
+          }
+        ],
+        "matches": [
+          {
+            "x": 765.0,
+            "y": 495.5,
+            "mismatch": 0.094
+          },
+          {
+            "x": 765.0,
+            "y": 599.0,
+            "mismatch": 0.1
+          },
+          {
+            "x": 700.0,
+            "y": 403.0,
+            "mismatch": 0.113
+          },
+          {
+            "x": 633.5,
+            "y": 467.5,
+            "mismatch": 0.147
+          },
+          {
+            "x": 658.5,
+            "y": 587.0,
+            "mismatch": 0.181
+          }
+        ]
+      },
+      "atlas-near": {
+        "candidates": 54,
+        "silhouettes": 54,
+        "exclusions": []
+      },
+      "atlas-regional": {
+        "candidates": 18,
+        "silhouettes": 18,
+        "exclusions": []
+      },
+      "atlas-wide": {
+        "candidates": 2,
+        "silhouettes": 2,
+        "exclusions": []
+      }
+    },
+    "matrix": {
+      "3d-near": {
+        "candidates": 47,
+        "silhouettes": 47,
+        "exclusions": []
+      },
+      "3d-regional": {
+        "candidates": 16,
+        "silhouettes": 16,
+        "exclusions": []
+      },
+      "3d-wide": {
+        "candidates": 4,
+        "silhouettes": 4,
+        "exclusions": [],
+        "matches": [
+          {
+            "x": 634.5,
+            "y": 442.5,
+            "mismatch": 0.073
+          },
+          {
+            "x": 719.0,
+            "y": 400.5,
+            "mismatch": 0.098
+          },
+          {
+            "x": 650.5,
+            "y": 578.0,
+            "mismatch": 0.126
+          },
+          {
+            "x": 745.0,
+            "y": 519.5,
+            "mismatch": 0.146
+          }
+        ]
+      },
+      "atlas-near": {
+        "candidates": 41,
+        "silhouettes": 41,
+        "exclusions": []
+      },
+      "atlas-regional": {
+        "candidates": 9,
+        "silhouettes": 9,
+        "exclusions": []
+      },
+      "atlas-wide": {
+        "candidates": 1,
+        "silhouettes": 1,
+        "exclusions": []
+      }
+    },
+    "validated-app": {
+      "3d-near": {
+        "candidates": 18,
+        "silhouettes": 18,
+        "exclusions": []
+      },
+      "3d-regional": {
+        "candidates": 9,
+        "silhouettes": 9,
+        "exclusions": []
+      },
+      "3d-wide": {
+        "candidates": 4,
+        "silhouettes": 4,
+        "exclusions": [],
+        "matches": [
+          {
+            "x": 666.5,
+            "y": 430.0,
+            "mismatch": 0.083
+          },
+          {
+            "x": 612.0,
+            "y": 514.0,
+            "mismatch": 0.098
+          },
+          {
+            "x": 728.5,
+            "y": 501.0,
+            "mismatch": 0.103
+          },
+          {
+            "x": 677.0,
+            "y": 606.0,
+            "mismatch": 0.139
+          }
+        ]
+      },
+      "atlas-near": {
+        "candidates": 17,
+        "silhouettes": 17,
+        "exclusions": []
+      },
+      "atlas-regional": {
+        "candidates": 6,
+        "silhouettes": 6,
+        "exclusions": []
+      },
+      "atlas-wide": {
+        "candidates": 1,
+        "silhouettes": 1,
+        "exclusions": []
+      }
+    },
+    "final-browser": {
+      "3d-near": {
+        "candidates": 21,
+        "silhouettes": 20,
+        "exclusions": [
+          {
+            "x": 748.5,
+            "y": 501.5,
+            "mismatch": 0.291
+          }
+        ]
+      },
+      "3d-regional": {
+        "candidates": 12,
+        "silhouettes": 12,
+        "exclusions": []
+      },
+      "3d-wide": {
+        "candidates": 3,
+        "silhouettes": 3,
+        "exclusions": [],
+        "matches": [
+          {
+            "x": 803.0,
+            "y": 528.5,
+            "mismatch": 0.084
+          },
+          {
+            "x": 678.5,
+            "y": 386.5,
+            "mismatch": 0.091
+          },
+          {
+            "x": 663.0,
+            "y": 529.0,
+            "mismatch": 0.105
+          }
+        ]
+      }
+    }
+  }
+}

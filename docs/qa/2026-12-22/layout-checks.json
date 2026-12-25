@@ -1,0 +1,670 @@
+{
+  "chromium": {
+    "totals": {
+      "states": 34,
+      "controls": 952,
+      "overflow": 0,
+      "blocked": 0,
+      "contentOverflow": 0
+    },
+    "minMobileCreditHeight": 44,
+    "mobileControlsUnder42px": {
+      "Details [42, 44]": 4
+    },
+    "errors": {
+      "errors": 0,
+      "failures": 0,
+      "overlap": 0
+    },
+    "console": {},
+    "network": {
+      "net::ERR_ABORTED": 127
+    },
+    "networkHosts": {
+      "server.arcgisonline.com": 127
+    },
+    "measurements": {
+      "3d-1280": {
+        "viewport": [
+          1280,
+          860
+        ],
+        "controls": 37,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-1280-selected": {
+        "viewport": [
+          1280,
+          860
+        ],
+        "controls": 40,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-1920": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "controls": 43,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-1920-selected": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "controls": 46,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-320": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 16,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-320-selected": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-360": {
+        "viewport": [
+          360,
+          800
+        ],
+        "controls": 16,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-360-selected": {
+        "viewport": [
+          360,
+          800
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-390": {
+        "viewport": [
+          390,
+          844
+        ],
+        "controls": 16,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-390-selected": {
+        "viewport": [
+          390,
+          844
+        ],
+        "controls": 18,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-430": {
+        "viewport": [
+          430,
+          932
+        ],
+        "controls": 16,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-430-selected": {
+        "viewport": [
+          430,
+          932
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-768": {
+        "viewport": [
+          768,
+          1024
+        ],
+        "controls": 41,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-768-selected": {
+        "viewport": [
+          768,
+          1024
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-844": {
+        "viewport": [
+          844,
+          390
+        ],
+        "controls": 16,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-844-selected": {
+        "viewport": [
+          844,
+          390
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-1280": {
+        "viewport": [
+          1280,
+          860
+        ],
+        "controls": 52,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-1280-selected": {
+        "viewport": [
+          1280,
+          860
+        ],
+        "controls": 59,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-1920": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "controls": 54,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-1920-selected": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "controls": 63,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-320": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-320-selected": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 23,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-320-radar": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 25,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-320-radar-follow": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 25,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-360": {
+        "viewport": [
+          360,
+          800
+        ],
+        "controls": 20,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-360-selected": {
+        "viewport": [
+          360,
+          800
+        ],
+        "controls": 27,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-390": {
+        "viewport": [
+          390,
+          844
+        ],
+        "controls": 20,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-390-selected": {
+        "viewport": [
+          390,
+          844
+        ],
+        "controls": 27,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-430": {
+        "viewport": [
+          430,
+          932
+        ],
+        "controls": 20,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-430-selected": {
+        "viewport": [
+          430,
+          932
+        ],
+        "controls": 27,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-768": {
+        "viewport": [
+          768,
+          1024
+        ],
+        "controls": 20,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-768-selected": {
+        "viewport": [
+          768,
+          1024
+        ],
+        "controls": 29,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-844": {
+        "viewport": [
+          844,
+          390
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-844-selected": {
+        "viewport": [
+          844,
+          390
+        ],
+        "controls": 23,
+        "overflow": 0,
+        "blocked": 0
+      }
+    }
+  },
+  "webkit": {
+    "totals": {
+      "states": 34,
+      "controls": 953,
+      "overflow": 0,
+      "blocked": 0,
+      "contentOverflow": 0
+    },
+    "minMobileCreditHeight": 44,
+    "mobileControlsUnder42px": {
+      "Details [42, 44]": 4
+    },
+    "errors": {
+      "errors": 0,
+      "failures": 0,
+      "overlap": 0
+    },
+    "console": {
+      "warning": 4
+    },
+    "network": {
+      "Load request cancelled": 106
+    },
+    "networkHosts": {
+      "server.arcgisonline.com": 106
+    },
+    "measurements": {
+      "3d-1280": {
+        "viewport": [
+          1280,
+          860
+        ],
+        "controls": 37,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-1280-selected": {
+        "viewport": [
+          1280,
+          860
+        ],
+        "controls": 40,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-1920": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "controls": 43,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-1920-selected": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "controls": 46,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-320": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 16,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-320-selected": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-360": {
+        "viewport": [
+          360,
+          800
+        ],
+        "controls": 16,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-360-selected": {
+        "viewport": [
+          360,
+          800
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-390": {
+        "viewport": [
+          390,
+          844
+        ],
+        "controls": 16,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-390-selected": {
+        "viewport": [
+          390,
+          844
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-430": {
+        "viewport": [
+          430,
+          932
+        ],
+        "controls": 16,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-430-selected": {
+        "viewport": [
+          430,
+          932
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-768": {
+        "viewport": [
+          768,
+          1024
+        ],
+        "controls": 41,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-768-selected": {
+        "viewport": [
+          768,
+          1024
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-844": {
+        "viewport": [
+          844,
+          390
+        ],
+        "controls": 16,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "3d-844-selected": {
+        "viewport": [
+          844,
+          390
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-1280": {
+        "viewport": [
+          1280,
+          860
+        ],
+        "controls": 52,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-1280-selected": {
+        "viewport": [
+          1280,
+          860
+        ],
+        "controls": 59,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-1920": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "controls": 54,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-1920-selected": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "controls": 63,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-320": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-320-selected": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 23,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-320-radar": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 25,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-320-radar-follow": {
+        "viewport": [
+          320,
+          568
+        ],
+        "controls": 25,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-360": {
+        "viewport": [
+          360,
+          800
+        ],
+        "controls": 20,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-360-selected": {
+        "viewport": [
+          360,
+          800
+        ],
+        "controls": 27,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-390": {
+        "viewport": [
+          390,
+          844
+        ],
+        "controls": 20,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-390-selected": {
+        "viewport": [
+          390,
+          844
+        ],
+        "controls": 27,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-430": {
+        "viewport": [
+          430,
+          932
+        ],
+        "controls": 20,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-430-selected": {
+        "viewport": [
+          430,
+          932
+        ],
+        "controls": 27,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-768": {
+        "viewport": [
+          768,
+          1024
+        ],
+        "controls": 20,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-768-selected": {
+        "viewport": [
+          768,
+          1024
+        ],
+        "controls": 29,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-844": {
+        "viewport": [
+          844,
+          390
+        ],
+        "controls": 19,
+        "overflow": 0,
+        "blocked": 0
+      },
+      "atlas-844-selected": {
+        "viewport": [
+          844,
+          390
+        ],
+        "controls": 23,
+        "overflow": 0,
+        "blocked": 0
+      }
+    }
+  }
+}

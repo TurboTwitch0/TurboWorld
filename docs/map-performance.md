@@ -1,10 +1,39 @@
 # Map performance and catalogue validation
 
-[December verification](verification-2026-12-21.md) · [Audit evidence](qa/2026-12-21-audit/README.md) · [Data and licensing](catalog-sources.md)
+[December verification](qa/2026-12-22/README.md) · [Earlier comparison](qa/2026-12-21-audit/README.md) · [Data and licensing](catalog-sources.md)
 
 The PMTiles archive contains **323,540 unique records**, including 237,174 GeoNames populated places and 86,366 OurAirports records. Zooms 0–5 use aggregates and zoom 6 stores the individual features. Original coordinates remain in properties. Run `node scripts/verify_catalog.js --lookup dist` after building to verify the checksum, decoded totals and generated aliases. Search fetches a routing table and the appropriate name bucket, retaining up to five recent buckets. The full index stays off the startup path.
 
 Aircraft icons use observed positions, true heading when available and ground track otherwise. Short forward estimates use reported track and speed and stop after 15 seconds of source age. History and alerts use the observations. Flights and ISS target eight-second polls with five-second server caches. Inactive tabs suspend automatic work. Lighting, terrain and resolution depend on the renderer. Adaptive reduces geometry work on software renderers. Detail and 4K remain selectable.
+
+## Build size on 22 December
+
+Both checkouts used the same lockfile. The [first clean build](qa/2026-12-22/build-checks.json) includes the Atlas credit dialog, improved phone targeting, search recovery and recording changes. The [landscape and touch updates](qa/2026-12-22/landscape-build.json) raised the compressed immersive stylesheet from 10.19 to 10.25 kB. Compared to production, the main script grew by 0.15 kB compressed and the Atlas map script by 1.16 kB. The HLS engine remains a separate dynamic import. The wall tests check for premature HLS loading, and the native playback test checks that a working native stream can play without fetching that library.
+
+| Vite output, gzip kB | Release `43b3fb0` | Follow-up `2eebb6a` |
+| --- | ---: | ---: |
+| Entry script | 128.10 | 128.25 |
+| WorldMap | 301.63 | 302.79 |
+| deckFlightTrails | 222.32 | 222.31 |
+| hls | 186.63 | 186.63 |
+
+## Release comparison on 25 December
+
+The [four-run comparison](qa/2026-12-22/compare-atlas.json) alternated `43b3fb0` and `2eebb6a` in A–B–B–A order. Both used the same captured responses with 456 initial aircraft and requested real tiles. On this software renderer, mean animation callbacks per second changed from 23.23 to 22.42. Long tasks changed from 125 to 136 and their total duration from 7,687 to 8,345 ms. Mean sampled peak heap fell from 45.68 to 42.47 MB. Warm heap changed from 15.08 to 14.94 MB and settled heap from 18.91 to 18.75 MB. With two runs per build and variable network and rendering costs there is no demonstrated speedup.
+
+The nine-second flight response check measured 13.351 seconds between request starts on the loaded release run and 11.704 seconds in isolation. The follow-up build measured 12.398 and 11.442 seconds respectively. The 12.5-second assertion and polling schedule stayed unchanged.
+
+## Switching views on 22–25 December
+
+The [completed endurance check](qa/2026-12-22/browser-results.json) took 729 seconds for 12 round trips with 24 seconds in each view. All 25 samples after garbage collection had one connected WebGL context and zero active contexts on detached canvases. No page or console errors were recorded. After warmup Atlas heap went from 44.0 to 44.9 MiB, peaking at 47.1 MiB. The globe went from 45.3 to 44.2 MiB. Listener counts changed by +28 and 0 respectively. Median times to the ready checks were 1.91 seconds for Atlas and 2.98 seconds for the globe.
+
+An [intermediate endurance session](qa/2026-12-22/browser-results.json) ran 12 round trips with 24 seconds in each view. In 763 seconds, all 25 samples showed one connected WebGL context and zero active contexts on detached canvases. There were no page or console errors. After warmup, Atlas heap rose from 36.0 to 40.2 MiB and globe heap rose from 36.9 to 39.7 MiB. Listener counts changed by −17 and −1 respectively. This session ran alongside other browser tests. Its timings are sensitive to processor load and a single 12-cycle run cannot rule out slower memory growth.
+
+## Recording export on 22 December
+
+The exporter now keeps adjacent encoded packets in a single Blob range. It splits ranges only when it must rewrite a timestamp, then writes the duration and seek table. A Node.js container stress test repeated the cluster layout of an 8.37-second wall clip 100 times with increasing timestamps. Preparing the resulting 79,747,118 bytes and 900 clusters took 1,106 calls to `Blob.slice` compared with 23,204 on `43b3fb0`, a 95.2% reduction. This test measures file preparation after capture. It provides no estimate of mobile frame rate, hardware acceleration or process-wide memory savings.
+
+The [recording checks](qa/2026-12-22/recording-checks.json) include comparisons of real camera and globe recordings. The Node regression suite also checks the number of slices on a 1,000-block input.
 
 ## Final audit comparison (21 December 2026)
 

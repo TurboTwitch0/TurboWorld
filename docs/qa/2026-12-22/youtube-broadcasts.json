@@ -1,0 +1,171 @@
+{
+  "metadataCheckedAt": "2026-12-22T07:28:25.879584+00:00",
+  "method": "Public videoData events from the official embedded player through the TurboWorld camera component. Replies from the matching iframe and youtube-nocookie.com origin only. The checks used batches of up to four videos. A player reporting playable live metadata is insufficient to verify decoding.",
+  "metadataCounts": {
+    "before": 11,
+    "patched": 16,
+    "cameras": 16
+  },
+  "replacedBroadcasts": {
+    "live-airlie-beach": {
+      "video_id": "09kxk_KOx-U",
+      "isLive": false,
+      "isPlayable": false,
+      "err": 150
+    },
+    "live-natal-panorama": {
+      "video_id": "8quWDK9i-v0",
+      "isLive": false,
+      "isPlayable": false,
+      "err": 150
+    },
+    "live-buenos-aires-obelisco": {
+      "video_id": "yJUkpUO16TU",
+      "isLive": false,
+      "isPlayable": false,
+      "err": 150
+    },
+    "live-koh-samui-bang-po": {
+      "video_id": "IkK0jDdISVs",
+      "isLive": false,
+      "isPlayable": false,
+      "err": 150
+    },
+    "live-funchal-marina": {
+      "video_id": "BYd19W4uy0Y",
+      "isLive": false,
+      "isPlayable": false,
+      "err": 150
+    }
+  },
+  "patchedPlayerMetadata": {
+    "live-sydney-harbour": {
+      "video_id": "5uZa3-RMFos",
+      "title": "WebcamSydney 1 Live Stream of Harbour 24/7 (~4K)",
+      "author": "WebcamSydney",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/australia/new-south-wales/sydney-harbour-cam.html"
+    },
+    "live-airlie-beach": {
+      "video_id": "7EqdsR1KAq0",
+      "title": "Airlie Beach Live Cam 24/7 | Whitsundays, Coral Sea and Pioneer Bay",
+      "author": "Whitsunday Reflections",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/australia/queensland/airlie-beach-cam.html"
+    },
+    "live-auckland-viaduct": {
+      "video_id": "wVtzYZkjQS8",
+      "title": "Auckland Live Camera · Viaduct Harbour & Harbour Bridge, New Zealand · 4K 24/7 🔴",
+      "author": "Auckland Viaduct View",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/new-zealand/auckland-region/viaduct-harbour-cam.html"
+    },
+    "live-knysna-yacht-club": {
+      "video_id": "SPj9QbsACo4",
+      "title": "TCS Knysna | Yacht Club",
+      "author": "TCS Live",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/south-africa/western-cape/knysna-livecam.html"
+    },
+    "live-naledi-dam": {
+      "video_id": "S4GIPXZnQTM",
+      "title": "Naledi Dam | Wildlife Live Stream – Greater Kruger National Park",
+      "author": "Africam",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/south-africa/limpopo/naledidam-wildlife-cam.html"
+    },
+    "live-natal-panorama": {
+      "video_id": "REMzX0-Sths",
+      "title": "Vista Panorâmica da Praia dos Artistas, Praia do Meio, Forte dos Reis Magos e Ponte Newton Navarro.",
+      "author": "FVF DRONE LIVES 24H",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://seetheview.com/cam/1054/praia-dos-artistas-forte-dos-reis-magos-ponte-newton-navarro-natal-live"
+    },
+    "live-buenos-aires-obelisco": {
+      "video_id": "1aEodCn83mI",
+      "title": "Buenos Aires, Argentina en Vivo",
+      "author": "ARGENTINA NEWS",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://overlookcams.com/es/cam/obelisco-de-buenos-aires/"
+    },
+    "live-koh-samui-bang-po": {
+      "video_id": "lB7qoou_-hc",
+      "title": "Karma Two Palms Beach Club | Bang Po | Koh Samui | Thailand",
+      "author": "STREETS OF THAILAND",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/thailand/surat-thani/karma-two-palms-beach-cam.html"
+    },
+    "live-vancouver-english-bay": {
+      "video_id": "3wksap3cIDo",
+      "title": "LIVE English Bay Vancouver, includes English Bay, Kits Beach, Vanier Park, Sunset Beach, Westend",
+      "author": "Bluemist",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/canada/british-columbia/vancouver-english-bay.html"
+    },
+    "live-toronto-skyline": {
+      "video_id": "bbjwotvAvDM",
+      "title": "🔴 Toronto 4K LIVE Cam | CN Tower • Lake Ontario • Winter Skyline | Lofi & Soft Jazz BGM 24/7 🍁",
+      "author": "TorontoLive4k",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/canada/ontario/toronto-city-skyline-cam.html"
+    },
+    "live-nazare-coast": {
+      "video_id": "_Gi8UC_HPKM",
+      "title": "LIVE Nazaré Big Waves Camera powered by Explore.org",
+      "author": "Explore Big Surf, Beaches and Sunsets",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/portugal/leiria/nazare-beach.html"
+    },
+    "live-ol-donyo-waterhole": {
+      "video_id": "XsOU8JnEpNM",
+      "title": "ol Donyo Lodge | Wildlife Live Stream – Kenya",
+      "author": "Africam",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/kenya/kajiado-county/ol-donyo-lodge-cam.html"
+    },
+    "live-kalahari-desert": {
+      "video_id": "ME0dPuBtzug",
+      "title": "Namibia: Live stream in the Kalahari Desert",
+      "author": "NamibiaCam",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/namibia/hardap/kalahari-desert-cam.html"
+    },
+    "live-shibuya-crossing": {
+      "video_id": "dfVK7ld38Ys",
+      "title": "【ライブ】いまの渋谷・スクランブル交差点　ライブカメラ　Shibuya Scramble Crossing - Tokyo, Japan　 Live Cam",
+      "author": "FNNプライムオンライン",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/japan/tokyo/shibuya-crossing.html"
+    },
+    "live-funchal-marina": {
+      "video_id": "sf8BtlhCHo4",
+      "title": "🔴 LIVE: Funchal Marina Webcam 2 Madeira Island | Madeira-Web",
+      "author": "Madeira-Web",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/portugal/madeira/funchalmarina-cam2.html"
+    },
+    "live-fort-myers-beach": {
+      "video_id": "nj9jdOXXhEo",
+      "title": "Fort Myers Beach Live Webcam",
+      "author": "Visit Fort Myers",
+      "isLive": true,
+      "isPlayable": true,
+      "sourcePage": "https://www.webcamtaxi.com/en/usa/florida/fortmyersbeachpier.html"
+    }
+  }
+}

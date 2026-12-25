@@ -1,0 +1,142 @@
+{
+  "commit": "2eebb6aa1bc33d9bff18085c877f499bf22cf0ec",
+  "distFileCount": 2436,
+  "comparedWith": "0b5cdd08a5882f2683d9287f18d45f4851102c70",
+  "filenameChanges": {
+    "atlasTools.js": [
+      "atlasTools-BUp-0Wt5.js",
+      "atlasTools-CaIigDkW.js"
+    ],
+    "CameraPlayer.js": [
+      "CameraPlayer-Gt0UfbHc.js",
+      "CameraPlayer-CiufejEM.js"
+    ],
+    "external-link.js": [
+      "external-link-j3-Qy677.js",
+      "external-link-DXi39ZJC.js"
+    ],
+    "atlasSourceState.js": [
+      "atlasSourceState-DDhP0UAD.js",
+      "atlasSourceState-BYGfu83p.js"
+    ],
+    "index.js": [
+      "index-CtUGbhDp.js",
+      "index-CvRwujQ-.js"
+    ],
+    "GlobeOrbitOverlay.js": [
+      "GlobeOrbitOverlay-Bku8e_bK.js",
+      "GlobeOrbitOverlay-Cen_WbWE.js"
+    ],
+    "ImmersiveGlobe.js": [
+      "ImmersiveGlobe-BDiJo5Ka.js",
+      "ImmersiveGlobe-CGlXHDVG.js"
+    ],
+    "softwareTerrain.js": [
+      "softwareTerrain-hjZQckgy.js",
+      "softwareTerrain-CcbsCWtQ.js"
+    ],
+    "deckFlightTrails.js": [
+      "deckFlightTrails-DteRF2Q9.js",
+      "deckFlightTrails-E3ZSVxM-.js"
+    ],
+    "observedFlightTrail.js": [
+      "observedFlightTrail-BWiEVVje.js",
+      "observedFlightTrail-DxFZuHrH.js"
+    ],
+    "ImmersiveWorkspace.js": [
+      "ImmersiveWorkspace-DLxcJWRq.js",
+      "ImmersiveWorkspace-CxE-kaBB.js"
+    ],
+    "WorldMap.js": [
+      "WorldMap-Qo-AKOuB.js",
+      "WorldMap-CBt4Xcm5.js"
+    ],
+    "webmRecording.js": [
+      "webmRecording-BfhEgVWS.js",
+      "webmRecording-CFC06sab.js"
+    ],
+    "download.js": [
+      "download-BrHY2IA7.js",
+      "download-CrFvPyX8.js"
+    ],
+    "Extensions.js": [
+      "Extensions-ID2oBGqV.js",
+      "Extensions-D32aa_ih.js"
+    ],
+    "NearbyAirfields.js": [
+      "NearbyAirfields-BaEK8Arf.js",
+      "NearbyAirfields-BXOW7aC5.js"
+    ],
+    "EnvironmentPanels.js": [
+      "EnvironmentPanels-CkqoDTiA.js",
+      "EnvironmentPanels-oBa1XnvZ.js"
+    ],
+    "webgl.js": [
+      "webgl-DLE_Ci7l.js",
+      "webgl-D_-ccK5T.js"
+    ],
+    "webgpu.js": [
+      "webgpu-BAF8nUpm.js",
+      "webgpu-kgZBNNvZ.js"
+    ],
+    "ImmersiveWorkspace.css": [
+      "ImmersiveWorkspace-Bnp2P0qH.css",
+      "ImmersiveWorkspace-Bvs9Y8Wv.css"
+    ]
+  },
+  "changedContentsAfterReplacingAssetFilenames": [
+    "ImmersiveWorkspace.css"
+  ],
+  "addedCssBytes": 481,
+  "sha256": {
+    "assets/CameraPlayer-BAi0oWMy.css": "0052e400b44093923cf9cb5360557606c64db1c4a7bfe440ad886594aae24107",
+    "assets/CameraPlayer-CiufejEM.js": "eb04563ea778f9147b44eaad43028e8ef5308778d90a072bcc9fe912ca9d812f",
+    "assets/EnvironmentPanels-536QQSJf.css": "d58250b6eb8d7699d1a62774339d78620b87eb4a2d32238dc51e3ca36c55e39e",
+    "assets/EnvironmentPanels-oBa1XnvZ.js": "8327722d36788a3e13db2c55773c0d6b18096d603287dc7878bb2813db198b0a",
+    "assets/Extensions-D32aa_ih.js": "111ec9220885b0b4368c89c497efd9a6eaae47b39e24b333953cc4aae7c82b5f",
+    "assets/GlobeOrbitOverlay-Cen_WbWE.js": "987ef24c6d596c2f585d2abec898f025b7ca32d311b7351f048e62713079e56f",
+    "assets/ImmersiveGlobe-BtbuCezG.css": "630724343e58b598ca4654a7ba3d079b53a657066a307fa3892de9f940c5037d",
+    "assets/ImmersiveGlobe-CGlXHDVG.js": "de39e991d26d30c76ec34f88564b7757bc46a65dc7732652e020dfddb59b903f",
+    "assets/ImmersiveWorkspace-Bvs9Y8Wv.css": "0cc098c9979523913fa699f2b04b4e1953f1f53ec638d924786804b2bf0418f5",
+    "assets/ImmersiveWorkspace-CxE-kaBB.js": "60331b2872519ba310a8134e0ea248664794c840e3ea75b16ed3748c59a79533",
+    "assets/NearbyAirfields-BXOW7aC5.js": "15a7873bf01b8651e406bf2e0c0d897e5cb582356e6431715e21591d0b183d2d",
+    "assets/NearbyAirfields-CATVIP_i.css": "1abf7788eba3b1a3acc040fa0d9397537c9bdb268bb999c19fbda45034fa2331",
+    "assets/WorldMap-CBt4Xcm5.js": "5fc3339088e62a96acfc50540f23c471b2a2f2cd456546ebc0de3ca7268d5c70",
+    "assets/WorldMap-DJeN_fqM.css": "7211a0d2b0794fb6c761f11fdff7a2f9ef591f6e266124462dbecfe138d17a86",
+    "assets/atlasSourceState-BYGfu83p.js": "eca5a4136330f5b0154342717a0eaa4ba745c9a276c249d02cc71276603e2db1",
+    "assets/atlasTools-BgkmFG7N.css": "efdc06ea31265a71365e944bc03a11b13735909f42426a3d3fa4f810d3c3cc13",
+    "assets/atlasTools-CaIigDkW.js": "85c775d1a20a2c363d9fba461df9a4bc45b33879fb68ccfc0ccb7931854981fb",
+    "assets/deckFlightTrails-E3ZSVxM-.js": "9082fa6a7dd3ca9f842946ebb95000d8d3b840f502278f9842c481d69967c277",
+    "assets/download-CrFvPyX8.js": "682f5864ea53de8f1157923cb463e6f1fb3ee7d2469d508f47daf76ef8ca05bb",
+    "assets/expression-Bl_GL2tO.js": "71e7147302c7fcea9e45948ec730d772f397a474154231115e5ecd040b6f02d2",
+    "assets/external-link-DXi39ZJC.js": "7bfa46efe9c585add73c3748efc96029f5d0f308af69984fab34dd567b950e34",
+    "assets/hls-39WTWagW.js": "681fc8b5d658299b3fc4c753a99f33e5af628b764487f73d276ab501a1f59ee6",
+    "assets/ibm-plex-mono-latin-400-normal-CvHOgSBP.woff": "328d50b6ece9ca25c46eea3e885ba497f6237f2fb84ef7b92f88e14a1a25e381",
+    "assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2": "08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7",
+    "assets/ibm-plex-mono-latin-500-normal-CB9ihrfo.woff": "09f018c58556e5801ecc49d5b5275dcff4c73311c2af6b88e31c51d76d076a9d",
+    "assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2": "01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22",
+    "assets/index-Ba3YygDs.css": "efd79d380d6bcdf54128ec9251659c29545b8c686965e4b4c71874ca7da8ff9e",
+    "assets/index-CqcWGMcI.js": "651a603663dc721cd8ddc86e5bdd5d4ba4e97a9cc05bf3a5310f0e9eab78ab1c",
+    "assets/index-CvRwujQ-.js": "57c88f9b3cff0dd9d046fe7398a7adb2fbddb36ce2a434b20675b030db270b78",
+    "assets/inter-latin-400-normal-C38fXH4l.woff2": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
+    "assets/inter-latin-400-normal-CyCys3Eg.woff": "e20fa0b4fd2dd26e4d14b3ac3cc922509c3a63fa5e910e90c614544aa042dd45",
+    "assets/inter-latin-500-normal-BL9OpVg8.woff": "9b42c108da48b5ed55a3072e815ffee2d271562e6c0dd6998910e8f9c09e0a3d",
+    "assets/inter-latin-500-normal-Cerq10X2.woff2": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f",
+    "assets/inter-latin-600-normal-CiBQ2DWP.woff": "6a9cb3a509b4eeaf12b7dda6c4aacac3e85d07f4201bf4dd716e332e692b87bd",
+    "assets/inter-latin-600-normal-LgqL8muc.woff2": "f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a",
+    "assets/inter-latin-700-normal-BLAVimhd.woff": "7c5ed5655730de337704d3fc94628515cd7e3d8d32368871709bf56ac0397e7a",
+    "assets/inter-latin-700-normal-Yt3aPRUw.woff2": "6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491",
+    "assets/map-geometry-CAU-AULc.js": "448c0b216ec38c609c56aab920cda55d59f543928fac293c9c40e8f5caa1787a",
+    "assets/michroma-latin-400-normal-4gS0VCia.woff2": "754fdb31c9906e82cf9c0ecb1d0b528073818fc2c418a39932c83a34cca027b6",
+    "assets/michroma-latin-400-normal-C7Pn7qca.woff": "bd6218f6b39b65298b2eff876d99f15bbb0181c813f1fa9bb823bc095fc80c9c",
+    "assets/observedFlightTrail-DxFZuHrH.js": "573cc82204eb42fb4a19addcdd7533556c20fda46f838344995daefed863fac8",
+    "assets/softwareTerrain-CcbsCWtQ.js": "f6f04159618fdc1073615fe223f5ad0f1adf5138ecdb0a41366cf9ff9909f15f",
+    "assets/webgl-D_-ccK5T.js": "7bd9c1cf52ee77c48079b5b7bc26914c1a14340130bbc15c749a8ba9842bb686",
+    "assets/webgpu-kgZBNNvZ.js": "4b455ce15c4c5644270c191ed76ba4bec8e8df0d1263d49f9e51623dd18301d8",
+    "assets/webmRecording-CFC06sab.js": "129bfac2e9fbe09ce2e1ff053cb5375f8c3c891c21bd69618d79080993bd33ae",
+    "catalog.pmtiles": "1cb6ca23dd91e3d975e5366268c0b40da9dfe92b6fb61fcb109f643d6d38ec7c",
+    "index.html": "3ff72a7b4ae22a7bc2851d1692a2b73cbe960d4256b5996ee7165d7e402dabb2"
+  },
+  "rootFileCount": 2436,
+  "rootMismatches": []
+}

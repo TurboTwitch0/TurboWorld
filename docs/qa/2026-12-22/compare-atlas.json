@@ -1,0 +1,134 @@
+{
+  "measuredAt": "2026-12-25T23:49:06.878494+00:00",
+  "mode": "Local API replay. Map tiles use the network.",
+  "captureAt": "2026-12-25T23:48:34.354000+00:00",
+  "initialFlights": 456,
+  "runs": [
+    {
+      "origin": "http://127.0.0.1:4173",
+      "map": {
+        "x": 66,
+        "y": 76,
+        "width": 1040,
+        "height": 840
+      },
+      "apiCalls": {
+        "flights": 4,
+        "iss": 4,
+        "earthquakes": 1,
+        "news": 1,
+        "markets": 1,
+        "events": 1,
+        "london": 1,
+        "california": 1
+      },
+      "measurements": {
+        "rafPerSecond": 21.788945256102892,
+        "longTasks": 130,
+        "longTaskMs": 8314,
+        "warmHeapMB": 15.457352,
+        "sampledPeakMB": 48.378394,
+        "settledHeapMB": 18.51278
+      }
+    },
+    {
+      "origin": "http://127.0.0.1:4179",
+      "map": {
+        "x": 66,
+        "y": 76,
+        "width": 1040,
+        "height": 840
+      },
+      "apiCalls": {
+        "flights": 4,
+        "iss": 4,
+        "earthquakes": 1,
+        "news": 1,
+        "markets": 1,
+        "events": 1,
+        "london": 1,
+        "california": 1
+      },
+      "measurements": {
+        "rafPerSecond": 21.329754010126653,
+        "longTasks": 142,
+        "longTaskMs": 8841,
+        "warmHeapMB": 14.629884,
+        "sampledPeakMB": 36.817177,
+        "settledHeapMB": 18.462476
+      }
+    },
+    {
+      "origin": "http://127.0.0.1:4179",
+      "map": {
+        "x": 66,
+        "y": 76,
+        "width": 1040,
+        "height": 840
+      },
+      "apiCalls": {
+        "flights": 4,
+        "iss": 4,
+        "earthquakes": 1,
+        "news": 1,
+        "markets": 1,
+        "events": 1,
+        "london": 1,
+        "california": 1
+      },
+      "measurements": {
+        "rafPerSecond": 23.507944753000093,
+        "longTasks": 130,
+        "longTaskMs": 7849,
+        "warmHeapMB": 15.255144,
+        "sampledPeakMB": 48.13095,
+        "settledHeapMB": 19.031408
+      }
+    },
+    {
+      "origin": "http://127.0.0.1:4173",
+      "map": {
+        "x": 66,
+        "y": 76,
+        "width": 1040,
+        "height": 840
+      },
+      "apiCalls": {
+        "flights": 4,
+        "iss": 4,
+        "earthquakes": 1,
+        "news": 1,
+        "markets": 1,
+        "events": 1,
+        "london": 1,
+        "california": 1
+      },
+      "measurements": {
+        "rafPerSecond": 24.663855517543162,
+        "longTasks": 120,
+        "longTaskMs": 7060,
+        "warmHeapMB": 14.706972,
+        "sampledPeakMB": 42.974721,
+        "settledHeapMB": 19.3115
+      }
+    }
+  ],
+  "mean": {
+    "baseline": {
+      "rafPerSecond": 23.23,
+      "longTasks": 125,
+      "longTaskMs": 7687,
+      "warmHeapMB": 15.08,
+      "sampledPeakMB": 45.68,
+      "settledHeapMB": 18.91
+    },
+    "current": {
+      "rafPerSecond": 22.42,
+      "longTasks": 136,
+      "longTaskMs": 8345,
+      "warmHeapMB": 14.94,
+      "sampledPeakMB": 42.47,
+      "settledHeapMB": 18.75
+    }
+  }
+}
