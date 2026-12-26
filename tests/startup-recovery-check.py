@@ -105,14 +105,18 @@ def chunk_recovery(mode,asset):
         shot(page,asset+"-recovery")
         page.unroute(pattern)
         if asset=="ImmersiveGlobe":
-            by_button(message,"Reload").click()
+            # Reload first awaits a revalidation fetch. A completed click may
+            # still be in the failed document, before navigation even starts.
+            with page.expect_event("domcontentloaded", timeout=45000):
+                by_button(message,"Reload").click()
             wait_for_globe(page,120000)
             note("3D renderer module can recover with an explicit reload")
             return
         if mode=="atlas":
             assert "/cesium/Cesium.js" not in paths
             page.evaluate("""localStorage.setItem("turboworld.note","Recovery check")""")
-            by_button(message,"Reload").click()
+            with page.expect_event("domcontentloaded", timeout=45000):
+                by_button(message,"Reload").click()
             atlas_ready(page)
             assert page.evaluate('localStorage.getItem("turboworld.note")')=="Recovery check"
             if asset=="atlasTools":
