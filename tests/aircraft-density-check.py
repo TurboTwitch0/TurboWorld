@@ -7,6 +7,7 @@ import json
 import math
 import os
 import re
+from collections import deque
 from statistics import median
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import urlopen
@@ -107,13 +108,23 @@ def angles(markers, items, project):
     return deviations
 
 
-def record(mode, label):
+def record(mode, label, scans):
     if mode == "3d":
         wait_for_globe(page)
     else:
         # Wait for both labels and base tiles in the visible region.
         tiles.wait()
         expect(page.locator(".world-map")).to_have_attribute("data-motion-errors", "0")
+    # Read the most recently completed body while this page is still open.
+    # A response callback can otherwise be suspended on JSON until teardown,
+    # then throw outside the test or update the following map's reports.
+    assert scans, "No completed flight scan for the selected region"
+    response = scans[-1].response()
+    assert response and response.ok, "The latest flight scan failed"
+    feed = response.json()
+    assert feed.get("status") == "live" and not feed.get("stale"), "Expected fresh reports"
+    items = feed["items"]
+    assert len(items) > 65, "A dense genuine regional scan is required"
     state = layer.evaluate("e=>({...e.dataset})")
     if mode == "3d":
         view = json.loads(state["view"])
@@ -124,8 +135,6 @@ def record(mode, label):
         readout = page.locator(".coordinate-readout").text_content()
         scale = float(re.search(r"Z ([0-9.]+)", readout).group(1))
         shown = int(state["visibleAircraft"])
-    assert latest and len(latest) > 65, "A dense genuine regional scan is required"
-    items = latest
     bounds = layer.bounding_box()
     left, top = round(bounds["x"]), round(bounds["y"])
     right = round(bounds["x"] + bounds["width"])
@@ -155,14 +164,8 @@ def record(mode, label):
 
 
 def receive(response):
-    global latest
-    url = urlsplit(response.url)
-    if url.path == "/api/feed" and parse_qs(url.query).get("kind") == ["flights"] and response.ok:
-        query = parse_qs(url.query)
-        if float(query["lat"][0]) == lat and float(query["lon"][0]) == lon:
-            latest = response.json()["items"]
     if AtlasTiles.tile(response.url) and response.status >= 400:
-        report["tileErrors"].append([url.path, response.status])
+        report["tileErrors"].append([urlsplit(response.url).path, response.status])
 
 
 def zoom(direction, steps, mode):
@@ -175,9 +178,20 @@ def zoom(direction, steps, mode):
 
 
 def check_map(mode):
-    global layer, latest, page, tiles
-    latest = []
+    global layer, page, tiles
+    scans = deque(maxlen=1)
+
+    def scan_finished(request):
+        url = urlsplit(request.url)
+        if request.method != "GET" or url.path != "/api/feed":
+            return
+        query = parse_qs(url.query)
+        if (query.get("kind") == ["flights"] and
+                float(query["lat"][0]) == lat and float(query["lon"][0]) == lon):
+            scans.append(request)
+
     page = new_page(browser,width,height,mode=mode,errors=report["errors"])
+    page.on("requestfinished", scan_finished)
     page.on("response", receive)
     tiles = AtlasTiles(page)
     capture_templates(page)
@@ -207,7 +221,7 @@ def check_map(mode):
     for label in ("wide","regional","near"):
         if label != "wide":
             zoom("in",2,mode)
-        views.append(record(mode,label))
+        views.append(record(mode,label,scans))
     if mode == "atlas":
         print(f"Atlas responses: {tiles.completed} completed, {len(tiles.failures)} failed",flush=True)
         assert not tiles.failures, tiles.failures[:5]

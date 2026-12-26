@@ -21,7 +21,8 @@ GROUPS = {
     "compat": """feed-compatibility-check polish-recovery-check product-polish-check
                  unified-site-check live-camera-smoke live-flight-ui-check safari-flight-check
                  globe-texture-reuse-check globe-imagery-recovery-check safari-hosted-fallback-check""",
-    "atlas": """atlas-tiles-check atlas-tiles-check:webkit flight-navigation-check flight-navigation-check:webkit
+    "atlas": """atlas-tiles-check atlas-tiles-check:webkit atlas-label-zoom-check:webkit
+                flight-navigation-check flight-navigation-check:webkit
                 flight-state-check flight-state-check:webkit workspace-actions-check
                 workspace-actions-check:webkit atlas-interactions-check environment-browser-check atlas-recovery-check
                 reference-search-check regional-layers-check imported-points-check workspace-restore-check""",
@@ -43,6 +44,24 @@ GROUPS = {
 }
 DEV = {"camera-playback-recovery-check", "youtube-player-check", "camera-refresh-check", "camera-provider-audit"}
 VIEWPORTS = {"phone": (320, 568), "landscape": (844, 390)}
+
+
+# These unqualified checks already launch WebKit, in some cases to play
+# media recorded by Chromium. The other dual-engine cases have a suffix.
+USES_WEBKIT = {
+    "4k-rendering-check", "globe-atlas-handoff-check", "tracking-visual-check",
+    "globe-imagery-recovery-check", "safari-flight-check", "safari-hosted-fallback-check",
+    "director-edit-record-check", "camera-wall-check", "camera-wall-check:canvas",
+    "camera-recording-check", "camera-recording-check:phone",
+}
+
+
+def cases_for(group, webkit):
+    for case in GROUPS[group].split():
+        if not webkit or case.endswith(":webkit") or case in USES_WEBKIT:
+            yield case
+        elif case in {"aircraft-density-check", "youtube-wall-audit"}:
+            yield case + ":webkit"
 
 
 def server(value):
@@ -97,28 +116,34 @@ def main():
     parser.add_argument("--dev", type=server, default="http://127.0.0.1:4175")
     parser.add_argument("--out", type=Path, help="New output directory, defaults to a timestamp under playwright-results")
     parser.add_argument("--endurance", action="store_true", help="Use twelve longer round trips in session-check")
+    parser.add_argument("--webkit", action="store_true",
+                        help="Exercise WebKit including cross-browser playback. Defaults to all except YouTube.")
     parser.add_argument("--list", action="store_true")
     args = parser.parse_args()
     if args.list:
-        for group, cases in GROUPS.items():
-            print(group, " ".join(cases.split()), sep="  ")
+        for group in GROUPS:
+            cases = list(cases_for(group, args.webkit))
+            if cases:
+                print(group, " ".join(cases), sep="  ")
         return
-    choices = args.groups or ["core"]
+    choices = args.groups or (["all"] if args.webkit else ["core"])
     unknown = set(choices).difference(GROUPS, {"all"})
     if unknown:
         parser.error("Unknown group " + ", ".join(sorted(unknown)))
     if "all" in choices:
         choices = [key for key in GROUPS if key != "youtube" or "youtube" in choices]
+    selected = [case for group in dict.fromkeys(choices) for case in cases_for(group, args.webkit)]
+    if not selected:
+        parser.error("The selected groups have no WebKit cases. Use --webkit --list to see available checks.")
     start = datetime.now(timezone.utc)
     root = (args.out or ROOT / "playwright-results" / start.strftime("%Y%m%dT%H%M%SZ")).resolve()
     root.mkdir(parents=True, exist_ok=False)
     print("Writing diagnostics to", root, flush=True)
     summary = {"startedAt": start.isoformat(), "results": []}
-    for group in dict.fromkeys(choices):
-        for name in GROUPS[group].split():
-            result = execute(name, root / name.replace(":", "-"), args)
-            summary["results"].append(result)
-            (root / "results.json").write_text(json.dumps(summary, indent=2) + "\n")
+    for name in selected:
+        result = execute(name, root / name.replace(":", "-"), args)
+        summary["results"].append(result)
+        (root / "results.json").write_text(json.dumps(summary, indent=2) + "\n")
     failed = [row["case"] for row in summary["results"] if row["exit"]]
     if failed:
         raise SystemExit("Checks that exited with errors: " + ", ".join(failed))
