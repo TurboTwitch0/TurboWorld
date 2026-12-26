@@ -34,7 +34,7 @@ export const FlightRow = memo(function FlightRow({ item, paused }: { item: Obser
     </span>
     <div className="activity-text">
       <div className="flight-row-heading">
-        <h3>{item.title}</h3>
+        <h3>{item.title}</h3>{" "}
         <b>
           {!!climb && <span className={climb > 0 ? "climb" : "descent"}
             title={verticalRate} aria-label={verticalRate} role="img">
@@ -44,8 +44,8 @@ export const FlightRow = memo(function FlightRow({ item, paused }: { item: Obser
         </b>
       </div>
       <p>
-        <span>{identity || (angle ? bearingLabel + " " + angle : "Aircraft")}</span>
-        {(paused || held) && <em>Held</em>}
+        <span>{identity || (angle ? bearingLabel + " " + angle : "Aircraft")}</span>{" "}
+        {(paused || held) && <><em>Held</em>{" "}</>}
         {speed && <span>{speed}</span>}
       </p>
     </div>
