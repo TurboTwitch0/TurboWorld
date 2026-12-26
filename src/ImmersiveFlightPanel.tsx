@@ -461,7 +461,10 @@ export default function ImmersiveFlightPanel({
           {query && (
             <button
               type="button"
-              onClick={() => updateQuery("")}
+              onClick={() => {
+                updateQuery("");
+                searchInput.current?.focus({ preventScroll: true });
+              }}
               aria-label="Clear 3D search"
             >
               <X size={16} />

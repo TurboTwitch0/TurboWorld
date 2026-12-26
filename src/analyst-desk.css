@@ -1082,7 +1082,8 @@
   .tw-desk-title { flex: 1 }
   .tw-desk-title > strong { font-size: 12px }
   .tw-desk-header:has(.tw-desk-navigation) .tw-desk-title { display: none }
-  .tw-desk-header-actions { flex: 1 }
+  .tw-desk-header-actions { flex: 0 0 auto; margin-left: auto }
+  .tw-desk-header:has(.tw-desk-navigation) .tw-desk-header-actions { flex: 1 }
   .tw-desk-add-wrap { margin-left: auto }
 }
 @container desk (max-width: 359px) {

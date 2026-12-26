@@ -32,7 +32,7 @@ GROUPS = {
                 tracking-visual-check director-edit-record-check""",
     "recovery": """graphics-recovery-check startup-recovery-check visibility-polling-check flight-cadence-check""",
     "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check
-                 responsive-layout-check:webkit""",
+                 responsive-layout-check:webkit mobile-controls-check""",
     "access": """accessibility-browser-check:phone accessibility-browser-check:landscape accessibility-browser-check""",
     "cameras": """camera-wall-check camera-wall-check:webkit camera-wall-check:canvas
                   camera-recording-check camera-recording-check:phone""",

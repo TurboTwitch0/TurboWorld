@@ -1,7 +1,7 @@
 import { newestSelection } from "./feed-state.js";
 import { subscribeVisibleTime } from "./useVisibleTime";
 import { resultNavigation } from "./resultNavigation";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowDown,
@@ -189,6 +189,8 @@ export default function ImmersiveWorkspace({
   const cameraClose = useRef<HTMLButtonElement>(null);
   const quakeClose = useRef<HTMLButtonElement>(null);
   const flightClose = useRef<HTMLButtonElement>(null);
+  const hudRef = useRef<HTMLElement>(null);
+  const routeWasOpen = useRef(false);
   const trafficButton = useRef<HTMLButtonElement>(null);
   const viewBeforeSelection = useRef<GlobeView | undefined>(undefined);
   const [panel, setPanel] = useState<Panel>("flights");
@@ -330,6 +332,28 @@ export default function ImmersiveWorkspace({
   useEffect(() => {
     if (routePreview && !routeView) setRoutePreview(undefined);
   }, [routePreview, routeView]);
+  // Route view replaces the Route button with the Aircraft button. Move
+  // keyboard focus with it, and back to the details summary on return.
+  useLayoutEffect(() => {
+    const wasOpen = routeWasOpen.current;
+    routeWasOpen.current = Boolean(routeView);
+    const activeElement = document.activeElement;
+    if (routeView && !wasOpen) {
+      hudRef.current
+        ?.querySelector<HTMLElement>(".route-action")
+        ?.focus({ preventScroll: true });
+    } else if (
+      !routeView &&
+      wasOpen &&
+      (!activeElement ||
+        activeElement === document.body ||
+        hudRef.current?.contains(activeElement))
+    ) {
+      hudRef.current
+        ?.querySelector<HTMLElement>(".cinema-flight-details > summary")
+        ?.focus({ preventScroll: true });
+    }
+  }, [routeView]);
   const selectedTrack = useMemo(
     () =>
       selectedId
@@ -1745,6 +1769,7 @@ export default function ImmersiveWorkspace({
       </div>
       {selected && (
         <aside
+          ref={hudRef}
           className={`cinema-flight-hud ${mode === "cockpit" ? "cockpit" : ""}`}
           data-route-view={routeView ? true : undefined}
           aria-label="Selected 3D flight"

@@ -43,6 +43,7 @@ measure = """() => {
     controls.push({name:(el.getAttribute('aria-label')||el.title||el.innerText||el.placeholder||info(el)).slice(0,65),
       attribution: !!el.closest('.cinema-credits,.maplibregl-ctrl-attrib'),
       box:bounds(el), class: info(el), blocked:el.contains(top) || el.disabled ? null : top?info(top):"offscreen",
+      outside: r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5,
       small: r.width<42 || r.height<42, overflow:el.scrollWidth-el.clientWidth});
   }
   const map=document.querySelector('.immersive-globe, .world-map');
@@ -68,6 +69,9 @@ def snapshot(pg, filename, report):
         report["overlap"][filename] = blocked
     if metrics["overflow"] > 0:
         report["failures"].append("Horizontal document overflow at " + filename)
+    outside = [f"{control['name']} {control['box']}" for control in metrics["controls"] if control["outside"]]
+    if outside:
+        report["failures"].append(f"Control extends past the viewport at {filename}: {outside[:4]}")
     if metrics["width"] <= 900:
         links = [el for el in metrics["controls"] if el["attribution"]]
         if not links:
@@ -166,23 +170,82 @@ def check_page(pg, view, width, height, filename, report):
     if not args.select:
         return
     if view == "3d":
-        if not pg.locator(".cinema-flight-row-select").first.is_visible():
-            by_button(pg.get_by_role("navigation",name="3D workspace tools"), "Flights").click()
-        pg.locator(".cinema-flight-row-select").first.click()
-        pg.wait_for_function('''() => {
-            const data=document.querySelector(".immersive-globe")?.dataset;
-            return data?.cameraMode==="follow" && Number.isFinite(JSON.parse(data.motionSample || "{}").screenY)
-        }''')
-        pg.wait_for_timeout(1800)
+        # A newer live report can arrive without track or speed and disable
+        # Follow/Cockpit. Try the next listed flight in that case.
+        nav = pg.get_by_role("navigation", name="3D workspace tools")
+        panel = pg.locator(".cinema-panel[aria-label='Flights controls']")
+        rows = pg.locator(".cinema-flight-row-select")
         hud = pg.locator(".cinema-flight-hud")
-        expect(hud).to_be_visible()
+        cockpit = by_button(pg, "Cockpit")
+        attempts = []
+        for index in range(6):
+            if not panel.is_visible():
+                by_button(nav, "Flights").click()
+                expect(panel).to_be_visible()
+            expect(rows.first).to_be_visible(timeout=60000)
+            if rows.count() <= index:
+                break
+            label = rows.nth(index).locator("strong").first.inner_text().strip()
+            rows.nth(index).click()
+            expect(hud).to_be_visible(timeout=20000)
+            try:
+                expect(pg.locator(".immersive-globe")).to_have_attribute("data-camera-mode","follow",timeout=15000)
+                pg.wait_for_function('''() => {
+                    const data=document.querySelector(".immersive-globe")?.dataset;
+                    return data?.cameraMode==="follow" && Number.isFinite(JSON.parse(data.motionSample || "{}").screenY)
+                }''', timeout=15000)
+            except Exception as exc:
+                attempts.append([label, "no follow pose: " + str(exc)[:80]])
+            for _ in range(8):
+                if cockpit.is_enabled():
+                    break
+                pg.wait_for_timeout(250)
+            if cockpit.is_enabled():
+                attempts.append([label, "Cockpit enabled"])
+                break
+            attempts.append([label, "Cockpit disabled by a newer live report"])
+            pg.keyboard.press("Escape")
+            expect(hud).to_have_count(0, timeout=10000)
+            pg.wait_for_timeout(300)
+        report["selection"] = attempts
+        if not attempts or attempts[-1][1] != "Cockpit enabled":
+            raise AssertionError("No listed flight could open Cockpit: " + repr(attempts))
+        pg.wait_for_timeout(1800)
         follow = snapshot(pg, filename+"-selected", report)
         pose = json.loads(follow["diagnostics"]["motionSample"])
         x,y = pose["screenX"], pose["screenY"]
-        exposed = pg.evaluate("([x,y])=>document.elementFromPoint(x,y)?.tagName", [x,y])
-        if exposed!="CANVAS":
-            report["failures"].append("Tracked aircraft obscured at " + repr([x,y,exposed]))
-        by_button(pg,"Cockpit").click()
+        obscured = pg.evaluate('''([x,y]) => {
+            const canvas = document.querySelector(".cesium-widget canvas");
+            const r = canvas.getBoundingClientRect();
+            const points = [[0,0]];
+            for (const radius of [10, 16]) for (let i=0;i<8;i++) points.push([radius*Math.cos(i*Math.PI/4), radius*Math.sin(i*Math.PI/4)]);
+            return points.map(([dx,dy]) => {
+                const el = document.elementFromPoint(r.x + x + dx, r.y + y + dy);
+                return el === canvas ? null : [Math.round(dx), Math.round(dy), el ? el.tagName + "." + String(el.className?.baseVal ?? el.className).split(" ")[0] : null];
+            }).filter(Boolean);
+        }''', [x,y])
+        if obscured:
+            report["failures"].append("Tracked aircraft marker or ring obscured at " + repr([round(x,1),round(y,1),obscured[:5]]))
+        hud_box = follow["regions"].get(".cinema-flight-hud")
+        if not hud_box:
+            report["failures"].append("Missing selected flight HUD at " + filename)
+        else:
+            if hud_box[0] < 0 or hud_box[1] < 0 or hud_box[0]+hud_box[2] > width+0.5 or hud_box[1]+hud_box[3] > height+0.5:
+                report["failures"].append("Flight HUD outside the viewport at " + filename + ": " + repr(hud_box))
+            for name in (".cinema-nav", ".cinema-footer", ".cinema-view-controls", ".cinema-header"):
+                box = follow["regions"].get(name)
+                if box and box[0] < hud_box[0]+hud_box[2] and box[0]+box[2] > hud_box[0] and box[1] < hud_box[1]+hud_box[3] and box[1]+box[3] > hud_box[1]:
+                    report["failures"].append(f"Flight HUD overlaps {name} at {filename}: {hud_box} / {box}")
+            summary = hud.locator(".cinema-flight-details > summary")
+            if summary.count():
+                bounds = summary.evaluate('''button => {
+                    const hud = button.closest('.cinema-flight-hud').getBoundingClientRect();
+                    const r = button.getBoundingClientRect();
+                    return {height:r.height, above:r.top-hud.top, below:hud.bottom-r.bottom};
+                }''')
+                if bounds["height"] < 44 or min(bounds["above"], bounds["below"]) < 0:
+                    report["failures"].append("Compact flight details summary clipped or too small at " + filename + ": " + repr(bounds))
+        cockpit.click()
         expect(pg.locator(".immersive-globe")).to_have_attribute("data-camera-mode","cockpit",timeout=30000)
         by_button(pg,"Free view").click()
         expect(pg.locator(".immersive-globe")).to_have_attribute("data-camera-mode","orbit",timeout=30000)
