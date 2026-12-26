@@ -158,6 +158,11 @@ def run():
     expect(globe).to_have_attribute("data-terrain-grid",prior)
     expect(hud.locator("strong").first).to_have_text("CPA840")
     expect(hud.locator(".flight-route")).to_have_count(0)
+    # The restored follow view reloads terrain tiles. Let them settle before
+    # the evidence screenshot, which otherwise can catch a blank first frame.
+    page.wait_for_function("""() => { const d=document.querySelector('.immersive-globe').dataset;
+      return d.basemap === 'ready' && d.tilesLoaded === 'true'; }""", timeout=20000)
+    page.wait_for_timeout(250)
     take("returned")
     print("PASS Escape restores the same flight, Follow camera and previous terrain", flush=True)
     # An actual outage must invalidate the estimate even when the aircraft

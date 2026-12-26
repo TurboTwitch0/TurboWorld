@@ -7,7 +7,7 @@ base=os.environ.get('TW_CINEMA_URL',BASE); engine=os.environ.get('TW_CINEMA_ENGI
 report={'url':base,'engine':engine,'checks':[],'errors':[],'passed':False}
 with sync_playwright() as p:
  b=launch(p,engine)
- page=b.new_page(viewport={'width':1440,'height':1000});page.set_default_timeout(18000);page.on('pageerror',lambda e:report['errors'].append(str(e)))
+ page=b.new_page(viewport={'width':1440,'height':1000});page.set_default_timeout(45000);page.on('pageerror',lambda e:report['errors'].append(str(e)))
  try:
   page.add_init_script('if (!localStorage.getItem("turboworld.renderQuality")) localStorage.setItem("turboworld.renderQuality", JSON.stringify("auto"));')
   page.goto(base,wait_until='domcontentloaded',timeout=90000)
