@@ -46,13 +46,20 @@ def zoom_settled(level):
       ?.textContent.includes('Z '+z.toFixed(1))""", arg=level)
 
 
-def selected_visible():
-    page.wait_for_function("""() => {
+def selected_visible(*, full_ring=False):
+    page.wait_for_function("""fullRing => {
       const host = document.querySelector('.world-map');
       const p = JSON.parse(host.dataset.selectedAircraft||'null');
       const r = host.getBoundingClientRect();
-      return p && document.elementFromPoint(r.x+p.x, r.y+p.y)?.tagName==='CANVAS';
-    }""")
+      if (!p) return false;
+      const clear=(dx,dy)=>document.elementFromPoint(r.x+p.x+dx,r.y+p.y+dy)===host.querySelector('canvas.maplibregl-canvas');
+      if (!clear(0,0)) return false;
+      if (fullRing) for(let i=0;i<16;i++){
+        const angle = i*Math.PI/8;
+        if (!clear(Math.cos(angle)*28,Math.sin(angle)*28)) return false;
+      }
+      return true;
+    }""", arg=full_ring)
     return page.locator(".world-map").evaluate("""host=>{
       const p=JSON.parse(host.dataset.selectedAircraft),r=host.getBoundingClientRect();
       return [p.x+r.x,p.y+r.y];
@@ -184,7 +191,7 @@ def check_short_screen():
         page.set_viewport_size({"width":width, "height":height})
         expect(card).to_have_attribute("data-short-flight","true")
         page.wait_for_timeout(600)
-        selected_visible()
+        selected_visible(full_ring=True)
         assert card.evaluate("c => c.scrollHeight <= c.clientHeight + 1")
         for name in ["Follow aircraft on the map", "Recenter aircraft", "Route", "Details", "Nearby"]:
             button = by_button(card, name)
@@ -198,6 +205,7 @@ def check_short_screen():
         by_button(card, "Details").click()
         expect(card.locator(".route-airports")).to_contain_text("IST")
         expect(card.locator(".rich-data-list")).to_contain_text("-832 ft/min")
+        selected_visible(full_ring=True)
         by_button(card, "Details").click()
         if width == 320:
             by_button(card, "Follow aircraft on the map").click()
@@ -242,6 +250,12 @@ def run():
     expect(page.locator(".flight-tooltip")).to_contain_text("27,700 ft")
     expect(page.locator(".flight-tooltip")).to_contain_text("Ground track 178°")
     snap("hover")
+    # The ring is wider than the 44 px icon. Its outer edge is also a hit
+    # target. Leave the marker first so a stuck tooltip cannot satisfy this.
+    page.mouse.move(point[0] - 60, point[1])
+    expect(page.locator(".flight-tooltip")).to_have_count(0)
+    page.mouse.move(point[0] + 26, point[1])
+    expect(page.locator(".flight-tooltip")).to_contain_text("THY1")
     by_button(page, "Zoom in").click(click_count=3, delay=20)
     zoom_settled(12)
     after = selected_visible()
@@ -314,8 +328,19 @@ def run():
     expect(by_button(card,"Follow aircraft on the map")).to_be_enabled()
     position = selected_visible()
     assert max(abs(a-b) for a,b in zip(cursor,position)) < 5, (cursor,position)
-    results["wheelZoom"] = {"before": cursor, "after": position, "regions":regions}
-    passed("Wheel zoom on a distant aircraft preserves its scan, marker and Follow control")
+    zoomed = float(page.locator(".coordinate-readout").text_content().split("Z ")[1])
+    for delta in [35, 50, 50, 45, 40]:
+        page.mouse.wheel(0, delta)
+    page.wait_for_function("""z => Number(document.querySelector('.coordinate-readout')
+      .textContent.split('Z ')[1]) < z""", arg=zoomed)
+    page.wait_for_timeout(1800)
+    regions = page.evaluate("regions")
+    assert all(center == [40.7,-74] for center in regions), regions
+    expect(by_button(card,"Follow aircraft on the map")).to_be_enabled()
+    after_burst = selected_visible(full_ring=True)
+    assert max(abs(a-b) for a,b in zip(cursor,after_burst)) < 5, (cursor,after_burst)
+    results["wheelZoom"] = {"before": cursor, "after": position, "afterBurst": after_burst, "regions":regions}
+    passed("Single and repeated wheel zooms preserve the distant aircraft's scan, marker and Follow control")
     page.locator(".view-switch button").last.click()
     expect(page.locator(".view-switch button").last).to_have_attribute("aria-pressed","true")
     page.evaluate("window.failReference=true")

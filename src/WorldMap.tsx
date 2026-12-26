@@ -1274,9 +1274,12 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       if (id !== null && m.getSource("countries"))
         m.setFeatureState({ source: "countries", id }, { hover: true });
     }
+    // The circle is painted independently of icon placement. Its whole
+    // surface belongs to the aircraft during tile swaps and zoom fades too.
+    const flightHitLayers = ["aircraft", "aircraft-selection-ring"];
     function pickLayers(includeCountries = true) {
       return [
-        "aircraft",
+        ...flightHitLayers,
         ...cameraHitLayers,
         ...vesselHitLayers,
         corridorHitLayer,
@@ -1318,7 +1321,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         hits,
         point,
         (hit) =>
-          hit.layer.id === "aircraft" &&
+          flightHitLayers.includes(hit.layer.id) &&
           observationsById.current.has(String(hit.properties?.id)),
       );
     }
@@ -1344,7 +1347,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       const country = hits.find((f) => f.layer.id === "country-fill");
       setCountryHover(country?.id ?? null);
       m.getCanvas().style.cursor = top ? "pointer" : "grab";
-      if (top?.layer.id === "aircraft") {
+      if (top && flightHitLayers.includes(top.layer.id)) {
         const hit = closestAircraft(hits, hoverPoint);
         const id = String(hit?.properties?.id);
         const aircraft = observationsById.current.get(id);
@@ -1793,14 +1796,14 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         : [];
       let observation = hits.find((f) =>
         [
-          "aircraft",
+          ...flightHitLayers,
           ...cameraHitLayers,
           ...vesselHitLayers,
           "observation-points",
           "iss-point",
         ].includes(f.layer.id),
       );
-      if (observation?.layer.id === "aircraft") {
+      if (observation && flightHitLayers.includes(observation.layer.id)) {
         observation = closestAircraft(hits, e.point);
       }
       let catalog = closestMarker(hits, e.point, isCatalogMarker);
@@ -1930,22 +1933,22 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       }, 160);
     });
     let gestureFocus: string | undefined;
-    m.on("zoomstart", event => {
-      // Wheel deltas can be applied in a later animation frame, when
-      // MapLibre no longer includes the input event in zoomstart.
-      if (m.scrollZoom.isActive() || m.touchZoomRotate.isActive() ||
-          event.originalEvent?.type === "dblclick")
-        gestureFocus = latest.current.selectedId;
+    m.on("zoomstart", () => {
+      // On a slow frame even the gesture handler may have finished before
+      // MapLibre dispatches zoomstart. Decide from the actual view at the
+      // end of the zoom. A plain pan can still replace the regional scan.
+      if (!ratioGuard.current) gestureFocus = latest.current.selectedId;
     });
     let lastFollowUpdate = -Infinity;
     m.on("moveend", event => {
+      // The intermediate resize from setPixelRatio is not a settled view.
+      if (ratioGuard.current) return;
       const zoomed = gestureFocus;
       gestureFocus = undefined;
       if (flightFocus.current && Math.abs(m.getZoom() - flightFocus.current.zoom) < 0.001)
         flightFocus.current = undefined;
       if ("atlasStep" in event) zoomTarget.current = undefined;
       tiles.prune();
-      if (ratioGuard.current) return;
       if ("flightStep" in event) {
         publishSelection();
         // Refresh density and React readouts at most once per second. Keep
@@ -2278,30 +2281,54 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       addCatalog(m, props.catalogKinds, "observed-track");
     }
   }, [props.catalog, props.catalogKinds, loaded]);
-  // Enabling radar or receiving a longer status can cover an aircraft that
-  // was already selected. Only move the map if the badge obscures the ring.
+  // The compact card can finish laying out a frame after the map resizes.
+  // Route responses, opening Details and radar status can also move an edge
+  // without resizing the canvas. Protect the entire 56 px ring in those cases.
   useEffect(() => {
     const m = map.current;
     const area = container.current?.parentElement;
-    const badge = area?.querySelector(".radar-timestamp");
-    if (!loaded || !props.radar || !m || !area || !badge) return;
-    const observer = new ResizeObserver(() => {
+    if (!loaded || !props.selectedId || props.routeView || !m || !area) return;
+    const controls = Array.from(area.querySelectorAll(".radar-timestamp, .flight-detail"));
+    if (!controls.length) return;
+    let frame = 0;
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(check);
+    }
+    function check() {
       const id = latest.current.selectedId;
       const point = id && renderedAircraft.current.get(id)?.geometry;
-      if (!point || latest.current.routeView || map.current !== m || !badge.getClientRects().length) return;
+      if (!id || !point || latest.current.routeView || !m || map.current !== m || !area) return;
+      if (m.isMoving()) {
+        // A route response may arrive while flyTo is still in progress.
+        // Let the camera finish at its chosen scale before checking it.
+        m.off("moveend", schedule);
+        m.once("moveend", schedule);
+        return;
+      }
       const [lon, lat] = point.coordinates;
       const pixel = m.project([lon, lat]);
       const canvas = m.getCanvas().getBoundingClientRect();
-      const badgeBox = badge.getBoundingClientRect();
       const x = canvas.left + pixel.x, y = canvas.top + pixel.y;
       if (x < canvas.left || x > canvas.right || y < canvas.top || y > canvas.bottom) return;
-      if (x + 30 > badgeBox.left && x - 30 < badgeBox.right &&
-          y + 30 > badgeBox.top && y - 30 < badgeBox.bottom)
-        m.easeTo({center: [lon, lat], offset: atlasFocusOffset(area), animate: false, duration: 0}, { focusId: id });
-    });
-    observer.observe(badge);
-    return () => observer.disconnect();
-  }, [props.radar, loaded]);
+      const blocked = controls.some(control => {
+        const r = control.getBoundingClientRect();
+        return r.width && r.height && x + 30 > r.left && x - 30 < r.right &&
+          y + 30 > r.top && y - 30 < r.bottom;
+      });
+      if (!blocked) return;
+      const offset = atlasFocusOffset(area);
+      if (followAnchor.current?.id === id) followAnchor.current.offset = offset;
+      m.easeTo({ center: [lon, lat], offset, animate: false, duration: 0 }, { focusId: id });
+    }
+    const observer = new ResizeObserver(schedule);
+    for (const control of controls) observer.observe(control);
+    return () => {
+      observer.disconnect();
+      m.off("moveend", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [props.radar, props.selectedId, props.routeView, loaded]);
   useEffect(() => {
     const m = map.current;
     if (!m?.getSource("observations")) return;
