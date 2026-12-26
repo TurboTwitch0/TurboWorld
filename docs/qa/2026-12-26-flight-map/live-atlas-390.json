@@ -1,0 +1,48 @@
+{
+  "commit": "1770ceb",
+  "entry": "index-CCZvf1jk.js",
+  "engine": "chromium",
+  "width": 390,
+  "height": 844,
+  "references": [
+    {
+      "callsign": "AAL3123",
+      "status": 200,
+      "pair": {
+        "callsign": "AAL3123",
+        "origin": {
+          "icao": "KLGA",
+          "code": "LGA",
+          "name": "La Guardia Airport",
+          "lat": 40.777199,
+          "lon": -73.872597
+        },
+        "destination": {
+          "icao": "KMCO",
+          "code": "MCO",
+          "name": "Orlando International Airport",
+          "lat": 28.429399,
+          "lon": -81.308998
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "selected": "AAL3123",
+  "readings": "AAL3123\n\nA321 · N994AN\n\nAltitude\n4,250 ft\nGround speed\n286 kt\nGround track\n41°\nRecent report · 4s ago\n\nMotion estimated up to 15 s\n\nFollow\nLGA\nMCO\n827 nm\nVRS reference · Unconfirmed\nRoute\nDetails\nNearby · 12",
+  "card": {
+    "x": 8,
+    "y": 412.40625,
+    "width": 374,
+    "height": 269.59375
+  },
+  "rows": 50,
+  "airports": [
+    "LGA",
+    "MCO"
+  ],
+  "tiles": {
+    "completed": 95,
+    "failures": []
+  }
+}

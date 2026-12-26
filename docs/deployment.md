@@ -2,6 +2,10 @@
 
 The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch` (project ID `prj_KFd1zTDL2tlp281rnchs4AYsAbSG`).
 
+## Flight map changes on 26 December 2026
+
+The [flight map review](qa/2026-12-26-flight-map/README.md) covers the working branch and its local production build. At 03:28 UTC on 26 December, the canonical URL returned HTTP 200 and referenced `index-D3WtwVVJ.js` and `index-Ba3YygDs.css`. The tested route correction produced `index-DbIGhJ-O.js`. The existing public deployment predates these changes. Release the client and the updated feed handler together. An older handler cannot resolve `kind=flightRoute`. Verify that an eligible callsign with matching public data opens a labelled reference, and that a missing reference leaves the aircraft report usable. Check the jet, rotorcraft and nearby traffic models, plus keyboard and touch zoom controls.
+
 ## Deployment on 21 December 2026
 
 The [release record on main](https://github.com/TurboTwitch0/TurboWorld/blob/a5f88fe9e50740cab072ca3e51c08ecc39e72c19/docs/deployment.md) documents the following Vercel inspection and deployment. These identifiers come from that record. Public requests independently verify the shipped files below.

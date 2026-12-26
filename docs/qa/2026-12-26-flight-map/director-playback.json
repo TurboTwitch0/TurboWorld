@@ -1,0 +1,48 @@
+{
+  "errors": [],
+  "checks": [
+    "Capture, rename, reframe, edit duration, reorder and export",
+    "Delete, reject invalid view, cancel replacement, import with confirmation and reload",
+    "Record real Cesium frames through a two-scene transition and decode the downloaded movie",
+    "Downloaded Director clip has valid alpha and timestamps, and plays start to end in Chromium and WebKit"
+  ],
+  "passed": true,
+  "clip": {
+    "codec_name": "vp8",
+    "width": 1418,
+    "height": 1080,
+    "nb_read_frames": "70",
+    "bytes": 1453141
+  },
+  "compatibility": {
+    "alphaMode": null,
+    "videoFrames": 70,
+    "audioPackets": 0,
+    "videoDuration": 7.831,
+    "audioDuration": null
+  },
+  "playback": {
+    "chromium": {
+      "endTime": 7.832,
+      "duration": 7.832,
+      "seek": {
+        "target": 3.916,
+        "actual": 3.916,
+        "readyState": 4
+      },
+      "frames": 70,
+      "samples": 38
+    },
+    "webkit": {
+      "endTime": 7.832,
+      "duration": 7.832,
+      "seek": {
+        "target": 3.916,
+        "actual": 3.916,
+        "readyState": 4
+      },
+      "frames": 69,
+      "samples": 39
+    }
+  }
+}

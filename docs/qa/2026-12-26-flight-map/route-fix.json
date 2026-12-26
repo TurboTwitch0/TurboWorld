@@ -1,0 +1,325 @@
+{
+  "entry": "index-DoLoAKMh.js",
+  "engine": "webkit",
+  "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+  "errors": [],
+  "checks": [
+    "Only the selected callsign is looked up. A late cancelled result cannot overwrite a later selection",
+    "Rapid presses and keyboard zoom preserve the aircraft anchor. Hover shows reported readings",
+    "Hiding and restoring the list preserves selection and transfers keyboard focus",
+    "One dashed great circle, two visible endpoint labels and Escape back to the previous flight zoom",
+    "Drag and arrow keys release Follow. Recenter returns without scanning the abandoned viewport",
+    "Single and repeated wheel zooms preserve the distant aircraft's scan, marker and Follow control",
+    "Failed lookup retries. Pacific arc, aircraft, labels and search survive rotation and restore the globe projection",
+    "Phone route view, both endpoint labels, return, fold and expand keep the selected aircraft exposed",
+    "All five flight controls fit and respond on short screens. Full readings remain available in Details",
+    "At zoom 13 Follow stays centred on one report, holds at 15 seconds and preserves the painted marker"
+  ],
+  "zoomAnchors": {
+    "initial": [
+      296.0000000001845,
+      414.99999999990064
+    ],
+    "buttons": [
+      295.99999999909176,
+      414.9999999995459
+    ],
+    "keyboard": [
+      296.00000000090824,
+      414.9999999992053
+    ]
+  },
+  "route": {
+    "curvePixels": 212,
+    "chordPixels": 0,
+    "endpoints": [
+      {
+        "x": 478,
+        "y": 451.34490966796875,
+        "text": "IST",
+        "clear": true
+      },
+      {
+        "x": 114.92054748535156,
+        "y": 454.2724304199219,
+        "text": "JFK",
+        "clear": true
+      }
+    ]
+  },
+  "wheelZoom": {
+    "before": [
+      296.0000000001136,
+      415.00000000036897
+    ],
+    "after": [
+      295.9999999929326,
+      414.99999999636697
+    ],
+    "afterBurst": [
+      295.99999998109683,
+      414.9999999909742
+    ],
+    "regions": [
+      [
+        40.7,
+        -74
+      ]
+    ]
+  },
+  "date-line": {
+    "ends": {
+      "HKG": {
+        "x": 98,
+        "y": 586,
+        "label": [
+          80,
+          618,
+          117,
+          642
+        ],
+        "clear": "CANVAS"
+      },
+      "JFK": {
+        "x": 494,
+        "y": 536,
+        "label": [
+          476,
+          568,
+          513,
+          592
+        ],
+        "clear": "CANVAS"
+      }
+    },
+    "canvas": [
+      66,
+      76,
+      946,
+      776
+    ],
+    "card": [
+      526,
+      155,
+      868,
+      303
+    ],
+    "arcPixels": 944,
+    "repeatedPixels": 0
+  },
+  "date-line-320": {
+    "ends": {
+      "HKG": {
+        "x": 126,
+        "y": 234,
+        "label": [
+          107,
+          178,
+          145,
+          202
+        ],
+        "clear": "CANVAS"
+      },
+      "JFK": {
+        "x": 248,
+        "y": 219,
+        "label": [
+          230,
+          162,
+          267,
+          187
+        ],
+        "clear": "CANVAS"
+      }
+    },
+    "canvas": [
+      0,
+      106,
+      320,
+      516
+    ],
+    "card": [
+      8,
+      258,
+      312,
+      406
+    ],
+    "arcPixels": 228,
+    "repeatedPixels": 0,
+    "basemapCoverage": {
+      "HKG": 1.0,
+      "JFK": 1.0
+    }
+  },
+  "date-line-844": {
+    "ends": {
+      "HKG": {
+        "x": 248,
+        "y": 201,
+        "label": [
+          230,
+          145,
+          267,
+          169
+        ],
+        "clear": "CANVAS"
+      },
+      "JFK": {
+        "x": 371,
+        "y": 186,
+        "label": [
+          352,
+          130,
+          390,
+          154
+        ],
+        "clear": "CANVAS"
+      }
+    },
+    "canvas": [
+      0,
+      60,
+      844,
+      338
+    ],
+    "card": [
+      491,
+      68,
+      836,
+      216
+    ],
+    "arcPixels": 234,
+    "repeatedPixels": 0,
+    "basemapCoverage": {
+      "HKG": 1.0,
+      "JFK": 1.0
+    }
+  },
+  "phone-route": {
+    "curvePixels": 171,
+    "chordPixels": 0,
+    "endpoints": [
+      {
+        "x": 342,
+        "y": 373.6301574707031,
+        "text": "IST",
+        "clear": true
+      },
+      {
+        "x": 48.7435188293457,
+        "y": 375.99468994140625,
+        "text": "JFK",
+        "clear": true
+      }
+    ]
+  },
+  "follow": [
+    {
+      "elapsed": 2,
+      "point": [
+        295.99999999545867,
+        414.99999999545867
+      ],
+      "sample": {
+        "id": "4ba947",
+        "lon": -74.03866365134581,
+        "lat": 41.92590919140411,
+        "mode": "estimated",
+        "sourceLon": -74.038738,
+        "sourceLat": 41.927902,
+        "sourceTime": 1798241287977,
+        "speedKnots": 432.2,
+        "heading": 178.41,
+        "ageMs": 2497,
+        "screenX": 230.86622459956578,
+        "screenY": 370.2069487494514
+      }
+    },
+    {
+      "elapsed": 5,
+      "point": [
+        295.99999999523163,
+        414.99999999523163
+      ],
+      "sample": {
+        "id": "4ba947",
+        "lon": -74.0384399622435,
+        "lat": 41.919912776082086,
+        "mode": "estimated",
+        "sourceLon": -74.038738,
+        "sourceLat": 41.927902,
+        "sourceTime": 1798241287977,
+        "speedKnots": 432.2,
+        "heading": 178.41,
+        "ageMs": 5497,
+        "screenX": 232.60616693042573,
+        "screenY": 432.8966794829142
+      }
+    },
+    {
+      "elapsed": 10,
+      "point": [
+        295.99999999545867,
+        414.9999999947775
+      ],
+      "sample": {
+        "id": "4ba947",
+        "lon": -74.03806724047763,
+        "lat": 41.9099187495809,
+        "mode": "estimated",
+        "sourceLon": -74.038738,
+        "sourceLat": 41.927902,
+        "sourceTime": 1798241287977,
+        "speedKnots": 432.2,
+        "heading": 178.41,
+        "ageMs": 10497,
+        "screenX": 234.34252331052508,
+        "screenY": 495.47487560680935
+      }
+    },
+    {
+      "elapsed": 15,
+      "point": [
+        295.99999999545867,
+        414.9999999961399
+      ],
+      "sample": {
+        "id": "4ba947",
+        "lon": -74.03773166712432,
+        "lat": 41.900918128282704,
+        "mode": "stale",
+        "sourceLon": -74.038738,
+        "sourceLat": 41.927902,
+        "sourceTime": 1798241287977,
+        "speedKnots": 432.2,
+        "heading": 178.41,
+        "ageMs": 15497,
+        "screenX": 233.90971293449402,
+        "screenY": 479.9003242254257
+      }
+    },
+    {
+      "elapsed": 19,
+      "point": [
+        295.99999999545867,
+        414.9999999961399
+      ],
+      "sample": {
+        "id": "4ba947",
+        "lon": -74.03773166712432,
+        "lat": 41.900918128282704,
+        "mode": "stale",
+        "sourceLon": -74.038738,
+        "sourceLat": 41.927902,
+        "sourceTime": 1798241287977,
+        "speedKnots": 432.2,
+        "heading": 178.41,
+        "ageMs": 19497,
+        "screenX": 233.90971293449402,
+        "screenY": 479.9003242254257
+      }
+    }
+  ],
+  "selectedRingPixels": 455,
+  "passed": true
+}

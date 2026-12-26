@@ -1,0 +1,45 @@
+{
+  "before": {
+    "engine": "webkit",
+    "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+    "errors": [],
+    "regional": {
+      "lettering": 3618,
+      "aircraft": 352
+    },
+    "pending": 16,
+    "loading": {
+      "lettering": 20718,
+      "aircraft": 1089
+    },
+    "settled": {
+      "lettering": 1618,
+      "aircraft": 1089
+    },
+    "completed": 185,
+    "exit": 1,
+    "entry": "index-DoLoAKMh.js"
+  },
+  "after": {
+    "engine": "webkit",
+    "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+    "errors": [],
+    "regional": {
+      "lettering": 3618,
+      "aircraft": 352
+    },
+    "pending": 14,
+    "loading": {
+      "lettering": 0,
+      "aircraft": 1089
+    },
+    "settled": {
+      "lettering": 1618,
+      "aircraft": 1089
+    },
+    "completed": 178,
+    "passed": true,
+    "exit": 0,
+    "entry": "index-iqnRE5ig.js"
+  }
+}

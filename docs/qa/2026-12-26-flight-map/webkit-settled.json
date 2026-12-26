@@ -1,0 +1,371 @@
+{
+  "first": {
+    "entry": "index-DoLoAKMh.js",
+    "engine": "webkit",
+    "source": "Live responses and real imagery, local preview",
+    "views": {
+      "atlas-1920": {
+        "errors": [],
+        "initial": {
+          "at": 2945,
+          "buffer": null,
+          "visual": null,
+          "id": null,
+          "tilesLoaded": null,
+          "basemap": null,
+          "url": "/assets/index-DoLoAKMh.js",
+          "overflow": 0
+        },
+        "startup": {
+          "at": 6028,
+          "buffer": null,
+          "visual": null,
+          "id": null,
+          "tilesLoaded": null,
+          "basemap": null,
+          "url": "/assets/index-DoLoAKMh.js",
+          "overflow": 0
+        },
+        "early": {
+          "at": 8655,
+          "buffer": null,
+          "visual": null,
+          "id": "aa8b40",
+          "tilesLoaded": null,
+          "basemap": null,
+          "url": "/assets/index-DoLoAKMh.js",
+          "overflow": 0
+        },
+        "completed": 167,
+        "tileFailures": 0,
+        "settled": {
+          "at": 10666,
+          "buffer": null,
+          "visual": null,
+          "id": "aa8b40",
+          "tilesLoaded": null,
+          "basemap": null,
+          "url": "/assets/index-DoLoAKMh.js",
+          "overflow": 0
+        },
+        "meanChannelDifference": 8.11
+      },
+      "atlas-390": {
+        "errors": [],
+        "initial": {
+          "at": 2512,
+          "buffer": null,
+          "visual": null,
+          "id": null,
+          "tilesLoaded": null,
+          "basemap": null,
+          "url": "/assets/index-DoLoAKMh.js",
+          "overflow": 0
+        },
+        "startup": {
+          "at": 3233,
+          "buffer": null,
+          "visual": null,
+          "id": null,
+          "tilesLoaded": null,
+          "basemap": null,
+          "url": "/assets/index-DoLoAKMh.js",
+          "overflow": 0
+        },
+        "early": {
+          "at": 5451,
+          "buffer": null,
+          "visual": null,
+          "id": "aa8b40",
+          "tilesLoaded": null,
+          "basemap": null,
+          "url": "/assets/index-DoLoAKMh.js",
+          "overflow": 0
+        },
+        "completed": 42,
+        "tileFailures": 0,
+        "settled": {
+          "at": 6135,
+          "buffer": null,
+          "visual": null,
+          "id": "aa8b40",
+          "tilesLoaded": null,
+          "basemap": null,
+          "url": "/assets/index-DoLoAKMh.js",
+          "overflow": 0
+        },
+        "meanChannelDifference": 1.29
+      },
+      "3d-390": {
+        "errors": [],
+        "early": {
+          "at": 25512,
+          "buffer": [
+            "390",
+            "844"
+          ],
+          "visual": "model",
+          "id": "a32368",
+          "tilesLoaded": "false",
+          "basemap": "ready",
+          "url": "/assets/index-DoLoAKMh.js",
+          "overflow": 0
+        },
+        "settled": {
+          "at": 32330,
+          "buffer": [
+            "390",
+            "844"
+          ],
+          "visual": "model",
+          "id": "a32368",
+          "tilesLoaded": "true",
+          "basemap": "ready",
+          "url": "/assets/index-DoLoAKMh.js",
+          "overflow": 0
+        },
+        "meanChannelDifference": 11.72
+      },
+      "3d-1920": {
+        "errors": [],
+        "early": {
+          "at": 32214,
+          "buffer": [
+            "1920",
+            "1080"
+          ],
+          "visual": "model",
+          "id": "a32368",
+          "tilesLoaded": "false",
+          "basemap": "ready",
+          "url": "/assets/index-DoLoAKMh.js",
+          "overflow": 0
+        }
+      }
+    },
+    "errors": [
+      [
+        "3d-1920",
+        "Page.wait_for_function: Timeout 105000ms exceeded."
+      ]
+    ],
+    "capability": {
+      "secureContext": true,
+      "mediaRecorder": "undefined",
+      "mediaStream": "function",
+      "canvasCapture": "function",
+      "videoCapture": "undefined",
+      "mozVideoCapture": "undefined",
+      "nativeHls": "",
+      "h264": "probably",
+      "vp8": "probably",
+      "webmRecording": false,
+      "mp4Recording": false
+    }
+  },
+  "second": {
+    "entry": "index-iqnRE5ig.js",
+    "engine": "webkit",
+    "source": "Live responses and real imagery, local preview",
+    "views": {
+      "3d-1920": {
+        "errors": [],
+        "imageryFailures": [],
+        "early": {
+          "at": 30002,
+          "buffer": [
+            "1920",
+            "1080"
+          ],
+          "visual": "model",
+          "id": "a1e411",
+          "tilesLoaded": "false",
+          "basemap": "ready",
+          "url": "/assets/index-iqnRE5ig.js",
+          "overflow": 0
+        },
+        "followAircraft": "a1e411",
+        "after12": {
+          "at": 43649,
+          "buffer": [
+            "1920",
+            "1080"
+          ],
+          "visual": "model",
+          "id": "a1e411",
+          "tilesLoaded": "false",
+          "basemap": "ready",
+          "url": "/assets/index-iqnRE5ig.js",
+          "overflow": 0
+        },
+        "after35": {
+          "at": 66804,
+          "buffer": [
+            "1920",
+            "1080"
+          ],
+          "visual": "model",
+          "id": "a1e411",
+          "tilesLoaded": "false",
+          "basemap": "ready",
+          "url": "/assets/index-iqnRE5ig.js",
+          "overflow": 0
+        },
+        "after66": {
+          "at": 98213,
+          "buffer": [
+            "1920",
+            "1080"
+          ],
+          "visual": "symbol",
+          "id": "a1e411",
+          "tilesLoaded": "false",
+          "basemap": "ready",
+          "url": "/assets/index-iqnRE5ig.js",
+          "overflow": 0
+        },
+        "settled": {
+          "at": 120418,
+          "buffer": [
+            "1920",
+            "1080"
+          ],
+          "visual": "symbol",
+          "id": "a1e411",
+          "tilesLoaded": "true",
+          "basemap": "ready",
+          "url": "/assets/index-iqnRE5ig.js",
+          "overflow": 0
+        },
+        "meanChannelDifference": 16.82
+      }
+    },
+    "errors": [],
+    "capability": {
+      "secureContext": true,
+      "mediaRecorder": "undefined",
+      "mediaStream": "function",
+      "canvasCapture": "function",
+      "videoCapture": "undefined",
+      "mozVideoCapture": "undefined",
+      "nativeHls": "",
+      "h264": "probably",
+      "vp8": "probably",
+      "webmRecording": false,
+      "mp4Recording": false
+    },
+    "followSamples": [
+      {
+        "afterFirstScreenshot": 0.33,
+        "tileCount": 177,
+        "levelAtAircraft": 9,
+        "maxLevel": 23,
+        "rendered": 62,
+        "mode": "follow",
+        "ready": false,
+        "bearingMode": "stale",
+        "t": 0
+      },
+      {
+        "afterFirstScreenshot": 5.65,
+        "tileCount": 251,
+        "levelAtAircraft": 9,
+        "maxLevel": 23,
+        "rendered": 78,
+        "mode": "follow",
+        "ready": false,
+        "bearingMode": "stale",
+        "t": 8
+      },
+      {
+        "afterFirstScreenshot": 12.42,
+        "tileCount": 317,
+        "levelAtAircraft": 9,
+        "maxLevel": 23,
+        "rendered": 91,
+        "mode": "follow",
+        "ready": false,
+        "bearingMode": "stale",
+        "t": 16
+      },
+      {
+        "afterFirstScreenshot": 23.7,
+        "tileCount": 373,
+        "levelAtAircraft": 9,
+        "maxLevel": 23,
+        "rendered": 105,
+        "mode": "follow",
+        "ready": false,
+        "bearingMode": "stale",
+        "t": 24
+      },
+      {
+        "afterFirstScreenshot": 32.63,
+        "tileCount": 417,
+        "levelAtAircraft": 9,
+        "maxLevel": 23,
+        "rendered": 114,
+        "mode": "follow",
+        "ready": false,
+        "bearingMode": "stale",
+        "t": 32
+      },
+      {
+        "afterFirstScreenshot": 44.9,
+        "tileCount": 471,
+        "levelAtAircraft": 9,
+        "maxLevel": 23,
+        "rendered": 123,
+        "mode": "follow",
+        "ready": false,
+        "bearingMode": "stale",
+        "t": 40
+      },
+      {
+        "afterFirstScreenshot": 56.81,
+        "tileCount": 515,
+        "levelAtAircraft": 9,
+        "maxLevel": 23,
+        "rendered": 131,
+        "mode": "orbit",
+        "ready": false,
+        "bearingMode": "stale",
+        "t": 48
+      },
+      {
+        "afterFirstScreenshot": 76.0,
+        "tileCount": 577,
+        "levelAtAircraft": 9,
+        "maxLevel": 23,
+        "rendered": 143,
+        "mode": "orbit",
+        "ready": false,
+        "bearingMode": "stale",
+        "t": 56
+      },
+      {
+        "afterFirstScreenshot": 88.6,
+        "tileCount": 609,
+        "levelAtAircraft": 9,
+        "maxLevel": 23,
+        "rendered": 151,
+        "mode": "orbit",
+        "ready": true,
+        "bearingMode": "stale",
+        "t": 64
+      },
+      {
+        "afterFirstScreenshot": 89.19,
+        "tileCount": 609,
+        "levelAtAircraft": 9,
+        "maxLevel": 23,
+        "rendered": 151,
+        "mode": "orbit",
+        "ready": true,
+        "bearingMode": "stale",
+        "t": 65
+      }
+    ]
+  },
+  "note": "The desktop follow check reached its 105 second deadline in the first run. The independent second run first showed detailed imagery during Follow. Global readiness occurred later in free view, after the selected report aged out of tracking."
+}

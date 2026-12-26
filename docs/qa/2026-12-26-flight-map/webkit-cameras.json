@@ -1,0 +1,639 @@
+{
+  "webkit": {
+    "checkedAt": "2026-12-26T02:16:57.316479+00:00",
+    "version": "26.5",
+    "nativeHls": "maybe",
+    "unverified": [
+      "live-durban-blue-waters"
+    ],
+    "pageErrors": [],
+    "summary": {
+      "advancing frames": 16,
+      "unverified": 1,
+      "snapshot": 22
+    },
+    "checks": [
+      {
+        "id": "live-jeju-witseoreum",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Video playback",
+        "first": {
+          "seconds": 0,
+          "frames": 0,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "last": {
+          "seconds": 1.397037123,
+          "frames": 36,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "failures": []
+      },
+      {
+        "id": "live-douarnenez-beach",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Live HLS",
+        "first": {
+          "seconds": 22.169819419,
+          "frames": 0,
+          "width": 1920,
+          "height": 1080,
+          "mse": false
+        },
+        "last": {
+          "seconds": 23.665379591,
+          "frames": 15,
+          "width": 1920,
+          "height": 1080,
+          "mse": true
+        },
+        "failures": [
+          "visionenvironnement.quanteec.com Load request cancelled"
+        ]
+      },
+      {
+        "id": "live-penestin-beach",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Connecting",
+        "first": {
+          "seconds": 16.626016,
+          "frames": 0,
+          "width": 2688,
+          "height": 1512,
+          "mse": false
+        },
+        "last": {
+          "seconds": 21.428846423,
+          "frames": 6,
+          "width": 2688,
+          "height": 1512,
+          "mse": true
+        },
+        "failures": []
+      },
+      {
+        "id": "live-tybee-beach",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Video playback",
+        "first": {
+          "seconds": 0.044254069,
+          "frames": 2,
+          "width": 1920,
+          "height": 1080,
+          "mse": false
+        },
+        "last": {
+          "seconds": 1.265863039,
+          "frames": 37,
+          "width": 1920,
+          "height": 1080,
+          "mse": false
+        },
+        "failures": []
+      },
+      {
+        "id": "live-holwerd-waterfront",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Video playback",
+        "first": {
+          "seconds": 0,
+          "frames": 0,
+          "width": 1284,
+          "height": 720,
+          "mse": false
+        },
+        "last": {
+          "seconds": 1.533144336,
+          "frames": 39,
+          "width": 1284,
+          "height": 720,
+          "mse": false
+        },
+        "failures": []
+      },
+      {
+        "id": "live-earnewald-waterfront",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Video playback",
+        "first": {
+          "seconds": 0.419328756,
+          "frames": 11,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "last": {
+          "seconds": 1.650752961,
+          "frames": 42,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "failures": []
+      },
+      {
+        "id": "live-wlng-studio",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Video playback",
+        "first": {
+          "seconds": 7.260341877,
+          "frames": 4,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "last": {
+          "seconds": 8.486933142,
+          "frames": 41,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "failures": []
+      },
+      {
+        "id": "live-camps-bay-beach",
+        "type": "embed",
+        "result": "advancing frames",
+        "label": "IPCamLive player",
+        "first": {
+          "seconds": 5.111171396,
+          "frames": 2,
+          "width": 1920,
+          "height": 1080,
+          "mse": false
+        },
+        "last": {
+          "seconds": 6.139709383,
+          "frames": 9,
+          "width": 1920,
+          "height": 1080,
+          "mse": false
+        },
+        "failures": []
+      },
+      {
+        "id": "live-durban-blue-waters",
+        "type": "embed",
+        "result": "unverified",
+        "label": "Angelcam player",
+        "first": {
+          "seconds": 5.633999,
+          "frames": 1,
+          "width": 256,
+          "height": 144,
+          "mse": true
+        },
+        "last": null,
+        "failures": [
+          "e1-eu8.angelcam.com Load request cancelled"
+        ]
+      },
+      {
+        "id": "live-ohope-beach",
+        "type": "embed",
+        "result": "advancing frames",
+        "label": "Angelcam player",
+        "first": {
+          "seconds": 1.489030067,
+          "frames": 5,
+          "width": 640,
+          "height": 360,
+          "mse": true
+        },
+        "last": {
+          "seconds": 2.72477276,
+          "frames": 24,
+          "width": 640,
+          "height": 360,
+          "mse": true
+        },
+        "failures": []
+      },
+      {
+        "id": "live-portillo-laguna-del-inca",
+        "type": "embed",
+        "result": "advancing frames",
+        "label": "IPCamLive player",
+        "first": {
+          "seconds": 2.45575507,
+          "frames": 11,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "last": {
+          "seconds": 3.688664526,
+          "frames": 42,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "failures": []
+      },
+      {
+        "id": "live-jeju-wanggwalleung",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Video playback",
+        "first": {
+          "seconds": 0,
+          "frames": 0,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "last": {
+          "seconds": 2.337549427,
+          "frames": 12,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "failures": []
+      },
+      {
+        "id": "live-jeju-eoseungsaengak",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Video playback",
+        "first": {
+          "seconds": 0,
+          "frames": 0,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "last": {
+          "seconds": 2.101442109,
+          "frames": 5,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "failures": []
+      },
+      {
+        "id": "live-jeju-road1100",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Video playback",
+        "first": {
+          "seconds": 0,
+          "frames": 0,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "last": {
+          "seconds": 1.286711522,
+          "frames": 37,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "failures": []
+      },
+      {
+        "id": "noaa-brw",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 1920,
+          "imageHeight": 1080
+        },
+        "failures": []
+      },
+      {
+        "id": "noaa-spo",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 1280,
+          "imageHeight": 960
+        },
+        "failures": []
+      },
+      {
+        "id": "geonet-raoulisland",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 640,
+          "imageHeight": 480
+        },
+        "failures": []
+      },
+      {
+        "id": "geonet-whakatane",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 640,
+          "imageHeight": 480
+        },
+        "failures": []
+      },
+      {
+        "id": "geonet-tekaha",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 640,
+          "imageHeight": 480
+        },
+        "failures": []
+      },
+      {
+        "id": "geonet-tongarirotemaaricrater",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 640,
+          "imageHeight": 480
+        },
+        "failures": []
+      },
+      {
+        "id": "geonet-ruapehunorth",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 640,
+          "imageHeight": 480
+        },
+        "failures": []
+      },
+      {
+        "id": "geonet-tongariro",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 640,
+          "imageHeight": 480
+        },
+        "failures": []
+      },
+      {
+        "id": "geonet-ngauruhoe",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 640,
+          "imageHeight": 480
+        },
+        "failures": []
+      },
+      {
+        "id": "geonet-ruapehueast",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 640,
+          "imageHeight": 480
+        },
+        "failures": []
+      },
+      {
+        "id": "geonet-ngauruhoetongariro",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 640,
+          "imageHeight": 480
+        },
+        "failures": []
+      },
+      {
+        "id": "geonet-ruapehusouth",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 640,
+          "imageHeight": 480
+        },
+        "failures": []
+      },
+      {
+        "id": "geonet-taranaki",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 640,
+          "imageHeight": 480
+        },
+        "failures": []
+      },
+      {
+        "id": "noaa-mlo-northcam",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 1920,
+          "imageHeight": 1080
+        },
+        "failures": []
+      },
+      {
+        "id": "noaa-mlo-mkcam",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 1024,
+          "imageHeight": 768
+        },
+        "failures": []
+      },
+      {
+        "id": "fintraffic-C1453301",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 1280,
+          "imageHeight": 720
+        },
+        "failures": []
+      },
+      {
+        "id": "fintraffic-C1453501",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 1280,
+          "imageHeight": 720
+        },
+        "failures": []
+      },
+      {
+        "id": "fintraffic-C1452601",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 1280,
+          "imageHeight": 720
+        },
+        "failures": []
+      },
+      {
+        "id": "fintraffic-C1250901",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 1280,
+          "imageHeight": 720
+        },
+        "failures": []
+      },
+      {
+        "id": "fintraffic-C0355801",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 1280,
+          "imageHeight": 720
+        },
+        "failures": []
+      },
+      {
+        "id": "fintraffic-C0151301",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 1280,
+          "imageHeight": 720
+        },
+        "failures": []
+      },
+      {
+        "id": "fintraffic-C0252900",
+        "type": "snapshot",
+        "result": "snapshot",
+        "label": "Snapshot",
+        "first": null,
+        "last": {
+          "imageWidth": 1280,
+          "imageHeight": 720
+        },
+        "failures": []
+      },
+      {
+        "id": "broadcast-dw-english",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Video playback",
+        "first": {
+          "seconds": 1776.545426886,
+          "frames": 0,
+          "width": 480,
+          "height": 270,
+          "mse": false
+        },
+        "last": {
+          "seconds": 1777.762883124,
+          "frames": 27,
+          "width": 480,
+          "height": 270,
+          "mse": false
+        },
+        "failures": [
+          "dwamdstream102.akamaized.net Load request cancelled"
+        ]
+      },
+      {
+        "id": "tfl-JamCams_00002.00865",
+        "type": "clip",
+        "result": "advancing frames",
+        "label": "Recent clip",
+        "first": {
+          "seconds": 0.531322227,
+          "frames": 14,
+          "width": 352,
+          "height": 288,
+          "mse": false
+        },
+        "last": {
+          "seconds": 1.758042923,
+          "frames": 44,
+          "width": 352,
+          "height": 288,
+          "mse": false
+        },
+        "failures": []
+      },
+      {
+        "id": "caltrans-7-1",
+        "type": "hls",
+        "result": "advancing frames",
+        "label": "Video playback",
+        "first": {
+          "seconds": 0.067,
+          "frames": 2,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "last": {
+          "seconds": 1.30380643,
+          "frames": 20,
+          "width": 1280,
+          "height": 720,
+          "mse": false
+        },
+        "failures": []
+      }
+    ]
+  }
+}

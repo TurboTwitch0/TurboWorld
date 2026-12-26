@@ -1,0 +1,1048 @@
+{
+  "git": "fcc3e6631b7bfc5c97c4ac5ce1f894ce879aca7f",
+  "entry": "index-DbIGhJ-O.js",
+  "start": "2026-12-26T03:22:16Z",
+  "npx tsc --noEmit": {
+    "exit": 0,
+    "messages": []
+  },
+  "npm test": {
+    "exit": 0,
+    "tests": 319,
+    "suites": 0,
+    "pass": 319,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 6646.134584
+  },
+  "npm run build": {
+    "exit": 0,
+    "viteSeconds": 15.35
+  },
+  "node scripts/verify_catalog.js --lookup dist": {
+    "exit": 0,
+    "uniqueRecords": 323540,
+    "bytes": 19314481,
+    "totals": [
+      {
+        "zoom": 0,
+        "tiles": 1,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 1,
+        "tiles": 4,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 2,
+        "tiles": 16,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 3,
+        "tiles": 52,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 4,
+        "tiles": 151,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 5,
+        "tiles": 413,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 6,
+        "tiles": 1146,
+        "places": 237174,
+        "airports": 86366
+      }
+    ],
+    "lookup": {
+      "records": 323540,
+      "aliases": 486321,
+      "buckets": 2039,
+      "bytes": 52026308,
+      "medianBytes": 22694,
+      "maxBytes": 118602
+    },
+    "auditMs": 9962
+  },
+  "assets": {
+    "index": {
+      "asset": "index-DbIGhJ-O.js",
+      "bytes": 411124,
+      "gzipBytes": 133544
+    },
+    "WorldMap": {
+      "asset": "WorldMap-_hr4YbWK.js",
+      "bytes": 1116820,
+      "gzipBytes": 304091
+    },
+    "ImmersiveGlobe": {
+      "asset": "ImmersiveGlobe-BtgdcShN.js",
+      "bytes": 42808,
+      "gzipBytes": 15709
+    },
+    "ImmersiveWorkspace": {
+      "asset": "ImmersiveWorkspace-D3c8w4VZ.js",
+      "bytes": 98631,
+      "gzipBytes": 30530
+    },
+    "deckFlightTrails": {
+      "asset": "deckFlightTrails-C6HF7I3o.js",
+      "bytes": 784205,
+      "gzipBytes": 221724
+    },
+    "hls": {
+      "asset": "hls-39WTWagW.js",
+      "bytes": 596595,
+      "gzipBytes": 186184
+    },
+    "entryCSS": {
+      "asset": "index-CMGXEYQs.css",
+      "bytes": 64543,
+      "gzipBytes": 14343
+    },
+    "javascriptSum": 3425271
+  },
+  "gridAgain": {
+    "startedAt": "2026-12-26T03:23:50.672135+00:00",
+    "count": 2,
+    "pass": 1,
+    "failed": [
+      "globe-route-check:webkit"
+    ],
+    "runs": [
+      {
+        "case": "globe-route-check:webkit",
+        "seconds": 35.4,
+        "exit": 1
+      },
+      {
+        "case": "atlas-label-zoom-check:webkit",
+        "seconds": 10.2,
+        "exit": 0
+      }
+    ],
+    "globe-route-check-webkit": {
+      "engine": "webkit",
+      "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+      "errors": [],
+      "terrain": {
+        "initial": "full",
+        "quality": "auto",
+        "beforeRoute": "reduced",
+        "overview": "ellipsoid",
+        "returned": "reduced"
+      },
+      "390": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 342.9243662393811,
+          "screenY": 325.4025891031167
+        },
+        "dashPixels": 462,
+        "bendPx": 44.9,
+        "labelPixels": [
+          599,
+          569
+        ]
+      },
+      "320": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 273.9525655249184,
+          "screenY": 184.0322218963393
+        },
+        "dashPixels": 478,
+        "bendPx": 35.9,
+        "labelPixels": [
+          535,
+          539
+        ]
+      },
+      "844": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 429.1876000326222,
+          "screenY": 237.8050466264435
+        },
+        "dashPixels": 544,
+        "bendPx": 57.7,
+        "labelPixels": [
+          540,
+          528
+        ]
+      }
+    },
+    "atlas-label-zoom-check-webkit": {
+      "engine": "webkit",
+      "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+      "errors": [],
+      "regional": {
+        "lettering": 3618,
+        "aircraft": 352
+      },
+      "firstReferenceMs": 1686,
+      "pendingAtZoom": 16,
+      "zoomed": {
+        "lettering": 0,
+        "aircraft": 1089
+      },
+      "pending": 16,
+      "loading": {
+        "lettering": 0,
+        "aircraft": 1089
+      },
+      "settled": {
+        "lettering": 1618,
+        "aircraft": 1089
+      },
+      "completed": 184,
+      "passed": true
+    }
+  },
+  "gridExtra": {
+    "startedAt": "2026-12-26T03:26:32.196366+00:00",
+    "count": 1,
+    "pass": 1,
+    "failed": [],
+    "runs": [
+      {
+        "case": "globe-route-check:webkit",
+        "seconds": 31.5,
+        "exit": 0
+      }
+    ],
+    "globe-route-check-webkit": {
+      "engine": "webkit",
+      "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+      "errors": [],
+      "terrain": {
+        "initial": "full",
+        "quality": "auto",
+        "beforeRoute": "reduced",
+        "overview": "ellipsoid",
+        "returned": "reduced",
+        "detail": "full"
+      },
+      "390": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 342.9243662393811,
+          "screenY": 325.4025891031167
+        },
+        "dashPixels": 462,
+        "bendPx": 44.9,
+        "labelPixels": [
+          599,
+          569
+        ]
+      },
+      "320": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 273.9525655249184,
+          "screenY": 184.0322218963393
+        },
+        "dashPixels": 478,
+        "bendPx": 35.9,
+        "labelPixels": [
+          535,
+          539
+        ]
+      },
+      "844": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 429.1876000326222,
+          "screenY": 237.8050466264435
+        },
+        "dashPixels": 544,
+        "bendPx": 57.7,
+        "labelPixels": [
+          540,
+          528
+        ]
+      },
+      "outage": {
+        "id": "789214",
+        "lon": -73.935364,
+        "lat": 40.610229,
+        "sourceLon": -73.935364,
+        "sourceLat": 40.610229,
+        "sourceTime": 1798241287816,
+        "mode": "stale",
+        "screenX": 639.9999999996014,
+        "screenY": 430.0000000027168
+      },
+      "passed": true
+    }
+  },
+  "postGrid": {
+    "startedAt": "2026-12-26T03:27:03.766255+00:00",
+    "count": 2,
+    "pass": 2,
+    "failed": [],
+    "runs": [
+      {
+        "case": "camera-recording-check:phone",
+        "seconds": 42.8,
+        "exit": 0
+      },
+      {
+        "case": "globe-navigation-check:webkit",
+        "seconds": 48.8,
+        "exit": 0
+      }
+    ],
+    "recordingPhone": {
+      "clips": {
+        "Atlas": {
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "87",
+          "alpha_mode": null,
+          "playback": {
+            "chromium": {
+              "endTime": 3.97,
+              "duration": 3.97,
+              "playingAt": 0,
+              "firstFrameTime": 0.027,
+              "seek": {
+                "target": 1.985,
+                "actual": 1.985,
+                "readyState": 4
+              },
+              "frames": 87,
+              "samples": 18
+            },
+            "webkit": {
+              "endTime": 3.974,
+              "duration": 3.97,
+              "playingAt": 0.006235578,
+              "firstFrameTime": 0.027,
+              "seek": {
+                "target": 1.987,
+                "actual": 1.987,
+                "readyState": 4
+              },
+              "frames": 85,
+              "samples": 21
+            }
+          }
+        },
+        "3D": {
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "51",
+          "alpha_mode": null,
+          "playback": {
+            "chromium": {
+              "endTime": 1.695,
+              "duration": 1.695,
+              "playingAt": 0,
+              "firstFrameTime": 0.328,
+              "seek": {
+                "target": 0.8475,
+                "actual": 0.8475,
+                "readyState": 4
+              },
+              "frames": 51,
+              "samples": 8
+            },
+            "webkit": {
+              "endTime": 1.707,
+              "duration": 1.695,
+              "playingAt": 0.004613248,
+              "firstFrameTime": 0.028,
+              "seek": {
+                "target": 0.8535,
+                "actual": 0.8535,
+                "readyState": 4
+              },
+              "frames": 51,
+              "samples": 10
+            }
+          }
+        }
+      },
+      "errors": [],
+      "passed": [
+        "Escape, close and navigation preserve the active Atlas recording",
+        "Backup remains usable, restoration waits for the recording to finish",
+        "Atlas keeps picture and Stop action together on the phone {'video': 1, 'stop': 1}",
+        "Atlas clip plays start to end in chromium: {'endTime': 3.97, 'duration': 3.97, 'playingAt': 0, 'firstFrameTime': 0.027, 'seek': {'target': 1.985, 'actual': 1.985, 'readyState': 4}, 'frames': 87, 'samples': 18}",
+        "Atlas clip plays start to end in webkit: {'endTime': 3.974, 'duration': 3.97, 'playingAt': 0.006235578, 'firstFrameTime': 0.027, 'seek': {'target': 1.987, 'actual': 1.987, 'readyState': 4}, 'frames': 85, 'samples': 21}",
+        "Atlas downloaded and decoded {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '87', 'alpha_mode': None, 'playback': {'chromium': {'endTime': 3.97, 'duration': 3.97, 'playingAt': 0, 'firstFrameTime': 0.027, 'seek': {'target': 1.985, 'actual': 1.985, 'readyState': 4}, 'frames': 87, 'samples': 18}, 'webkit': {'endTime': 3.974, 'duration': 3.97, 'playingAt': 0.006235578, 'firstFrameTime': 0.027, 'seek': {'target': 1.987, 'actual': 1.987, 'readyState': 4}, 'frames': 85, 'samples': 21}}}",
+        "Selected camera survives Atlas → 3D and recording locks the map and source switches",
+        "3D keeps picture and Stop action together on the phone {'video': 1, 'stop': 1}",
+        "3D clip plays start to end in chromium: {'endTime': 1.695, 'duration': 1.695, 'playingAt': 0, 'firstFrameTime': 0.328, 'seek': {'target': 0.8475, 'actual': 0.8475, 'readyState': 4}, 'frames': 51, 'samples': 8}",
+        "3D clip plays start to end in webkit: {'endTime': 1.707, 'duration': 1.695, 'playingAt': 0.004613248, 'firstFrameTime': 0.028, 'seek': {'target': 0.8535, 'actual': 0.8535, 'readyState': 4}, 'frames': 51, 'samples': 10}",
+        "3D downloaded and decoded {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '51', 'alpha_mode': None, 'playback': {'chromium': {'endTime': 1.695, 'duration': 1.695, 'playingAt': 0, 'firstFrameTime': 0.328, 'seek': {'target': 0.8475, 'actual': 0.8475, 'readyState': 4}, 'frames': 51, 'samples': 8}, 'webkit': {'endTime': 1.707, 'duration': 1.695, 'playingAt': 0.004613248, 'firstFrameTime': 0.028, 'seek': {'target': 0.8535, 'actual': 0.8535, 'readyState': 4}, 'frames': 51, 'samples': 10}}}",
+        "Camera is playable again on return to Atlas"
+      ],
+      "AtlasVisible": {
+        "video": 1,
+        "stop": 1
+      },
+      "3DVisible": {
+        "video": 1,
+        "stop": 1
+      }
+    },
+    "navigation": {
+      "engine": "webkit",
+      "errors": [],
+      "views": {
+        "initial": {
+          "lon": -74,
+          "lat": 40.70000000000001,
+          "height": 2399999.9999993085,
+          "heading": 360,
+          "pitch": -90
+        },
+        "right": {
+          "lon": -69.46340446588825,
+          "lat": 40.611137823205794,
+          "height": 2399999.9999986165,
+          "heading": 2.9482103255508556,
+          "pitch": -89.99021513518476
+        },
+        "back": {
+          "lon": -74.00002421149271,
+          "lat": 40.699999998356574,
+          "height": 2399999.999997925,
+          "heading": 359.9999842250605,
+          "pitch": -90
+        },
+        "up": {
+          "lon": -74.00002553128687,
+          "lat": 44.151054086748914,
+          "height": 2399999.9999972,
+          "heading": 359.9999833355484,
+          "pitch": -89.99790680260986
+        },
+        "down": {
+          "lon": -74.0000242119322,
+          "lat": 40.70121245820031,
+          "height": 2399999.999996509,
+          "heading": 359.99998422477427,
+          "pitch": -89.99999914622636
+        },
+        "keyboardZoom": {
+          "lon": -74.00002420125158,
+          "lat": 40.68877368627928,
+          "height": 711111.0144368391,
+          "heading": 359.9999842317417,
+          "pitch": -89.95458092659905
+        },
+        "keyboardReturn": {
+          "lon": -74.00002420390199,
+          "lat": 40.69186235545689,
+          "height": 1066666.557660956,
+          "heading": 359.99998423001364,
+          "pitch": -89.96585771376851
+        },
+        "buttonReturn": {
+          "lon": -74.00002421192488,
+          "lat": 40.70120394593312,
+          "height": 2398568.523709456,
+          "heading": 359.99998422477904,
+          "pitch": -89.99996997191788
+        },
+        "reducedMotion": {
+          "lon": -69.45732597715968,
+          "lat": 40.61212171599342,
+          "height": 2401765.7309822906,
+          "heading": 2.952231063152037,
+          "pitch": -89.99020301465782
+        },
+        "drag": {
+          "lon": -73.04604909039728,
+          "lat": 40.9996255512907,
+          "height": 2401908.6738601984,
+          "heading": 2.952231063113362,
+          "pitch": -89.99018765208686
+        }
+      },
+      "passed": true
+    }
+  },
+  "detail": {
+    "exit": 0,
+    "report": {
+      "engine": "webkit",
+      "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+      "errors": [],
+      "terrain": {
+        "initial": "full",
+        "quality": "native",
+        "beforeRoute": "full",
+        "overview": "ellipsoid",
+        "returned": "full",
+        "detail": "full"
+      },
+      "beforeRoute": [
+        {
+          "t": 689,
+          "state": "///unidentified"
+        },
+        {
+          "t": 793,
+          "state": "orbit//native/unidentified"
+        },
+        {
+          "t": 992,
+          "state": "orbit/full/native/unidentified"
+        },
+        {
+          "t": 13808,
+          "state": "follow/full/native/unidentified"
+        }
+      ],
+      "390": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 342.9243662393811,
+          "screenY": 325.4025891031167
+        },
+        "dashPixels": 462,
+        "bendPx": 44.9,
+        "labelPixels": [
+          599,
+          569
+        ]
+      },
+      "320": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 273.9525655249184,
+          "screenY": 184.0322218963393
+        },
+        "dashPixels": 343,
+        "bendPx": 36.5,
+        "labelPixels": [
+          521,
+          539
+        ]
+      },
+      "844": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 429.1876000326222,
+          "screenY": 237.8050466264435
+        },
+        "dashPixels": 544,
+        "bendPx": 57.7,
+        "labelPixels": [
+          540,
+          528
+        ]
+      },
+      "beforeEscape": [
+        {
+          "t": 689,
+          "state": "///unidentified"
+        },
+        {
+          "t": 793,
+          "state": "orbit//native/unidentified"
+        },
+        {
+          "t": 992,
+          "state": "orbit/full/native/unidentified"
+        },
+        {
+          "t": 13808,
+          "state": "follow/full/native/unidentified"
+        },
+        {
+          "t": 15575,
+          "state": "follow/ellipsoid/native/unidentified"
+        },
+        {
+          "t": 16056,
+          "state": "orbit/ellipsoid/native/unidentified"
+        }
+      ],
+      "outage": {
+        "id": "789214",
+        "lon": -73.935364,
+        "lat": 40.610229,
+        "sourceLon": -73.935364,
+        "sourceLat": 40.610229,
+        "sourceTime": 1798241287816,
+        "mode": "stale",
+        "screenX": 640.0000000008125,
+        "screenY": 430.0000000027168
+      },
+      "passed": true,
+      "history": [
+        {
+          "t": 689,
+          "state": "///unidentified"
+        },
+        {
+          "t": 793,
+          "state": "orbit//native/unidentified"
+        },
+        {
+          "t": 992,
+          "state": "orbit/full/native/unidentified"
+        },
+        {
+          "t": 13808,
+          "state": "follow/full/native/unidentified"
+        },
+        {
+          "t": 15575,
+          "state": "follow/ellipsoid/native/unidentified"
+        },
+        {
+          "t": 16056,
+          "state": "orbit/ellipsoid/native/unidentified"
+        },
+        {
+          "t": 24178,
+          "state": "orbit/full/native/unidentified"
+        },
+        {
+          "t": 24759,
+          "state": "follow/full/native/unidentified"
+        }
+      ]
+    }
+  },
+  "adaptiveFollow": {
+    "errors": [],
+    "entry": "index-DbIGhJ-O.js",
+    "fps": 1.89,
+    "allFps": 2.41,
+    "sizes": [
+      "1920x1080"
+    ],
+    "rest": {
+      "quality": "auto",
+      "renderer": "unidentified",
+      "grid": "reduced",
+      "visual": "symbol",
+      "ready": true,
+      "selected": "c05004",
+      "motion": "estimated",
+      "stamp": 1798252365657,
+      "position": [
+        760.237343115102,
+        342.24355798217107
+      ],
+      "count": 164,
+      "width": 1920,
+      "height": 1080,
+      "mode": "orbit",
+      "calls": [
+        0,
+        1,
+        2,
+        4,
+        6,
+        7,
+        8,
+        10,
+        11,
+        11
+      ],
+      "playbackMs": 78667,
+      "jsMs": 78706
+    },
+    "detail": {
+      "quality": "native",
+      "renderer": "unidentified",
+      "grid": "full",
+      "visual": "symbol",
+      "ready": false,
+      "selected": "c05004",
+      "motion": "stale",
+      "stamp": 1798252365657,
+      "position": [
+        434.768087874931,
+        20.10496657917247
+      ],
+      "count": 168,
+      "width": 1920,
+      "height": 1080,
+      "mode": "orbit",
+      "calls": [
+        0,
+        1,
+        2,
+        4,
+        6,
+        7,
+        8,
+        10,
+        11,
+        11
+      ],
+      "playbackMs": 81589,
+      "jsMs": 81627
+    },
+    "passed": true
+  },
+  "gridFast": {
+    "exit": 1,
+    "method": "Click the report summary and reference buttons as soon as each is mounted. Use the existing three-screen check, Escape, outage and Detail checks.",
+    "report": {
+      "engine": "webkit",
+      "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+      "errors": [],
+      "terrain": {
+        "initial": "full",
+        "quality": "auto"
+      },
+      "opening": {
+        "grid": "full",
+        "flight": "CPA840\nAltitude\n13,5",
+        "action": "Route",
+        "title": "View great-circle reference on the map"
+      }
+    },
+    "diagnostic": "The first supplemental check assumed the 3D Route tooltip contained the word Follow. Only Atlas uses that tooltip. The second checks the pressed Follow control and the actual callsign."
+  },
+  "gridFast2": {
+    "exit": 0,
+    "method": "Click the report summary and reference buttons as soon as each is mounted. Use the existing three-screen check, Escape, outage and Detail checks.",
+    "report": {
+      "engine": "webkit",
+      "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+      "errors": [],
+      "terrain": {
+        "initial": "full",
+        "quality": "auto",
+        "beforeRoute": "full",
+        "overview": "ellipsoid",
+        "returned": "full",
+        "detail": "full"
+      },
+      "opening": {
+        "grid": "full",
+        "flight": "CPA840\nAltitude\n13,5",
+        "action": "Route",
+        "title": "View great-circle reference on the map",
+        "follow": true
+      },
+      "390": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 342.9243662393811,
+          "screenY": 325.4025891031167
+        },
+        "dashPixels": 462,
+        "bendPx": 44.9,
+        "labelPixels": [
+          599,
+          569
+        ]
+      },
+      "320": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 273.95256552491827,
+          "screenY": 184.0322218963393
+        },
+        "dashPixels": 478,
+        "bendPx": 35.9,
+        "labelPixels": [
+          535,
+          539
+        ]
+      },
+      "844": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 429.1876000326222,
+          "screenY": 237.8050466264435
+        },
+        "dashPixels": 544,
+        "bendPx": 57.7,
+        "labelPixels": [
+          540,
+          528
+        ]
+      },
+      "outage": {
+        "id": "789214",
+        "lon": -73.935364,
+        "lat": 40.610229,
+        "sourceLon": -73.935364,
+        "sourceLat": 40.610229,
+        "sourceTime": 1798241287816,
+        "mode": "stale",
+        "screenX": 639.999999999935,
+        "screenY": 430.0000000027168
+      },
+      "passed": true
+    }
+  },
+  "immediate": {
+    "exit": 0,
+    "report": {
+      "engine": "webkit",
+      "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+      "errors": [],
+      "terrain": {
+        "initial": "full",
+        "quality": "auto",
+        "beforeRoute": "full",
+        "overview": "ellipsoid",
+        "returned": "full",
+        "detail": "full"
+      },
+      "opening": {
+        "grid": "full",
+        "flight": "CPA840",
+        "action": "Route",
+        "follow": true
+      },
+      "390": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 342.9243662393811,
+          "screenY": 325.4025891031167
+        },
+        "dashPixels": 462,
+        "bendPx": 44.9,
+        "labelPixels": [
+          599,
+          569
+        ]
+      },
+      "320": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 273.95256552491827,
+          "screenY": 184.0322218963393
+        },
+        "dashPixels": 478,
+        "bendPx": 35.9,
+        "labelPixels": [
+          535,
+          539
+        ]
+      },
+      "844": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 429.1876000326222,
+          "screenY": 237.8050466264435
+        },
+        "dashPixels": 544,
+        "bendPx": 57.7,
+        "labelPixels": [
+          540,
+          528
+        ]
+      },
+      "outage": {
+        "id": "789214",
+        "lon": -73.935364,
+        "lat": 40.610229,
+        "sourceLon": -73.935364,
+        "sourceLat": 40.610229,
+        "sourceTime": 1798241287816,
+        "mode": "stale",
+        "screenX": 640.000000000138,
+        "screenY": 430
+      },
+      "passed": true
+    }
+  },
+  "expandedReport": {
+    "exit": 0,
+    "report": {
+      "engine": "webkit",
+      "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+      "errors": [],
+      "terrain": {
+        "initial": "full",
+        "quality": "auto",
+        "beforeRoute": "full",
+        "overview": "ellipsoid",
+        "returned": "full",
+        "detail": "full"
+      },
+      "390": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 342.9243662393811,
+          "screenY": 325.4025891031167
+        },
+        "dashPixels": 462,
+        "bendPx": 44.9,
+        "labelPixels": [
+          599,
+          569
+        ]
+      },
+      "320": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 273.95256552491827,
+          "screenY": 184.0322218963393
+        },
+        "dashPixels": 478,
+        "bendPx": 35.9,
+        "labelPixels": [
+          535,
+          539
+        ]
+      },
+      "844": {
+        "sample": {
+          "id": "789214",
+          "lon": -73.92590638915203,
+          "lat": 40.59149004784511,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 429.1876000326222,
+          "screenY": 237.8050466264435
+        },
+        "dashPixels": 544,
+        "bendPx": 57.7,
+        "labelPixels": [
+          540,
+          528
+        ]
+      },
+      "outage": {
+        "id": "789214",
+        "lon": -73.935364,
+        "lat": 40.610229,
+        "sourceLon": -73.935364,
+        "sourceLat": 40.610229,
+        "sourceTime": 1798241287816,
+        "mode": "stale",
+        "screenX": 640.000000000138,
+        "screenY": 430
+      },
+      "passed": true
+    }
+  }
+}

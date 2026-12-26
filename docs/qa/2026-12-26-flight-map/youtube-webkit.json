@@ -1,0 +1,323 @@
+{
+  "operatorSource": "https://seetheview.com/cam/1054/praia-dos-artistas-forte-dos-reis-magos-ponte-newton-navarro-natal-live",
+  "natalPublicPlayer": {
+    "checkedAt": "2026-12-26T01:43:26.237415+00:00",
+    "status": {
+      "live-natal-panorama-previous": {
+        "target": "REMzX0-Sths",
+        "title": "",
+        "author": "",
+        "video_id": "REMzX0-Sths",
+        "isPlayable": false,
+        "isLive": false,
+        "isWindowedLive": false,
+        "errorCode": "auth",
+        "isPremiere": false,
+        "isListed": false,
+        "ready": true,
+        "err": 150
+      },
+      "live-natal-panorama-published": {
+        "target": "Sg-USo5UUew",
+        "title": "Vista Panorâmica da Praia dos Artistas, Praia do Meio, Forte dos Reis Magos e Ponte Newton Navarro.",
+        "author": "FVF DRONE LIVES 24H",
+        "video_id": "Sg-USo5UUew",
+        "isPlayable": true,
+        "isLive": true,
+        "isWindowedLive": false,
+        "errorCode": null,
+        "isPremiere": false,
+        "isListed": true,
+        "ready": true
+      }
+    }
+  },
+  "beforeChromium": {
+    "count": 16,
+    "summary": "16 / 16 sources\n0 playing · 0 live",
+    "verified": [],
+    "claimedLive": 0,
+    "elapsed": 28.5,
+    "errors": [],
+    "frames": {},
+    "labels": {
+      "live-sydney-harbour": "Stream unavailable",
+      "live-airlie-beach": "Stream unavailable",
+      "live-auckland-viaduct": "Stream unavailable",
+      "live-knysna-yacht-club": "Stream unavailable",
+      "live-naledi-dam": "Stream unavailable",
+      "live-natal-panorama": "Stream unavailable",
+      "live-buenos-aires-obelisco": "Stream unavailable",
+      "live-koh-samui-bang-po": "Stream unavailable",
+      "live-vancouver-english-bay": "Stream unavailable",
+      "live-toronto-skyline": "Stream unavailable",
+      "live-nazare-coast": "Stream unavailable",
+      "live-ol-donyo-waterhole": "Stream unavailable",
+      "live-kalahari-desert": "Stream unavailable",
+      "live-shibuya-crossing": "Stream unavailable",
+      "live-funchal-marina": "Stream unavailable",
+      "live-fort-myers-beach": "Stream unavailable"
+    },
+    "playerMetadata": {
+      "live-sydney-harbour": {
+        "videoId": "5uZa3-RMFos",
+        "operator": "WebcamSydney",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-airlie-beach": {
+        "videoId": "7EqdsR1KAq0",
+        "operator": "Whitsunday Reflections",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-auckland-viaduct": {
+        "videoId": "wVtzYZkjQS8",
+        "operator": "Auckland Viaduct View",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-knysna-yacht-club": {
+        "videoId": "SPj9QbsACo4",
+        "operator": "TCS Live",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-naledi-dam": {
+        "videoId": "S4GIPXZnQTM",
+        "operator": "Africam",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-natal-panorama": {
+        "videoId": "REMzX0-Sths",
+        "operator": "",
+        "isLive": false,
+        "isPlayable": false,
+        "playerError": 150
+      },
+      "live-buenos-aires-obelisco": {
+        "videoId": "1aEodCn83mI",
+        "operator": "ARGENTINA NEWS",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-koh-samui-bang-po": {
+        "videoId": "lB7qoou_-hc",
+        "operator": "STREETS OF THAILAND",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-vancouver-english-bay": {
+        "videoId": "3wksap3cIDo",
+        "operator": "Bluemist",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-toronto-skyline": {
+        "videoId": "bbjwotvAvDM",
+        "operator": "TorontoLive4k",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-nazare-coast": {
+        "videoId": "_Gi8UC_HPKM",
+        "operator": "Explore Big Surf, Beaches and Sunsets",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-ol-donyo-waterhole": {
+        "videoId": "XsOU8JnEpNM",
+        "operator": "Africam",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-kalahari-desert": {
+        "videoId": "ME0dPuBtzug",
+        "operator": "NamibiaCam",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-shibuya-crossing": {
+        "videoId": "dfVK7ld38Ys",
+        "operator": "FNNプライムオンライン",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-funchal-marina": {
+        "videoId": "sf8BtlhCHo4",
+        "operator": "Madeira-Web",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-fort-myers-beach": {
+        "videoId": "nj9jdOXXhEo",
+        "operator": "Visit Fort Myers",
+        "isLive": true,
+        "isPlayable": true
+      }
+    },
+    "source": "1770ceb",
+    "metadataPlayableAndLive": 15,
+    "uniqueFailedHostStatusPairs": [
+      {
+        "host": "*.googlevideo.com",
+        "cause": "net::ERR_TUNNEL_CONNECTION_FAILED",
+        "count": 27
+      },
+      {
+        "host": "www.youtube-nocookie.com",
+        "cause": "net::ERR_ABORTED",
+        "count": 1
+      }
+    ]
+  },
+  "afterWebKit": {
+    "engine": "webkit",
+    "version": "26.5",
+    "count": 16,
+    "summary": "16 / 16 sources\n0 playing · 0 live",
+    "verified": [],
+    "claimedLive": 0,
+    "elapsed": 27.7,
+    "frames": {},
+    "labels": {
+      "live-sydney-harbour": "Stream unavailable",
+      "live-airlie-beach": "Stream unavailable",
+      "live-auckland-viaduct": "Stream unavailable",
+      "live-knysna-yacht-club": "Stream unavailable",
+      "live-naledi-dam": "Stream unavailable",
+      "live-natal-panorama": "Stream unavailable",
+      "live-buenos-aires-obelisco": "Stream unavailable",
+      "live-koh-samui-bang-po": "Stream unavailable",
+      "live-vancouver-english-bay": "Stream unavailable",
+      "live-toronto-skyline": "Stream unavailable",
+      "live-nazare-coast": "Stream unavailable",
+      "live-ol-donyo-waterhole": "Stream unavailable",
+      "live-kalahari-desert": "Stream unavailable",
+      "live-shibuya-crossing": "Stream unavailable",
+      "live-funchal-marina": "Stream unavailable",
+      "live-fort-myers-beach": "Stream unavailable"
+    },
+    "playerMetadata": {
+      "live-sydney-harbour": {
+        "videoId": "5uZa3-RMFos",
+        "operator": "WebcamSydney",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-airlie-beach": {
+        "videoId": "7EqdsR1KAq0",
+        "operator": "Whitsunday Reflections",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-auckland-viaduct": {
+        "videoId": "wVtzYZkjQS8",
+        "operator": "Auckland Viaduct View",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-knysna-yacht-club": {
+        "videoId": "SPj9QbsACo4",
+        "operator": "TCS Live",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-naledi-dam": {
+        "videoId": "S4GIPXZnQTM",
+        "operator": "Africam",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-natal-panorama": {
+        "videoId": "Sg-USo5UUew",
+        "operator": "FVF DRONE LIVES 24H",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-buenos-aires-obelisco": {
+        "videoId": "1aEodCn83mI",
+        "operator": "ARGENTINA NEWS",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-koh-samui-bang-po": {
+        "videoId": "lB7qoou_-hc",
+        "operator": "STREETS OF THAILAND",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-vancouver-english-bay": {
+        "videoId": "3wksap3cIDo",
+        "operator": "Bluemist",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-toronto-skyline": {
+        "videoId": "bbjwotvAvDM",
+        "operator": "TorontoLive4k",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-nazare-coast": {
+        "videoId": "_Gi8UC_HPKM",
+        "operator": "Explore Big Surf, Beaches and Sunsets",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-ol-donyo-waterhole": {
+        "videoId": "XsOU8JnEpNM",
+        "operator": "Africam",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-kalahari-desert": {
+        "videoId": "ME0dPuBtzug",
+        "operator": "NamibiaCam",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-shibuya-crossing": {
+        "videoId": "dfVK7ld38Ys",
+        "operator": "FNNプライムオンライン",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-funchal-marina": {
+        "videoId": "sf8BtlhCHo4",
+        "operator": "Madeira-Web",
+        "isLive": true,
+        "isPlayable": true
+      },
+      "live-fort-myers-beach": {
+        "videoId": "nj9jdOXXhEo",
+        "operator": "Visit Fort Myers",
+        "isLive": true,
+        "isPlayable": true
+      }
+    },
+    "source": "da5483b",
+    "metadataPlayableAndLive": 16,
+    "uniqueFailedHostStatusPairs": [
+      {
+        "host": "*.googlevideo.com",
+        "cause": "Origin https://www.youtube-nocookie.com is not allowed by Access-Control-Allow-Origin. Status code: 403",
+        "count": 26
+      },
+      {
+        "host": "i.ytimg.com",
+        "cause": "403",
+        "count": 1
+      }
+    ],
+    "exit": 1,
+    "pageErrorSummary": {
+      "count": 76,
+      "resource": "*.googlevideo.com/videoplayback",
+      "reason": "Access control checks",
+      "urls": "Temporary URL parameters removed"
+    }
+  },
+  "note": "A player metadata response alone never counts as motion. Hosts are grouped by response. Each case requires 16 players with increasing presentation time and frame count."
+}

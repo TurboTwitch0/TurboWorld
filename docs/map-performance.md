@@ -1,10 +1,42 @@
 # Map performance and catalogue validation
 
-[December verification](qa/2026-12-22/README.md) · [Earlier comparison](qa/2026-12-21-audit/README.md) · [Data and licensing](catalog-sources.md)
+[Flight map checks](qa/2026-12-26-flight-map/README.md) · [Previous verification](qa/2026-12-22/README.md) · [Earlier comparison](qa/2026-12-21-audit/README.md) · [Data and licensing](catalog-sources.md)
 
 The PMTiles archive contains **323,540 unique records**, including 237,174 GeoNames populated places and 86,366 OurAirports records. Zooms 0–5 use aggregates and zoom 6 stores the individual features. Original coordinates remain in properties. Run `node scripts/verify_catalog.js --lookup dist` after building to verify the checksum, decoded totals and generated aliases. Search fetches a routing table and the appropriate name bucket, retaining up to five recent buckets. The full index stays off the startup path.
 
 Aircraft icons use observed positions, true heading when available and ground track otherwise. Short forward estimates use reported track and speed and stop after 15 seconds of source age. History and alerts use the observations. Flights and ISS target eight-second polls with five-second server caches. Inactive tabs suspend automatic work. Lighting, terrain and resolution depend on the renderer. Adaptive reduces geometry work on software renderers. Detail and 4K remain selectable.
+
+## Flight map measurements on 26 December
+
+With THY1 selected from the [same archived scan](../tests/fixtures/flight-replay.json), Atlas at 1440×1000 reduced the flight card from 360×636 to 342×350 CSS pixels. The list rows decreased from 134 to 68 pixels high. Hiding the list expanded the map from 1,040 to 1,374 pixels wide. On the shortest phone the card grew by 21 pixels to keep all five actions accessible. Collapsing search still freed 5,608 square pixels overall. The [layout measurements](qa/2026-12-26-flight-map/layout-comparison.json) use the bounding rectangles of the search control and flight card.
+
+| Viewport | Card area change | Area freed by card and search together |
+| --- | ---: | ---: |
+| 1440×1000 | −47.7% | 109,111 px² |
+| 390×844 | −23.9% | 31,743 px² |
+| 320×568 | +12.0% | 5,608 px² |
+| 844×390 | −9.2% | 26,153 px² |
+
+The [four-run comparison](qa/2026-12-26-flight-map/interaction-comparison.json) ran builds `2eebb6a` and `1770ceb` in A–B–B–A order with 350 initial reports and network map tiles. Chromium used SwiftShader. Average animation callbacks per second were 24.69 and 24.79. Long tasks totalled 6.75 and 6.58 seconds per run. Sampled peak JavaScript heap was 50.37 and 49.03 MB, settling at 18.07 and 18.06 MB. The runs varied too much to infer a speedup. They predate the later 3D model and direction caption.
+
+The [build measurements](qa/2026-12-26-flight-map/build.json) compare identical gzip settings. At `da5483b` the main entry grew by 5,568 compressed bytes and the MapLibre module by 2,639. The 71,884-byte jet uses one glTF primitive. Nearby aircraft reuse the original 10,820-byte model. The 64,668-byte helicopter uses its own rotor animation. These files are separate from the entry script.
+
+### WebKit Follow at 1920×1080
+
+The [ROU1842 comparison](qa/2026-12-26-flight-map/webkit-motion.json) used a 1920×1080 window, a device scale of 1, and an isolated WebKit 26.5 process for each run. It replayed 12 successive regional ADS-B responses captured about six seconds apart. The camera followed an aircraft travelling over Pennsylvania. The test counted Cesium post-render events against elapsed wall time, beginning when the model appeared. Terrain and imagery came from the live services.
+
+| Experiment | Drawing buffer | FPS over about 40 s | FPS after 10.5 s |
+| --- | --- | ---: | ---: |
+| Baseline | 1920×1080 | 1.42 | 1.20 |
+| Smaller buffer with a larger screen space error | 1280×720 | 1.55 | 1.25 |
+| Smaller buffer, larger screen space error and lighter terrain | 1280×720 | 3.30 | 2.70 |
+| Baseline repeated | 1920×1080 | 1.41 | 1.15 |
+| Lighter terrain only | 1920×1080 | 2.41 | 1.92 |
+| Lighter terrain and a larger screen space error | 1920×1080 | 2.41 | 1.79 |
+| Adaptive mode on `4bb8db8` | 1920×1080 | 2.34 | 1.77 |
+| Adaptive mode after the route correction on `fcc3e66` | 1920×1080 | 2.41 | 1.89 |
+
+The [callsign crops](qa/2026-12-26-flight-map/README.md#keeping-the-aircraft-legible-on-slower-devices) show why the default keeps the full buffer in this case. The lighter terrain prototype delivered 2.41 fps. The [first Adaptive build](qa/2026-12-26-flight-map/plane-adaptive.png) measured 2.34 fps, about 65% higher than the initial 1.42 fps. After 10.5 seconds it averaged 1.77 fps versus 1.20 fps. The absolute rate was still slow. Increasing the screen space error did not improve the mean for the full buffer with lighter terrain. These results cannot predict device GPU performance. The first Adaptive build reported the globe tiles loaded at 39.636 seconds. The [route correction](qa/2026-12-26-flight-map/plane-final.png) measured 2.41 fps, roughly 70% higher than the initial run. It reported the globe tiles loaded at 40.735 seconds. Both kept the 1920×1080 drawing buffer and restored the full terrain grid in Detail mode. Differences between the two Adaptive measurements fall within the variability of these short runs.
 
 ## Build size on 22 December
 

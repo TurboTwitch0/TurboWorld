@@ -1,0 +1,13 @@
+{
+  "errors": [],
+  "checks": [
+    "A real selected aircraft keeps its bright symbol through a failed 3D asset request",
+    "Opening Reports & aircraft info still leaves the plane visible above the 320px sheet",
+    "The local 3D model and real satellite tiles load in Follow",
+    "Cockpit retains the aircraft, exposes the ground and leaves the centre free of the model"
+  ],
+  "modelStatuses": [
+    503,
+    200
+  ]
+}

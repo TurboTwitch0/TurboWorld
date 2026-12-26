@@ -1,0 +1,1049 @@
+{
+  "summary": {
+    "3d": {
+      "comparisons": 75,
+      "medianAngularErrorDegrees": 1.49,
+      "counts": [
+        {
+          "level": "wide",
+          "shown": 5,
+          "painted": 5,
+          "matched": 5,
+          "reports": 344
+        },
+        {
+          "level": "regional",
+          "shown": 20,
+          "painted": 20,
+          "matched": 20,
+          "reports": 350
+        },
+        {
+          "level": "near",
+          "shown": 65,
+          "painted": 65,
+          "matched": 65,
+          "reports": 350
+        }
+      ]
+    },
+    "atlas": {
+      "comparisons": 51,
+      "medianAngularErrorDegrees": 0.95,
+      "counts": [
+        {
+          "level": "wide",
+          "shown": 1,
+          "painted": 1,
+          "matched": 1,
+          "reports": 349
+        },
+        {
+          "level": "regional",
+          "shown": 10,
+          "painted": 10,
+          "matched": 10,
+          "reports": 350
+        },
+        {
+          "level": "near",
+          "shown": 54,
+          "painted": 54,
+          "matched": 54,
+          "reports": 350
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "map": "3d",
+      "level": "wide",
+      "scale": 4800000,
+      "reports": 344,
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 1000
+      },
+      "shown": 5,
+      "pixels": 5,
+      "silhouettes": 5,
+      "orientations": [
+        {
+          "id": "a0b7df",
+          "heading": 102.53,
+          "measured": 105,
+          "difference": 2.47,
+          "residual": 0.091
+        },
+        {
+          "id": "06a126",
+          "heading": 269.86,
+          "measured": 270,
+          "difference": 0.14,
+          "residual": 0.098
+        }
+      ]
+    },
+    {
+      "map": "3d",
+      "level": "regional",
+      "scale": 2133105.4,
+      "reports": 350,
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 1000
+      },
+      "shown": 20,
+      "pixels": 20,
+      "silhouettes": 20,
+      "orientations": [
+        {
+          "id": "495304",
+          "heading": 291.38,
+          "measured": 291,
+          "difference": 0.38,
+          "residual": 0.084
+        },
+        {
+          "id": "a8b46e",
+          "heading": 206.87,
+          "measured": 207,
+          "difference": 0.13,
+          "residual": 0.102
+        },
+        {
+          "id": "06a126",
+          "heading": 270,
+          "measured": 270,
+          "difference": 0,
+          "residual": 0.109
+        },
+        {
+          "id": "a0b7df",
+          "heading": 102.61,
+          "measured": 105,
+          "difference": 2.39,
+          "residual": 0.092
+        },
+        {
+          "id": "4cab80",
+          "heading": 29.26,
+          "measured": 27,
+          "difference": 2.26,
+          "residual": 0.079
+        },
+        {
+          "id": "a224f9",
+          "heading": 26.41,
+          "measured": 27,
+          "difference": 0.59,
+          "residual": 0.101
+        },
+        {
+          "id": "a6eb1e",
+          "heading": 18.37,
+          "measured": 18,
+          "difference": 0.37,
+          "residual": 0.089
+        },
+        {
+          "id": "a13af4",
+          "heading": 280.81,
+          "measured": 282,
+          "difference": 1.19,
+          "residual": 0.082
+        },
+        {
+          "id": "424508",
+          "heading": 298.85,
+          "measured": 300,
+          "difference": 1.15,
+          "residual": 0.113
+        },
+        {
+          "id": "a0bf90",
+          "heading": 76.53,
+          "measured": 78,
+          "difference": 1.47,
+          "residual": 0.084
+        },
+        {
+          "id": "a1244d",
+          "heading": 347.02,
+          "measured": 345,
+          "difference": 2.02,
+          "residual": 0.094
+        },
+        {
+          "id": "aa2184",
+          "heading": 25.35,
+          "measured": 27,
+          "difference": 1.65,
+          "residual": 0.105
+        }
+      ]
+    },
+    {
+      "map": "3d",
+      "level": "near",
+      "scale": 947999.7,
+      "reports": 350,
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 1000
+      },
+      "shown": 65,
+      "pixels": 65,
+      "silhouettes": 65,
+      "orientations": [
+        {
+          "id": "39b44e",
+          "heading": 50.49,
+          "measured": 51,
+          "difference": 0.51,
+          "residual": 0.116
+        },
+        {
+          "id": "a37616",
+          "heading": 56.68,
+          "measured": 60,
+          "difference": 3.32,
+          "residual": 0.118
+        },
+        {
+          "id": "c07e62",
+          "heading": 344.98,
+          "measured": 345,
+          "difference": 0.02,
+          "residual": 0.077
+        },
+        {
+          "id": "c060b8",
+          "heading": 286.13,
+          "measured": 285,
+          "difference": 1.13,
+          "residual": 0.084
+        },
+        {
+          "id": "a2da8f",
+          "heading": 220.16,
+          "measured": 222,
+          "difference": 1.84,
+          "residual": 0.108
+        },
+        {
+          "id": "a36b50",
+          "heading": 40.45,
+          "measured": 39,
+          "difference": 1.45,
+          "residual": 0.096
+        },
+        {
+          "id": "a273f5",
+          "heading": 280.71,
+          "measured": 282,
+          "difference": 1.29,
+          "residual": 0.075
+        },
+        {
+          "id": "ac7a5e",
+          "heading": 102.05,
+          "measured": 105,
+          "difference": 2.95,
+          "residual": 0.073
+        },
+        {
+          "id": "a8c88f",
+          "heading": 50.09,
+          "measured": 48,
+          "difference": 2.09,
+          "residual": 0.12
+        },
+        {
+          "id": "a59601",
+          "heading": 96.04,
+          "measured": 93,
+          "difference": 3.04,
+          "residual": 0.102
+        },
+        {
+          "id": "a0b7df",
+          "heading": 102.61,
+          "measured": 108,
+          "difference": 5.39,
+          "residual": 0.095
+        },
+        {
+          "id": "a6ee8e",
+          "heading": 175.12,
+          "measured": 174,
+          "difference": 1.12,
+          "residual": 0.063
+        },
+        {
+          "id": "76cef9",
+          "heading": 3.73,
+          "measured": 6,
+          "difference": 2.27,
+          "residual": 0.115
+        },
+        {
+          "id": "a6eacf",
+          "heading": 269.4,
+          "measured": 273,
+          "difference": 3.6,
+          "residual": 0.097
+        },
+        {
+          "id": "a0e59f",
+          "heading": 42.96,
+          "measured": 45,
+          "difference": 2.04,
+          "residual": 0.124
+        },
+        {
+          "id": "a8b46e",
+          "heading": 206.87,
+          "measured": 207,
+          "difference": 0.13,
+          "residual": 0.083
+        },
+        {
+          "id": "a611db",
+          "heading": 88.46,
+          "measured": 90,
+          "difference": 1.54,
+          "residual": 0.095
+        },
+        {
+          "id": "a167c1",
+          "heading": 37.69,
+          "measured": 39,
+          "difference": 1.31,
+          "residual": 0.101
+        },
+        {
+          "id": "a0bf90",
+          "heading": 76.53,
+          "measured": 81,
+          "difference": 4.47,
+          "residual": 0.074
+        },
+        {
+          "id": "ac0c41",
+          "heading": 297,
+          "measured": 297,
+          "difference": 0,
+          "residual": 0.094
+        },
+        {
+          "id": "a34978",
+          "heading": 271.42,
+          "measured": 276,
+          "difference": 4.58,
+          "residual": 0.082
+        },
+        {
+          "id": "a0b8ae",
+          "heading": 110.28,
+          "measured": 111,
+          "difference": 0.72,
+          "residual": 0.075
+        },
+        {
+          "id": "a392f2",
+          "heading": 109.51,
+          "measured": 108,
+          "difference": 1.51,
+          "residual": 0.09
+        },
+        {
+          "id": "a887e3",
+          "heading": 344.55,
+          "measured": 348,
+          "difference": 3.45,
+          "residual": 0.11
+        },
+        {
+          "id": "aad3c9",
+          "heading": 74.34,
+          "measured": 75,
+          "difference": 0.66,
+          "residual": 0.092
+        },
+        {
+          "id": "a39fb1",
+          "heading": 120.5,
+          "measured": 123,
+          "difference": 2.5,
+          "residual": 0.094
+        },
+        {
+          "id": "424508",
+          "heading": 298.85,
+          "measured": 303,
+          "difference": 4.15,
+          "residual": 0.124
+        },
+        {
+          "id": "a13af4",
+          "heading": 280.81,
+          "measured": 282,
+          "difference": 1.19,
+          "residual": 0.073
+        },
+        {
+          "id": "ac4347",
+          "heading": 187.09,
+          "measured": 189,
+          "difference": 1.91,
+          "residual": 0.081
+        },
+        {
+          "id": "a0840e",
+          "heading": 101,
+          "measured": 96,
+          "difference": 5,
+          "residual": 0.116
+        },
+        {
+          "id": "34520f",
+          "heading": 98.45,
+          "measured": 96,
+          "difference": 2.45,
+          "residual": 0.09
+        },
+        {
+          "id": "a39c62",
+          "heading": 278.6,
+          "measured": 282,
+          "difference": 3.4,
+          "residual": 0.077
+        },
+        {
+          "id": "aa6bc0",
+          "heading": 67.47,
+          "measured": 66,
+          "difference": 1.47,
+          "residual": 0.106
+        },
+        {
+          "id": "a5b59d",
+          "heading": 95.18,
+          "measured": 96,
+          "difference": 0.82,
+          "residual": 0.085
+        },
+        {
+          "id": "c060c0",
+          "heading": 355.22,
+          "measured": 357,
+          "difference": 1.78,
+          "residual": 0.078
+        },
+        {
+          "id": "a4943e",
+          "heading": 32.95,
+          "measured": 33,
+          "difference": 0.05,
+          "residual": 0.12
+        },
+        {
+          "id": "a242c3",
+          "heading": 202.36,
+          "measured": 204,
+          "difference": 1.64,
+          "residual": 0.094
+        },
+        {
+          "id": "4b187e",
+          "heading": 106.69,
+          "measured": 111,
+          "difference": 4.31,
+          "residual": 0.088
+        },
+        {
+          "id": "a12ae9",
+          "heading": 36.44,
+          "measured": 36,
+          "difference": 0.44,
+          "residual": 0.126
+        },
+        {
+          "id": "aa7b33",
+          "heading": 4.76,
+          "measured": 3,
+          "difference": 1.76,
+          "residual": 0.122
+        },
+        {
+          "id": "ade9c0",
+          "heading": 347.83,
+          "measured": 348,
+          "difference": 0.17,
+          "residual": 0.078
+        },
+        {
+          "id": "02013c",
+          "heading": 63.7,
+          "measured": 63,
+          "difference": 0.7,
+          "residual": 0.09
+        },
+        {
+          "id": "4d2066",
+          "heading": 36.79,
+          "measured": 39,
+          "difference": 2.21,
+          "residual": 0.115
+        },
+        {
+          "id": "495304",
+          "heading": 291.38,
+          "measured": 291,
+          "difference": 0.38,
+          "residual": 0.088
+        },
+        {
+          "id": "4006c1",
+          "heading": 38.46,
+          "measured": 36,
+          "difference": 2.46,
+          "residual": 0.099
+        },
+        {
+          "id": "a4bb8f",
+          "heading": 241.39,
+          "measured": 240,
+          "difference": 1.39,
+          "residual": 0.088
+        },
+        {
+          "id": "4005bd",
+          "heading": 249.42,
+          "measured": 249,
+          "difference": 0.42,
+          "residual": 0.09
+        },
+        {
+          "id": "ac8985",
+          "heading": 0.12,
+          "measured": 0,
+          "difference": 0.12,
+          "residual": 0.098
+        },
+        {
+          "id": "a1244d",
+          "heading": 347.02,
+          "measured": 342,
+          "difference": 5.02,
+          "residual": 0.106
+        },
+        {
+          "id": "06a1bf",
+          "heading": 44.62,
+          "measured": 45,
+          "difference": 0.38,
+          "residual": 0.111
+        },
+        {
+          "id": "a46d4e",
+          "heading": 95.35,
+          "measured": 96,
+          "difference": 0.65,
+          "residual": 0.087
+        },
+        {
+          "id": "a0f70c",
+          "heading": 96.11,
+          "measured": 96,
+          "difference": 0.11,
+          "residual": 0.105
+        },
+        {
+          "id": "a6c248",
+          "heading": 265.26,
+          "measured": 264,
+          "difference": 1.26,
+          "residual": 0.101
+        },
+        {
+          "id": "39c494",
+          "heading": 169.38,
+          "measured": 171,
+          "difference": 1.62,
+          "residual": 0.111
+        },
+        {
+          "id": "a9ffeb",
+          "heading": 91.51,
+          "measured": 93,
+          "difference": 1.49,
+          "residual": 0.077
+        },
+        {
+          "id": "a1ce99",
+          "heading": 83.73,
+          "measured": 84,
+          "difference": 0.27,
+          "residual": 0.089
+        },
+        {
+          "id": "a70f11",
+          "heading": 118.35,
+          "measured": 120,
+          "difference": 1.65,
+          "residual": 0.102
+        },
+        {
+          "id": "4cc52e",
+          "heading": 36.97,
+          "measured": 33,
+          "difference": 3.97,
+          "residual": 0.124
+        },
+        {
+          "id": "a6f9ee",
+          "heading": 27.45,
+          "measured": 30,
+          "difference": 2.55,
+          "residual": 0.085
+        },
+        {
+          "id": "a19cc7",
+          "heading": 322.7,
+          "measured": 318,
+          "difference": 4.7,
+          "residual": 0.133
+        },
+        {
+          "id": "aded77",
+          "heading": 355.43,
+          "measured": 354,
+          "difference": 1.43,
+          "residual": 0.09
+        }
+      ]
+    },
+    {
+      "map": "atlas",
+      "level": "wide",
+      "scale": 2.5,
+      "reports": 349,
+      "viewport": {
+        "x": 66,
+        "y": 76,
+        "width": 1040,
+        "height": 840
+      },
+      "shown": 1,
+      "pixels": 1,
+      "silhouettes": 1,
+      "orientations": []
+    },
+    {
+      "map": "atlas",
+      "level": "regional",
+      "scale": 4.5,
+      "reports": 350,
+      "viewport": {
+        "x": 66,
+        "y": 76,
+        "width": 1040,
+        "height": 840
+      },
+      "shown": 10,
+      "pixels": 10,
+      "silhouettes": 10,
+      "orientations": [
+        {
+          "id": "c00dce",
+          "heading": 355.02,
+          "measured": 354,
+          "difference": 1.02,
+          "residual": 0.08
+        },
+        {
+          "id": "06a126",
+          "heading": 270,
+          "measured": 270,
+          "difference": 0,
+          "residual": 0.099
+        },
+        {
+          "id": "424508",
+          "heading": 298.74,
+          "measured": 297,
+          "difference": 1.74,
+          "residual": 0.088
+        },
+        {
+          "id": "a39c62",
+          "heading": 278.43,
+          "measured": 279,
+          "difference": 0.57,
+          "residual": 0.068
+        }
+      ]
+    },
+    {
+      "map": "atlas",
+      "level": "near",
+      "scale": 6.5,
+      "reports": 350,
+      "viewport": {
+        "x": 66,
+        "y": 76,
+        "width": 1040,
+        "height": 840
+      },
+      "shown": 54,
+      "pixels": 54,
+      "silhouettes": 54,
+      "orientations": [
+        {
+          "id": "a39fb1",
+          "heading": 121.03,
+          "measured": 120,
+          "difference": 1.03,
+          "residual": 0.072
+        },
+        {
+          "id": "4cc50e",
+          "heading": 70.45,
+          "measured": 69,
+          "difference": 1.45,
+          "residual": 0.08
+        },
+        {
+          "id": "a19cc7",
+          "heading": 322.33,
+          "measured": 324,
+          "difference": 1.67,
+          "residual": 0.096
+        },
+        {
+          "id": "a496a5",
+          "heading": 87.12,
+          "measured": 87,
+          "difference": 0.12,
+          "residual": 0.069
+        },
+        {
+          "id": "aa6bc0",
+          "heading": 67.64,
+          "measured": 69,
+          "difference": 1.36,
+          "residual": 0.096
+        },
+        {
+          "id": "a6c756",
+          "heading": 238.68,
+          "measured": 240,
+          "difference": 1.32,
+          "residual": 0.089
+        },
+        {
+          "id": "a46d4e",
+          "heading": 95.27,
+          "measured": 96,
+          "difference": 0.73,
+          "residual": 0.071
+        },
+        {
+          "id": "a4bb8f",
+          "heading": 241.16,
+          "measured": 240,
+          "difference": 1.16,
+          "residual": 0.084
+        },
+        {
+          "id": "a3cf4f",
+          "heading": 222.53,
+          "measured": 222,
+          "difference": 0.53,
+          "residual": 0.116
+        },
+        {
+          "id": "a167c1",
+          "heading": 37.47,
+          "measured": 36,
+          "difference": 1.47,
+          "residual": 0.112
+        },
+        {
+          "id": "a6709b",
+          "heading": 35.46,
+          "measured": 36,
+          "difference": 0.54,
+          "residual": 0.094
+        },
+        {
+          "id": "aa7b33",
+          "heading": 4.61,
+          "measured": 3,
+          "difference": 1.61,
+          "residual": 0.094
+        },
+        {
+          "id": "a0af06",
+          "heading": 346.65,
+          "measured": 345,
+          "difference": 1.65,
+          "residual": 0.077
+        },
+        {
+          "id": "a07fa6",
+          "heading": 354.38,
+          "measured": 354,
+          "difference": 0.38,
+          "residual": 0.08
+        },
+        {
+          "id": "a36b50",
+          "heading": 34.13,
+          "measured": 33,
+          "difference": 1.13,
+          "residual": 0.102
+        },
+        {
+          "id": "a36825",
+          "heading": 205.53,
+          "measured": 207,
+          "difference": 1.47,
+          "residual": 0.075
+        },
+        {
+          "id": "4b187e",
+          "heading": 106.61,
+          "measured": 105,
+          "difference": 1.61,
+          "residual": 0.077
+        },
+        {
+          "id": "495304",
+          "heading": 291.55,
+          "measured": 288,
+          "difference": 3.55,
+          "residual": 0.093
+        },
+        {
+          "id": "424508",
+          "heading": 298.74,
+          "measured": 297,
+          "difference": 1.74,
+          "residual": 0.083
+        },
+        {
+          "id": "76cef9",
+          "heading": 3.59,
+          "measured": 3,
+          "difference": 0.59,
+          "residual": 0.08
+        },
+        {
+          "id": "a0840e",
+          "heading": 101.1,
+          "measured": 102,
+          "difference": 0.9,
+          "residual": 0.067
+        },
+        {
+          "id": "a13af4",
+          "heading": 280.78,
+          "measured": 282,
+          "difference": 1.22,
+          "residual": 0.076
+        },
+        {
+          "id": "a6ee8e",
+          "heading": 177.27,
+          "measured": 177,
+          "difference": 0.27,
+          "residual": 0.092
+        },
+        {
+          "id": "a35854",
+          "heading": 240.11,
+          "measured": 240,
+          "difference": 0.11,
+          "residual": 0.083
+        },
+        {
+          "id": "aad3c9",
+          "heading": 74.27,
+          "measured": 75,
+          "difference": 0.73,
+          "residual": 0.079
+        },
+        {
+          "id": "a2da8f",
+          "heading": 220.14,
+          "measured": 219,
+          "difference": 1.14,
+          "residual": 0.126
+        },
+        {
+          "id": "a392f2",
+          "heading": 109.51,
+          "measured": 108,
+          "difference": 1.51,
+          "residual": 0.085
+        },
+        {
+          "id": "39c494",
+          "heading": 169.14,
+          "measured": 168,
+          "difference": 1.14,
+          "residual": 0.067
+        },
+        {
+          "id": "4006c1",
+          "heading": 38.46,
+          "measured": 39,
+          "difference": 0.54,
+          "residual": 0.097
+        },
+        {
+          "id": "a1ce99",
+          "heading": 83.85,
+          "measured": 84,
+          "difference": 0.15,
+          "residual": 0.075
+        },
+        {
+          "id": "a555dd",
+          "heading": 267.59,
+          "measured": 267,
+          "difference": 0.59,
+          "residual": 0.063
+        },
+        {
+          "id": "a0339f",
+          "heading": 180,
+          "measured": 180,
+          "difference": 0,
+          "residual": 0.1
+        },
+        {
+          "id": "a49759",
+          "heading": 279.46,
+          "measured": 279,
+          "difference": 0.46,
+          "residual": 0.075
+        },
+        {
+          "id": "a88e8a",
+          "heading": 221.78,
+          "measured": 219,
+          "difference": 2.78,
+          "residual": 0.135
+        },
+        {
+          "id": "a273f5",
+          "heading": 280.71,
+          "measured": 282,
+          "difference": 1.29,
+          "residual": 0.067
+        },
+        {
+          "id": "4d243d",
+          "heading": 249.57,
+          "measured": 249,
+          "difference": 0.57,
+          "residual": 0.09
+        },
+        {
+          "id": "a760b3",
+          "heading": 289.67,
+          "measured": 288,
+          "difference": 1.67,
+          "residual": 0.081
+        },
+        {
+          "id": "a1e7a2",
+          "heading": 296.15,
+          "measured": 297,
+          "difference": 0.85,
+          "residual": 0.073
+        },
+        {
+          "id": "aa6735",
+          "heading": 110.48,
+          "measured": 111,
+          "difference": 0.52,
+          "residual": 0.071
+        },
+        {
+          "id": "a7a956",
+          "heading": 293.1,
+          "measured": 294,
+          "difference": 0.9,
+          "residual": 0.072
+        },
+        {
+          "id": "a6f9ee",
+          "heading": 27.52,
+          "measured": 27,
+          "difference": 0.52,
+          "residual": 0.077
+        },
+        {
+          "id": "a448d6",
+          "heading": 311.8,
+          "measured": 312,
+          "difference": 0.2,
+          "residual": 0.124
+        },
+        {
+          "id": "a0b8ae",
+          "heading": 110.47,
+          "measured": 108,
+          "difference": 2.47,
+          "residual": 0.097
+        },
+        {
+          "id": "aa9a30",
+          "heading": 357.95,
+          "measured": 357,
+          "difference": 0.95,
+          "residual": 0.101
+        },
+        {
+          "id": "a37616",
+          "heading": 56.65,
+          "measured": 57,
+          "difference": 0.35,
+          "residual": 0.087
+        },
+        {
+          "id": "02013c",
+          "heading": 63.7,
+          "measured": 63,
+          "difference": 0.7,
+          "residual": 0.077
+        },
+        {
+          "id": "a0e59f",
+          "heading": 43.05,
+          "measured": 45,
+          "difference": 1.95,
+          "residual": 0.119
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "tileErrors": [],
+  "movingReports": {
+    "new-york": 270
+  },
+  "region": "new-york"
+}
