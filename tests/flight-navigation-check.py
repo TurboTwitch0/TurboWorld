@@ -179,6 +179,43 @@ def check_follow():
     passed("At zoom 13 Follow stays centred on one report, holds at 15 seconds and preserves the painted marker")
 
 
+def check_short_screen():
+    for width, height in [(320, 568), (844, 390)]:
+        page.set_viewport_size({"width":width, "height":height})
+        expect(card).to_have_attribute("data-short-flight","true")
+        page.wait_for_timeout(600)
+        selected_visible()
+        assert card.evaluate("c => c.scrollHeight <= c.clientHeight + 1")
+        for name in ["Follow aircraft on the map", "Recenter aircraft", "Route", "Details", "Nearby"]:
+            button = by_button(card, name)
+            expect(button).to_be_in_viewport(ratio=1)
+            assert button.evaluate("""b => {
+              const r = b.getBoundingClientRect();
+              return r.width >= 44 && r.height >= 44 &&
+                b.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+            }"""), (name, button.bounding_box())
+        snap("short-" + str(width))
+        by_button(card, "Details").click()
+        expect(card.locator(".route-airports")).to_contain_text("IST")
+        expect(card.locator(".rich-data-list")).to_contain_text("-832 ft/min")
+        by_button(card, "Details").click()
+        if width == 320:
+            by_button(card, "Follow aircraft on the map").click()
+            expect(by_button(card, "Stop following aircraft")).to_be_visible()
+        by_button(card, "Route").click()
+        expect(card).to_contain_text("Unconfirmed")
+        expect(page.locator(".route-endpoint")).to_have_count(2)
+        by_button(card, "Aircraft").click()
+        expect(card.locator("h2")).to_have_text("THY1")
+        zoom_settled(9)
+        if width == 320:
+            expect(by_button(card,"Stop following aircraft")).to_have_attribute("aria-pressed","true")
+            by_button(card, "Stop following aircraft").click()
+        else:
+            expect(by_button(card,"Follow aircraft on the map")).to_have_attribute("aria-pressed","false")
+    passed("All five flight controls fit and respond on short screens. Full readings remain available in Details")
+
+
 def run():
     page.clock.set_fixed_time(when)
     page.add_init_script("window.delayReference = true;" + replay)
@@ -211,7 +248,16 @@ def run():
     assert max(abs(a-b) for a,b in zip(after,point)) < 5, (point,after)
     by_button(page, "Zoom out").click(click_count=2, delay=15)
     zoom_settled(10)
-    passed("Rapid zoom presses accumulate and preserve the aircraft anchor. Hover shows reported readings")
+    canvas = page.locator("canvas.maplibregl-canvas")
+    canvas.focus()
+    page.keyboard.press("Equal")
+    zoom_settled(11)
+    keyboard = selected_visible()
+    assert max(abs(a-b) for a,b in zip(keyboard,point)) < 5, (point,keyboard)
+    page.keyboard.press("Minus")
+    zoom_settled(10)
+    results["zoomAnchors"] = {"initial":point, "buttons":after, "keyboard":keyboard}
+    passed("Rapid presses and keyboard zoom preserve the aircraft anchor. Hover shows reported readings")
     before = page.locator(".world-map").bounding_box()["width"]
     by_button(page, "Hide flight list").click()
     restore = by_button(page, "Show flight list")
@@ -246,9 +292,30 @@ def run():
     by_button(card,"Recenter aircraft").click()
     page.wait_for_timeout(1700)
     selected_visible()
+    by_button(card, "Follow aircraft on the map").click()
+    canvas.focus()
+    page.keyboard.press("ArrowRight")
+    expect(by_button(card,"Follow aircraft on the map")).to_have_attribute("aria-pressed","false")
+    by_button(card,"Recenter aircraft").click()
+    page.wait_for_timeout(1700)
+    selected_visible()
     regions = page.evaluate("regions")
     assert regions and all(center == [40.7,-74] for center in regions), regions
-    passed("Dragging releases Follow. Recenter returns to the flight without scanning the abandoned viewport")
+    passed("Drag and arrow keys release Follow. Recenter returns without scanning the abandoned viewport")
+    cursor = selected_visible()
+    zoom = page.locator(".coordinate-readout").text_content().split("Z ")[1]
+    page.mouse.move(*cursor)
+    page.mouse.wheel(0, -220)
+    page.wait_for_function("""z => Number(document.querySelector('.coordinate-readout')
+      .textContent.split('Z ')[1]) > z""", arg=float(zoom))
+    page.wait_for_timeout(1800)  # Cover the map-settled scan debounce.
+    regions = page.evaluate("regions")
+    assert all(center == [40.7,-74] for center in regions), regions
+    expect(by_button(card,"Follow aircraft on the map")).to_be_enabled()
+    position = selected_visible()
+    assert max(abs(a-b) for a,b in zip(cursor,position)) < 5, (cursor,position)
+    results["wheelZoom"] = {"before": cursor, "after": position, "regions":regions}
+    passed("Wheel zoom on a distant aircraft preserves its scan, marker and Follow control")
     page.locator(".view-switch button").last.click()
     expect(page.locator(".view-switch button").last).to_have_attribute("aria-pressed","true")
     page.evaluate("window.failReference=true")
@@ -304,6 +371,7 @@ def run():
     by_button(card,"Expand observation").click()
     selected_visible()
     passed("Phone route view, both endpoint labels, return, fold and expand keep the selected aircraft exposed")
+    check_short_screen()
     check_follow()
     assert not errors, errors
 

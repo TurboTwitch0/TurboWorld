@@ -39,6 +39,16 @@ Development and build generate the local place and airport lookup index from the
 
 On a phone, use the bottom tools on the globe. In Atlas, use **Layers** and **Activity** to open drawers. The aircraft summary can fold to give the selected marker more room. In desktop Atlas, use **Ctrl / Cmd + K** for search, **/** for layer search, the arrow keys and **Enter** to choose results, and **Escape** to close the active panel.
 
+## Track a flight
+
+Choose **Flights** and a scan region. Select a plane or use the searchable aircraft list. In Atlas, hover for a quick reading or open **Details** for the original fields, units, source and timestamp. The climb or descent arrow reflects reported vertical speed. A missing bearing appears as a dot. Hide the list to widen the map or collapse the card to keep the selection.
+
+**Follow** keeps the displayed aircraft in the clear part of the map. Zoom buttons and the **+** and **−** keys on the focused map preserve that position. Dragging or panning with the arrow keys releases Follow. **Recenter aircraft** brings the selection back without starting Follow. On short screens, tap the magnifier for search.
+
+**Route** appears when the selected callsign has a plausible airport pair in [VRS standing data](https://github.com/adsblol/vrs-standing-data). Purple dashes trace the shortest great circle between the airports. The distance is in nautical miles. This is an **unconfirmed reference**. Callsigns are reusable, and a real flight can take a different path. Teal trails connect received observations. TurboWorld never adds the reference arc to the aircraft history.
+
+In 3D, open **Reports & aircraft info** to see the reference. Atlas temporarily displays a flat overview to keep both airports visible. Choose **Aircraft** or press **Escape** to return to the aircraft and the previous view. Follow can resume if the report is still usable.
+
 ## Understand the data
 
 - **Aircraft** come from real community ADS-B reports in a 250 nautical mile scan. A marker uses reported true heading when available, otherwise ground track. A position without a direction uses a nondirectional mark. Movement between reports is display-only. Forward estimates require valid speed, track and time, and stop after 15 seconds of source age. Saved paths and alerts use received positions. Wide views deliberately show a spaced subset. The searchable list retains the reports.
@@ -72,6 +82,7 @@ Use **Tools → History, geofences & exports → Import & export → Download ba
 | --- | --- |
 | `/api/feed?kind=flights` | `lat` and `lon` for a regional scan via adsb.fi or adsb.lol |
 | `/api/feed?kind=flightLookup` | Exact callsign in `q`, 2–8 letters or digits |
+| `/api/feed?kind=flightRoute` | Selected airline callsign in `q`. [Virtual Radar Server](https://www.virtualradarserver.co.uk/Credits.aspx) standing data via adsb.lol. An available response with `route: null` means there is no single airport pair. |
 | `/api/feed?kind=weather`, `airQuality`, `search` | Open-Meteo. Use coordinates for weather and air quality, or `q` for geocoding. |
 | `/api/feed?kind=iss`, `issOrbit`, `spaceWeather` | Where the ISS at?, CelesTrak and NOAA SWPC |
 | `/api/feed?kind=earthquakes`, `events`, `news`, `ships` | USGS, NASA EONET, BBC World and Fintraffic |

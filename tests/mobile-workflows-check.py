@@ -154,7 +154,10 @@ def fold_sheet(flight_id):
     check(False)
     if cdp:
         for down in (True,False):
-            title = card.locator(".rich-card-header > h2" if not down else ".rich-card-header > span")
+            # The expanded short-screen header includes both identity and
+            # callsign. Drag its title, never an adjacent toolbar button.
+            title = card.locator(".rich-card-header > :is(span,hgroup)" if down else ".rich-card-header > h2")
+            expect(title).to_be_visible()
             bounds = title.bounding_box()
             for step in range(8):
                 cdp.send("Input.dispatchTouchEvent",{

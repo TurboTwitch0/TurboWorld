@@ -982,7 +982,24 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       }
     }
   }
-  function zoomByStep(step: 1 | -1) {
+  // Zoom controls and auto-scan should agree about which aircraft is
+  // still visible. A projected point can be under the card or sidebar.
+  function exposedAircraft(m: LibreMap) {
+    const id = latest.current.selectedId;
+    const point = id && renderedAircraft.current.get(id)?.geometry;
+    if (!id || !point) return;
+    const [rawLon, lat] = point.coordinates;
+    const lon = routeLongitude(m, latest.current.routeView?.route, rawLon);
+    const canvas = m.getCanvas();
+    const rect = canvas.getBoundingClientRect();
+    const { x, y } = m.project([lon, lat]);
+    if (!Number.isFinite(x + y) ||
+        document.elementFromPoint(rect.left + x, rect.top + y) !== canvas) return;
+    const center: [number, number] = [lon, lat];
+    const offset: [number, number] = [x - rect.width / 2, y - rect.height / 2];
+    return { id, center, offset };
+  }
+  function zoomByStep(step: number) {
     const m = map.current;
     if (!m) return;
     flightFocus.current = undefined;
@@ -994,26 +1011,11 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     if (zoom === level) return;
     zoomTarget.current = zoom;
     const options = { easeId: "atlas-step", duration: 270, easing: (t: number) => 1 - (1 - t) ** 3 };
-    const id = latest.current.selectedId;
-    const point = id && renderedAircraft.current.get(id)?.geometry;
-    if (point) {
-      // The flight card shifts the target away from the canvas centre. A
-      // centre zoom doubles that displacement at every step. Anchor the zoom
-      // at the displayed aircraft, unless the user already panned away.
-      const [rawLon, lat] = point.coordinates;
-      const lon = routeLongitude(m, latest.current.routeView?.route, rawLon);
-      const canvas = m.getCanvas();
-      const rect = canvas.getBoundingClientRect();
-      const { x, y } = m.project([lon, lat]);
-      if (Number.isFinite(x) && Number.isFinite(y) &&
-          document.elementFromPoint(rect.left + x, rect.top + y) === canvas) {
-        m.zoomTo(zoom, {
-          ...options,
-          center: [lon, lat],
-          offset: [x - rect.width / 2, y - rect.height / 2],
-        }, { focusId: id, atlasStep: true });
-        return;
-      }
+    const anchor = exposedAircraft(m);
+    if (anchor) {
+      m.zoomTo(zoom, { ...options, center: anchor.center, offset: anchor.offset },
+        { focusId: anchor.id, atlasStep: true });
+      return;
     }
     m.zoomTo(zoom, options, { atlasStep: true });
   }
@@ -1722,6 +1724,25 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       prepareMotion();
       finishMotion();
     }
+    function flightKeys(event: KeyboardEvent) {
+      const { selectedId, followedId, onManualPan } = latest.current;
+      if (!selectedId || event.defaultPrevented || event.isComposing ||
+          event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key.startsWith("Arrow")) {
+        // MapLibre implements keyboard panning as easeTo, without dragstart.
+        if (!event.shiftKey && followedId) onManualPan();
+        return;
+      }
+      const direction = event.key === "+" || event.key === "=" ? 1
+        : event.key === "-" || event.key === "_" ? -1 : 0;
+      if (!direction || !renderedAircraft.current.has(selectedId)) return;
+      // The default keyboard handler zooms the canvas centre. Keep an
+      // off-centre aircraft stationary and preserve MapLibre's Shift step.
+      event.preventDefault();
+      event.stopPropagation();
+      zoomByStep(direction * (event.shiftKey ? 2 : 1));
+    }
+    surface.addEventListener("keydown", flightKeys);
     surface.addEventListener("pointerdown", rememberPress);
     surface.addEventListener("wheel", wheel, { capture: true, passive: true });
     window.addEventListener("pointerup", releasePress, true);
@@ -1901,8 +1922,18 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         refreshAircraftView();
       }, 160);
     });
+    let gestureFocus: string | undefined;
+    m.on("zoomstart", event => {
+      // Wheel deltas can be applied in a later animation frame, when
+      // MapLibre no longer includes the input event in zoomstart.
+      if (m.scrollZoom.isActive() || m.touchZoomRotate.isActive() ||
+          event.originalEvent?.type === "dblclick")
+        gestureFocus = latest.current.selectedId;
+    });
     let lastFollowUpdate = -Infinity;
     m.on("moveend", event => {
+      const zoomed = gestureFocus;
+      gestureFocus = undefined;
       if (flightFocus.current && Math.abs(m.getZoom() - flightFocus.current.zoom) < 0.001)
         flightFocus.current = undefined;
       if ("atlasStep" in event) zoomTarget.current = undefined;
@@ -1921,9 +1952,10 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       refreshAircraftView();
       publishSelection();
       const p = m.getCenter();
-      // MapLibre forwards the event data from flyTo/easeTo/zoomTo. A
-      // subsequent drag has no focus ID and resumes ordinary auto-scanning.
-      const focusId = "focusId" in event && typeof event.focusId === "string" ? event.focusId : undefined;
+      // A wheel or pinch over the selected aircraft should retain the
+      // region just like button zoom. Panning away still starts a scan.
+      const focusId = "focusId" in event && typeof event.focusId === "string" ? event.focusId
+        : zoomed && exposedAircraft(m)?.id === zoomed ? zoomed : undefined;
       latest.current.onMove(p.lat, p.lng, m.getZoom(), focusId);
       if (hoverPoint && !hoverTimer) hoverTimer = setTimeout(updateHover, 60);
     });
@@ -1987,6 +2019,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       observer.disconnect();
       tiles.dispose();
       tileRecovery.current = undefined;
+      surface.removeEventListener("keydown", flightKeys);
       surface.removeEventListener("pointerdown", rememberPress);
       surface.removeEventListener("wheel", wheel, true);
       window.removeEventListener("pointerup", releasePress, true);

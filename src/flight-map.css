@@ -292,27 +292,90 @@
 }
 .reference-legend { color: #e1d8ff; margin-top: 6px; font-size: 12px }
 .reference-legend i { width: 24px; border-top: 2px dashed #c7b6ff }
-/* In a short route preview leave the full map height for the arc. Search
+/* Fit the main readings and navigation in four rows on short phones.
+   Keep source metadata and the full airport names in Details. */
+.app-shell .map-area .flight-detail[data-compact-flight].rich-card {
+  padding: 3px 8px 5px;
+}
+.app-shell .flight-detail[data-compact-flight] .rich-card-header { gap: 3px }
+.app-shell .flight-detail[data-compact-flight] .rich-card-header > div { gap: 0 }
+.app-shell .flight-detail[data-compact-flight] .rich-card-header hgroup { padding: 0 }
+.app-shell .flight-detail[data-compact-flight] .rich-card-header h2 {
+  font: 600 18px/1.2 Inter, sans-serif;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.app-shell .flight-detail[data-compact-flight] .rich-card-header hgroup p {
+  display: block;
+  color: #bfdee8;
+  font: 12px/1.35 var(--mono);
+  overflow-wrap: anywhere;
+}
+.app-shell .map-area .flight-detail[data-compact-flight] .flight-metrics {
+  margin: 3px 0 4px;
+}
+.app-shell .map-area .flight-detail[data-compact-flight] .flight-metrics dd { line-height: 1.2 }
+.flight-detail[data-compact-flight] .flight-status-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.app-shell .map-area .flight-detail[data-compact-flight] .flight-report-health {
+  flex: 1;
+  padding: 4px 6px;
+  gap: 1px;
+}
+.app-shell .map-area .flight-detail[data-compact-flight] .flight-report-health :is(strong,p) {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.app-shell .flight-detail[data-compact-flight] .follow-aircraft { padding-inline: 8px }
+.flight-trend { display: inline-flex; vertical-align: middle; margin-left: 4px; color: #a7e5df }
+.app-shell .map-area .flight-detail[data-compact-flight]:not([data-short-flight]) .flight-metrics {
+  margin: 7px 0;
+}
+.app-shell .map-area .flight-detail[data-compact-flight]:not([data-short-flight]) .rich-card-header h2 {
+  font-size: 20px;
+}
+.app-shell .flight-detail[data-short-flight] .flight-actions {
+  margin-top: 4px;
+  padding-top: 1px;
+}
+.app-shell .flight-detail[data-short-flight] .flight-actions button {
+  min-height: 44px;
+  padding: 0;
+}
+.app-shell .flight-detail[data-short-flight] .flight-actions .route-action {
+  color: #dbcfff;
+  background: #362e54;
+}
+.app-shell .flight-detail[data-short-flight] .flight-actions button[aria-expanded] svg { display: none }
+@media (max-width: 610px) {
+  .app-shell .map-area .flight-detail.rich-card[data-short-flight] {
+    max-height: min(42dvh, calc(100% - var(--card-edge) - 94px));
+  }
+}
+/* In a short flight view leave the full map height for the aircraft. Search
    keeps its normal input and shortcut, expanding as soon as it has focus. */
-@media (max-height: 680px) {
+@media (max-height: 720px) {
   .app-shell .map-area:has(.flight-detail[data-route-view]) .maplibregl-ctrl-scale { display: none }
-  .app-shell .map-area:has(.flight-detail[data-route-view]) .map-search-wrap:not(:focus-within):not(:has(.search-results)) {
+  .app-shell .map-area:has(.flight-detail:is([data-route-view],[data-short-flight])) .map-search-wrap:not(:focus-within):not(:has(.search-results)) {
     width: 46px;
     right: auto;
   }
-  .app-shell .map-area:has(.flight-detail[data-route-view]) .map-search:not(.focused) {
+  .app-shell .map-area:has(.flight-detail:is([data-route-view],[data-short-flight])) .map-search:not(.focused) {
     padding: 0;
     width: 46px;
     justify-content: center;
   }
-  .app-shell .map-area:has(.flight-detail[data-route-view]) .map-search:not(.focused) input {
+  .app-shell .map-area:has(.flight-detail:is([data-route-view],[data-short-flight])) .map-search:not(.focused) input {
     position: absolute;
     inset: 0;
     width: 100%;
     opacity: 0;
     cursor: pointer;
   }
-  .app-shell .map-area:has(.flight-detail[data-route-view]) .map-search:not(.focused) :is(kbd, button) {
+  .app-shell .map-area:has(.flight-detail:is([data-route-view],[data-short-flight])) .map-search:not(.focused) :is(kbd, button) {
     display: none;
   }
 }

@@ -174,19 +174,25 @@ def record(mode, label):
         shown = int(state["visibleAircraft"])
     assert latest and len(latest) > 65, "A dense genuine regional scan is required"
     items = latest
+    bounds = layer.bounding_box()
+    left, top = round(bounds["x"]), round(bounds["y"])
+    right = round(bounds["x"] + bounds["width"])
+    bottom = round(bounds["y"] + bounds["height"])
     path = out / (mode + "-" + label + ".png")
     page.screenshot(path=path, scale="css", timeout=45000)
     sprite = page.evaluate("window.__planeTexture.toDataURL()")
     measure = fit_angles(Image.open(BytesIO(base64.b64decode(sprite.split(',')[1]))))
     # Desert features can have the same colour and dimensions as a plane.
     # Also require a rotated sprite match with at most 20% pixel disagreement.
-    # Keep all candidates for the independent heading and raw count checks.
+    # The sidebar shares the north-up sprite. Only count pixels on the
+    # actual map, retaining viewport coordinates for the heading checks.
     with Image.open(path) as image:
-        markers = [(x, y, measure(crop)) for x, y, crop in blobs(image)]
+        viewport = image.crop((left, top, right, bottom))
+        markers = [(left+x, top+y, measure(crop)) for x, y, crop in blobs(viewport)]
     silhouettes = sum(residual <= 0.20 for _, _, (residual, _) in markers)
-    samples = angles(markers, items, projection(mode, scale, layer.bounding_box(), view))
+    samples = angles(markers, items, projection(mode, scale, bounds, view))
     result = {"map":mode, "level":label, "scale":round(scale,1), "reports":len(items),
-              "shown":shown, "pixels":len(markers), "silhouettes":silhouettes, "orientations":samples}
+              "viewport":bounds, "shown":shown, "pixels":len(markers), "silhouettes":silhouettes, "orientations":samples}
     report["checks"].append(result)
     print({**result, "orientations":len(samples)}, flush=True)
     assert shown and markers and silhouettes, result

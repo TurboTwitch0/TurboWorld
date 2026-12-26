@@ -9,6 +9,7 @@ import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from "reac
 import type { ReactNode } from "react";
 import {
   Activity,
+  ArrowDownRight,
   ArrowUpRight,
   Bookmark,
   Camera,
@@ -31,6 +32,11 @@ import { useReport, type Report } from "./useReport";
 import { AirQualityPanel } from "./EnvironmentPanels";
 import "./detail-card.css";
 const CameraPlayer = lazy(() => import("./CameraPlayer"));
+
+function flightCardLayout() {
+  if (window.innerWidth <= 900 && window.innerHeight <= 720) return "short";
+  return window.innerWidth <= 610 ? "phone" : "regular";
+}
 type Props = {
   item: Observation;
   routeLookup: RouteLookup;
@@ -121,6 +127,14 @@ export default function DetailCard(p: Props) {
     ? Date.parse(d.elementsEpoch)
     : NaN;
   const [tab, setTab] = useState("overview");
+  const [layout, setLayout] = useState(flightCardLayout);
+  useLayoutEffect(() => {
+    if (o.kind !== "flights") return;
+    const update = () => setLayout(flightCardLayout());
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [o.kind]);
   const { data: country, loading: fetching, error, retryAt: countryRetryAt, refresh: retryCountry } = useReport<CountryProfile>(
     o.kind === "countries" && d.codeType !== "natural-earth"
       ? `/api/country?code=${encodeURIComponent(String(d.iso3 || ""))}` : undefined,
@@ -193,6 +207,24 @@ export default function DetailCard(p: Props) {
     p.onViewRoute();
   }
   const folded = canFold && fold;
+  const compactFlight = Boolean(layout !== "regular" && flight && !folded && !p.viewingRoute);
+  const shortFlight = compactFlight && layout === "short";
+  const followControl = flight && (
+    <button
+      className={`follow-aircraft ${p.following ? "following" : ""}`}
+      onClick={p.onFollow}
+      disabled={!p.following && p.canFollow === false}
+      aria-pressed={p.following}
+      aria-label={
+        p.following
+          ? "Stop following aircraft"
+          : "Follow aircraft on the map"
+      }
+    >
+      <Target size={17} />
+      {p.following ? "Unfollow" : "Follow"}
+    </button>
+  );
   const drag = useRef<{x:number; y:number} | undefined>(undefined);
   function toggleSheet() {
     setFold(!folded);
@@ -222,6 +254,8 @@ export default function DetailCard(p: Props) {
       data-folded={folded || undefined}
       data-flight-section={flight && tab !== "overview" ? tab : undefined}
       data-route-view={p.viewingRoute || undefined}
+      data-compact-flight={compactFlight || undefined}
+      data-short-flight={shortFlight || undefined}
       aria-label={`${o.title} details`}
     >
       <div className="card-image-line" />
@@ -244,6 +278,11 @@ export default function DetailCard(p: Props) {
         }}>
         {folded || p.viewingRoute ? (
           <h2>{p.following && <Target aria-label="Following" size={15} />} {o.title}</h2>
+        ) : compactFlight ? (
+          <hgroup>
+            <h2>{o.title}</h2>
+            {flight?.identity && <p>{flight.identity}</p>}
+          </hgroup>
         ) : isCamera ? <h2>{o.title}</h2> : o.kind === "flights" ? (
           <span className="flight-type"><FlightGlyph item={o} size={22} /> {String(d.aircraftType || category)}</span>
         ) : (
@@ -305,7 +344,7 @@ export default function DetailCard(p: Props) {
           )}
         </>
       ) : !folded && <>
-      {flight ? (
+      {flight && !compactFlight ? (
         <div className="flight-title-row">
           <div>
             <h2>{o.title}</h2>
@@ -314,20 +353,7 @@ export default function DetailCard(p: Props) {
               {flight.verticalRate && <span title="Reported vertical rate">{flight.verticalRate}</span>}
             </div>
           </div>
-          <button
-            className={`follow-aircraft ${p.following ? "following" : ""}`}
-            onClick={p.onFollow}
-            disabled={!p.following && p.canFollow === false}
-            aria-pressed={p.following}
-            aria-label={
-              p.following
-                ? "Stop following aircraft"
-                : "Follow aircraft on the map"
-            }
-          >
-            <Target size={17} />
-            {p.following ? "Unfollow" : "Follow"}
-          </button>
+          {followControl}
         </div>
       ) : null}
       {p.notice && <p className="env-warning" role="status">{p.notice}</p>}
@@ -380,7 +406,13 @@ export default function DetailCard(p: Props) {
             aria-label="Reported aircraft telemetry"
           >
             <div>
-              <dt title={d.altitudeSource ? String(d.altitudeSource) + " altitude" : undefined}>Altitude</dt>
+              <dt title={d.altitudeSource ? String(d.altitudeSource) + " altitude" : undefined}>
+                Altitude
+                {compactFlight && !!flight.climb && <span className="flight-trend" role="img"
+                  aria-label={flight.verticalRate} title={flight.verticalRate}>
+                  {flight.climb > 0 ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
+                </span>}
+              </dt>
               <dd>
                 {d.altitude === "ground" ? (
                   "On ground"
@@ -416,6 +448,7 @@ export default function DetailCard(p: Props) {
               </dd>
             </div>
           </dl>
+          <div className="flight-status-row">
           <div className={`flight-report-health ${reportState}`}>
             <div>
               <span className="flight-report-dot" aria-hidden="true" />
@@ -428,7 +461,7 @@ export default function DetailCard(p: Props) {
               </strong>
             </div>
             <p title={o.source}>
-              {hasReportTime && (
+              {compactFlight && reportState === "recent" ? (p.paused ? "Last ADS-B report" : "Motion estimated up to 15 s") : hasReportTime && (
                   <time
                     dateTime={new Date(reportTime).toISOString()}
                     title={new Date(reportTime).toUTCString()}
@@ -441,18 +474,20 @@ export default function DetailCard(p: Props) {
                   </time>
               )}
             </p>
-            {(reportState === "held" || reportState === "stale") && (
+            {!compactFlight && (reportState === "held" || reportState === "stale") && (
               <p className="flight-held-note">
                 Movement stopped after 15 seconds without a report.
               </p>
             )}
           </div>
-          {reportState === "recent" && (
+          {compactFlight && followControl}
+          </div>
+          {!compactFlight && reportState === "recent" && (
             <p className="observed-trail-note">
               {p.paused ? "ADS-B · Last received position." : "ADS-B · Motion estimated for up to 15 s."}
             </p>
           )}
-          {tab !== "data" && <FlightRoutePanel lookup={p.routeLookup} following={p.following}
+          {!shortFlight && tab !== "data" && <FlightRoutePanel lookup={p.routeLookup} following={p.following}
             onView={viewReference} />}
         </>
       ) : o.kind === "countries" ? (
@@ -489,7 +524,11 @@ export default function DetailCard(p: Props) {
           <button onClick={p.onRecenter} aria-label="Recenter aircraft" title="Recenter aircraft">
             <LocateFixed size={18} />
           </button>
-          {[["data", "Details"], ["nearby", `Nearby · ${nearby.length}`]].map(([id, label]) => (
+          {shortFlight && p.routeLookup.route && (
+            <button className="route-action" onClick={viewReference}
+              title="View the unconfirmed callsign route on the map">Route</button>
+          )}
+          {[["data", "Details"], ["nearby", shortFlight ? "Nearby" : `Nearby · ${nearby.length}`]].map(([id, label]) => (
             <button key={id} aria-expanded={tab === id}
               onClick={event => {
                 const nav = event.currentTarget.parentElement;
@@ -711,8 +750,10 @@ export default function DetailCard(p: Props) {
           ) : flight ? (
             <>
             <FlightRoutePanel lookup={p.routeLookup} following={p.following}
-              onView={viewReference} expanded />
+              onView={shortFlight ? undefined : viewReference} expanded />
             <dl className="rich-data-list">
+              {compactFlight && hasReportTime && <div><dt>Reported</dt>
+                <dd><time dateTime={new Date(reportTime).toISOString()}>{new Date(reportTime).toUTCString()}</time></dd></div>}
               {Object.entries(d).filter(([, v]) => ["number", "string", "boolean"].includes(typeof v))
                 .map(([key, value]) => {
                   const field = flightField(key, value);

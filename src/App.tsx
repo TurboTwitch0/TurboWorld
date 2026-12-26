@@ -460,7 +460,9 @@ export default function App() {
   const conflict = useReferenceLayer("conflict", !immersive && enabled.conflict, board?.countryObservations);
   const currentFlightFeed = feeds.flights;
   const routeLookup = useFlightRoute(immersive ? null : selected, paused);
-  const [routePreview, setRoutePreview] = useState<{ route: FlightRoute; report: Observation; zoom: number }>();
+  const [routePreview, setRoutePreview] = useState<{
+    route: FlightRoute; report: Observation; zoom: number; following: boolean;
+  }>();
   const routeView = routePreview && routePreview.report.id === selected?.id &&
     routePreview.route === routeLookup.route && !followId && mapMode === "flights" ? routePreview : undefined;
   useEffect(() => {
@@ -469,6 +471,7 @@ export default function App() {
   function returnToAircraft(item: Observation) {
     if (!routeView) return;
     setRoutePreview(undefined);
+    if (routeView.following && selectionAvailable && !paused) setFollowId(item.id);
     setFocusTarget({ item, zoom: routeView.zoom });
   }
   const fromFeed = selected && ["flights", "ships", "iss", "earthquakes", "events", "quotes", "news"].includes(selected.kind);
@@ -2568,8 +2571,11 @@ export default function App() {
                   onViewRoute={() => {
                     if (routeView) returnToAircraft(selected);
                     else if (routeLookup.route) {
+                      pendingFlightFocus.current = false;
+                      setMapMode("flights");
                       setFollowId(null);
                       setRoutePreview({ route: routeLookup.route, report: selected,
+                        following: followId === selected.id,
                         zoom: map.current?.getView()?.zoom ?? position.zoom });
                     }
                   }}

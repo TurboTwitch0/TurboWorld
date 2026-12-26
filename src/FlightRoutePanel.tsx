@@ -39,7 +39,7 @@ export default function FlightRoutePanel({ lookup, expanded, onView, viewing, fo
         </div>
         {onView && (
           <button className="route-action" type="button" onClick={onView} aria-pressed={viewing}
-            title={viewing ? "Return to the aircraft" : following ? "Stop following and view reference route" : "View great-circle reference on the map"}>
+            title={viewing ? "Return to the aircraft" : following ? "Pause Follow and view reference route" : "View great-circle reference on the map"}>
             {viewing ? <LocateFixed size={16} /> : <Route size={16} />}
             {viewing ? "Aircraft" : "Route"}
           </button>
