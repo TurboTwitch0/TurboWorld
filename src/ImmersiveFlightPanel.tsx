@@ -743,6 +743,16 @@ export default function ImmersiveFlightPanel({
                         : "No aircraft were reported in this area."}
             </p>
           )}
+          {!matchedFlights.length && flights.length > 0 && !terms &&
+            options.traffic === "airborne" && !options.onlyFresh && !options.onlySaved && (
+              <button
+                className="cinema-primary cinema-load-flights"
+                type="button"
+                onClick={() => updateOptions({ traffic: "all" })}
+              >
+                Show all aircraft
+              </button>
+            )}
           {matchedFlights.length > limit && (
             <button
               className="cinema-primary cinema-load-flights"

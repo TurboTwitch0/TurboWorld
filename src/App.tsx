@@ -459,6 +459,7 @@ export default function App() {
   const cables = useReferenceLayer("cables", !immersive && enabled.cables);
   const conflict = useReferenceLayer("conflict", !immersive && enabled.conflict, board?.countryObservations);
   const currentFlightFeed = feeds.flights;
+  const staleFlights = Boolean(currentFlightFeed?.stale || currentFlightFeed?.status === "unavailable");
   const routeLookup = useFlightRoute(immersive ? null : selected, paused);
   const [routePreview, setRoutePreview] = useState<{
     route: FlightRoute; report: Observation; zoom: number; following: boolean;
@@ -480,13 +481,16 @@ export default function App() {
     [selectionFeed, selected?.id]);
   const selectionAvailable = Boolean(latestReport && selectionFeed && !selectionFeed.stale &&
     selectionFeed.status !== "unavailable" && newestSelection(selected, latestReport) === latestReport);
-  const selectionNotice = !fromFeed ? undefined
+  const holdReason = !fromFeed ? undefined
     : paused ? "Updates paused."
-    : !selectionFeed ? "Last known data. Checking the source…"
-    : selectionFeed.status === "unavailable" ? "Last known data. Refresh failed."
-    : selectionFeed.stale ? "Last known data. Checking for updates…"
-    : !latestReport ? "Last known data. No match in the current feed."
-    : !selectionAvailable ? "Last known data. Waiting for a newer report."
+    : !selectionFeed ? "Checking the source…"
+    : selectionFeed.status === "unavailable" ? "Refresh failed."
+    : selectionFeed.stale ? "Checking for updates…"
+    : !latestReport ? (selected?.kind === "flights" ? "Not in this scan." : "No match in the current feed.")
+    : !selectionAvailable ? "Waiting for a newer report."
+    : undefined;
+  const selectionNotice = !fromFeed ? undefined
+    : holdReason ? (paused ? holdReason : "Last known data. " + holdReason)
     : partialFeedNote(selectionFeed);
   const savedFlightRecords = useMemo(
     () =>
@@ -1288,12 +1292,10 @@ export default function App() {
             : events;
   const explorerQuery = explorerQueries[rightTab] || "";
   const explorerSort = explorerSorts[rightTab] || "default";
-  const filteredFeed = useMemo(
+  const matchingFeed = useMemo(
     () => immersive ? [] :
       exploreItems(
-        rightTab === "flights"
-          ? feedPool.filter((item) => matchesFlightFilter(item, flightFilter))
-          : feedPool,
+        feedPool,
         {
           query: explorerQuery,
           sort: explorerSort,
@@ -1309,7 +1311,6 @@ export default function App() {
       immersive,
       feedPool,
       rightTab,
-      flightFilter,
       explorerQuery,
       explorerSort,
       freshOnly,
@@ -1320,6 +1321,13 @@ export default function App() {
       position.lon,
     ],
   );
+  const filteredFeed = useMemo(
+    () => rightTab === "flights" && flightFilter !== "all"
+      ? matchingFeed.filter((item) => matchesFlightFilter(item, flightFilter))
+      : matchingFeed,
+    [rightTab, matchingFeed, flightFilter],
+  );
+  const hiddenAircraft = rightTab === "flights" && !filteredFeed.length && matchingFeed.length > 0;
   const feedList = filteredFeed.slice(0, explorerLimit);
   const activityKeys = activitySourceKeys(rightTab, cameraFilter, cameraRegion);
   const sourcePending = !paused && !feedPool.length && activityKeys.some(key => !feeds[key]);
@@ -2177,6 +2185,7 @@ export default function App() {
                 cables={cables.data?.paths}
                 ships={enabled.ships ? feeds.ships?.items : undefined}
                 staleShips={!!feeds.ships?.stale || paused}
+                staleFlights={staleFlights}
                 onCountry={(id) => {
                   const o = countryObservations.find((o) => o.id === id);
                   if (o) select(o, false);
@@ -2582,7 +2591,7 @@ export default function App() {
                   compact={compactLayout}
                   onResizeSheet={() => { if (!routeView) setFocusTarget({item:selected}); }}
                   notice={selectionNotice}
-                  canFollow={selectionAvailable && !paused}
+                  flightHold={selected.kind === "flights" ? holdReason : undefined}
                   paused={paused}
                   weather={weather}
                   air={air}
@@ -2965,7 +2974,9 @@ export default function App() {
               <div className="empty-state explorer-empty">
                 <Radio size={25} />
                 <p>
-                  {feedPool.length
+                  {hiddenAircraft
+                    ? "The aircraft filter hides matching reports."
+                    : feedPool.length
                     ? "No observations match these filters."
                     : failedSources.length
                       ? "Waiting for this source to recover."
@@ -2973,7 +2984,11 @@ export default function App() {
                         ? "No camera sources match these filters."
                         : "No observations are available in this area yet."}
                 </p>
-                {feedPool.length > 0 && (
+                {hiddenAircraft ? (
+                  <button type="button" onClick={() => setFlightFilter("all")}>
+                    {explorerQuery.trim() || savedOnly || freshOnly ? "Show matching aircraft" : "Show all aircraft"}
+                  </button>
+                ) : feedPool.length > 0 && (
                   <button onClick={clearExplorer}>Clear filters</button>
                 )}
                 {rightTab === "cameras" && (
@@ -2998,7 +3013,7 @@ export default function App() {
                     aria-pressed={selected?.id === o.id}
                     onClick={() => select(o)}
                   >
-                    <FlightRow item={o} paused={paused || Boolean(currentFlightFeed?.stale)} />
+                    <FlightRow item={o} paused={paused || staleFlights} />
                   </button>
                 ) : (
                 <button

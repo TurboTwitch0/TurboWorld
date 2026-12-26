@@ -123,6 +123,13 @@ def flights():
     expect(by_button(page,"Planes in view")).to_be_focused()
     activate(by_button(page,"Planes in view"))
     expect(popup.locator("li button")).to_have_count(8,timeout=25000)
+    expect(popup.locator("li button .flight-glyph")).to_have_count(8)
+    for row in popup.locator("li button").all():
+        glyph = row.locator(".flight-glyph")
+        if glyph.locator("path").count():
+            expect(glyph.locator("path")).to_have_attribute("transform",re.compile(r"rotate\([0-9.]+ 32 32\)"))
+        else:
+            expect(glyph.locator("circle")).to_have_count(2)
     expect(popup.get_by_role("status",name="Report range")).to_have_text("1–8")
     activate(by_button(popup,"Next planes"))
     expect(popup.get_by_role("status",name="Report range")).to_have_text("9–16")

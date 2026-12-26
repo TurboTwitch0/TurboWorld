@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createMotionTracks, sampleAircraft } from "../src/motion.js";
+import { createMotionTracks, sampleAircraft, supportsEstimate } from "../src/motion.js";
 
 const epoch = Date.parse("2026-11-16T02:00:00Z");
 const report = (changes = {}) => ({
@@ -323,4 +323,40 @@ test("a true nose heading alone does not imply ground course", () => {
   assert.equal(point.mode,"observed");
   assert.equal(point.heading,270);
   assert.equal(point.lon,0);
+});
+
+test("motion labels and dead reckoning require the same groundspeed and course", () => {
+  for (const details of [
+    {headingSource:"true", heading:85, speed:420},
+    {heading:90, speed:420, track:null},
+    {heading:90, speed:420, track:361},
+    {heading:-1, speed:420},
+    {heading:90, speed:0},
+    {heading:90, speed:6000},
+    {track:90},
+    {speed:420},
+  ]) {
+    assert.equal(supportsEstimate(details), false);
+    const sample = sampleAircraft(trackFor(report({ details })), epoch + 8000);
+    assert.equal(sample.mode, "observed");
+    assert.equal(sample.lon, 0);
+    assert.equal(sample.lat, 0);
+  }
+  assert.equal(supportsEstimate({track:0, speed:1}), true);
+  assert.equal(supportsEstimate({heading:90, speed:1}), true);
+  const invalid = trackFor(report({details:{heading:999, track:-1}}));
+  assert.equal(invalid.current.heading, null);
+  assert.equal(invalid.current.course, null);
+  assert.equal(trackFor(report({details:{heading:999, track:360}})).current.heading, 0);
+});
+
+test("an interrupted feed returns to the source point even within the motion window", () => {
+  const track = trackFor();
+  assert.ok(sampleAircraft(track, epoch + 8000).lon > 0);
+  for (const [policy,mode] of [["held","stale"],["reported","observed"]]) {
+    const sample = sampleAircraft(track, epoch + 8000, { policy });
+    assert.deepEqual(sample, { lon:0, lat:0, heading:90, ageMs:8000, mode });
+    assert.equal(sampleAircraft(track, epoch + 15000, { policy }).mode, "stale");
+  }
+  assert.ok(sampleAircraft(track, epoch + 8000).lon > 0);
 });

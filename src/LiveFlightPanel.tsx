@@ -1,4 +1,5 @@
 import { useVisibleTime } from "./useVisibleTime";
+import { flightSourceState, newestFlightReport } from "./flightSourceState.js";
 import { ChevronDown, LocateFixed, Radar, RefreshCw } from "lucide-react";
 import type { FeedResult, Observation } from "./types";
 
@@ -84,26 +85,26 @@ export default function LiveFlightPanel({
   const now = useVisibleTime();
   const items = feed?.items || [];
   const fresh = freshMovingFlights(items, now).length;
-  const latestTime = items.reduce((latest, item) => {
-    const time = new Date(item.time || 0).getTime();
-    return Number.isFinite(time) ? Math.max(latest, time) : latest;
-  }, 0);
+  const latestTime = newestFlightReport(items);
   const age = latestTime
     ? Math.max(0, Math.floor((now - latestTime) / 1000))
     : null;
-  const live = !paused && !feed?.stale && feed?.status === "live" && fresh > 0;
+  // Ground traffic can be the only coverage near a small airfield. Use
+  // source age for availability, independent of the fast-aircraft filter.
+  const source = flightSourceState(feed, paused, latestTime ? now - latestTime : Infinity);
+  const live = source === "live";
+  const moving = live && fresh > 0;
   const region = flightRegions.find(
     (r) =>
       Math.abs(r.lat - center.lat) < 0.01 &&
       Math.abs(r.lon - center.lon) < 0.01,
   );
-  const status = paused ? "Paused"
-    : feed?.stale && items.length ? "Last known"
-    : live ? "Live ADS-B"
-    : feed?.status === "unavailable" ? "Retrying source"
-    : feed?.status === "live" ? (items.length ? "Waiting for reports" : "No reports")
-    : "Connecting";
-  const count = live ? fresh : items.length;
+  const status = {
+    paused:"Paused", retained:"Last known", live:"Live ADS-B", unavailable:"Retrying source",
+    waiting:"Waiting for reports", empty:"No reports", connecting:"Connecting",
+  }[source];
+  const count = moving ? fresh : items.length;
+  const countLabel = moving ? "Aircraft reporting over 80 kt in the last 15 seconds" : "Regional reports";
   const label = region?.name || center.name || "Map area";
   const sourceUrl = feed?.sourceUrl?.startsWith("https://")
     ? feed.sourceUrl
@@ -116,7 +117,7 @@ export default function LiveFlightPanel({
     >
       {onToggle ? (
         <button type="button" className="flight-coverage-disclosure"
-          aria-description={live ? "Fresh moving aircraft" : "Regional reports"}
+          aria-description={countLabel}
           aria-expanded={!collapsed} onClick={onToggle}>
           <span className="sr-only">{collapsed ? "Show flight controls" : "Hide flight controls"}</span>
           <span className="flight-coverage-count">
@@ -127,10 +128,10 @@ export default function LiveFlightPanel({
           <ChevronDown size={16} aria-hidden="true" />
         </button>
       ) : (
-      <div className="flight-coverage-status" title={age !== null ? `Newest report ${age}s ago` : undefined}>
+      <div className="flight-coverage-status" title={age !== null ? `${countLabel} · Newest report ${age}s ago` : undefined}>
         <span className="flight-feed-status">
           <i />
-          {live ? <>{count.toLocaleString()} moving <span className="sr-only">aircraft on live ADS-B</span></> : status}
+          {moving ? <>{count.toLocaleString()} moving <span className="sr-only">aircraft on live ADS-B over 80 kt in the last 15 seconds</span></> : status}
         </span>
         <span>250 nm</span>
         {feed && <a href={sourceUrl} target="_blank" rel="noreferrer" title={feed.source}>

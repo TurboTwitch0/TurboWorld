@@ -2,11 +2,11 @@ import { aircraftPath, rotorcraftPath } from "./aircraftSprite";
 import { memo, useEffect, useState } from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { subscribeVisibleTime } from "./useVisibleTime";
-import { flightReadings, isRotorcraft } from "./flightReadings.js";
+import { flightDirection, flightReadings, isRotorcraft } from "./flightReadings.js";
 import type { Observation } from "./types";
 
 export default function FlightGlyph({ item, size = 24 }: { item: Observation; size?: number }) {
-  const { bearing, bearingLabel, angle } = flightReadings(item);
+  const { bearing, bearingLabel, angle } = flightDirection(item);
   return (
     <svg className="flight-glyph" viewBox="0 0 64 64" width={size} height={size} fill="currentColor" aria-hidden="true">
       <title>{angle ? bearingLabel + " " + angle : "Direction unreported"}</title>
@@ -20,10 +20,10 @@ export default function FlightGlyph({ item, size = 24 }: { item: Observation; si
 
 export const FlightRow = memo(function FlightRow({ item, paused }: { item: Observation; paused: boolean }) {
   const time = new Date(item.time ?? NaN).getTime();
-  const [held, setHeld] = useState(() => Date.now() - time > 15000);
+  const [held, setHeld] = useState(() => !Number.isFinite(time) || Date.now() - time >= 15000 || time > Date.now() + 5000);
   useEffect(() => {
     if (!paused) return subscribeVisibleTime(now => setHeld(
-      !Number.isFinite(time) || now - time > 15000 || time > now + 5000,
+      !Number.isFinite(time) || now - time >= 15000 || time > now + 5000,
     ));
   }, [time, paused]);
   const reading = flightReadings(item);

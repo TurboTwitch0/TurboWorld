@@ -58,6 +58,8 @@ import ImmersiveFlightDetails from "./ImmersiveFlightDetails";
 import FlightGlyph from "./FlightGlyph";
 import { routeNearReport, type FlightRoute } from "./flightRoutes.js";
 import { flightReadings } from "./flightReadings.js";
+import { supportsEstimate } from "./motion.js";
+import { useReducedMotion } from "./useReducedMotion";
 import SatellitePanel from "./SatellitePanel";
 import { useSatelliteTracking } from "./useSatelliteTracking";
 import GlobeLoader from "./GlobeLoader";
@@ -208,6 +210,9 @@ export default function ImmersiveWorkspace({
   const recoveryView = useRef<GlobeView | undefined>(undefined);
   const [basemapStatus, setBasemapStatus] = useState<BasemapStatus>("loading");
   const [selectedId, setSelectedId] = useState<string>();
+  // A new target means an explicit selection. Incoming reports must not
+  // keep moving the camera after the user starts exploring in Free view.
+  const [freeTarget, setFreeTarget] = useState<{ id: string; lat: number; lon: number }>();
   const [showTrack, setShowTrack] = useState(true);
   const [selectedSnapshot, setSelectedSnapshot] = useState<Observation>();
   const [reportNow, setReportNow] = useState(Date.now);
@@ -423,6 +428,17 @@ export default function ImmersiveWorkspace({
       flightClose.current?.focus({ preventScroll: true });
   }, [selectedId]);
   useEffect(() => {
+    if (!selectedId || panel !== "flights") return;
+    const compact = window.matchMedia(`(max-width: ${compactFlightWidth}px)`);
+    function enterCompact() {
+      if (!compact.matches) return;
+      setPanelOpen(false);
+      flightClose.current?.focus({ preventScroll: true });
+    }
+    compact.addEventListener("change", enterCompact);
+    return () => compact.removeEventListener("change", enterCompact);
+  }, [selectedId, panel]);
+  useEffect(() => {
     const closePanel = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.key !== "Escape") return;
       if (shareLink) {
@@ -477,6 +493,9 @@ export default function ImmersiveWorkspace({
   }, [autoScan, mode, panel, paused, playing, area.lat, area.lon]);
   const selectedTime = selected?.time ? new Date(selected.time).getTime() : NaN;
   const reading = selected ? flightReadings(selected) : undefined;
+  const reducedMotion = useReducedMotion();
+  const flightsHeld = paused || feed?.status === "unavailable" || !!feed?.stale;
+  const retained = flightsHeld || selected !== selectedReport;
   const canOrient = reading?.bearing != null;
   const reportAge = Number.isFinite(selectedTime) && selectedTime <= reportNow + 5000
     ? Math.max(0, Math.floor((reportNow - selectedTime) / 1000)) : null;
@@ -485,6 +504,9 @@ export default function ImmersiveWorkspace({
     typeof selected?.details?.altitude === "number" &&
     Number.isFinite(selected.details.altitude) &&
     selected.details.altitude > 0;
+  useEffect(() => {
+    if (!selectedId || mode !== "orbit" || playing) setFreeTarget(undefined);
+  }, [selectedId, mode, playing]);
   useEffect(() => {
     if (mode === "orbit") return;
     if (!canTrack) setMode("orbit");
@@ -525,6 +547,7 @@ export default function ImmersiveWorkspace({
     flight: Observation,
     nextMode: "follow" | "cockpit" = "follow",
   ) {
+    cancelAutomaticScan();
     if (!selectedId && mode === "orbit")
       viewBeforeSelection.current = globe.current?.getView();
     setTrafficOpen(false);
@@ -537,8 +560,8 @@ export default function ImmersiveWorkspace({
       Number.isFinite(flight.details.altitude) && flight.details.altitude > 0;
     setMode(!airborne ? "orbit" : nextMode === "cockpit" && flightReadings(flight).bearing === null
       ? "follow" : nextMode);
-    if (!airborne)
-      globe.current?.flyTo({ ...worldView, lon: flight.lon, lat: flight.lat, height: 9000, duration: 0.75 });
+    setFreeTarget(!airborne
+      ? { id: flight.id, lon: flight.lon, lat: flight.lat } : undefined);
     setCamera(undefined);
     if (window.innerWidth <= compactFlightWidth) setPanelOpen(false);
   }
@@ -637,10 +660,10 @@ export default function ImmersiveWorkspace({
     if (queuedScan.current) clearTimeout(queuedScan.current);
     queuedScan.current = undefined;
   }
-  function maybeScanAfterMove(view: GlobeView) {
+  function maybeScanAfterMove(view: GlobeView, aircraftInView = false) {
     cancelAutomaticScan();
     if (
-      !autoScan ||
+      !autoScan || aircraftInView ||
       routeView ||
       paused ||
       playing ||
@@ -856,7 +879,10 @@ export default function ImmersiveWorkspace({
         ref={globe}
         creditContainer={globeCredits}
         items={globeItems}
-        paused={paused}
+        paused={flightsHeld}
+        heldAircraftId={selected !== selectedReport ? selected?.id : undefined}
+        freeTarget={mode === "orbit" && !routeView && !playing && selected?.id === freeTarget?.id
+          ? freeTarget : undefined}
         satellitePosition={satellite.position}
         satelliteHeld={
           satellite.state === "held" || satellite.state === "paused"
@@ -1559,8 +1585,8 @@ export default function ImmersiveWorkspace({
             )}
         </section>
       )}
-      {ready && mode === "orbit" && !camera && !selected && (
-        <div className="cinema-map-zoom" role="group" aria-label="Globe zoom">
+      {ready && mode === "orbit" && !camera && !routeView && (
+        <div className={`cinema-map-zoom${selected ? " cinema-flight-zoom" : ""}`} role="group" aria-label="Globe zoom">
           <button
             type="button"
             aria-label="Zoom in"
@@ -1577,7 +1603,7 @@ export default function ImmersiveWorkspace({
           >
             <Minus size={19} />
           </button>
-          <button
+          {!selected && <button
             type="button"
             aria-label="Share map view"
             ref={shareButton}
@@ -1590,7 +1616,7 @@ export default function ImmersiveWorkspace({
             }}
           >
             <Share2 size={17} />
-          </button>
+          </button>}
         </div>
       )}
       {ready && !camera && !selected && panel === "flights" && flights.length > 0 && (
@@ -1680,6 +1706,8 @@ export default function ImmersiveWorkspace({
           aria-pressed={mode === "orbit"}
           onClick={() => {
             setRoutePreview(undefined);
+            if (mode === "cockpit" && selected)
+              setFreeTarget({ id: selected.id, lon: selected.lon, lat: selected.lat });
             setMode("orbit");
             setPlaying(false);
           }}
@@ -1773,10 +1801,10 @@ export default function ImmersiveWorkspace({
               ? new Date(selected.time).toUTCString()
               : "Source time unavailable"}
           </time>
-          <small className={reportAge === null || reportAge > 15 || paused || feed?.stale ? "cinema-report-held" : ""}>
-            {paused ? "Updates paused" : feed?.stale || feed?.status === "unavailable"
+          <small className={reportAge === null || reportAge >= 15 || retained ? "cinema-report-held" : ""}>
+            {paused ? "Updates paused" : retained
               ? "Last known report" : reportAge === null ? "Report time uncertain"
-              : reportAge > 60 ? "Stale report" : reportAge > 15 ? "Position held" : "Recent source report"}
+              : reportAge > 60 ? "Stale report" : reportAge >= 15 ? "Position held" : "Recent source report"}
             {reportAge !== null && ` · ${reportAge}s ago`}
           </small>
           <ImmersiveFlightDetails
@@ -1788,7 +1816,8 @@ export default function ImmersiveWorkspace({
             onViewRoute={previewRoute}
             onReturn={returnFromRoute}
           />
-          <small>Between-report motion estimated for up to 15 seconds</small>
+          {!retained && !reducedMotion && reportAge !== null && reportAge < 15 &&
+            supportsEstimate(selected.details) && <small>Between-report motion estimated for up to 15 seconds</small>}
         </aside>
       )}
       {quakeMode && selectedQuake && (

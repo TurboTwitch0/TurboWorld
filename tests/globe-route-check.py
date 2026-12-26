@@ -102,6 +102,22 @@ def run():
     expect(hud.locator(".flight-route")).to_have_count(0)
     take("returned")
     print("PASS Escape restores the same flight, Follow camera and previous terrain", flush=True)
+    # An actual outage must invalidate the estimate even when the aircraft
+    # was in Follow before opening the reference route.
+    page.set_viewport_size({"width":1280,"height":860})
+    if not by_button(page, "Refresh 3D flights").is_visible():
+        by_button(page.locator(".cinema-nav"), "Flights").click()
+    page.evaluate("window.flightOutage=true")
+    by_button(page, "Refresh 3D flights").click()
+    expect(hud).to_contain_text("Last known report", timeout=20000)
+    expect(hud).not_to_contain_text("motion estimated")
+    page.wait_for_function("""() => {
+      const p = JSON.parse(document.querySelector('.immersive-globe').dataset.motionSample || 'null');
+      return p?.id === '789214' && p.mode === 'stale' && p.lat === p.sourceLat && p.lon === p.sourceLon;
+    }""")
+    results["outage"] = json.loads(globe.get_attribute("data-motion-sample"))
+    take("outage")
+    print("PASS A failed update returns the selected aircraft to the exact source point", flush=True)
     assert not errors, errors
 
 

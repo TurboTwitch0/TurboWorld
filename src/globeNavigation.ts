@@ -1,4 +1,5 @@
 import * as Cesium from "cesium";
+import { flightViewport } from "./globeFlightViewport";
 
 export function pickMapCenter(viewer: Cesium.Viewer) {
   const { camera, scene } = viewer;
@@ -9,13 +10,14 @@ export function pickMapCenter(viewer: Cesium.Viewer) {
 }
 
 type Step = { started: number; from: number; last: number; to: number } & (
-  { kind: "zoom" } |
+  { kind: "zoom"; direction: Cesium.Cartesian3 } |
   { kind: "pan"; horizontal: boolean; axis: Cesium.Cartesian3; height: number }
 );
 
 /** Button and keyboard steps share the viewer's existing clock. Cesium still
  * owns drag, wheel and pinch, any of which can take over immediately. */
-export function globeNavigation(viewer: Cesium.Viewer, free: () => boolean, reduced: MediaQueryList) {
+export function globeNavigation(viewer: Cesium.Viewer, free: () => boolean, reduced: MediaQueryList,
+  selectedPoint: () => Cesium.Cartesian3 | undefined) {
   const { camera, scene, canvas } = viewer;
   let step: Step | undefined;
 
@@ -36,7 +38,7 @@ export function globeNavigation(viewer: Cesium.Viewer, free: () => boolean, redu
     const eased = 1 - (1 - progress) ** 3;
     if (step.kind === "zoom") {
       const distance = step.from * (step.to / step.from) ** eased;
-      camera.moveForward(step.last - distance);
+      camera.move(step.direction, step.last - distance);
       step.last = distance;
     } else {
       const angle = step.to * eased;
@@ -60,12 +62,19 @@ export function globeNavigation(viewer: Cesium.Viewer, free: () => boolean, redu
 
   function zoomBy(factor: number) {
     if (!free() || !Number.isFinite(factor) || factor <= 0 || factor === 1) return;
-    const from = range();
+    const target = selectedPoint();
+    const V = Cesium.Cartesian3;
+    const from = target ? V.distance(camera.positionWC, target) : range();
     if (!Number.isFinite(from) || from <= 0) return;
+    // Travel along the ray through an off-centre aircraft. Moving straight
+    // ahead would push a selected plane under the sheet on successive taps.
+    const direction = target
+      ? camera.worldToCameraCoordinatesVector(V.divideByScalar(V.subtract(target, camera.positionWC, new V()), from, new V()))
+      : V.clone(camera.direction);
     const { minimumZoomDistance, maximumZoomDistance } = scene.screenSpaceCameraController;
     const to = Cesium.Math.clamp((step?.kind === "zoom" ? step.to : from) / factor,
       Math.min(from, minimumZoomDistance), Math.max(from, maximumZoomDistance));
-    start({ kind: "zoom", from, last: from, to, started: performance.now() });
+    start({ kind: "zoom", direction, from, last: from, to, started: performance.now() });
   }
 
   function pan(key: string) {
@@ -108,4 +117,58 @@ export function globeNavigation(viewer: Cesium.Viewer, free: () => boolean, redu
       canvas.removeEventListener("pointerdown", cancel);
     },
   };
+}
+
+/**
+ * A ground report often has no altitude. Aim vertically at its
+ * coordinates and move the camera in the local tangent plane so the symbol
+ * sits between the controls. Do not move the report to fit the sheet.
+ */
+export function frameFreeView(viewer: Cesium.Viewer, lon: number, lat: number, altitude: number) {
+  const { camera, canvas, scene } = viewer;
+  const workspace = canvas.closest(".cinema-workspace");
+  const sheet = workspace?.querySelector(".cinema-flight-hud");
+  const panel = workspace?.querySelector(".cinema-panel:not([hidden])");
+  const target = Cesium.Cartesian3.fromDegrees(lon, lat, altitude);
+  const transform = Cesium.Transforms.eastNorthUpToFixedFrame(target);
+  let last = "";
+  let stopped = false;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function focus() {
+    if (stopped || viewer.isDestroyed() || !(camera.frustum instanceof Cesium.PerspectiveFrustum)) return;
+    const f = flightViewport(canvas, true);
+    if (!f.width || !f.height || f.right <= f.left || f.bottom <= f.top) return;
+    const key = [f.width, f.height, f.left, f.right, f.top, f.bottom].join();
+    if (key === last) return;
+    const duration = !last && !reduced.matches ? 0.95 : 0;
+    const above = camera.positionCartographic.height - altitude;
+    const height = last && above >= 30 && above < 15_000 ? above : 9000;
+    const scale = 2 * height * Math.tan((camera.frustum.fovy ?? Math.PI / 3) / 2) / f.height;
+    const east = (f.width - f.left - f.right) * scale / 2;
+    const north = (f.top + f.bottom - f.height) * scale / 2;
+    const destination = Cesium.Matrix4.multiplyByPoint(transform,
+      new Cesium.Cartesian3(east, north, height), new Cesium.Cartesian3());
+    last = key;
+    camera.cancelFlight();
+    camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+    camera.flyTo({ destination, orientation: { heading: 0, pitch: -Math.PI/2, roll: 0 }, duration });
+    scene.requestRender();
+  }
+  const observer = new ResizeObserver(focus);
+  observer.observe(canvas);
+  if (sheet) observer.observe(sheet);
+  if (panel) observer.observe(panel);
+  function stop() {
+    stopped = true;
+    observer.disconnect();
+    canvas.removeEventListener("pointerdown", stop);
+    canvas.removeEventListener("wheel", stop);
+    canvas.removeEventListener("keydown", stop);
+  }
+  canvas.addEventListener("pointerdown", stop);
+  canvas.addEventListener("wheel", stop, { passive: true });
+  canvas.addEventListener("keydown", stop);
+  focus();
+  return stop;
 }

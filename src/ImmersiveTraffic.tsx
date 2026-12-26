@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { ChevronLeft, ChevronRight, Crosshair, Plane, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crosshair, X } from "lucide-react";
+import FlightGlyph from "./FlightGlyph";
+import { flightReadings } from "./flightReadings.js";
 import { exploreItems } from "./explorer.js";
 import { FLIGHT_REPORT_FRESH_MS, FLIGHT_REPORT_FUTURE_MS, newestFlightReport } from "./flightSourceState.js";
 import { resultNavigation } from "./resultNavigation";
@@ -8,13 +10,6 @@ import type { GlobeTraffic, ImmersiveGlobeHandle } from "./ImmersiveGlobe";
 import type { Observation } from "./types";
 
 const pageSize = 8;
-
-function altitude(value: unknown) {
-  if (value === "ground") return "Ground";
-  return typeof value === "number" && Number.isFinite(value)
-    ? `${Math.round(value).toLocaleString()} ft`
-    : "Unreported";
-}
 
 export default function ImmersiveTraffic({
   globe, retained, onClose, onScan, onSelect,
@@ -82,13 +77,15 @@ export default function ImmersiveTraffic({
         <ul ref={list}>
           {matches.slice(start,end).map(plane => {
             const age = now - newestFlightReport([plane]);
-            const held = retained || age > FLIGHT_REPORT_FRESH_MS || age < -FLIGHT_REPORT_FUTURE_MS;
+            const held = retained || age >= FLIGHT_REPORT_FRESH_MS || age < -FLIGHT_REPORT_FUTURE_MS;
+            const { altitude, speed, identity, angle, bearingLabel } = flightReadings(plane);
+            const detail = [identity, speed, angle && bearingLabel + " " + angle].filter(Boolean).join(" · ");
             return <li key={plane.id}>
-              <button type="button" onClick={() => onSelect(plane)}>
-                <Plane size={16} aria-hidden="true" />
+              <button type="button" title={detail} aria-description={detail} onClick={() => onSelect(plane)}>
+                <FlightGlyph item={plane} size={21} />
                 <strong>{plane.title}</strong>
                 {held && <span className="cinema-report-held">Held</span>}
-                <small>{altitude(plane.details?.altitude)}</small>
+                <small>{altitude || "Unreported"}</small>
               </button>
             </li>;
           })}

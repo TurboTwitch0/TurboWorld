@@ -52,9 +52,9 @@ function sourceTime(value, nowMs) {
     ? ms
     : null;
 }
-function heading(value) {
-  return typeof value === "number" && Number.isFinite(value)
-    ? wrapHeading(value)
+export function reportBearing(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 360
+    ? value % 360
     : null;
 }
 function speed(value) {
@@ -64,6 +64,18 @@ function speed(value) {
     value <= MAX_SPEED_KNOTS
     ? value
     : null;
+}
+
+// A true nose heading can differ from the ground track in a crosswind.
+// Legacy reports without an explicit track or heading source stored the
+// ground track as "heading". Never use a known true heading as a course.
+function course(details) {
+  return reportBearing(Object.hasOwn(details ?? {}, "track") || details?.headingSource === "true"
+    ? details?.track : details?.heading);
+}
+
+export function supportsEstimate(details) {
+  return Boolean(speed(details?.speed)) && course(details) !== null;
 }
 
 /**
@@ -98,11 +110,8 @@ export function createMotionTracks(previousMap, items, nowMs = Date.now()) {
     const current = Object.freeze({
       lon: item.lon,
       lat: item.lat,
-      heading: heading(item.details?.heading) ?? heading(item.details?.track),
-      // The nose may point across the course in a crosswind. Advance along
-      // ground track only. Legacy responses stored that in "heading".
-      course: heading(Object.hasOwn(item.details ?? {}, "track")
-        ? item.details?.track : item.details?.heading),
+      heading: reportBearing(item.details?.heading) ?? reportBearing(item.details?.track),
+      course: course(item.details),
       speedKnots: speed(item.details?.speed),
       sourceTimeMs: stamp,
       receivedAtMs: nowMs,
@@ -166,7 +175,7 @@ function boundedOption(value, fallback, upper) {
  * Missing time, speed or heading never causes dead reckoning.
  * @param {MotionTrack} track
  * @param {number} [nowMs]
- * @param {{maxEstimateMs?:number,interpolationDelayMs?:number}} [options]
+ * @param {{maxEstimateMs?:number,interpolationDelayMs?:number,policy?:"held"|"reported"|"moving"}} [options]
  * @returns {AircraftPosition}
  */
 export function sampleAircraft(track, nowMs = Date.now(), options = {}) {
@@ -190,12 +199,16 @@ export function sampleAircraft(track, nowMs = Date.now(), options = {}) {
     heading: current.heading,
     ageMs,
   };
+  // A known outage and a paused feed show the last measured point. With
+  // reduced motion, reports still age and refresh without extrapolation.
+  if (options.policy === "held") return { ...base, mode: "stale" };
   if (ageMs === null) return { ...base, mode: "observed" };
+  const stale = ageMs >= horizonMs && ageMs > 0;
+  if (options.policy === "reported") return { ...base, mode: stale ? "stale" : "observed" };
   const canEstimate =
     current.speedKnots !== null &&
     current.speedKnots > 0 &&
     current.course !== null;
-  const stale = ageMs >= horizonMs && ageMs > 0;
   // Freeze the same delayed display clock used immediately before expiry.
   // Jumping straight to destination(current, horizonMs) ignored the delay and
   // moved a 360-knot aircraft another 278 metres as its report became stale.

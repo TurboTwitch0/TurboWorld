@@ -1,3 +1,4 @@
+import { flightViewport } from "./globeFlightViewport";
 import * as Cesium from "cesium";
 import type { FlightRoute } from "./flightRoutes.js";
 
@@ -9,25 +10,6 @@ const cross = (a: Cesium.Cartesian3, b: Cesium.Cartesian3) => V.cross(a, b, new 
 
 export function usesWholeEarth(route?: FlightRoute) {
   return (route?.distanceKm ?? 0) > 500;
-}
-
-// Keep the view between the navigation and the selected-flight sheet. On
-// landscape phones the sheet sits at the side instead of below the map.
-function roomForRoute(canvas: HTMLCanvasElement) {
-  const workspace = canvas.closest(".cinema-workspace");
-  const width = canvas.clientWidth, height = canvas.clientHeight;
-  let left = 0, right = width, top = 0, bottom = height;
-  const rect = (selector: string) => workspace?.querySelector(selector)?.getBoundingClientRect();
-  const header = rect(".cinema-header"), nav = rect(".cinema-nav");
-  const hud = rect(".cinema-flight-hud"), controls = rect(".cinema-view-controls");
-  if (header) top = header.bottom;
-  if (nav && nav.width < nav.height) left = nav.right;
-  else if (nav && nav.top < height / 2) top = Math.max(top, nav.bottom);
-  else if (nav) bottom = Math.min(bottom, nav.top);
-  if (controls) bottom = Math.min(bottom, controls.top);
-  if (hud && hud.left > width * 0.4 && hud.top < height * 0.43) right = hud.left;
-  else if (hud) bottom = Math.min(bottom, hud.top);
-  return { width, height, left, top, right, bottom };
 }
 
 /** Looking straight down at the midpoint places the camera in the plane of
@@ -42,7 +24,7 @@ function routeCamera(route: FlightRoute, canvas: HTMLCanvasElement) {
   if (cross(middle, right).z < 0) right = scale(right, -1);
   const normal = unit(cross(middle, right));
   const half = V.angleBetween(a, b) / 2;
-  const f = roomForRoute(canvas);
+  const f = flightViewport(canvas);
   const focalLength = Math.max(f.width, f.height) / (2 * Math.tan(Math.PI / 6));
   const span = Math.max(54, Math.min((f.right - f.left) / 2 - 48, (f.bottom - f.top - 78) * 1.8));
   // Close to the horizon the angle must shrink to keep both airports visible.

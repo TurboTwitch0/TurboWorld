@@ -22,11 +22,12 @@ GROUPS = {
                  unified-site-check live-camera-smoke live-flight-ui-check safari-flight-check
                  globe-texture-reuse-check globe-imagery-recovery-check safari-hosted-fallback-check""",
     "atlas": """atlas-tiles-check atlas-tiles-check:webkit flight-navigation-check flight-navigation-check:webkit
-                workspace-actions-check
+                flight-state-check flight-state-check:webkit workspace-actions-check
                 workspace-actions-check:webkit atlas-interactions-check environment-browser-check atlas-recovery-check
                 reference-search-check regional-layers-check imported-points-check workspace-restore-check""",
     "globe": """aircraft-density-check globe-tools-check globe-route-check globe-route-check:webkit
-                rotorcraft-check rotorcraft-check:webkit globe-navigation-check globe-navigation-check:webkit
+                rotorcraft-check rotorcraft-check:webkit parked-aircraft-check parked-aircraft-check:webkit
+                globe-navigation-check globe-navigation-check:webkit
                 tracking-visual-check director-edit-record-check""",
     "recovery": """graphics-recovery-check startup-recovery-check visibility-polling-check flight-cadence-check""",
     "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check

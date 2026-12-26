@@ -1359,6 +1359,10 @@
     right: var(--cinema-edge-right);
     grid-auto-flow: column;
   }
+  .cinema-flight-zoom {
+    left: var(--cinema-edge-left);
+    right: auto;
+  }
   .cinema-map-key {
     top: calc(162px + var(--cinema-safe-top));
     right: var(--cinema-edge-right);
@@ -1737,7 +1741,7 @@
   .cinema-flight-hud:has(.cinema-flight-details[open]) {
     max-height: var(--cinema-flight-open-height);
   }
-  .cinema-workspace:has(.cinema-panel:not([hidden])) :is(.cinema-view-controls, .cinema-flight-hud, .cinema-camera-player),
+  .cinema-workspace:has(.cinema-panel:not([hidden])) :is(.cinema-view-controls, .cinema-flight-hud, .cinema-camera-player, .cinema-flight-zoom),
   .cinema-workspace:has(.cinema-traffic-popup, .cinema-share-panel) .cinema-panel {
     visibility: hidden;
   }

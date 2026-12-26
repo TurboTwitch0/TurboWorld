@@ -129,6 +129,7 @@ type Props = {
   cables?: GeoJSON.FeatureCollection<GeoJSON.MultiLineString>;
   ships?: Observation[];
   staleShips?: boolean;
+  staleFlights?: boolean;
   paused?: boolean;
   performanceMode?: "auto" | "quality" | "performance";
   catalog?: boolean;
@@ -793,24 +794,12 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const sampleDiagnostics = full || now - lastStatusAt.current >= 1000;
     const width = m.getContainer().clientWidth,
       height = m.getContainer().clientHeight;
+    const policy = latest.current.paused || latest.current.staleFlights ? "held"
+      : reducedMotion.current ? "reported" : "moving";
     for (const id of visibleAircraft.current) {
       const track = tracks.current.get(id);
       if (!track) continue;
-      const sampled = sampleAircraft(track, now, {
-        maxEstimateMs: 15000,
-        interpolationDelayMs: 1500,
-      });
-      // Reduced-motion users still receive real source updates and stale-state
-      // changes, without continuous dead-reckoning movement between reports.
-      const position = reducedMotion.current || latest.current.paused
-        ? {
-            ...sampled,
-            lon: track.current.lon,
-            lat: track.current.lat,
-            heading: track.current.heading,
-            mode: sampled.mode === "stale" ? "stale" : "observed",
-          }
-        : sampled;
+      const position = sampleAircraft(track, now, { policy });
       if (position.mode === "estimated") estimated++;
       if (position.mode === "stale") stale++;
       else if (track.current.sourceTimeMs !== null)
@@ -949,7 +938,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           if (motionTask.current === task) pendingMotion.current = false;
         });
     }
-    publishDiagnostics(now);
+    // A suspended feed stops the animation loop. Publish its held state now
+    // instead of leaving a moving-aircraft count until the next refresh.
+    publishDiagnostics(now, full && policy === "held");
   }
   function selectedStatic() {
     const m = map.current;
@@ -1352,7 +1343,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         const id = String(hit?.properties?.id);
         const aircraft = observationsById.current.get(id);
         if (aircraft) {
-          const held = latest.current.paused || hit?.properties?.mode === "stale";
+          const held = latest.current.paused || latest.current.staleFlights || hit?.properties?.mode === "stale";
           const key = `aircraft:${id}:${held}:${aircraft.time}`;
           if (hoveredCatalog !== key) {
             hoveredCatalog = key;
@@ -2176,7 +2167,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   }, [props.routeView, loaded]);
   useEffect(() => {
     if (!loaded) return;
-    if (props.paused) {
+    if (props.paused || props.staleFlights) {
       renderAircraft(Date.now(), true);
       return;
     }
@@ -2184,6 +2175,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       lastDraw = 0;
     const reduced = window.matchMedia("(prefers-reduced-motion:reduce)");
     reducedMotion.current = reduced.matches;
+    if (tracks.current.size && !flightBatchCanChange.current) renderAircraft(Date.now(), true);
     const preference = () => {
       reducedMotion.current = reduced.matches;
       lastDraw = 0;
@@ -2219,7 +2211,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       else reduced.removeListener(preference);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [props.paused, loaded]);
+  }, [props.paused, props.staleFlights, loaded]);
   useEffect(() => {
     const m = map.current;
     const source = m?.getSource<maplibregl.GeoJSONSource>("fences");

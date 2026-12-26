@@ -3,6 +3,8 @@ import { useDetailFocus } from "./useDetailFocus";
 import FlightRoutePanel from "./FlightRoutePanel";
 import FlightGlyph from "./FlightGlyph";
 import { flightField, flightReadings } from "./flightReadings.js";
+import { supportsEstimate } from "./motion.js";
+import { useReducedMotion } from "./useReducedMotion";
 import type { RouteLookup } from "./useFlightRoute";
 import { useVisibleTime } from "./useVisibleTime";
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -44,7 +46,7 @@ type Props = {
   onViewRoute: () => void;
   onRecenter: () => void;
   notice?: string;
-  canFollow?: boolean;
+  flightHold?: string;
   air: Report;
   weather: Report;
   paused?: boolean;
@@ -122,6 +124,7 @@ export default function DetailCard(p: Props) {
   const closeButton = useDetailFocus(o.id);
   const d = o.details || {};
   const flight = o.kind === "flights" ? flightReadings(o) : undefined;
+  const reducedMotion = useReducedMotion();
   const modeledIss = o.kind === "iss" && d.modelBased === true;
   const elementsEpoch = modeledIss && typeof d.elementsEpoch === "string"
     ? Date.parse(d.elementsEpoch)
@@ -213,7 +216,7 @@ export default function DetailCard(p: Props) {
     <button
       className={`follow-aircraft ${p.following ? "following" : ""}`}
       onClick={p.onFollow}
-      disabled={!p.following && p.canFollow === false}
+      disabled={!p.following && !!p.flightHold}
       aria-pressed={p.following}
       aria-label={
         p.following
@@ -243,9 +246,10 @@ export default function DetailCard(p: Props) {
       ? "unknown"
       : now - reportTime > 60000
         ? "stale"
-        : now - reportTime > 15000
+        : now - reportTime >= 15000 || p.flightHold
           ? "held"
           : "recent";
+  const estimate = reportState === "recent" && !reducedMotion && flight && supportsEstimate(d);
   const finite = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value);
   return (
@@ -356,7 +360,7 @@ export default function DetailCard(p: Props) {
           {followControl}
         </div>
       ) : null}
-      {p.notice && <p className="env-warning" role="status">{p.notice}</p>}
+      {p.notice && !p.flightHold && <p className="env-warning" role="status">{p.notice}</p>}
       {isCamera ? (
         <>
           <Suspense
@@ -457,11 +461,12 @@ export default function DetailCard(p: Props) {
                   ? "Report time not supplied"
                   : clockAhead
                     ? "Source clock is ahead"
-                    : `${reportState === "recent" ? "Recent report" : reportState === "held" ? "Position held" : "Stale report"} · ${reportAge(reportSeconds)}`}
+                    : `${p.flightHold ? "Last known" : reportState === "recent" ? "Recent report" : reportState === "held" ? "Position held" : "Stale report"} · ${reportAge(reportSeconds)}`}
               </strong>
             </div>
             <p title={o.source}>
-              {compactFlight && reportState === "recent" ? (p.paused ? "Last ADS-B report" : "Motion estimated up to 15 s") : hasReportTime && (
+              {compactFlight && p.flightHold ? <span role="status">{p.flightHold}</span>
+                : compactFlight && estimate ? "Motion estimated up to 15 s" : hasReportTime && (
                   <time
                     dateTime={new Date(reportTime).toISOString()}
                     title={new Date(reportTime).toUTCString()}
@@ -474,17 +479,18 @@ export default function DetailCard(p: Props) {
                   </time>
               )}
             </p>
-            {!compactFlight && (reportState === "held" || reportState === "stale") && (
+            {!compactFlight && p.flightHold ? <p className="flight-held-note" role="status">{p.flightHold}</p>
+              : !compactFlight && (reportState === "held" || reportState === "stale") && (
               <p className="flight-held-note">
-                Movement stopped after 15 seconds without a report.
+                No newer position received.
               </p>
             )}
           </div>
           {compactFlight && followControl}
           </div>
-          {!compactFlight && reportState === "recent" && (
+          {!compactFlight && estimate && (
             <p className="observed-trail-note">
-              {p.paused ? "ADS-B · Last received position." : "ADS-B · Motion estimated for up to 15 s."}
+              ADS-B · Motion estimated for up to 15 s.
             </p>
           )}
           {!shortFlight && tab !== "data" && <FlightRoutePanel lookup={p.routeLookup} following={p.following}

@@ -1,5 +1,5 @@
 {
-  "provenance": "Three adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+  "provenance": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
   "flights": {
     "items": [
       {
@@ -203,5 +203,75 @@
       },
       "note": "Callsign reference only. The current flight plan is unconfirmed."
     }
-  }
+  },
+  "stationary": [
+    {
+      "kind": "flights",
+      "title": "N978NN",
+      "lat": 40.77507,
+      "lon": -73.873147,
+      "description": "N978NN · B738 · ground · 0 kt",
+      "time": "2026-12-25T23:28:06.689Z",
+      "url": "https://globe.adsb.fi/?icao=ada296",
+      "source": "adsb.fi community ADS-B network",
+      "details": {
+        "registration": "N978NN",
+        "callsign": null,
+        "aircraftType": "B738",
+        "altitude": "ground",
+        "altitudeSource": null,
+        "speed": 0,
+        "heading": 39.38,
+        "headingSource": "true",
+        "track": null,
+        "magneticHeading": null,
+        "verticalRate": null,
+        "verticalRateSource": null,
+        "squawk": "1715",
+        "emergency": null,
+        "category": "A3",
+        "military": false,
+        "seenSeconds": 1.311,
+        "hex": "ada296",
+        "provider": "adsb-fi",
+        "attribution": "Aircraft data: adsb.fi · https://adsb.fi/"
+      },
+      "id": "ada296",
+      "sourceUrl": "https://adsb.fi/"
+    },
+    {
+      "kind": "flights",
+      "title": ".N507AY",
+      "lat": 42.360058,
+      "lon": -71.01826,
+      "description": "N507AY · A321 · ground · 0 kt",
+      "time": "2026-12-25T23:28:07.853Z",
+      "url": "https://globe.adsb.fi/?icao=a65408",
+      "source": "adsb.fi community ADS-B network",
+      "details": {
+        "registration": "N507AY",
+        "callsign": ".N507AY",
+        "aircraftType": "A321",
+        "altitude": "ground",
+        "altitudeSource": null,
+        "speed": 0,
+        "heading": null,
+        "headingSource": null,
+        "track": null,
+        "magneticHeading": null,
+        "verticalRate": null,
+        "verticalRateSource": null,
+        "squawk": "2065",
+        "emergency": null,
+        "category": "A3",
+        "military": false,
+        "seenSeconds": 0.147,
+        "hex": "a65408",
+        "provider": "adsb-fi",
+        "attribution": "Aircraft data: adsb.fi · https://adsb.fi/"
+      },
+      "id": "a65408",
+      "sourceUrl": "https://adsb.fi/"
+    }
+  ]
 }

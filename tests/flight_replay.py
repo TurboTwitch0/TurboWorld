@@ -19,6 +19,12 @@ _script = """(data => {
       return fetch.apply(this, arguments);
     if (kind === 'flights') {
       regions.push(['lat','lon'].map(key => Number(url.searchParams.get(key))));
+      if (window.flightOutage) return Response.json({
+        status:'unavailable', items:[], source:data.flights.source,
+        error:'Isolated aircraft feed outage', updatedAt:new Date().toISOString(),
+        center:data.flights.center
+      }, {status:503});
+      if (window.onlyGround) return Response.json({...data.flights, items:data.stationary});
       return Response.json(data.flights);
     }
     const q = url.searchParams.get('q');
