@@ -112,8 +112,8 @@ const youtubeLiveSources: YouTubeLiveCamera[] = [
     operator: "FVF DRONE LIVES 24H",
     sourcePage:
       "https://seetheview.com/cam/1054/praia-dos-artistas-forte-dos-reis-magos-ponte-newton-navarro-natal-live",
-    verifiedVideoId: "REMzX0-Sths",
-    youtubeVideoId: "REMzX0-Sths",
+    verifiedVideoId: "Sg-USo5UUew",
+    youtubeVideoId: "Sg-USo5UUew",
   },
   {
     id: "live-buenos-aires-obelisco",

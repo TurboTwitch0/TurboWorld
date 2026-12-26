@@ -18,13 +18,24 @@ def check_focus_scan(page, reports, centers):
     # Recentring on it must not clear the source that enables the Follow button.
     page.get_by_role("button", name="Activity", exact=True).tap()
     expect(page.locator(".activity-item h3").first).to_be_visible()
-    titles = set(page.locator(".activity-item h3").all_text_contents())
     origin = centers[-1]
     def distance(item):
         return math.hypot((item["lat"]-origin[0])*111, (item["lon"]-origin[1])*84)
-    candidates = [i for i in reports if i["title"] in titles and distance(i) > 180]
-    assert candidates, "No distant aircraft among the visible live reports"
+    # Only the nearest 50 matching reports are listed initially. In a busy
+    # scan all of them can be well inside the automatic scan threshold.
+    titles = page.locator(".activity-item h3")
+    more = page.get_by_role("button", name=re.compile("^Show 50 more"))
+    for _ in range(1 + len(reports)//50):
+        visible = set(titles.all_text_contents())
+        candidates = [i for i in reports if i["title"] in visible and distance(i) > 180]
+        if candidates or not more.is_visible():
+            break
+        size = titles.count()
+        more.tap()
+        expect(titles.nth(size)).to_be_attached()
+    assert candidates, f"No distant aircraft among {titles.count()} listed and {len(reports)} scanned reports"
     flight = min(candidates, key=distance)
+    print(f'Checking {flight["title"]} at {distance(flight):.1f} km with {titles.count()} listed', flush=True)
     heading = page.get_by_role("heading", name=flight["title"], exact=True)
     page.locator(".activity-item").filter(has=heading).first.tap()
     follow = page.get_by_role("button", name="Follow aircraft on the map")
@@ -118,13 +129,36 @@ with sync_playwright() as p:
     expect(page.locator('.activity-item')).to_have_count(count)
     assert not page.locator('.activity-list').get_by_text('YOUTUBE',exact=True).count()
     page.locator('.activity-item').filter(has_text='Witseoreum').click()
-    page.wait_for_function("(()=>{const v=document.querySelector('.observation-card video');return v&&v.readyState>=3&&v.getVideoPlaybackQuality().totalVideoFrames>8})()",timeout=40000)
-    video=page.locator('.observation-card video')
-    before=video.evaluate('(v)=>({time:v.currentTime,frames:v.getVideoPlaybackQuality().totalVideoFrames})')
-    page.wait_for_timeout(3200)
-    after=video.evaluate('(v)=>({time:v.currentTime,frames:v.getVideoPlaybackQuality().totalVideoFrames})')
-    assert after['time']>before['time']+1 and after['frames']>before['frames']
-    expect(page.locator('.observation-card [role=status]')).to_have_text('Live HLS')
+    # Retain buffering events and actually presented frames. A decoder can
+    # advance currentTime while dropping every video frame.
+    video = page.locator('.observation-card video').element_handle()
+    video.evaluate("""video => {
+      video.playbackLog = [];
+      video.readPlayback = (event) => {
+        const quality = video.getVideoPlaybackQuality();
+        const row = {event, at:Math.round(performance.now()), time:video.currentTime,
+          frames:quality.totalVideoFrames, dropped:quality.droppedVideoFrames,
+          presented:quality.totalVideoFrames-quality.droppedVideoFrames, ready:video.readyState,
+          label:document.querySelector('.observation-card [role=status]')?.textContent};
+        video.playbackLog.push(row);
+        return row;
+      };
+      for (const event of ['playing','waiting','stalled','pause','error','ended'])
+        video.addEventListener(event, () => video.readPlayback(event));
+    }""")
+    try:
+        page.wait_for_function("v=>v.readyState>=3&&v.getVideoPlaybackQuality().totalVideoFrames>8",
+                               arg=video, timeout=40000)
+        before = video.evaluate("v => v.readPlayback('before')")
+        page.wait_for_timeout(3200)
+        after = video.evaluate("v => v.readPlayback('after')")
+        assert video.evaluate("v=>v.isConnected"), "The video was replaced during playback"
+        assert after['time']>before['time']+1 and after['frames']>before['frames'], (before,after)
+        assert after['presented'] > before['presented'], (before,after)
+        expect(page.locator('.observation-card [role=status]')).to_have_text('Live HLS')
+    finally:
+        frames = video.evaluate("v => {v.readPlayback('end'); return v.playbackLog;}")
+        (out/'outdoor-playback.json').write_text(json.dumps(frames,indent=2))
     desktop_tiles.wait()
     page.screenshot(path=str(out/'actual-outdoor-camera.png'),full_page=True)
     assert not desktop_tiles.failures, desktop_tiles.failures[:3]
@@ -153,8 +187,8 @@ with sync_playwright() as p:
     assert not mobile_tiles.failures, mobile_tiles.failures[:3]
     passed(f"Desktop and phone captures waited for imagery ({desktop_tiles.completed} and {mobile_tiles.completed} tile responses)")
     passed('Mobile overview and zoom 8 show fresh real aircraft without document overflow')
-    mobile.remove_listener("response", mobile_response)
     check_focus_scan(mobile, mobile_reports, centers)
+    mobile.remove_listener("response", mobile_response)
     assert not errors,errors
     (out/'report.json').write_text(json.dumps({'checks':checks,'actualChangedAircraft':changed,'sharedAircraft':len(common),'source':same[-1]['source'],'outdoorPlayback':{'before':before,'after':after},'pageErrors':errors,'passed':True},indent=2)+'\n')
     browser.close()
