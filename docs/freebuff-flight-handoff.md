@@ -2,6 +2,8 @@
 
 Send these in order, one per run. Each prompt works from GitHub alone. The review branch keeps Freebuff work separate from the WebKit investigation. If more than one run is active, use distinct child branches and combine the verified commits in order. Keep the existing free services, local data and public domain intact.
 
+**Resume at [prompt 2](#2-check-real-reports-and-routes)** if you are continuing the [first review run](https://github.com/TurboTwitch0/TurboWorld/blob/83e941a2e415c0a8ddc8c36dd57b9f24969c3883/docs/qa/2026-12-26/build-checks.md) on `freebuff/flight-map-review`. That run used `6f37e5a`. Prompt 2 incorporates the [subsequent WebKit fixes and verification](https://github.com/TurboTwitch0/TurboWorld/blob/7510913cc67c984b4d4da9dad710528c62a12679/docs/qa/2026-12-26-flight-map/README.md) before the live checks.
+
 ## 1. Start from the flight changes
 
 ```text
@@ -11,7 +13,7 @@ Open TurboTwitch0/TurboWorld on GitHub. Fetch origin and inspect status, branche
 ## 2. Check real reports and routes
 
 ```text
-Use TurboTwitch0/TurboWorld branch freebuff/flight-map-review, based on fix/recording-duration-qa. Fetch the latest branch and preserve existing work. Start a fresh production preview and run scripts/verify_live.py against it. Compare several live aircraft across at least three regions directly to their source reports. Check callsign versus registration, true heading versus ground track, airframe, altitude source, vertical rate and units. For real callsigns compare the public airport pair, direct bearing and nautical miles with the UI. Check absent and conflicting references. Never infer a live route, position or missing field. Fix proven mismatches, add tests, push the review branch and report timestamped examples. No deployment.
+Use TurboTwitch0/TurboWorld branch freebuff/flight-map-review, based on fix/recording-duration-qa. Fetch origin and preserve existing work. Incorporate origin/fix/recording-duration-qa into freebuff/flight-map-review without losing the first review commit 83e941a or later work. Verify that the review branch contains commit 7510913cc67c984b4d4da9dad710528c62a12679. Run npm run build on the combined code. Start a fresh production preview and run scripts/verify_live.py against it. Compare several live aircraft across at least three regions directly to their source reports. Check callsign versus registration, true heading versus ground track, airframe, altitude source, vertical rate and units. For real callsigns compare the public airport pair, direct bearing and nautical miles with the UI. Check absent and conflicting references. Never infer a live route, position or missing field. Fix proven mismatches, add tests, push the review branch and report timestamped examples. No deployment.
 ```
 
 ## 3. Exercise Atlas navigation in Chromium
