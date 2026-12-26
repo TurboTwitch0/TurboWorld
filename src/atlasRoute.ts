@@ -106,6 +106,15 @@ export function showReferenceRoute(map: LibreMap, route: FlightRoute, report: Ob
     });
   }
   map.on("move", positionLabels);
+  // WebKit can present only one half of the wrapped raster on the frame
+  // that finishes a resize. Wait for tiles and camera to settle, then
+  // present once more. A persistent idle handler would keep rendering.
+  function presentFit() {
+    repaint = requestAnimationFrame(() => {
+      repaint = 0;
+      map.triggerRepaint();
+    });
+  }
   function fit() {
     frame = atlasUsableBounds(area);
     const { left, right, top, bottom, box } = frame;
@@ -127,17 +136,16 @@ export function showReferenceRoute(map: LibreMap, route: FlightRoute, report: Ob
     const zoom = Math.max(map.getMinZoom(), camera.zoom);
     const offset = (left + right - box.left - box.right) / 2;
     const limitX = wraps ? 512 * 2 ** zoom * 0.44 : Infinity;
+    if (wraps || previous) {
+      cancelAnimationFrame(repaint);
+      map.off("idle", presentFit);
+      map.once("idle", presentFit);
+    }
     map.easeTo({
       center: camera.center, zoom, bearing: 0, pitch: 0,
       offset: [Math.max(-limitX, Math.min(limitX, offset)), (top + bottom - box.top - box.bottom) / 2],
       duration: previous ? 0 : 700,
     }, { focusId: report.id });
-    // A zero-duration fit during an orientation change can precede the
-    // resized drawing buffer by one frame on WebKit.
-    if (previous) {
-      cancelAnimationFrame(repaint);
-      repaint = requestAnimationFrame(() => map.triggerRepaint());
-    }
     previous = next;
     positionLabels();
   }
@@ -150,6 +158,7 @@ export function showReferenceRoute(map: LibreMap, route: FlightRoute, report: Ob
     cancelAnimationFrame(repaint);
     observer.disconnect();
     map.off("move", positionLabels);
+    map.off("idle", presentFit);
     canvas.style.clipPath = oldClip;
     for (const marker of markers) marker.remove();
     if (wraps && map.style) map.setRenderWorldCopies(copies);
