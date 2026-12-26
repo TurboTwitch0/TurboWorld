@@ -1,6 +1,9 @@
 import { clearAircraftTarget } from "./globeVisibility.js";
 import { addLayerCredits } from "./atlasCredits";
 import { atlasControlBounds, atlasFocusOffset } from "./atlasLayout";
+import { routeLongitude, showReferenceRoute } from "./atlasRoute";
+import type { FlightRoute } from "./flightRoutes.js";
+import { flightReadings } from "./flightReadings.js";
 import { atlasTileRecovery, type TileProblem } from "./atlasTileRecovery";
 import { corridorHitLayer, updateCorridors, updateVessels, vesselHitLayers } from "./atlasRegional";
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSprite } from "./aircraftSprite";
@@ -93,6 +96,7 @@ export type MapDiagnostics = {
 };
 export type MapHandle = {
   getView: () => (AtlasView & { height: number }) | undefined;
+  isMoving: () => boolean;
   flyTo: (
     lng: number,
     lat: number,
@@ -114,6 +118,8 @@ type Props = {
   selectedId?: string;
   selectedLocation?: Observation;
   followedId?: string;
+  routeView?: { route: FlightRoute; report: Observation };
+  onManualPan: () => void;
   globe: boolean;
   basemap: string;
   measure: boolean;
@@ -362,6 +368,9 @@ function sameStatic(a: Observation[], b: Observation[]) {
 const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
+  const zoomTarget = useRef<number | undefined>(undefined);
+  const flightFocus = useRef<{ id: string; zoom: number } | undefined>(undefined);
+  const followAnchor = useRef<{ id: string; offset: [number, number] } | undefined>(undefined);
   const latest = useRef(props);
   latest.current = props;
   const [loaded, setLoaded] = useState(0);
@@ -537,7 +546,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     // Keep markers legible in Speed/Adaptive too. Static halos need no pulse
     // timer; low mode only reduces their footprint, never their visibility.
     if (m?.getLayer("observation-glow")) {
-      m.setLayoutProperty("observation-glow", "visibility", "visible");
+      m.setLayoutProperty("observation-glow", "visibility", latest.current.routeView ? "none" : "visible");
       m.setPaintProperty(
         "observation-glow",
         "circle-opacity",
@@ -562,6 +571,20 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         softwareRenderer.current,
       );
     }
+  }
+  // A pan or a selection changes the projection even while reports are paused.
+  // Keep it independent of the rate-limited provider and motion statistics.
+  function publishSelection() {
+    const el = container.current, m = map.current;
+    if (!el || !m) return;
+    const id = latest.current.selectedId;
+    const point = id && renderedAircraft.current.get(id)?.geometry;
+    if (point && !m.isMoving()) {
+      const [rawLon, lat] = point.coordinates;
+      const lon = routeLongitude(m, latest.current.routeView?.route, rawLon);
+      const { x, y } = m.project([lon, lat]);
+      el.dataset.selectedAircraft = JSON.stringify({ id, x, y });
+    } else delete el.dataset.selectedAircraft;
   }
   function publishDiagnostics(now: number, force = false) {
     if (!force && now - lastStatusAt.current < 1000) return;
@@ -627,13 +650,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       el.dataset.catalogLoaded = String(d.catalogLoaded);
       el.dataset.lastMotionAt = String(d.lastMotionAt);
       el.dataset.motionSample = JSON.stringify(d.motionSample);
-      const selectedId = latest.current.selectedId;
-      const point = selectedId && renderedAircraft.current.get(selectedId)?.geometry;
-      if (point && m) {
-        const [lon, lat] = point.coordinates;
-        const { x, y } = m.project([lon, lat]);
-        el.dataset.selectedAircraft = JSON.stringify({ id: selectedId, x, y });
-      } else delete el.dataset.selectedAircraft;
+      publishSelection();
     }
     const key = `${d.estimatedAircraft}/${d.staleAircraft}/${d.trackedAircraft}`;
     if (key !== lastMotionStatus.current) {
@@ -646,6 +663,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     }
   }
   function aircraftForView(m: LibreMap, now: number) {
+    const focus = latest.current.routeView?.report.id;
+    if (focus) return new Set(tracks.current.has(focus) ? [focus] : []);
     const { clientWidth: width, clientHeight: height } = m.getCanvas();
     const zoom = m.getZoom();
     const compact = width <= 700 || height <= 450;
@@ -717,6 +736,25 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     ) {
       renderAircraft(now, true, visible);
     }
+  }
+  // Keep Follow locked to the very same point submitted to MapLibre. At
+  // street zoom even a few seconds of motion can carry a jet off the screen.
+  // Do not run a second estimator, advance the source clock or start a camera
+  // animation that would suspend the aircraft update loop.
+  function followDisplayedPoint(m: LibreMap) {
+    const anchor = followAnchor.current;
+    if (!anchor || anchor.id !== latest.current.followedId || document.hidden ||
+        latest.current.paused || m.isMoving() || m.dragPan.isActive() || zoomTarget.current !== undefined) return;
+    const point = renderedAircraft.current.get(anchor.id);
+    if (!point) return;
+    const [lon, lat] = point.geometry.coordinates;
+    const pixel = m.project([lon, lat]);
+    const canvas = m.getCanvas();
+    const dx = pixel.x - canvas.clientWidth / 2 - anchor.offset[0];
+    const dy = pixel.y - canvas.clientHeight / 2 - anchor.offset[1];
+    if (!Number.isFinite(dx + dy) || Math.hypot(dx, dy) < 0.4) return;
+    m.easeTo({ center: [lon, lat], offset: anchor.offset, duration: 0, animate: false },
+      { flightStep: true, focusId: anchor.id });
   }
   function renderAircraft(now: number, full = false, visible?: Set<string>) {
     const m = map.current,
@@ -886,7 +924,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       diagnostics.current.lastMotionAt = now;
       void operation
         .then(() => {
-          if (motionTask.current === task) needsAircraftReset.current = false;
+          if (motionTask.current !== task || map.current !== m) return;
+          needsAircraftReset.current = false;
+          if (latest.current.followedId) followDisplayedPoint(m);
         })
         .catch(() => {
           if (map.current === m && m.getSource("aircraft") === source) {
@@ -945,29 +985,40 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   function zoomByStep(step: 1 | -1) {
     const m = map.current;
     if (!m) return;
+    flightFocus.current = undefined;
+    // MapLibre normally starts each click at the current animation frame.
+    // Accumulate quick presses against the requested level instead, with
+    // one uninterrupted motion and a single settled viewport update.
+    const level = zoomTarget.current ?? m.getZoom();
+    const zoom = Math.min(m.getMaxZoom(), Math.max(m.getMinZoom(), level + step));
+    if (zoom === level) return;
+    zoomTarget.current = zoom;
+    const options = { easeId: "atlas-step", duration: 270, easing: (t: number) => 1 - (1 - t) ** 3 };
     const id = latest.current.selectedId;
     const point = id && renderedAircraft.current.get(id)?.geometry;
     if (point) {
       // The flight card shifts the target away from the canvas centre. A
       // centre zoom doubles that displacement at every step. Anchor the zoom
       // at the displayed aircraft, unless the user already panned away.
-      const [lon, lat] = point.coordinates;
+      const [rawLon, lat] = point.coordinates;
+      const lon = routeLongitude(m, latest.current.routeView?.route, rawLon);
       const canvas = m.getCanvas();
       const rect = canvas.getBoundingClientRect();
       const { x, y } = m.project([lon, lat]);
       if (Number.isFinite(x) && Number.isFinite(y) &&
           document.elementFromPoint(rect.left + x, rect.top + y) === canvas) {
-        m.zoomTo(m.getZoom() + step, {
+        m.zoomTo(zoom, {
+          ...options,
           center: [lon, lat],
           offset: [x - rect.width / 2, y - rect.height / 2],
-        }, { focusId: id });
+        }, { focusId: id, atlasStep: true });
         return;
       }
     }
-    if (step === 1) m.zoomIn();
-    else m.zoomOut();
+    m.zoomTo(zoom, options, { atlasStep: true });
   }
   useImperativeHandle(ref, () => ({
+    isMoving: () => Boolean(map.current?.isMoving()),
     getView() {
       const current = map.current;
       if (!current || current.getCanvas().clientHeight <= 0) return;
@@ -980,11 +1031,24 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       };
     },
     flyTo(lng, lat, zoom = 6, offset = [0, 0]) {
-      map.current?.flyTo({
+      const m = map.current;
+      if (!m) return;
+      const id = latest.current.selectedId;
+      const report = id && tracks.current.get(id)?.current;
+      const focusing = id && report && report.lon === lng && report.lat === lat;
+      flightFocus.current = focusing ? { id, zoom } : undefined;
+      // A held or moving symbol can be some distance from its last report.
+      // Recenter on what the user picked without modifying the observation.
+      const marker = focusing && renderedAircraft.current.get(id);
+      if (marker) [lng, lat] = marker.geometry.coordinates;
+      const point = m.project([lng, lat]);
+      const local = Math.abs(point.x - m.getCanvas().clientWidth / 2) < m.getCanvas().clientWidth &&
+        Math.abs(point.y - m.getCanvas().clientHeight / 2) < m.getCanvas().clientHeight;
+      m.flyTo({
         center: [lng, lat],
         zoom,
         offset,
-        duration: 1300,
+        duration: local ? 650 : 1100,
         pitch: 0,
       }, { focusId: latest.current.selectedId });
     },
@@ -1003,6 +1067,12 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       m.easeTo({ center: [lng, lat], offset, duration: 350, pitch: 0 });
     },
     trackTo(lng, lat, offset = [0, 0]) {
+      const follow = latest.current.followedId;
+      const id = follow || latest.current.selectedId;
+      if (follow) followAnchor.current = { id: follow, offset };
+      const point = id && renderedAircraft.current.get(id);
+      if (point) [lng, lat] = point.geometry.coordinates;
+      if (zoomTarget.current !== undefined || map.current?.dragPan.isActive()) return;
       if (
         !Number.isFinite(lng) ||
         !Number.isFinite(lat) ||
@@ -1012,10 +1082,12 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         lat > 90
       )
         return;
-      // Follow received coordinates without starting a camera animation that
-      // would suspend the independently updating aircraft motion source.
+      // Resizing the map can interrupt flyTo before it reaches the chosen
+      // scale. Finish the same selection with the new panel offset.
+      const focus = flightFocus.current;
       map.current?.easeTo({
         center: [lng, lat],
+        ...(focus && focus.id === id ? { zoom: focus.zoom } : {}),
         offset,
         duration: 0,
         animate: false,
@@ -1055,6 +1127,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       zoomByStep(-1);
     },
     reset() {
+      flightFocus.current = undefined;
       if (map.current) showWorld(map.current);
     },
     resize() {
@@ -1176,6 +1249,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     });
     let hoveredCatalog = "";
     let hoverTimer: ReturnType<typeof setTimeout> | null = null;
+    let hoverReportTimer: ReturnType<typeof setTimeout> | undefined;
     let hoverPoint: maplibregl.Point | null = null;
     let hoverLngLat: maplibregl.LngLat | null = null;
     let lastHoverAt = 0;
@@ -1242,8 +1316,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const isCatalogMarker = (hit: MapGeoJSONFeature) =>
       catalogLayerIds.includes(hit.layer.id);
     function updateHover() {
+      clearTimeout(hoverReportTimer);
       hoverTimer = null;
-      if (!hoverPoint || m.isMoving()) return;
+      if (!hoverPoint || m.isMoving() || document.hidden) return;
       lastHoverAt = performance.now();
       if (latest.current.measure) {
         m.getCanvas().style.cursor = "crosshair";
@@ -1265,15 +1340,31 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         const id = String(hit?.properties?.id);
         const aircraft = observationsById.current.get(id);
         if (aircraft) {
-          const held = hit?.properties?.mode === "stale";
-          const key = `aircraft:${id}:${held}`;
+          const held = latest.current.paused || hit?.properties?.mode === "stale";
+          const key = `aircraft:${id}:${held}:${aircraft.time}`;
           if (hoveredCatalog !== key) {
             hoveredCatalog = key;
+            const data = flightReadings(aircraft);
+            const body = document.createElement("div");
+            body.className = "flight-tooltip";
+            const title = document.createElement("strong");
+            title.textContent = aircraft.title;
+            body.append(title);
+            const metrics = [data.altitude, data.speed].filter(Boolean).join(" · ");
+            const direction = data.angle && data.bearingLabel + " " + data.angle;
+            for (const label of [data.identity, metrics, direction, data.verticalRate, held && "Position held"]) {
+              if (!label) continue;
+              const line = document.createElement("span");
+              line.textContent = label;
+              body.append(line);
+            }
             tooltip
               .setLngLat(hoverLngLat!)
-              .setText(`${aircraft.title}${held ? " · Position held" : ""}`)
+              .setDOMContent(body)
               .addTo(m);
           }
+          // Check for a new report even when the pointer is stationary.
+          hoverReportTimer = setTimeout(updateHover, 1000);
           return;
         }
       }
@@ -1344,7 +1435,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       motionTask.current++;
       renderedAircraft.current = new Map();
       diagnostics.current.catalogLoaded = false;
-      m.setProjection({ type: latest.current.globe ? "globe" : "mercator" });
+      m.setProjection({ type: latest.current.globe && !latest.current.routeView ? "globe" : "mercator" });
       aircraftIcon.current = registerAircraftIcon(m, m.getPixelRatio());
       if (!m.hasImage("aircraft-position")) {
         const mark = aircraftPositionSprite();
@@ -1612,6 +1703,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       }, 260);
     }
     function rememberPress(event: PointerEvent) {
+      flightFocus.current = undefined;
       if (!pointers.size) prepareMotion();
       pointers.add(event.pointerId);
       dragged = !event.isPrimary;
@@ -1626,6 +1718,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       finishMotion();
     }
     function wheel() {
+      flightFocus.current = undefined;
       prepareMotion();
       finishMotion();
     }
@@ -1634,7 +1727,10 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     window.addEventListener("pointerup", releasePress, true);
     window.addEventListener("pointercancel", releasePress, true);
     window.addEventListener("blur", releaseAll);
-    m.on("dragstart", () => { dragged = true; });
+    m.on("dragstart", () => {
+      dragged = true;
+      if (latest.current.followedId) latest.current.onManualPan();
+    });
     m.on("click", (e) => {
       const origin = pointerDown;
       pointerDown = null;
@@ -1769,6 +1865,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       else latest.current.onLocation(e.lngLat.lat, e.lngLat.lng);
     });
     m.on("mousemove", (e) => {
+      clearTimeout(hoverReportTimer);
       hoverPoint = e.point;
       hoverLngLat = e.lngLat;
       if (hoverTimer) return;
@@ -1776,6 +1873,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       hoverTimer = setTimeout(updateHover, wait);
     });
     m.on("mouseout", () => {
+      clearTimeout(hoverReportTimer);
       hoverPoint = null;
       hoverLngLat = null;
       if (hoverTimer) {
@@ -1787,26 +1885,41 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       tooltip.remove();
     });
     m.on("movestart", event => {
-      if (ratioGuard.current) return;
+      if (ratioGuard.current || "flightStep" in event) return;
+      if (event.originalEvent && event.originalEvent.type !== "resize") flightFocus.current = undefined;
+      if (container.current) delete container.current.dataset.selectedAircraft;
+      clearTimeout(hoverReportTimer);
       tooltip.remove();
       hoveredCatalog = "";
       if (!event.originalEvent && !pointers.size) prepareMotion();
     });
     let aircraftViewTimer: ReturnType<typeof setTimeout> | undefined;
-    m.on("move", () => {
-      if (ratioGuard.current || aircraftViewTimer !== undefined) return;
+    m.on("move", event => {
+      if (ratioGuard.current || "flightStep" in event || aircraftViewTimer !== undefined) return;
       aircraftViewTimer = setTimeout(() => {
         aircraftViewTimer = undefined;
         refreshAircraftView();
       }, 160);
     });
+    let lastFollowUpdate = -Infinity;
     m.on("moveend", event => {
+      if (flightFocus.current && Math.abs(m.getZoom() - flightFocus.current.zoom) < 0.001)
+        flightFocus.current = undefined;
+      if ("atlasStep" in event) zoomTarget.current = undefined;
       tiles.prune();
       if (ratioGuard.current) return;
-      finishMotion();
+      if ("flightStep" in event) {
+        publishSelection();
+        // Refresh density and React readouts at most once per second. Keep
+        // the adaptive drawing buffer steady throughout continuous tracking.
+        const now = performance.now();
+        if (now - lastFollowUpdate < 1000) return;
+        lastFollowUpdate = now;
+      } else finishMotion();
       clearTimeout(aircraftViewTimer);
       aircraftViewTimer = undefined;
       refreshAircraftView();
+      publishSelection();
       const p = m.getCenter();
       // MapLibre forwards the event data from flyTo/easeTo/zoomTo. A
       // subsequent drag has no focus ID and resumes ordinary auto-scanning.
@@ -1885,6 +1998,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       clearTimeout(settleTimer);
       clearTimeout(aircraftViewTimer);
       if (hoverTimer) clearTimeout(hoverTimer);
+      clearTimeout(hoverReportTimer);
       tooltip.remove();
       deckTrails.current?.destroy();
       deckTrails.current = undefined;
@@ -1987,9 +2101,36 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     applyRenderingMode();
   }, [props.performanceMode, loaded]);
   useEffect(() => {
+    if (props.routeView || props.selectedId !== flightFocus.current?.id) flightFocus.current = undefined;
+    if (props.followedId !== followAnchor.current?.id) followAnchor.current = undefined;
     selectedStatic();
     refreshAircraftView();
-  }, [props.selectedId, props.selectedLocation, props.followedId, loaded]);
+    publishSelection();
+  }, [props.selectedId, props.selectedLocation, props.followedId, props.routeView, loaded]);
+  // At planetary zoom the globe projection can hide an endpoint behind
+  // the horizon and ignores the asymmetric room left by a flight sheet.
+  // Temporarily unfold it without changing the user's projection setting.
+  const routeOpen = Boolean(props.routeView);
+  useEffect(() => {
+    const m = map.current;
+    if (!m?.getSource("observations")) return;
+    const type = props.globe && !routeOpen ? "globe" : "mercator";
+    if (m.getProjection().type !== type) m.setProjection({ type });
+    if (projectionRef.current !== props.globe && !routeOpen && m.getZoom() < 2)
+      showWorld(m);
+    projectionRef.current = props.globe;
+    refreshAircraftView();
+  }, [props.globe, routeOpen, loaded]);
+  useEffect(() => {
+    const m = map.current;
+    if (!loaded || !m) return;
+    // An intentional route overview should keep both endpoints readable.
+    // Leave the layer preferences and all regional sources intact.
+    showOverlay(m, ["observation-glow", "observation-points", "iss-glow", "iss-point",
+      "live-camera-glow", "live-camera-ring", ...cameraHitLayers], !props.routeView);
+    if (props.routeView)
+      return showReferenceRoute(m, props.routeView.route, props.routeView.report);
+  }, [props.routeView, loaded]);
   useEffect(() => {
     if (!loaded) return;
     if (props.paused) {
@@ -2059,16 +2200,6 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     );
   }, [coverageLat, coverageLon, loaded]);
   useEffect(() => {
-    const m = map.current;
-    if (m?.getSource("observations")) {
-      m.setProjection({ type: props.globe ? "globe" : "mercator" });
-      if (projectionRef.current !== props.globe && m.getZoom() < 2)
-        showWorld(m);
-      projectionRef.current = props.globe;
-      refreshAircraftView();
-    }
-  }, [props.globe, loaded]);
-  useEffect(() => {
     applyBasemap();
   }, [props.basemap]);
   useEffect(() => {
@@ -2117,7 +2248,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const observer = new ResizeObserver(() => {
       const id = latest.current.selectedId;
       const point = id && renderedAircraft.current.get(id)?.geometry;
-      if (!point || map.current !== m || !badge.getClientRects().length) return;
+      if (!point || latest.current.routeView || map.current !== m || !badge.getClientRects().length) return;
       const [lon, lat] = point.coordinates;
       const pixel = m.project([lon, lat]);
       const canvas = m.getCanvas().getBoundingClientRect();

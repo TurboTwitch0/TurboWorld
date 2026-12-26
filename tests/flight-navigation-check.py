@@ -1,0 +1,322 @@
+"""Reproduce Atlas gestures and race conditions with three archived ADS-B reports.
+
+Only the regional aircraft responses and airport references are replayed. Never
+rewrite an observation or timestamp. The clock starts at the time of capture.
+For current upstream checks see live-flight-ui-check.py and verify_live.py.
+"""
+import json
+import os
+from datetime import timedelta
+
+from PIL import Image
+from playwright.sync_api import expect, sync_playwright
+
+from browser_helpers import BASE, OUTPUT, by_button, launch, new_page
+from flight_replay import capture, replay, when
+
+engine = os.environ.get("TW_ENGINE", "chromium")
+folder = OUTPUT / ("flight-navigation-" + engine)
+folder.mkdir(parents=True, exist_ok=True)
+errors, checks = [], []
+results = {"engine": engine, "replay": capture["provenance"], "errors": errors, "checks": checks}
+
+
+def passed(message):
+    checks.append(message)
+    print("PASS", message, flush=True)
+
+
+def snap(name):
+    page.wait_for_timeout(250)
+    path = folder / (name + ".png")
+    page.screenshot(path=path, scale="css")
+    return path
+
+
+def select(name):
+    if not page.locator(".pulse-sidebar").is_visible():
+        by_button(page, "Activity").click()
+    row = page.locator(".flight-row").filter(has=page.get_by_role("heading", name=name, exact=True))
+    row.click()
+    expect(card.locator("h2")).to_have_text(name)
+
+
+def zoom_settled(level):
+    page.wait_for_function("""z => document.querySelector('.coordinate-readout')
+      ?.textContent.includes('Z '+z.toFixed(1))""", arg=level)
+
+
+def selected_visible():
+    page.wait_for_function("""() => {
+      const host = document.querySelector('.world-map');
+      const p = JSON.parse(host.dataset.selectedAircraft||'null');
+      const r = host.getBoundingClientRect();
+      return p && document.elementFromPoint(r.x+p.x, r.y+p.y)?.tagName==='CANVAS';
+    }""")
+    return page.locator(".world-map").evaluate("""host=>{
+      const p=JSON.parse(host.dataset.selectedAircraft),r=host.getBoundingClientRect();
+      return [p.x+r.x,p.y+r.y];
+    }""")
+
+
+def check_curve(name):
+    # Evaluate the rendered raster independently. Mixed line/point data must
+    # never create a second straight line between the airport coordinates.
+    file = snap(name)
+    ends = page.locator(".route-endpoint").evaluate_all("""elements => elements.map(el=>{
+      const r=el.getBoundingClientRect(), label=el.firstChild.getBoundingClientRect();
+      const box=document.querySelector('.flight-detail').getBoundingClientRect();
+      return {x:r.x,y:r.y,text:el.innerText,clear:label.top>0&&label.left>0&&
+        label.right<=innerWidth&&label.bottom<innerHeight&&
+        (label.bottom<box.top||label.right<box.left||label.left>box.right)};
+    })""")
+    assert len(ends) == 2 and all(item["clear"] for item in ends), ends
+    left, right = sorted(ends, key=lambda pt: pt["x"])
+    width = right["x"] - left["x"]
+    assert width > 100, ends
+    pixels = Image.open(file).convert("RGB")
+    curved = straight = 0
+    for x in range(round(left["x"] + width*.25), round(left["x"] + width*.75)):
+        t = (x-left["x"])/width
+        y_chord = left["y"]*(1-t) + right["y"]*t
+        for y in range(max(0, round(y_chord - width*.35)), min(round(y_chord + 4), pixels.height)):
+            r, g, b = pixels.getpixel((x, y))
+            if not (b > 213 and b-g > 50 and r-g >= 10 and g > 125):
+                continue
+            if y < y_chord - 7:
+                curved += 1
+            if abs(y-y_chord) < 4:
+                straight += 1
+    results[name] = {"curvePixels": curved, "chordPixels": straight, "endpoints": ends}
+    assert curved > width*.18 and straight < 5, results[name]
+
+
+def check_pacific(name):
+    """Require the short Pacific crossing and a single painted copy.
+
+    A valid GeoJSON line alone is insufficient. A wrap can put the HKG
+    label in Europe or repeat a whole flight on a wide, shallow display.
+    """
+    point = selected_visible()
+    file = snap(name)
+    geometry = page.evaluate("""() => {
+      const box = el => {
+        const r = el.getBoundingClientRect();
+        return [r.left,r.top,r.right,r.bottom].map(Math.round);
+      };
+      const ends = {};
+      for (const el of document.querySelectorAll('.route-endpoint')) {
+        const b = box(el), label = box(el.firstElementChild);
+        const clear = document.elementFromPoint((label[0]+label[2])/2,(label[1]+label[3])/2)?.tagName;
+        ends[el.innerText] = {x:b[0],y:b[1],label,clear};
+      }
+      return {ends, canvas:box(document.querySelector('.world-map')),
+        card:box(document.querySelector('.flight-detail'))};
+    }""")
+    start, end = [geometry["ends"][code] for code in ("HKG", "JFK")]
+    assert end["x"] - start["x"] > 100, geometry
+    assert start["clear"] == end["clear"] == "CANVAS", geometry
+    assert abs(point[0]-end["x"]) < 5 and abs(point[1]-end["y"]) < 5, (point, geometry)
+    assert card.evaluate("el => el.scrollHeight <= el.clientHeight + 1")
+    img = Image.open(file).convert("RGB")
+    excluded = [geometry["card"], start["label"], end["label"]]
+    left, top, right, bottom = geometry["canvas"]
+    inside = outside = 0
+    for y in range(top, bottom):
+        for x in range(left, right):
+            r, g, b = img.getpixel((x,y))
+            if not (b > 213 and b-g > 50 and r-g >= 10 and g > 125):
+                continue
+            if any(x1-3 <= x <= x2+3 and y1-3 <= y <= y2+3 for x1,y1,x2,y2 in excluded):
+                continue
+            if start["x"]-9 <= x <= end["x"]+9:
+                inside += 1
+            else:
+                outside += 1
+    results[name] = {**geometry, "arcPixels": inside, "repeatedPixels": outside}
+    assert inside > 65 and outside < 5, results[name]
+
+
+def check_follow():
+    page.set_viewport_size({"width":1280, "height":860})
+    page.wait_for_timeout(650)
+    by_button(card, "Follow aircraft on the map").click()
+    by_button(page, "Zoom in").click(click_count=4, delay=25)
+    zoom_settled(13)
+    anchor = selected_visible()
+    samples = results["follow"] = []
+    for seconds in [2, 5, 10, 15, 19]:
+        page.clock.set_fixed_time(when + timedelta(seconds=seconds))
+        page.wait_for_function("""age => {
+          const map = document.querySelector('.world-map');
+          const p=JSON.parse(map.dataset.motionSample||'null');
+          return p?.id==='4ba947' && p.ageMs>=age;
+        }""", arg=seconds*1000)
+        page.wait_for_function("""anchor => {
+          const host=document.querySelector('.world-map');
+          const r=host.getBoundingClientRect();
+          const p=JSON.parse(host.dataset.selectedAircraft||'null');
+          return p?.id==='4ba947' && Math.hypot(r.x+p.x-anchor[0],r.y+p.y-anchor[1])<2;
+        }""", arg=anchor, timeout=5000)
+        pos = selected_visible()
+        sample = json.loads(page.locator(".world-map").get_attribute("data-motion-sample"))
+        samples.append(dict(elapsed=seconds, point=pos, sample=sample))
+    assert len({s["sample"]["sourceTime"] for s in samples}) == 1
+    assert samples[0]["sample"]["lat"] - samples[-1]["sample"]["lat"] > .02
+    assert samples[-1]["sample"]["mode"] == "stale"
+    assert samples[-1]["sample"]["lat"] == samples[-2]["sample"]["lat"]
+    expect(card.locator(".flight-report-health")).to_contain_text("Position held")
+    expect(by_button(card,"Stop following aircraft")).to_have_attribute("aria-pressed","true")
+    image = Image.open(snap("held-follow")).convert("RGB")
+    x,y = map(round, anchor)
+    # Require the painted selection ring, independent of the projected point.
+    pixels = image.load()
+    gold = sum(1 for dx in range(x-30,x+31) for dy in range(y-30,y+31)
+               for r,g,b in (pixels[dx,dy],)
+               if r > 175 and g > 130 and b < 175 and r > b*1.35)
+    results["selectedRingPixels"] = gold
+    assert gold > 60, gold
+    passed("At zoom 13 Follow stays centred on one report, holds at 15 seconds and preserves the painted marker")
+
+
+def run():
+    page.clock.set_fixed_time(when)
+    page.add_init_script("window.delayReference = true;" + replay)
+    page.goto(BASE, wait_until="domcontentloaded")
+    expect(page.locator(".flight-row")).to_have_count(3, timeout=60000)
+    page.wait_for_function("document.querySelector('.world-map')?.dataset.trackedAircraft === '3'")
+    assert page.evaluate("references") == []
+    select("THY1")
+    page.wait_for_function("window.releaseReference !== undefined")
+    select("SWA1677")
+    expect(card.locator(".route-airports")).to_contain_text("DEN")
+    assert page.evaluate("window.cancelled")
+    page.evaluate("releaseReference()")
+    page.wait_for_timeout(380)
+    expect(card.locator(".route-airports")).to_contain_text("LGA")
+    expect(card.locator(".route-airports")).not_to_contain_text("IST")
+    expect(card.locator(".flight-metrics")).to_contain_text("4,000")
+    passed("Only the selected callsign is looked up. A late cancelled result cannot overwrite a later selection")
+    select("THY1")
+    expect(card.locator(".route-airports")).to_contain_text("IST")
+    zoom_settled(9)
+    point = selected_visible()
+    page.mouse.move(*point)
+    expect(page.locator(".flight-tooltip")).to_contain_text("27,700 ft")
+    expect(page.locator(".flight-tooltip")).to_contain_text("Ground track 178°")
+    snap("hover")
+    by_button(page, "Zoom in").click(click_count=3, delay=20)
+    zoom_settled(12)
+    after = selected_visible()
+    assert max(abs(a-b) for a,b in zip(after,point)) < 5, (point,after)
+    by_button(page, "Zoom out").click(click_count=2, delay=15)
+    zoom_settled(10)
+    passed("Rapid zoom presses accumulate and preserve the aircraft anchor. Hover shows reported readings")
+    before = page.locator(".world-map").bounding_box()["width"]
+    by_button(page, "Hide flight list").click()
+    restore = by_button(page, "Show flight list")
+    expect(restore).to_be_focused()
+    expect(page.locator(".pulse-sidebar")).to_be_hidden()
+    enlarged = page.locator(".world-map").bounding_box()["width"]
+    assert enlarged - before >= 280
+    selected_visible()
+    snap("hidden")
+    restore.press("Enter")
+    expect(by_button(page, "Hide flight list")).to_be_focused()
+    expect(page.locator(".flight-row[aria-pressed=true] h3")).to_have_text("THY1")
+    passed("Hiding and restoring the list preserves selection and transfers keyboard focus")
+    by_button(card, "Route").click()
+    expect(page.locator(".route-endpoint")).to_have_count(2)
+    page.wait_for_timeout(1200)
+    selected_visible()
+    check_curve("route")
+    page.keyboard.press("Escape")
+    zoom_settled(10)
+    expect(page.locator(".route-endpoint")).to_have_count(0)
+    selected_visible()
+    passed("One dashed great circle, two visible endpoint labels and Escape back to the previous flight zoom")
+    by_button(card, "Follow aircraft on the map").click()
+    expect(by_button(card, "Stop following aircraft")).to_have_attribute("aria-pressed","true")
+    x, y = selected_visible()
+    page.mouse.move(x+48,y+45)
+    page.mouse.down()
+    page.mouse.move(x+190,y+80,steps=9)
+    page.mouse.up()
+    expect(by_button(card,"Follow aircraft on the map")).to_have_attribute("aria-pressed","false")
+    by_button(card,"Recenter aircraft").click()
+    page.wait_for_timeout(1700)
+    selected_visible()
+    regions = page.evaluate("regions")
+    assert regions and all(center == [40.7,-74] for center in regions), regions
+    passed("Dragging releases Follow. Recenter returns to the flight without scanning the abandoned viewport")
+    page.locator(".view-switch button").last.click()
+    expect(page.locator(".view-switch button").last).to_have_attribute("aria-pressed","true")
+    page.evaluate("window.failReference=true")
+    select("CPA840")
+    card.locator(".flight-actions").get_by_role("button",name="Details").click()
+    expect(card).to_contain_text("Route service unavailable")
+    expect(card.locator(".route-airports")).to_have_count(0)
+    page.evaluate("window.failReference=false")
+    by_button(card, "Retry").click()
+    expect(card.locator(".route-airports")).to_contain_text("HKG")
+    card.locator(".flight-actions").get_by_role("button",name="Details").click()
+    by_button(card, "Route").click()
+    page.wait_for_timeout(1500)
+    expect(page.locator(".route-endpoint")).to_have_count(2)
+    check_pacific("date-line")
+    for width,height in [(320,568),(844,390)]:
+        page.set_viewport_size({"width":width,"height":height})
+        page.wait_for_timeout(1100)
+        check_pacific("date-line-"+str(width))
+        search = page.get_by_role("textbox", name="Search the world")
+        search.click()
+        expect(page.locator(".search-results")).to_be_visible()
+        assert search.bounding_box()["width"] > 150
+        page.keyboard.press("Escape")
+        expect(page.locator(".search-results")).to_be_hidden()
+    page.set_viewport_size({"width":1280,"height":860})
+    page.wait_for_timeout(900)
+    by_button(card, "Aircraft").click()
+    page.wait_for_timeout(1300)
+    expect(page.locator(".route-endpoint")).to_have_count(0)
+    expect(page.locator(".view-switch button").last).to_have_attribute("aria-pressed","true")
+    selected_visible()
+    page.locator(".view-switch button").first.click()
+    passed("Failed lookup retries. Pacific arc, aircraft, labels and search survive rotation and restore the globe projection")
+    select("THY1")
+    expect(card.locator(".route-airports")).to_contain_text("IST")
+    assert page.evaluate("references") == ["THY1","SWA1677","THY1","CPA840","CPA840"]
+    page.set_viewport_size({"width":390,"height":844})
+    # A resize may interrupt the selection flight. It must still finish at
+    # the requested scale instead of preserving an intermediate zoom level.
+    zoom_settled(9)
+    selected_visible()
+    assert card.evaluate("el=>el.scrollHeight-el.clientHeight") <= 1
+    snap("mobile")
+    by_button(card,"Route").click()
+    page.wait_for_timeout(1250)
+    selected_visible()
+    check_curve("phone-route")
+    by_button(card,"Aircraft").click()
+    page.wait_for_timeout(1200)
+    by_button(card,"Collapse observation").click()
+    selected_visible()
+    by_button(card,"Expand observation").click()
+    selected_visible()
+    passed("Phone route view, both endpoint labels, return, fold and expand keep the selected aircraft exposed")
+    check_follow()
+    assert not errors, errors
+
+
+with sync_playwright() as playwright:
+    browser = launch(playwright, engine)
+    page = new_page(browser, 1280, 860, mode="atlas", errors=errors)
+    card = page.locator(".flight-detail")
+    try:
+        run()
+        results["passed"] = True
+    finally:
+        if not results.get("passed"):
+            snap("failure")
+        (folder / "results.json").write_text(json.dumps(results, indent=2) + "\n")
+        browser.close()

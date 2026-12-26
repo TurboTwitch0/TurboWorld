@@ -55,6 +55,9 @@ import { useRadarFrames } from "./useRadarFrames";
 import { atlasUnderGlobe, type AtlasView } from "./mapViewHandoff.js";
 import ImmersiveEarthquakePanel from "./ImmersiveEarthquakePanel";
 import ImmersiveFlightDetails from "./ImmersiveFlightDetails";
+import FlightGlyph from "./FlightGlyph";
+import { routeNearReport, type FlightRoute } from "./flightRoutes.js";
+import { flightReadings } from "./flightReadings.js";
 import SatellitePanel from "./SatellitePanel";
 import { useSatelliteTracking } from "./useSatelliteTracking";
 import GlobeLoader from "./GlobeLoader";
@@ -209,6 +212,9 @@ export default function ImmersiveWorkspace({
   const [selectedSnapshot, setSelectedSnapshot] = useState<Observation>();
   const [reportNow, setReportNow] = useState(Date.now);
   const [mode, setMode] = useState<"orbit" | "follow" | "cockpit">("orbit");
+  const [routePreview, setRoutePreview] = useState<{
+    id: string; route: FlightRoute; mode: typeof mode; view?: GlobeView; panelOpen: boolean;
+  }>();
   const [showCoverage, setShowCoverage] = useState(false);
   const [autoScan, setAutoScan] = useState(() => {
     try {
@@ -312,6 +318,12 @@ export default function ImmersiveWorkspace({
   const selected: Observation | undefined = selectedSnapshot && selectedSnapshot.id === selectedId
     ? newestSelection(selectedSnapshot, selectedReport)
     : selectedReport;
+  const routeView = useMemo(() => routePreview && selected && selected.id === routePreview.id &&
+    mode === "orbit" && !playing && !camera && !quakeMode && routeNearReport(routePreview.route, selected)
+      ? routePreview : undefined, [selected, mode, routePreview, playing, camera, quakeMode]);
+  useEffect(() => {
+    if (routePreview && !routeView) setRoutePreview(undefined);
+  }, [routePreview, routeView]);
   const selectedTrack = useMemo(
     () =>
       selectedId
@@ -433,6 +445,8 @@ export default function ImmersiveWorkspace({
         if (!cameraCatalogLoading && !cameraCatalogsResolved)
           loadCameraCatalogs();
         toolButtons.current.cameras?.focus({ preventScroll: true });
+      } else if (routeView) {
+        returnFromRoute();
       } else if (selectedId) {
         clearFlight();
       } else if (panelOpen) {
@@ -449,6 +463,7 @@ export default function ImmersiveWorkspace({
     cameraCatalogsResolved,
     selectedId,
     selectedQuake,
+    routeView,
     panel,
     panelOpen,
     shareLink,
@@ -461,6 +476,8 @@ export default function ImmersiveWorkspace({
     };
   }, [autoScan, mode, panel, paused, playing, area.lat, area.lon]);
   const selectedTime = selected?.time ? new Date(selected.time).getTime() : NaN;
+  const reading = selected ? flightReadings(selected) : undefined;
+  const canOrient = reading?.bearing != null;
   const reportAge = Number.isFinite(selectedTime) && selectedTime <= reportNow + 5000
     ? Math.max(0, Math.floor((reportNow - selectedTime) / 1000)) : null;
   const canTrack =
@@ -471,8 +488,8 @@ export default function ImmersiveWorkspace({
   useEffect(() => {
     if (mode === "orbit") return;
     if (!canTrack) setMode("orbit");
-    else if (mode === "cockpit" && !Number.isFinite(selected?.details?.heading)) setMode("follow");
-  }, [mode, canTrack, selected?.details?.heading]);
+    else if (mode === "cockpit" && !canOrient) setMode("follow");
+  }, [mode, canTrack, canOrient]);
   useEffect(() => {
     // Reading an unsupported or damaged legacy sequence must not erase it.
     if (lastSavedShots.current === shots) return;
@@ -511,18 +528,34 @@ export default function ImmersiveWorkspace({
     if (!selectedId && mode === "orbit")
       viewBeforeSelection.current = globe.current?.getView();
     setTrafficOpen(false);
+    setRoutePreview(undefined);
     setPlaying(false);
     setSelectedId(flight.id);
     setSelectedSnapshot(flight);
     setReportNow(Date.now());
     const airborne = typeof flight.details?.altitude === "number" &&
       Number.isFinite(flight.details.altitude) && flight.details.altitude > 0;
-    setMode(!airborne ? "orbit" : nextMode === "cockpit" && !Number.isFinite(flight.details?.heading)
+    setMode(!airborne ? "orbit" : nextMode === "cockpit" && flightReadings(flight).bearing === null
       ? "follow" : nextMode);
     if (!airborne)
       globe.current?.flyTo({ ...worldView, lon: flight.lon, lat: flight.lat, height: 9000, duration: 0.75 });
     setCamera(undefined);
     if (window.innerWidth <= compactFlightWidth) setPanelOpen(false);
+  }
+  function previewRoute(route: FlightRoute) {
+    if (!selected || !ready) return;
+    cancelAutomaticScan();
+    setPlaying(false);
+    setRoutePreview({ id: selected.id, route, mode, view: globe.current?.getView(), panelOpen });
+    setPanelOpen(false);
+    setMode("orbit");
+  }
+  function returnFromRoute() {
+    if (!routeView) return;
+    setRoutePreview(undefined);
+    if (routeView.mode !== "orbit" && canTrack) setMode(routeView.mode);
+    else if (routeView.view) globe.current?.flyTo({ ...routeView.view, duration: 0.8 });
+    if (routeView.panelOpen && window.innerWidth > compactFlightWidth) setPanelOpen(true);
   }
   function restoreBeforeSelection() {
     const view = viewBeforeSelection.current;
@@ -608,6 +641,7 @@ export default function ImmersiveWorkspace({
     cancelAutomaticScan();
     if (
       !autoScan ||
+      routeView ||
       paused ||
       playing ||
       panel !== "flights" ||
@@ -830,6 +864,7 @@ export default function ImmersiveWorkspace({
         orbitPath={satellite.orbitPath}
         selectedId={quakeMode ? selectedQuake?.id : panel === "cameras" ? camera?.id : selectedId}
         track={showTrack && mode !== "cockpit" ? selectedTrack : undefined}
+        referenceRoute={routeView?.route}
         onSelect={(item) => {
           if (cameraRecording) return;
           if (item.kind === "flights") chooseFlight(item);
@@ -847,7 +882,7 @@ export default function ImmersiveWorkspace({
         mode={mode}
         quality={quality}
         coverageCenter={
-          showCoverage && panel !== "cameras" && !quakeMode ? area : undefined
+          showCoverage && !routeView && panel !== "cameras" && !quakeMode ? area : undefined
         }
         onMoveStart={cancelAutomaticScan}
         onMoveEnd={maybeScanAfterMove}
@@ -1644,6 +1679,7 @@ export default function ImmersiveWorkspace({
           className={mode === "orbit" ? "active" : ""}
           aria-pressed={mode === "orbit"}
           onClick={() => {
+            setRoutePreview(undefined);
             setMode("orbit");
             setPlaying(false);
           }}
@@ -1662,8 +1698,8 @@ export default function ImmersiveWorkspace({
           <Radar size={17} /> Follow
         </button>
         <button
-          disabled={!canTrack || !Number.isFinite(selected?.details?.heading)}
-          title={canTrack && !Number.isFinite(selected?.details?.heading)
+          disabled={!canTrack || !canOrient}
+          title={canTrack && !canOrient
             ? "Cockpit requires a reported heading or ground track" : "Cockpit"}
           className={mode === "cockpit" ? "active" : ""}
           aria-pressed={mode === "cockpit"}
@@ -1678,10 +1714,11 @@ export default function ImmersiveWorkspace({
       {selected && (
         <aside
           className={`cinema-flight-hud ${mode === "cockpit" ? "cockpit" : ""}`}
+          data-route-view={routeView ? true : undefined}
           aria-label="Selected 3D flight"
         >
           <div>
-            <Plane size={18} />
+            <FlightGlyph item={selected} size={20} />
             <strong>{selected.title}</strong>
             <button
               type="button"
@@ -1727,9 +1764,8 @@ export default function ImmersiveWorkspace({
               <dd>{telemetry(selected.details?.speed, "kt")}</dd>
             </div>
             <div>
-              <dt>{selected.details?.headingSource === "track" ? "Track" : "Heading"}</dt>
-              <dd>{typeof selected.details?.heading === "number" && Number.isFinite(selected.details.heading)
-                ? `${Math.round(selected.details.heading) % 360}°` : "Unreported"}</dd>
+              <dt title={reading?.bearingLabel}>{reading?.bearingLabel === "Ground track" ? "Track" : reading?.bearingLabel}</dt>
+              <dd>{reading?.angle || "Unreported"}</dd>
             </div>
           </dl>
           <time>
@@ -1746,7 +1782,11 @@ export default function ImmersiveWorkspace({
           <ImmersiveFlightDetails
             key={selected.id}
             aircraft={selected}
+            paused={paused}
             history={selectedTrack}
+            preview={routeView?.route}
+            onViewRoute={previewRoute}
+            onReturn={returnFromRoute}
           />
           <small>Between-report motion estimated for up to 15 seconds</small>
         </aside>

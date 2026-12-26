@@ -15,6 +15,9 @@ import { imageryForDate } from "./satelliteImagery";
 import { effectiveGlobeQuality, globePixelRatio } from "./globeQuality.js";
 import { aircraftScreenRotation, clearAircraftTarget, trafficOrder, clusterCameras, cockpitPitch, densityLimits, inFrontOfCamera, portraitTrackingFrame, validGlobeView } from "./globeVisibility.js";
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSprite } from "./aircraftSprite";
+import { flightReadings } from "./flightReadings.js";
+import type { FlightRoute } from "./flightRoutes.js";
+import { showGlobeRoute, usesWholeEarth } from "./globeRoute";
 import { aircraftPriority, aircraftSpacing, selectMapAircraft } from "./aircraftDensity.js";
 import { isContinuousWebcam } from "./cameras";
 import { observedFlightSegments } from "./observedFlightTrail.js";
@@ -58,6 +61,7 @@ export type ImmersiveGlobeProps = {
   mode: "orbit" | "follow" | "cockpit";
   quality?: GlobeQuality;
   track?: Observation[];
+  referenceRoute?: FlightRoute;
   coverageCenter?: { lat: number; lon: number };
   imageryDate?: string;
   imageryCompareDate?: string;
@@ -305,6 +309,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
     const applyQuality = useRef<(() => void) | null>(null);
     const selectedModel = useRef<AircraftModel | null>(null);
     const flightTrail = useRef<Cesium.PolylineCollection | null>(null);
+    const zoomStep = useRef<{ from: number; to: number; last: number; started: number } | null>(null);
     const stormSource = useRef<Cesium.GeoJsonDataSource | null>(null);
     const lastMode = useRef(props.mode);
     const [ready, setReady] = useState(false);
@@ -361,6 +366,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         flyTo(view) {
           const viewer = viewerRef.current;
           if (!viewer || viewer.isDestroyed() || !validGlobeView(view)) return;
+          zoomStep.current = null;
           viewer.camera.cancelFlight();
           viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
           viewer.camera.flyTo({
@@ -415,13 +421,19 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             : Math.max(0, camera.positionCartographic.height);
           const { minimumZoomDistance, maximumZoomDistance } =
             scene.screenSpaceCameraController;
+          if (!Number.isFinite(range) || range <= 0) return;
           const nextRange = Cesium.Math.clamp(
-            range / factor,
+            (zoomStep.current?.to ?? range) / factor,
             Math.min(range, minimumZoomDistance),
             Math.max(range, maximumZoomDistance),
           );
           camera.cancelFlight();
-          camera.moveForward(range - nextRange);
+          if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            zoomStep.current = null;
+            camera.moveForward(range - nextRange);
+          } else {
+            zoomStep.current = { from: range, last: range, to: nextRange, started: performance.now() };
+          }
           scene.requestRender();
         },
       }),
@@ -466,6 +478,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       let sizeChanged = false;
       function visibilityChanged() {
         if (disposed || rendererStopped || !viewer || viewer.isDestroyed()) return;
+        if (document.hidden) zoomStep.current = null;
         viewer.useDefaultRenderLoop = !document.hidden;
         if (!document.hidden) {
           cameraMarkersDirty = true;
@@ -680,6 +693,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           if (host.current) host.current.dataset.basemap = status;
           latest.current.onBasemapStatus?.(status);
         }, softwareRenderer);
+        const wholeEarth = viewer.terrainProvider;
         Promise.all([
           Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(elevationService),
           softwareRenderer ? import("./softwareTerrain").catch(() => undefined) : undefined,
@@ -689,10 +703,15 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             // Switching grid resolution must also invalidate older cached tiles.
             // Adaptive motion changes only drawing resolution, never the provider.
             setTerrainQuality = quality => {
-              const provider = light && (quality === "auto" || quality === "speed") ? light : source;
+              // ArcGIS elevation ends at ±85°. Intercontinental overviews
+              // can see beyond that boundary. Use Cesium's continuous WGS84
+              // surface there and restore the selected terrain on return.
+              const distant = usesWholeEarth(latest.current.referenceRoute);
+              const provider = distant ? wholeEarth
+                : light && (quality === "auto" || quality === "speed") ? light : source;
               if (viewer.terrainProvider !== provider) viewer.terrainProvider = provider;
               if (host.current) host.current.dataset.terrainGrid =
-                provider === source ? "full" : "reduced";
+                provider === wholeEarth ? "ellipsoid" : provider === source ? "full" : "reduced";
             };
             setTerrainQuality(latest.current.quality ?? "auto");
             stopTerrainError = source.errorEvent.addEventListener(() => {
@@ -795,7 +814,11 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             const label = hoverLabel.current;
             const marker = markers.current.get(item.id);
             const count = marker?.kind === "point" ? marker.cluster : 0;
-            label.textContent = count && count > 1 ? count + " cameras · Zoom in" : item.title;
+            if (item.kind === "flights") {
+              const data = flightReadings(item);
+              label.textContent = [item.title, data.identity, [data.altitude, data.speed].filter(Boolean).join(" · "),
+                data.angle && data.bearingLabel + " " + data.angle].filter(Boolean).join("\n");
+            } else label.textContent = count && count > 1 ? count + " cameras · Zoom in" : item.title;
             label.hidden = false;
             label.style.left = `${Math.min(x + 14, Math.max(6, canvas.clientWidth - label.offsetWidth - 6))}px`;
             label.style.top = `${Math.max(6, y - label.offsetHeight - 10)}px`;
@@ -805,15 +828,21 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         canvas.addEventListener("pointermove", inspectHover);
         canvas.addEventListener("pointerleave", dismissHover);
         function startPointer(event: PointerEvent) {
+          cancelZoom();
           pointerType = event.pointerType;
           dismissHover();
         }
+        function cancelZoom() {
+          zoomStep.current = null;
+        }
+        canvas.addEventListener("wheel", cancelZoom, { passive: true });
         canvas.addEventListener("pointerdown", startPointer);
         stopHover = () => {
           dismissHover();
           canvas.removeEventListener("pointermove", inspectHover);
           canvas.removeEventListener("pointerleave", dismissHover);
           canvas.removeEventListener("pointerdown", startPointer);
+          canvas.removeEventListener("wheel", cancelZoom);
         };
         let lastCameraEmit = 0;
         viewer.camera.changed.addEventListener(() => {
@@ -925,6 +954,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             if (!point || point.x < 0 || point.y < 0 || point.x > width || point.y > height) continue;
             const report = { id, x: point.x, y: point.y };
             reports.push(report);
+            if (latest.current.referenceRoute && id !== selectedId) continue;
             if (id !== selectedId && !clearAircraftTarget(point,width,height,occupied,compact ? 17 : 19))
               continue;
             // Tracking is an oblique view. Keep distant regional traffic off
@@ -1026,6 +1056,20 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         // camera use the same clock, without a second render loop or timers.
         updateMotion = () => {
           if (document.hidden || viewer.isDestroyed()) return;
+          // Use the existing scene clock. A second animation loop would
+          // continue spending frames when Cesium is suspended.
+          const zoom = zoomStep.current;
+          if (zoom) {
+            if (latest.current.mode !== "orbit" || latest.current.selectedId) zoomStep.current = null;
+            else {
+              const progress = Math.min(1, (performance.now() - zoom.started) / 260);
+              const range = zoom.from * (zoom.to / zoom.from) ** (1 - (1 - progress) ** 3);
+              viewer.camera.moveForward(zoom.last - range);
+              zoom.last = range;
+              if (progress === 1) zoomStep.current = null;
+              viewer.scene.requestRender();
+            }
+          }
           const now = Date.now();
           // In a near-vertical regional view the entire atmosphere shell is
           // occluded. Skip its 256 × 256 mesh until the horizon can appear.
@@ -1326,6 +1370,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         applyQuality.current = null;
         selectedModel.current = null;
         flightTrail.current = null;
+        zoomStep.current = null;
         markers.current.clear();
         tracks.current.clear();
         const closing = viewerRef.current;
@@ -1482,7 +1527,14 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
 
     useEffect(() => {
       applyQuality.current?.();
-    }, [props.quality, props.mode, ready]);
+    }, [props.quality, props.mode, props.referenceRoute, ready]);
+
+    useEffect(() => {
+      const viewer = viewerRef.current;
+      if (!ready || !viewer || viewer.isDestroyed()) return;
+      revealAircraft.current();
+      if (props.referenceRoute) return showGlobeRoute(viewer, props.referenceRoute);
+    }, [ready, props.referenceRoute]);
 
     const coverageLat = props.coverageCenter?.lat;
     const coverageLon = props.coverageCenter?.lon;
@@ -1773,7 +1825,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               ? "Space overlay unavailable"
               : tilesLoading
                 ? "Loading detailed imagery…"
-                : terrainState}
+                : usesWholeEarth(props.referenceRoute) ? "Route overview · WGS84" : terrainState}
             {adaptiveMarkers && " · adaptive aircraft markers"}
           </span>
         )}

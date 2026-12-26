@@ -126,18 +126,18 @@ export default function LiveFlightPanel({
           <span className="flight-feed-status"><i />{status}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </button>
-      ) : <>
-      <div className="flight-coverage-status">
+      ) : (
+      <div className="flight-coverage-status" title={age !== null ? `Newest report ${age}s ago` : undefined}>
         <span className="flight-feed-status">
           <i />
-          {status}
+          {live ? <>{count.toLocaleString()} moving <span className="sr-only">aircraft on live ADS-B</span></> : status}
         </span>
-        {age !== null && <span>Newest {age}s ago</span>}
+        <span>250 nm</span>
+        {feed && <a href={sourceUrl} target="_blank" rel="noreferrer" title={feed.source}>
+          {feed.source?.startsWith("adsb.fi") ? "adsb.fi" : feed.source}
+        </a>}
       </div>
-      <div className="flight-coverage-count">
-        <strong>{count.toLocaleString()}</strong> {live ? "fresh moving aircraft" : "regional reports"}
-      </div>
-      </>}
+      )}
       {!collapsed && <>
       <div className="flight-coverage-controls">
         <select
@@ -188,14 +188,14 @@ export default function LiveFlightPanel({
           </button>
         )}
       </div>
-      <footer>
-        <span>250 nm radius{onToggle && age !== null ? ` · Newest ${age}s ago` : ""}</span>
+      {onToggle && <footer>
+        <span>250 nm radius{age !== null ? ` · Newest ${age}s ago` : ""}</span>
         {feed && (
           <a href={sourceUrl} target="_blank" rel="noreferrer">
             {feed.source?.startsWith("adsb.fi") ? "adsb.fi" : feed.source}
           </a>
         )}
-      </footer>
+      </footer>}
       </>}
     </section>
   );

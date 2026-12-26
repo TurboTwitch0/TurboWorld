@@ -6,6 +6,9 @@ import {
   trendSegments,
 } from "./flightReportHistory.js";
 import type { Observation } from "./types";
+import FlightRoutePanel from "./FlightRoutePanel";
+import { useFlightRoute } from "./useFlightRoute";
+import type { FlightRoute } from "./flightRoutes.js";
 import "./immersive-flight-details.css";
 
 const graphWidth = 512;
@@ -53,7 +56,7 @@ function Trend({
 }) {
   const { label, unit, color } =
     field === "altitude"
-      ? { label: "Barometric altitude", unit: "ft", color: "#80ebc5" }
+      ? { label: "Reported altitude", unit: "ft", color: "#80ebc5" }
       : { label: "Ground speed", unit: "kt", color: "#ffce8a" };
   const canvas = useRef<HTMLCanvasElement>(null);
   const segments = useMemo(
@@ -148,11 +151,20 @@ function Trend({
 export default function ImmersiveFlightDetails({
   aircraft,
   history,
+  paused,
+  preview,
+  onViewRoute,
+  onReturn,
 }: {
   aircraft: Observation;
   history: readonly Observation[];
+  paused: boolean;
+  preview?: FlightRoute;
+  onViewRoute: (route: FlightRoute) => void;
+  onReturn: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const routeLookup = useFlightRoute(open ? aircraft : undefined, paused);
   const sourceTime = sourceReportTime(aircraft.time);
   const sourceUrl = officialFlightUrl(aircraft.url);
   const verticalRate = aircraft.details?.verticalRate;
@@ -170,6 +182,7 @@ export default function ImmersiveFlightDetails({
   const reportDate =
     sourceTime === null ? undefined : new Date(sourceTime).toISOString();
 
+  if (preview) return <FlightRoutePanel lookup={{ ...routeLookup, route: preview }} viewing onView={onReturn} />;
   return (
     <details
       className="cinema-flight-details"
@@ -185,6 +198,12 @@ export default function ImmersiveFlightDetails({
           role="region"
           aria-label="Aircraft information and report charts"
         >
+          <FlightRoutePanel lookup={routeLookup} expanded onView={() => {
+            if (routeLookup.route) {
+              setOpen(false);
+              onViewRoute(routeLookup.route);
+            }
+          }} />
           <dl className="cinema-flight-identity">
             <div>
               <dt>Callsign</dt>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { greatCircleArc, splitAtDateline } from "../src/greatCircle.js";
+import { greatCircleArc, mercatorArc, mercatorLimit, splitAtDateline } from "../src/greatCircle.js";
 import { airlineCallsign, airportPair, routeUrl } from "../lib/flightRoute.js";
 import { parseFlightRoute, routeCallsign, routeNearReport } from "../src/flightRoutes.js";
 import { flightReadings, flightField } from "../src/flightReadings.js";
@@ -87,6 +87,20 @@ test("both date-line directions split without a horizontal chord or altered posi
       assert.ok(path.flat().every(Number.isFinite));
       assert.ok(path.slice(1).every(([lon], i) => Math.abs(lon - path[i][0]) < 1));
     }
+  }
+});
+
+test("polar great circles leave and re-enter the flat map without following its edge", () => {
+  for (const sign of [1, -1]) {
+    const arc = greatCircleArc([-87, sign * 64], [87, sign * 64]);
+    const parts = mercatorArc(arc);
+    assert.equal(parts.length, 2);
+    assert.deepEqual(parts[0][0], arc[0]);
+    assert.deepEqual(parts[1].at(-1), arc.at(-1));
+    assert.equal(parts[0].at(-1)[1], sign * mercatorLimit);
+    assert.equal(parts[1][0][1], sign * mercatorLimit);
+    assert.ok(parts[1][0][0] - parts[0].at(-1)[0] > 100);
+    assert.ok(parts.flat().every(([, lat]) => Math.abs(lat) <= mercatorLimit));
   }
 });
 

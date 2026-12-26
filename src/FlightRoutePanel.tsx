@@ -1,0 +1,56 @@
+import { ArrowRight, ExternalLink, LocateFixed, Route } from "lucide-react";
+import type { RouteLookup } from "./useFlightRoute";
+import { routeUrl } from "../lib/flightRoute.js";
+
+type Props = {
+  lookup: RouteLookup;
+  expanded?: boolean;
+  onView?: () => void;
+  viewing?: boolean;
+  following?: boolean;
+};
+
+export default function FlightRoutePanel({ lookup, expanded, onView, viewing, following }: Props) {
+  const { route, status } = lookup;
+  if (!route) {
+    if (!expanded) return null;
+    return (
+      <div className="route-message" role="status">
+        {status === "failed" ? <>Route service unavailable. <button onClick={lookup.retry}>Retry</button></>
+          : status === "loading" ? "Checking callsign reference…"
+          : status === "paused" ? "Route lookup paused."
+          : "No matching route for this report."}
+      </div>
+    );
+  }
+  const { origin, destination, callsign, distanceKm } = route;
+  const label = origin.name + " to " + destination.name;
+  return (
+    <section className="flight-route" aria-label="Callsign route reference">
+      <div className="route-head">
+        <div>
+          <div className="route-airports" title={label}>
+            <b title={origin.name}>{origin.code}</b>
+            <ArrowRight size={16} aria-label="to" />
+            <b title={destination.name}>{destination.code}</b>
+            <span>{Math.round(distanceKm / 1.852).toLocaleString()} nm</span>
+          </div>
+          <span className="route-caption">VRS reference · Unconfirmed</span>
+        </div>
+        {onView && (
+          <button className="route-action" type="button" onClick={onView} aria-pressed={viewing}
+            title={viewing ? "Return to the aircraft" : following ? "Stop following and view reference route" : "View great-circle reference on the map"}>
+            {viewing ? <LocateFixed size={16} /> : <Route size={16} />}
+            {viewing ? "Aircraft" : "Route"}
+          </button>
+        )}
+      </div>
+      {viewing && <div className="reference-legend"><i />Great circle · Actual track may differ</div>}
+      {expanded && <>
+        <p>{origin.name} ({origin.icao}) to {destination.name} ({destination.icao})</p>
+        <p>Callsigns can be reused. The shortest path between these airports may differ from the actual flight.</p>
+        <a href={routeUrl(callsign)} target="_blank" rel="noreferrer">VRS standing data <ExternalLink size={13} /></a>
+      </>}
+    </section>
+  );
+}

@@ -67,3 +67,33 @@ export function splitAtDateline(coordinates) {
   }
   return paths;
 }
+
+export const mercatorLimit = 85.0511287798066;
+
+/** Clip a sampled arc to the flat map. Clamping every polar vertex to
+ * the same latitude would invent a horizontal segment along the edge.
+ * @param {Coordinate[]} arc
+ * @returns {Coordinate[][]}
+ */
+export function mercatorArc(arc) {
+  const segments = [];
+  for (const part of splitAtDateline(arc)) {
+    let visible = [];
+    for (let i = 0; i < part.length; i++) {
+      const [lon, lat] = part[i];
+      const inside = Math.abs(lat) <= mercatorLimit;
+      if (i && inside !== (Math.abs(part[i - 1][1]) <= mercatorLimit)) {
+        const [x, y] = part[i - 1];
+        const edge = Math.sign(inside ? y : lat) * mercatorLimit;
+        visible.push([x + (lon - x) * (edge - y) / (lat - y), edge]);
+        if (!inside) {
+          if (visible.length >= 2) segments.push(visible);
+          visible = [];
+        }
+      }
+      if (inside) visible.push(part[i]);
+    }
+    if (visible.length >= 2) segments.push(visible);
+  }
+  return segments;
+}

@@ -3,6 +3,9 @@ import { newestSelection, partialFeedNote } from "./feed-state.js";
 import { useVisibleTime } from "./useVisibleTime";
 import AtlasMapControls, { useAtlasFullscreen } from "./AtlasMapControls";
 import { atlasFocusOffset } from "./atlasLayout";
+import { useFlightRoute } from "./useFlightRoute";
+import type { FlightRoute } from "./flightRoutes.js";
+import { FlightRow } from "./FlightGlyph";
 import { resultNavigation } from "./resultNavigation";
 import { activitySourceKeys } from "./explorer.js";
 import { placeDescription, usePlaceSearch } from "./usePlaceSearch";
@@ -40,6 +43,8 @@ import {
   Layers3,
   LayoutDashboard,
   MapPin,
+  PanelRightClose,
+  PanelRightOpen,
   MoreHorizontal,
   Plane,
   Play,
@@ -365,6 +370,19 @@ export default function App() {
   const flightOverviewZoom = compactLayout ? 6 : 6.5;
   const showMobileLayers = drawer === "layers";
   const showMobilePulse = drawer === "pulse" && compactLayout;
+  const [flightListHidden, setFlightListHidden] = useState(false);
+  const canHideFlightList = !compactLayout && !fullscreen.active && rightTab === "flights";
+  const hideList = canHideFlightList && flightListHidden;
+  function toggleFlightList(hidden: boolean) {
+    setFlightListHidden(hidden);
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>(hidden ? ".restore-flight-list" : ".hide-flight-list")
+        ?.focus({ preventScroll: true });
+    });
+  }
+  useEffect(() => {
+    if (compactLayout || rightTab !== "flights") setFlightListHidden(false);
+  }, [compactLayout, rightTab]);
   function dismissDrawer() {
     setDrawer(null);
     const trigger = assistant ? '.rail-button[aria-label^="Ask"], [aria-controls="unified-tools"]'
@@ -441,6 +459,18 @@ export default function App() {
   const cables = useReferenceLayer("cables", !immersive && enabled.cables);
   const conflict = useReferenceLayer("conflict", !immersive && enabled.conflict, board?.countryObservations);
   const currentFlightFeed = feeds.flights;
+  const routeLookup = useFlightRoute(immersive ? null : selected, paused);
+  const [routePreview, setRoutePreview] = useState<{ route: FlightRoute; report: Observation; zoom: number }>();
+  const routeView = routePreview && routePreview.report.id === selected?.id &&
+    routePreview.route === routeLookup.route && !followId && mapMode === "flights" ? routePreview : undefined;
+  useEffect(() => {
+    if (routePreview && !routeView) setRoutePreview(undefined);
+  }, [routeView, routePreview]);
+  function returnToAircraft(item: Observation) {
+    if (!routeView) return;
+    setRoutePreview(undefined);
+    setFocusTarget({ item, zoom: routeView.zoom });
+  }
   const fromFeed = selected && ["flights", "ships", "iss", "earthquakes", "events", "quotes", "news"].includes(selected.kind);
   const selectionFeed = fromFeed ? feeds[selected.kind] : undefined;
   const latestReport = useMemo(() => selectionFeed?.items.find(item => item.id === selected?.id),
@@ -825,12 +855,13 @@ export default function App() {
       else if (searchOpen) { setSearchOpen(false); searchRef.current?.blur(); }
       else if (drawer) dismissDrawer();
       else if (measure) setMeasure(false);
+      else if (routeView && selected) returnToAircraft(selected);
       else if (selected && !cameraRecording) { setSelected(null); setFollowId(null); }
       else if (fullscreen.active) fullscreen.exit();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [extension, immersive, toolsOpen, alertOpen, drawer, styleMenu, searchOpen, measure, cameraRecording, Boolean(selected), fullscreen.active, fullscreen.exit]);
+  }, [extension, immersive, toolsOpen, alertOpen, drawer, styleMenu, searchOpen, measure, cameraRecording, selected, routeView, fullscreen.active, fullscreen.exit]);
   useEffect(() => {
     // Activating the first result with Enter leaves focus on the input.
     // Dismiss the mobile keyboard so a later tap can reopen the same search.
@@ -888,7 +919,7 @@ export default function App() {
   latestSelection.current = selected;
   useEffect(() => {
     const area = mapArea.current;
-    if (!area || immersive || !mapReady || selected?.kind !== "flights") return;
+    if (!area || immersive || routeView || !mapReady || selected?.kind !== "flights") return;
     let width = area.clientWidth;
     let height = area.clientHeight;
     const observer = new ResizeObserver(() => {
@@ -901,7 +932,7 @@ export default function App() {
     });
     observer.observe(area);
     return () => observer.disconnect();
-  }, [selected?.kind, mapReady, immersive]);
+  }, [selected?.kind, mapReady, immersive, routeView]);
   // Focusing an existing report can place the map centre hundreds of km
   // from the scan centre. A new scan would briefly discard the very feed
   // that enables Follow. A user pan or a missing report still allows a scan.
@@ -914,6 +945,7 @@ export default function App() {
       !autoScan ||
       paused ||
       position.zoom < 4 ||
+      routeView ||
       followId ||
       focusedInScan ||
       mapMode !== "flights"
@@ -923,6 +955,11 @@ export default function App() {
     const lat = Math.max(-89, Math.min(89, position.lat));
     if (haversineKm(lat, lon, flightCenter.lat, flightCenter.lon) < 100) return;
     const t = setTimeout(() => {
+      // Drag inertia may emit its moveend just as Recenter starts. Only
+      // scan the view that actually settled, even on a slow renderer.
+      const view = map.current?.getView();
+      if (!view || map.current?.isMoving() || view.zoom < 4 ||
+          haversineKm(view.lat, view.lon, position.lat, lon) > 0.01) return;
       const center = {
         lat: Math.round(lat * 10) / 10,
         lon: Math.round(lon * 10) / 10,
@@ -937,6 +974,7 @@ export default function App() {
     position.zoom,
     autoScan,
     paused,
+    routeView,
     followId,
     focusedInScan,
     mapMode,
@@ -996,6 +1034,7 @@ export default function App() {
   }
   function showLiveFlights(region?: FlightArea, keepMap = false) {
     if (!mayChangeSelection()) return;
+    setFlightListHidden(false);
     setMeasure(false);
     if (pulseRef.current) pulseRef.current.scrollTop = 0;
     setDrawer(null);
@@ -1068,6 +1107,7 @@ export default function App() {
   }
   function select(o: Observation, fly = true) {
     if (!mayChangeSelection()) return;
+    setRoutePreview(undefined);
     setMeasure(false);
     if (o.kind === "flights") {
       setMapMode("flights");
@@ -1965,7 +2005,8 @@ export default function App() {
               VIEW
               <select
                 aria-label="Map projection"
-                value={globe ? "globe" : "map"}
+                disabled={Boolean(routeView)}
+                value={globe && !routeView ? "globe" : "map"}
                 onChange={(event) => setGlobe(event.target.value === "globe")}
               >
                 <option value="map">2D map</option>
@@ -2111,13 +2152,15 @@ export default function App() {
                 selectedLocation={selected && (["weather", "cables", "ships", "places", "airports"].includes(selected.kind) ||
                   (selected.kind === "flights" && !latestReport)) ? selected : undefined}
                 followedId={followId ?? undefined}
+                routeView={routeView}
+                onManualPan={() => setFollowId(null)}
                 globe={globe}
                 basemap={basemap}
                 measure={measure}
                 onMeasurement={setDistanceKm}
                 paused={paused}
                 flightCoverage={
-                  enabled.flights && mapMode === "flights" && showFlightCoverage
+                  enabled.flights && mapMode === "flights" && showFlightCoverage && !routeView
                     ? flightCenter
                     : undefined
                 }
@@ -2156,6 +2199,12 @@ export default function App() {
               />
             </Suspense>
             <div className="map-vignette" />
+            {hideList && (
+              <button className="restore-flight-list" aria-controls="activity-sidebar"
+                aria-label="Show flight list" aria-expanded={false} onClick={() => toggleFlightList(false)}>
+                <PanelRightOpen size={17} /> Flights
+              </button>
+            )}
             <div className="map-search-wrap"
               onKeyDown={event => resultNavigation(event, ".map-search input", ".search-results > button")}
               onBlur={event => {
@@ -2407,7 +2456,7 @@ export default function App() {
                   <option value="quality">Detail</option>
                 </select>
               </label>
-              <div className="view-switch">
+              {!routeView && <div className="view-switch">
                 <button
                   className={!globe ? "active" : ""}
                   aria-pressed={!globe} title="Flat Atlas projection"
@@ -2424,7 +2473,7 @@ export default function App() {
                   <Globe2 size={14} />
                   3D GLOBE
                 </button>
-              </div>
+              </div>}
               <div className="basemap-control">
                 <button
                   className="basemap-button"
@@ -2513,8 +2562,19 @@ export default function App() {
                 <DetailCard
                   key={selected.id}
                   item={detailItem}
+                  routeLookup={routeLookup}
+                  onRecenter={() => setFocusTarget({ item: selected, zoom: Math.max(8, position.zoom) })}
+                  viewingRoute={Boolean(routeView)}
+                  onViewRoute={() => {
+                    if (routeView) returnToAircraft(selected);
+                    else if (routeLookup.route) {
+                      setFollowId(null);
+                      setRoutePreview({ route: routeLookup.route, report: selected,
+                        zoom: map.current?.getView()?.zoom ?? position.zoom });
+                    }
+                  }}
                   compact={compactLayout}
-                  onResizeSheet={() => setFocusTarget({item:selected})}
+                  onResizeSheet={() => { if (!routeView) setFocusTarget({item:selected}); }}
                   notice={selectionNotice}
                   canFollow={selectionAvailable && !paused}
                   paused={paused}
@@ -2524,12 +2584,16 @@ export default function App() {
                   watched={watchIds.includes(selected.id)}
                   following={followId === selected.id}
                   onWatch={() => toggleWatch(selected.id, detailItem)}
-                  onFollow={() =>
+                  onFollow={() => {
+                    returnToAircraft(selected);
                     setFollowId((id) =>
                       id === selected.id ? null : selected.id,
-                    )
-                  }
-                  onClose={() => setSelected(null)}
+                    );
+                  }}
+                  onClose={() => {
+                    if (routeView) map.current?.flyTo(selected.lon, selected.lat, routeView.zoom);
+                    setSelected(null);
+                  }}
                   onSelect={(o) => select(o)}
                   onScanFlights={
                     ["weather", "places", "airports", "countries"].includes(
@@ -2673,6 +2737,9 @@ export default function App() {
         </main>
         <aside
           ref={pulseRef}
+          id="activity-sidebar"
+          hidden={hideList}
+          data-flights={rightTab === "flights" || undefined}
           onKeyDown={event => resultNavigation(event, ".explorer-search input", ".activity-list > button.activity-item")}
           className={`pulse-sidebar ${showMobilePulse ? "mobile-open" : ""}`}
           aria-label="World pulse"
@@ -2695,11 +2762,19 @@ export default function App() {
             <button
               className="icon-button"
               aria-label="Refresh live feeds"
+              title="Refresh live feeds"
               disabled={refreshing}
               onClick={() => void refresh()}
             >
               <RefreshCw size={15} className={refreshing ? "spinning" : ""} />
             </button>
+            {canHideFlightList && (
+              <button className="icon-button hide-flight-list" aria-label="Hide flight list"
+                aria-expanded={!hideList} aria-controls="activity-sidebar"
+                title="Hide flight list" onClick={() => toggleFlightList(true)}>
+                <PanelRightClose size={19} />
+              </button>
+            )}
             <button
               className="icon-button sidebar-close"
               aria-label="Close world pulse"
@@ -2810,7 +2885,7 @@ export default function App() {
               </p>
             </div>
           )}
-          <div className="feed-heading">
+          {(rightTab !== "flights" || compactLayout) && <div className="feed-heading">
             <span>
               {rightTab === "cameras"
                 ? cameraRegion !== "all"
@@ -2825,7 +2900,7 @@ export default function App() {
                       : "LATEST OBSERVATIONS"}
             </span>
             <span>{filteredFeed.length.toLocaleString()}</span>
-          </div>
+          </div>}
           {failedSources.length > 0 && (
             <div className="source-state-banner" role="status">
               {failedSources.map(key => {
@@ -2910,6 +2985,16 @@ export default function App() {
               </div>
             ) : (
               feedList.map((o) => (
+                o.kind === "flights" ? (
+                  <button
+                    key={o.id}
+                    className="activity-item flight-row"
+                    aria-pressed={selected?.id === o.id}
+                    onClick={() => select(o)}
+                  >
+                    <FlightRow item={o} paused={paused || Boolean(currentFlightFeed?.stale)} />
+                  </button>
+                ) : (
                 <button
                   key={o.id}
                   className="activity-item"
@@ -2954,12 +3039,10 @@ export default function App() {
                               ? cameraSourceLabel(o)
                               : o.kind === "quotes"
                                 ? "CRYPTO QUOTE"
-                                : o.kind === "flights"
-                                  ? "AIRCRAFT"
-                                  : String(
-                                      o.details?.categoryTitle ||
-                                        "NATURAL EVENT",
-                                    ).toUpperCase()}
+                                : String(
+                                    o.details?.categoryTitle ||
+                                      "NATURAL EVENT",
+                                  ).toUpperCase()}
                       </span>
                       <time>
                         {o.kind === "cameras"
@@ -2985,6 +3068,7 @@ export default function App() {
                     </span>
                   </div>
                 </button>
+                )
               ))
             )}
             {filteredFeed.length > explorerLimit && (

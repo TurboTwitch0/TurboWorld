@@ -1,8 +1,7 @@
 /** Center a map target in the space left by the rendered card and search controls.
  * A fixed offset can put the marker above a short viewport or behind a side panel.
  */
-export function atlasFocusOffset(area: HTMLElement | null): [number, number] {
-  if (!area) return [0, 0];
+export function atlasUsableBounds(area: HTMLElement) {
   const box = area.getBoundingClientRect();
   const rect = (selector: string) => {
     const node = area.querySelector(selector);
@@ -18,6 +17,10 @@ export function atlasFocusOffset(area: HTMLElement | null): [number, number] {
   let bottom = bar?.top ?? box.bottom;
   let left = box.left;
   let right = box.right;
+  if (search && search.width < 60) {
+    left = Math.max(left, search.right);
+    top = Math.max(box.top, following?.bottom ?? 0);
+  }
   if (card) {
     if (card.left - box.left >= box.width * 0.27) right = card.left;
     else bottom = Math.min(bottom, card.top);
@@ -36,6 +39,12 @@ export function atlasFocusOffset(area: HTMLElement | null): [number, number] {
     else bottom = radar.top;
   }
   if (top >= bottom) top = box.top;
+  return { left, right, top, bottom, box };
+}
+
+export function atlasFocusOffset(area: HTMLElement | null): [number, number] {
+  if (!area) return [0, 0];
+  const { left, right, top, bottom, box } = atlasUsableBounds(area);
   return [
     Math.round((left + right - box.left - box.right) / 2),
     Math.round((top + bottom - box.top - box.bottom) / 2),
@@ -52,7 +61,8 @@ export function atlasControlBounds(canvas: HTMLCanvasElement) {
   const controls = area.querySelectorAll(
     ".map-search, .map-tools, .mobile-layer-toggle, .mobile-pulse-toggle, .map-bottom-controls, " +
     ".maplibregl-ctrl-attrib, .maplibregl-ctrl-scale, .flight-coverage-panel, .following-chip, " +
-    ".radar-timestamp, .catalog-summary, .observation-card, .source-detail-card, .measure-guide",
+    ".radar-timestamp, .catalog-summary, .observation-card, .source-detail-card, .measure-guide, " +
+    ".restore-flight-list, .route-endpoint",
   );
   for (const control of controls) {
     const r = control.getBoundingClientRect();

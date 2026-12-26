@@ -1,0 +1,33 @@
+"""Local ADS-B replay shared by route screenshot checks. No production imports."""
+import json
+from datetime import datetime
+from pathlib import Path
+
+capture = json.loads((Path(__file__).parent / "fixtures" / "flight-replay.json").read_text())
+when = datetime.fromisoformat(capture["flights"]["updatedAt"].replace("Z", "+00:00"))
+
+# Delay one response even though its consumer cancelled. A component that
+# unconditionally applies the most recent completion will show the wrong route.
+replay = """(data => {
+  const fetch = window.fetch;
+  window.references = [];
+  window.regions = [];
+  window.fetch = async function(input, options) {
+    const url = new URL(input instanceof Request ? input.url : input, location.href);
+    const kind = url.searchParams.get('kind');
+    if (url.pathname !== '/api/feed' || !['flights','flightRoute'].includes(kind))
+      return fetch.apply(this, arguments);
+    if (kind === 'flights') {
+      regions.push(['lat','lon'].map(key => Number(url.searchParams.get(key))));
+      return Response.json(data.flights);
+    }
+    const q = url.searchParams.get('q');
+    references.push(q);
+    if (window.delayReference && references.length === 1) {
+      options.signal.addEventListener('abort', () => {window.cancelled = true;});
+      await new Promise(resolve => {window.releaseReference = resolve;});
+    }
+    if (window.failReference) return Response.json({items: [], status: 'unavailable'}, {status: 503});
+    return Response.json(data.routes[q]);
+  };
+})(%s)""" % json.dumps(capture)

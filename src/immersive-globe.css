@@ -22,10 +22,10 @@
   background: #071923f5;
   color: #effaff;
   font:
-    500 12px/1.3 Inter,
+    500 13px/1.45 Inter,
     sans-serif;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre-line;
   pointer-events: none;
 }
 .immersive-globe-loading,

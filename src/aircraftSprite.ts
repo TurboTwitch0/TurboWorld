@@ -5,6 +5,15 @@ export function aircraftRasterSize(density: number) {
   return density > 2.25 ? 128 : density > 1.25 ? 96 : 48;
 }
 
+// Shared north-facing twinjet for the map texture and the flight list.
+// Slightly exaggerated nacelles and tailplanes stay legible at icon scale.
+export const aircraftPath = [
+  "M32 3 C29 3 27 9 27 15 L27 22 L21 25.5 L21 23 Q21 21 19 21",
+  "Q17 21 17 23 L17 28 L4 36 L4 42 L27 35 L28.5 49 L19 55 L19 60",
+  "L32 56.5 L45 60 L45 55 L35.5 49 L37 35 L60 42 L60 36 L47 28",
+  "L47 23 Q47 21 45 21 Q43 21 43 23 L43 25.5 L37 22 L37 15 C37 9 35 3 32 3 Z",
+].join(" ");
+
 /** North-facing. Keep the dark outline outside the illuminated fuselage. */
 export function aircraftSprite(size: number, selected = false, tint = "#ffffff") {
   const canvas = document.createElement("canvas");
@@ -26,33 +35,13 @@ export function aircraftSprite(size: number, selected = false, tint = "#ffffff")
     context.scale(0.67, 0.67);
     context.translate(-32, -32);
   }
-  context.beginPath();
-  context.moveTo(32, 4);
-  context.bezierCurveTo(28, 4, 27, 11, 27, 15);
-  context.lineTo(27, 24);
-  context.lineTo(5, 36);
-  context.lineTo(5, 44);
-  context.lineTo(27, 37);
-  context.lineTo(28, 48);
-  context.lineTo(19, 54);
-  context.lineTo(19, 59);
-  context.lineTo(32, 55);
-  context.lineTo(45, 59);
-  context.lineTo(45, 54);
-  context.lineTo(36, 48);
-  context.lineTo(37, 37);
-  context.lineTo(59, 44);
-  context.lineTo(59, 36);
-  context.lineTo(37, 24);
-  context.lineTo(37, 15);
-  context.bezierCurveTo(37, 11, 36, 4, 32, 4);
-  context.closePath();
+  const shape = new Path2D(aircraftPath);
   context.fillStyle = tint;
   context.strokeStyle = "#03111e";
   context.lineWidth = 5;
   context.lineJoin = "round";
-  context.stroke();
-  context.fill();
+  context.stroke(shape);
+  context.fill(shape);
   return canvas;
 }
 

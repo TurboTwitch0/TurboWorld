@@ -1,0 +1,207 @@
+{
+  "provenance": "Three adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+  "flights": {
+    "items": [
+      {
+        "kind": "flights",
+        "title": "THY1",
+        "lat": 41.927902,
+        "lon": -74.038738,
+        "description": "TC-JJG · B77W · 27,700 ft · 432 kt",
+        "time": "2026-12-25T23:28:07.977Z",
+        "url": "https://globe.adsb.fi/?icao=4ba947",
+        "source": "adsb.fi community ADS-B network",
+        "details": {
+          "registration": "TC-JJG",
+          "callsign": "THY1",
+          "aircraftType": "B77W",
+          "altitude": 27700,
+          "altitudeSource": "barometric",
+          "speed": 432.2,
+          "heading": 178.41,
+          "headingSource": "track",
+          "track": 178.41,
+          "magneticHeading": null,
+          "verticalRate": -832,
+          "verticalRateSource": "barometric",
+          "squawk": "2434",
+          "emergency": null,
+          "category": "A5",
+          "military": false,
+          "seenSeconds": 0.023,
+          "hex": "4ba947",
+          "provider": "adsb-fi",
+          "attribution": "Aircraft data: adsb.fi · https://adsb.fi/"
+        },
+        "id": "4ba947",
+        "sourceUrl": "https://adsb.fi/"
+      },
+      {
+        "kind": "flights",
+        "title": "CPA840",
+        "lat": 40.610229,
+        "lon": -73.935364,
+        "description": "B-LXB · A35K · 13,550 ft · 321 kt",
+        "time": "2026-12-25T23:28:07.816Z",
+        "url": "https://globe.adsb.fi/?icao=789214",
+        "source": "adsb.fi community ADS-B network",
+        "details": {
+          "registration": "B-LXB",
+          "callsign": "CPA840",
+          "aircraftType": "A35K",
+          "altitude": 13550,
+          "altitudeSource": "barometric",
+          "speed": 321.3,
+          "heading": 159.03,
+          "headingSource": "track",
+          "track": 159.03,
+          "magneticHeading": null,
+          "verticalRate": -1216,
+          "verticalRateSource": "barometric",
+          "squawk": "1446",
+          "emergency": null,
+          "category": "A5",
+          "military": false,
+          "seenSeconds": 0.184,
+          "hex": "789214",
+          "provider": "adsb-fi",
+          "attribution": "Aircraft data: adsb.fi · https://adsb.fi/"
+        },
+        "id": "789214",
+        "sourceUrl": "https://adsb.fi/"
+      },
+      {
+        "kind": "flights",
+        "title": "SWA1677",
+        "lat": 40.611832,
+        "lon": -74.015015,
+        "description": "N8721J · B38M · 4,000 ft · 277 kt",
+        "time": "2026-12-25T23:28:07.848Z",
+        "url": "https://globe.adsb.fi/?icao=ac0048",
+        "source": "adsb.fi community ADS-B network",
+        "details": {
+          "registration": "N8721J",
+          "callsign": "SWA1677",
+          "aircraftType": "B38M",
+          "altitude": 4000,
+          "altitudeSource": "barometric",
+          "speed": 276.8,
+          "heading": 33.06,
+          "headingSource": "track",
+          "track": 33.06,
+          "magneticHeading": null,
+          "verticalRate": -1344,
+          "verticalRateSource": "barometric",
+          "squawk": "1436",
+          "emergency": null,
+          "category": "A3",
+          "military": false,
+          "seenSeconds": 0.152,
+          "hex": "ac0048",
+          "provider": "adsb-fi",
+          "attribution": "Aircraft data: adsb.fi · https://adsb.fi/"
+        },
+        "id": "ac0048",
+        "sourceUrl": "https://adsb.fi/"
+      }
+    ],
+    "source": "adsb.fi community ADS-B network",
+    "sourceUrl": "https://adsb.fi/",
+    "updatedAt": "2026-12-25T23:28:08.474Z",
+    "status": "live",
+    "provider": "adsb-fi",
+    "attribution": "Aircraft data: adsb.fi · https://adsb.fi/",
+    "dataTerms": "Public API: personal/noncommercial use; attribution required; maximum one request per second.",
+    "fallbackUsed": false,
+    "providerUpdatedAt": "2026-12-25T23:28:08.000Z",
+    "positionsOmitted": 0,
+    "coverage": "250 nautical miles around map centre",
+    "center": {
+      "lat": 40.7,
+      "lon": -74
+    },
+    "total": 3,
+    "note": "Only explicitly source-timestamped positions up to 60 seconds old at retrieval are included. Display estimates remain separate from these received positions.",
+    "cached": true
+  },
+  "routes": {
+    "THY1": {
+      "items": [],
+      "source": "VRS standing data via adsb.lol",
+      "sourceUrl": "https://github.com/adsblol/vrs-standing-data",
+      "updatedAt": "2026-12-25T23:49:00.744Z",
+      "status": "available",
+      "callsign": "THY1",
+      "route": {
+        "callsign": "THY1",
+        "origin": {
+          "icao": "LTFM",
+          "code": "IST",
+          "name": "Istanbul Airport",
+          "lat": 41.263889,
+          "lon": 28.705556
+        },
+        "destination": {
+          "icao": "KJFK",
+          "code": "JFK",
+          "name": "John F Kennedy International Airport",
+          "lat": 40.639801,
+          "lon": -73.7789
+        }
+      },
+      "note": "Callsign reference only. The current flight plan is unconfirmed."
+    },
+    "CPA840": {
+      "items": [],
+      "source": "VRS standing data via adsb.lol",
+      "sourceUrl": "https://github.com/adsblol/vrs-standing-data",
+      "updatedAt": "2026-12-25T23:49:01.040Z",
+      "status": "available",
+      "callsign": "CPA840",
+      "route": {
+        "callsign": "CPA840",
+        "origin": {
+          "icao": "VHHH",
+          "code": "HKG",
+          "name": "Chek Lap Kok International Airport",
+          "lat": 22.308901,
+          "lon": 113.915001
+        },
+        "destination": {
+          "icao": "KJFK",
+          "code": "JFK",
+          "name": "John F Kennedy International Airport",
+          "lat": 40.639801,
+          "lon": -73.7789
+        }
+      },
+      "note": "Callsign reference only. The current flight plan is unconfirmed."
+    },
+    "SWA1677": {
+      "items": [],
+      "source": "VRS standing data via adsb.lol",
+      "sourceUrl": "https://github.com/adsblol/vrs-standing-data",
+      "updatedAt": "2026-12-25T23:49:01.174Z",
+      "status": "available",
+      "callsign": "SWA1677",
+      "route": {
+        "callsign": "SWA1677",
+        "origin": {
+          "icao": "KDEN",
+          "code": "DEN",
+          "name": "Denver International Airport",
+          "lat": 39.861698,
+          "lon": -104.672997
+        },
+        "destination": {
+          "icao": "KLGA",
+          "code": "LGA",
+          "name": "La Guardia Airport",
+          "lat": 40.777199,
+          "lon": -73.872597
+        }
+      },
+      "note": "Callsign reference only. The current flight plan is unconfirmed."
+    }
+  }
+}

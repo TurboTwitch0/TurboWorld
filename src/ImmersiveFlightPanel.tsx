@@ -1,3 +1,4 @@
+import FlightGlyph from "./FlightGlyph";
 import { placeDescription, usePlaceSearch } from "./usePlaceSearch";
 import { subscribeVisibleTime } from "./useVisibleTime";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -698,7 +699,7 @@ export default function ImmersiveFlightPanel({
                     onClick={() => onFlight(flight)}
                     className={`cinema-flight-row-select${selectedId === flight.id ? " active" : ""}`}
                   >
-                    <Plane size={16} />
+                    <FlightGlyph item={flight} size={20} />
                     <span>
                       <strong>{flight.title}</strong>
                       <small>
