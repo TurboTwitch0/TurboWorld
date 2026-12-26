@@ -91,12 +91,17 @@ export function createUpstream({ fetchRequest = fetch, now = Date.now, cooldowns
       if (deferredCooldown && deferredCooldown > now()) throw new ProviderBackoffError(Math.ceil((deferredCooldown - now()) / 1000));
     }
     const attempts = options.attempts === 1 ? 1 : 2;
-    const timeoutMs = Number.isFinite(options.timeoutMs) ? Math.max(1000, Math.min(8000, options.timeoutMs)) : 8000;
+    // Share the old two-attempt ceiling across retries. A slow first
+    // forecast can still finish in time for the client's 20s deadline.
+    const deadline = now() + 16_000;
+    const timeoutMs = Number.isFinite(options.timeoutMs) ? Math.max(1000, Math.min(16_000, options.timeoutMs)) : 8000;
     let lastError;
     for (let attempt = 0; attempt < attempts; attempt++) {
+      const remaining = attempt ? Math.floor(Math.min(timeoutMs, deadline - now())) : timeoutMs;
+      if (attempt && remaining < 1000) break;
       try {
         const response = await fetchRequest(url, {
-          dispatcher, signal: AbortSignal.timeout(timeoutMs),
+          dispatcher, signal: AbortSignal.timeout(remaining),
           redirect: options.redirect === 'error' ? 'error' : 'follow',
           headers: {
             'User-Agent': 'TurboWorld/1.0 (public-data dashboard)',
@@ -389,7 +394,7 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
       daily: 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max',
       forecast_days: '5',
     });
-    const raw = await request(`https://api.open-meteo.com/v1/forecast?${forecast}`);
+    const raw = await request(`https://api.open-meteo.com/v1/forecast?${forecast}`, 'json', { timeoutMs: 16_000 });
     const c = currentWeather(raw?.current);
     const offset = raw?.utc_offset_seconds;
     if (!c || !Number.isFinite(offset) || Math.abs(offset) > 14 * 3600 ||

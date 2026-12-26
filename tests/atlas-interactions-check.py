@@ -146,7 +146,16 @@ def controls():
     activate(by_button(page,"Close extensions"))
     map_action("Exit fullscreen map")
     expect(page.locator(".topbar")).to_be_visible()
-    map_action("Weather at map centre")
+    # Air quality and weather are independent requests. Check the initial
+    # forecast response within the app's timeout, before checking the DOM.
+    with page.expect_response(lambda r: "/api/feed?kind=weather&" in r.url,
+                              timeout=20000) as forecast:
+        map_action("Weather at map centre")
+    response = forecast.value
+    assert response.status == 200, (response.status, response.url)
+    weather = response.json()
+    assert weather["status"] == "available", weather.get("error")
+    assert len(weather["items"][0]["details"]["daily"]["time"]) == 5
     expect(page.locator(".env-indices")).to_be_visible(timeout=35000)
     expect(page.locator(".forecast-strip > div")).to_have_count(5)
     snap("center-weather")

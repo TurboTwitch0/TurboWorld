@@ -225,6 +225,41 @@ test('search text is encoded into a fixed provider URL', async () => {
   assert.equal(requested.searchParams.has('url'), false);
 });
 
+test('slow forecasts have up to 16s without extending the retry budget', async t => {
+  const waits = [];
+  const timeout = AbortSignal.timeout;
+  t.mock.method(AbortSignal, 'timeout', ms => {
+    waits.push(ms);
+    return timeout(ms);
+  });
+  let clock = 0;
+  const storage = new Map();
+  const request = createUpstream({
+    now: () => clock,
+    fetchRequest: async () => {
+      if (!clock) {
+        clock += 3200;
+        return new Response('', { status: 503 });
+      }
+      clock += 12262;
+      return Response.json({ current: { time: '2026-11-16T01:00', temperature_2m: 8 },
+        utc_offset_seconds: 0, timezone: 'UTC', daily: {} });
+    },
+  });
+  const data = await loadFeed('weather', {}, { storage, now: () => Date.parse('2026-11-16T01:00Z'), request });
+  assert.equal(data.items[0].details.temperature_2m, 8);
+  assert.deepEqual(waits, [16000, 12800]);
+  const slow = createUpstream({
+    now: () => clock,
+    fetchRequest: async () => {
+      clock += 15990;
+      throw new Error('forecast timed out');
+    },
+  });
+  await assert.rejects(slow('https://api.open-meteo.com/v1/forecast', 'json', { timeoutMs: 16_000 }), /timed out/);
+  assert.deepEqual(waits, [16000, 12800, 16000]);
+});
+
 test('weather observation time accounts for provider timezone offset', async () => {
   const data = await loadFeed('weather', {}, { storage: new Map(), now: () => Date.parse('2026-11-16T01:00Z'), request: async () => ({ current: { time: '2026-11-15T20:00', temperature_2m: 12, apparent_temperature: 10, wind_speed_10m: 5, weather_code: 0 }, utc_offset_seconds: -18000, timezone: 'America/New_York', daily: {} }) });
   assert.equal(data.items[0].time, '2026-11-16T01:00:00.000Z');
