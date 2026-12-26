@@ -26,7 +26,7 @@ GROUPS = {
                 workspace-actions-check:webkit atlas-interactions-check environment-browser-check atlas-recovery-check
                 reference-search-check regional-layers-check imported-points-check workspace-restore-check""",
     "globe": """aircraft-density-check globe-tools-check globe-route-check globe-route-check:webkit
-                rotorcraft-check rotorcraft-check:webkit
+                rotorcraft-check rotorcraft-check:webkit globe-navigation-check globe-navigation-check:webkit
                 tracking-visual-check director-edit-record-check""",
     "recovery": """graphics-recovery-check startup-recovery-check visibility-polling-check flight-cadence-check""",
     "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check

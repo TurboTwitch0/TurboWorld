@@ -1216,7 +1216,8 @@
     right: max(3px, env(safe-area-inset-right, 0px));
     gap: 1px;
   }
-  .cinema-nav button { font-size: 11px; letter-spacing: -0.25px }
+  .cinema-nav button { font-size: 12px; font-weight: 500; letter-spacing: -0.33px }
+  .cinema-nav button span { transform: scaleX(.88) }
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .cinema-workspace {
@@ -1873,11 +1874,10 @@
   .cinema-brand strong { font-size: 12px; letter-spacing: -0.65px }
   .cinema-brand > span { width: 22px; height: 27px; font-size: 20px }
   .cinema-header { gap: 5px }
-  .cinema-footer .cinema-footer-flight-status { font-family: Inter, sans-serif }
-}
-@media (max-width: 345px) {
-  .cinema-nav button span { transform: scaleX(.88) }
-  .cinema-footer .cinema-footer-flight-status { font-size: 11px }
+  .cinema-footer .cinema-footer-flight-status {
+    font-family: Inter, sans-serif;
+    letter-spacing: -0.12px;
+  }
 }
 
 /* A short cockpit needs room for the horizon. Report age stays beside the

@@ -76,3 +76,8 @@
     transform: rotate(360deg);
   }
 }
+
+.immersive-globe .cesium-widget canvas:focus-visible {
+  outline: 3px solid #6ce8d1;
+  outline-offset: -4px;
+}

@@ -47,7 +47,7 @@ Choose **Flights** and a scan region. Select a plane or use the searchable aircr
 
 **Route** appears when the selected callsign has a plausible airport pair in [VRS standing data](https://github.com/adsblol/vrs-standing-data). Purple dashes trace the shortest great circle between the airports. The distance is in nautical miles. This is an **unconfirmed reference**. Callsigns are reusable, and a real flight can take a different path. Teal trails connect received observations. Registration-only reports and military flights do not trigger route queries. TurboWorld never adds the reference arc to the aircraft history.
 
-In 3D, open **Reports & aircraft info** to see the reference. Atlas temporarily displays a flat overview to keep both airports visible. Choose **Aircraft** or press **Escape** to return to the aircraft and the previous view. Follow can resume if the report is still usable. [Virtual Radar Server contributors](https://www.virtualradarserver.co.uk/Credits.aspx) provide the [CC0 standing data](https://github.com/vradarserver/standing-data/blob/master/LICENSE) via adsb.lol.
+In 3D Free view, focus the globe and use the arrow keys to pan. **+** and **−** zoom. Mouse, wheel and touch input take over immediately. Open **Reports & aircraft info** to see the reference. Atlas temporarily displays a flat overview to keep both airports visible. Choose **Aircraft** or press **Escape** to return to the aircraft and the previous view. Follow can resume if the report is still usable. [Virtual Radar Server contributors](https://www.virtualradarserver.co.uk/Credits.aspx) provide the [CC0 standing data](https://github.com/vradarserver/standing-data/blob/master/LICENSE) via adsb.lol.
 
 ## Understand the data
 

@@ -17,6 +17,7 @@ import { aircraftScreenRotation, clearAircraftTarget, trafficOrder, clusterCamer
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSheet } from "./aircraftSprite";
 import { flightReadings, isRotorcraft } from "./flightReadings.js";
 import type { FlightRoute } from "./flightRoutes.js";
+import { globeNavigation, pickMapCenter } from "./globeNavigation";
 import { showGlobeRoute, usesWholeEarth } from "./globeRoute";
 import { aircraftPriority, aircraftSpacing, selectMapAircraft } from "./aircraftDensity.js";
 import { isContinuousWebcam } from "./cameras";
@@ -198,20 +199,6 @@ function viewOf(viewer: Cesium.Viewer): GlobeView {
     pitch: Cesium.Math.toDegrees(viewer.camera.pitch),
   };
 }
-function pickMapCenter(viewer: Cesium.Viewer) {
-  const { camera, scene } = viewer;
-  if (!scene.canvas.clientWidth || !scene.canvas.clientHeight) return;
-  const center = new Cesium.Cartesian2(
-    scene.canvas.clientWidth / 2,
-    scene.canvas.clientHeight / 2,
-  );
-  const ray = camera.getPickRay(center);
-  return (
-    ray &&
-    (scene.globe.pick(ray, scene) ??
-      camera.pickEllipsoid(center, scene.globe.ellipsoid))
-  );
-}
 function pointPosition(item: Observation, now: number, track?: FlightTrack) {
   if (track) {
     const sampled = sampleAircraft(track, now);
@@ -220,7 +207,7 @@ function pointPosition(item: Observation, now: number, track?: FlightTrack) {
   return {
     lon: item.lon,
     lat: item.lat,
-    heading: 0,
+    heading: item.kind === "flights" ? flightReadings(item).bearing : 0,
     height:
       item.kind === "iss"
         ? 420000
@@ -317,7 +304,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
     const applyQuality = useRef<(() => void) | null>(null);
     const selectedModel = useRef<AircraftModel | null>(null);
     const flightTrail = useRef<Cesium.PolylineCollection | null>(null);
-    const zoomStep = useRef<{ from: number; to: number; last: number; started: number } | null>(null);
+    const navigation = useRef<ReturnType<typeof globeNavigation> | null>(null);
     const stormSource = useRef<Cesium.GeoJsonDataSource | null>(null);
     const lastMode = useRef(props.mode);
     const [ready, setReady] = useState(false);
@@ -374,7 +361,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         flyTo(view) {
           const viewer = viewerRef.current;
           if (!viewer || viewer.isDestroyed() || !validGlobeView(view)) return;
-          zoomStep.current = null;
+          navigation.current?.cancel();
           viewer.camera.cancelFlight();
           viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
           viewer.camera.flyTo({
@@ -413,36 +400,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           return trafficSnapshot.current?.();
         },
         zoomBy(factor) {
-          const viewer = viewerRef.current;
-          if (
-            !viewer ||
-            viewer.isDestroyed() ||
-            !Number.isFinite(factor) ||
-            factor <= 0 ||
-            factor === 1
-          )
-            return;
-          const { camera, scene } = viewer;
-          const target = pickMapCenter(viewer);
-          const range = target
-            ? Cesium.Cartesian3.distance(camera.positionWC, target)
-            : Math.max(0, camera.positionCartographic.height);
-          const { minimumZoomDistance, maximumZoomDistance } =
-            scene.screenSpaceCameraController;
-          if (!Number.isFinite(range) || range <= 0) return;
-          const nextRange = Cesium.Math.clamp(
-            (zoomStep.current?.to ?? range) / factor,
-            Math.min(range, minimumZoomDistance),
-            Math.max(range, maximumZoomDistance),
-          );
-          camera.cancelFlight();
-          if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            zoomStep.current = null;
-            camera.moveForward(range - nextRange);
-          } else {
-            zoomStep.current = { from: range, last: range, to: nextRange, started: performance.now() };
-          }
-          scene.requestRender();
+          navigation.current?.zoomBy(factor);
         },
       }),
       [],
@@ -488,7 +446,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       function visibilityChanged() {
         if (disposed || rendererStopped || !viewer || viewer.isDestroyed()) return;
         if (document.hidden) {
-          zoomStep.current = null;
+          navigation.current?.cancel();
           clock.shouldAnimate = false;
         }
         viewer.useDefaultRenderLoop = !document.hidden;
@@ -531,6 +489,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           },
         });
         viewerRef.current = viewer;
+        navigation.current = globeNavigation(viewer,
+          () => latest.current.mode === "orbit" && !latest.current.referenceRoute && !viewer.isDestroyed(),
+          reducedMotion);
         keepOneCreditStyle();
         document.addEventListener("visibilitychange", visibilityChanged);
         if (document.hidden) visibilityChanged();
@@ -840,21 +801,15 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         canvas.addEventListener("pointermove", inspectHover);
         canvas.addEventListener("pointerleave", dismissHover);
         function startPointer(event: PointerEvent) {
-          cancelZoom();
           pointerType = event.pointerType;
           dismissHover();
         }
-        function cancelZoom() {
-          zoomStep.current = null;
-        }
-        canvas.addEventListener("wheel", cancelZoom, { passive: true });
         canvas.addEventListener("pointerdown", startPointer);
         stopHover = () => {
           dismissHover();
           canvas.removeEventListener("pointermove", inspectHover);
           canvas.removeEventListener("pointerleave", dismissHover);
           canvas.removeEventListener("pointerdown", startPointer);
-          canvas.removeEventListener("wheel", cancelZoom);
         };
         let lastCameraEmit = 0;
         viewer.camera.changed.addEventListener(() => {
@@ -1079,20 +1034,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         // camera use the same clock, without a second render loop or timers.
         updateMotion = () => {
           if (document.hidden || viewer.isDestroyed()) return;
-          // Use the existing scene clock. A second animation loop would
-          // continue spending frames when Cesium is suspended.
-          const zoom = zoomStep.current;
-          if (zoom) {
-            if (latest.current.mode !== "orbit" || latest.current.selectedId) zoomStep.current = null;
-            else {
-              const progress = Math.min(1, (performance.now() - zoom.started) / 260);
-              const range = zoom.from * (zoom.to / zoom.from) ** (1 - (1 - progress) ** 3);
-              viewer.camera.moveForward(zoom.last - range);
-              zoom.last = range;
-              if (progress === 1) zoomStep.current = null;
-              viewer.scene.requestRender();
-            }
-          }
+          navigation.current?.tick();
           const now = Date.now();
           // In a near-vertical regional view the entire atmosphere shell is
           // occluded. Skip its 256 × 256 mesh until the horizon can appear.
@@ -1399,7 +1341,8 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         applyQuality.current = null;
         selectedModel.current = null;
         flightTrail.current = null;
-        zoomStep.current = null;
+        navigation.current?.dispose();
+        navigation.current = null;
         markers.current.clear();
         tracks.current.clear();
         const closing = viewerRef.current;
@@ -1491,7 +1434,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             show: item.id === selectedId,
             color: colors.get("flights")?.fresh,
             rotation: -Cesium.Math.toRadians(
-              Number(item.details?.heading) || 0,
+              Number(item.details?.heading ?? item.details?.track) || 0,
             ),
             // The ellipsoid occluder already rejects hidden centres. Keep a
             // horizon or terrain fragment from cutting a visible icon in half.
@@ -1682,6 +1625,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
 
     useEffect(() => {
       const viewer = viewerRef.current;
+      navigation.current?.cancel();
       if (!ready || !viewer || !props.selectedId || props.mode !== "orbit")
         return;
       const marker = markers.current.get(props.selectedId);
