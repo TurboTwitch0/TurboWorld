@@ -39,3 +39,23 @@ export function effectiveGlobeQuality(preference, mode, moving) {
   if (preference !== "auto") return preference;
   return mode === "orbit" && !moving ? "native" : "speed";
 }
+
+/**
+ * WebKit can expose the same renderer name on very different devices.
+ * Use Cesium's existing ticks during camera motion. Count sustained
+ * intervals over 120 ms, discounting isolated hitches and long pauses.
+ */
+export function motionUnderLoad() {
+  let previous;
+  let slow = 0;
+  return (now, active) => {
+    const interval = now - previous;
+    previous = active ? now : undefined;
+    if (!active || !(interval > 0) || interval > 3000) {
+      slow = 0;
+    } else {
+      slow = interval > 120 ? Math.min(5, slow + 1) : Math.max(0, slow - 2);
+    }
+    return slow === 5;
+  };
+}
