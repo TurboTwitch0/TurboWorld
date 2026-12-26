@@ -120,6 +120,9 @@ type AircraftModel = {
 const elevationService =
   "https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer";
 const modelUrl = "/models/turboworld-aircraft.glb";
+// Follow gets a detailed twinjet. Retain the small, single-colour mesh for
+// the up to 16 other aircraft rendered at short range.
+const trafficModelUrl = "/models/turboworld-traffic.glb";
 const rotorModelUrl = "/models/turboworld-rotorcraft.glb";
 function setAircraftImage(marker: AircraftMarker, selected: boolean, oriented: boolean, size: number) {
   const billboard = marker.primitive;
@@ -632,11 +635,11 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           model: {
             show: !adaptiveModel,
             uri: modelUrl,
-            minimumPixelSize: 104,
+            minimumPixelSize: 124,
             maximumScale: 12,
             color: Cesium.Color.fromCssColorString("#effaff"),
             colorBlendMode: Cesium.ColorBlendMode.MIX,
-            colorBlendAmount: 0.42,
+            colorBlendAmount: 0.28,
             silhouetteColor: Cesium.Color.fromCssColorString("#0b192a"),
             silhouetteSize: 1.5,
             scale: 1,
@@ -902,7 +905,11 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         const cartesianScratch = new Cesium.Cartesian3();
         const orientationScratch = new Cesium.Quaternion();
         const modelAngles = new Cesium.HeadingPitchRoll();
-        const followOffset = new Cesium.HeadingPitchRange(0, -0.3, 380);
+        // A rear-quarter viewpoint keeps the fuselage and wing sweep
+        // legible even when the wing tips rise above the roots. This changes
+        // only the observer. Model attitude and Cockpit use the reported bearing.
+        const followOffset = new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-26), 380);
+        const quarterView = Cesium.Math.toRadians(24);
         const cockpitAngles = {
           heading: 0,
           pitch: Cesium.Math.toRadians(-2),
@@ -1039,8 +1046,10 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           const rotorcraft = isRotorcraft(marker.observation);
           if (Boolean(model.rotorcraft) !== rotorcraft && model.entity.model) {
             model.rotorcraft = rotorcraft;
-            model.entity.model.uri = new Cesium.ConstantProperty(rotorcraft ? rotorModelUrl : modelUrl);
-            if (model === selectedModel.current) {
+            const selected = model === selectedModel.current;
+            const jet = selected ? modelUrl : trafficModelUrl;
+            model.entity.model.uri = new Cesium.ConstantProperty(rotorcraft ? rotorModelUrl : jet);
+            if (selected) {
               mesh = undefined;
               nextMeshCheck = 0;
             }
@@ -1214,7 +1223,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
                   addAircraftModel(viewer, {
                     id: `aircraft-model:${id}`,
                     model: {
-                      uri: modelUrl,
+                      uri: trafficModelUrl,
                       minimumPixelSize: 20,
                       maximumScale: 8,
                       shadows: Cesium.ShadowMode.DISABLED,
@@ -1262,7 +1271,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           const model = selectedModel.current;
           if (model) {
             const visibleModel =
-              trackable && Number.isFinite(selectedPosition.heading) && mode !== "cockpit" ? selected : undefined;
+              trackable && Number.isFinite(selectedPosition.heading) && mode === "follow" ? selected : undefined;
             updateModel(model, visibleModel);
             const label = frame.showLabel ? visibleModel?.observation.title ?? "" : "";
             if (selectedLabel.getValue() !== label) {
@@ -1306,7 +1315,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
                 orientation: cockpitAngles,
               });
             } else {
-              followOffset.heading = heading;
+              followOffset.heading = heading + (Number.isFinite(selectedPosition.heading) ? quarterView : 0);
               viewer.camera.lookAt(target, followOffset);
               if (frame.lift) viewer.camera.lookDown(frame.lift);
             }

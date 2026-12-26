@@ -351,6 +351,7 @@ def run():
     page.evaluate("window.failReference=false")
     by_button(card, "Retry").click()
     expect(card.locator(".route-airports")).to_contain_text("HKG")
+    expect(card.locator(".route-direction")).to_have_text("Track 159° · Bearing to JFK 76°")
     card.locator(".flight-actions").get_by_role("button",name="Details").click()
     by_button(card, "Route").click()
     page.wait_for_timeout(1500)

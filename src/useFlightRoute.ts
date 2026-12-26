@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { requestFeed } from "./feedRequest.js";
 import type { Observation } from "./types";
-import { parseFlightRoute, routeCallsign, routeNearReport, type FlightRoute } from "./flightRoutes.js";
+import { parseFlightRoute, referenceDirection, routeCallsign, routeNearReport, type FlightRoute } from "./flightRoutes.js";
 
 type Result = {
   callsign: string;
@@ -76,8 +76,9 @@ export function useFlightRoute(report?: Observation | null, paused = false) {
   const match = callsign && result?.callsign === callsign ? result : undefined;
   const route = useMemo(() => report && match?.route && routeNearReport(match.route, report)
     ? match.route : undefined, [match, report]);
+  const direction = useMemo(() => route && report ? referenceDirection(route, report) : undefined, [route, report]);
   return {
-    route,
+    route, direction,
     status: !callsign ? "ineligible" : match?.failed ? "failed"
       : match ? (route ? "matched" : "unmatched") : paused ? "paused" : "loading",
     retry: () => { setResult(undefined); retry(n => n + 1); },

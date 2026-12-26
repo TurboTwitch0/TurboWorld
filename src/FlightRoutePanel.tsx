@@ -11,7 +11,7 @@ type Props = {
 };
 
 export default function FlightRoutePanel({ lookup, expanded, onView, viewing, following }: Props) {
-  const { route, status } = lookup;
+  const { route, status, direction } = lookup;
   if (!route) {
     if (!expanded) return null;
     return (
@@ -45,10 +45,17 @@ export default function FlightRoutePanel({ lookup, expanded, onView, viewing, fo
           </button>
         )}
       </div>
-      {viewing && <div className="reference-legend"><i />Great circle · Actual track may differ</div>}
+      {viewing && <div className="reference-legend">
+        <i />Great circle · {direction?.away ? `Track away from ${destination.code}` : "Actual track may differ"}
+      </div>}
       {expanded && <>
         <p>{origin.name} ({origin.icao}) to {destination.name} ({destination.icao})</p>
-        <p>Callsigns can be reused. The shortest path between these airports may differ from the actual flight.</p>
+        {direction && <p className="route-direction">
+          Track {direction.track}° · Bearing to {destination.code} {direction.bearing}°
+        </p>}
+        <p>{direction?.away
+          ? `The reported track points away from ${destination.code}. Aircraft can turn and callsigns can be reused.`
+          : "The flight may take a different path. Callsigns can be reused."}</p>
         <a href={routeUrl(callsign)} target="_blank" rel="noreferrer">VRS standing data <ExternalLink size={13} /></a>
       </>}
     </section>

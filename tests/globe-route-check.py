@@ -90,6 +90,7 @@ def run():
     expect(hud.locator(".route-airports")).to_contain_text("HKG",timeout=15000)
     expect(hud.locator(".route-airports")).to_contain_text("JFK")
     expect(hud).to_contain_text("Unconfirmed")
+    expect(hud.locator(".route-direction")).to_have_text("Track 159° · Bearing to JFK 76°")
     assert page.evaluate("references") == ["CPA840"]
     by_button(hud,"Route").click()
     expect(by_button(hud,"Aircraft")).to_have_attribute("aria-pressed","true")

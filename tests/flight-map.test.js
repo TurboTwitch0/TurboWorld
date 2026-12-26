@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { greatCircleArc, mercatorArc, mercatorLimit, splitAtDateline } from "../src/greatCircle.js";
 import { airlineCallsign, airportPair, routeUrl } from "../lib/flightRoute.js";
-import { parseFlightRoute, routeCallsign, routeNearReport } from "../src/flightRoutes.js";
+import { parseFlightRoute, referenceDirection, routeCallsign, routeNearReport } from "../src/flightRoutes.js";
 import { flightReadings, flightField, isRotorcraft } from "../src/flightReadings.js";
 import { atlasFlightPaths } from "../src/atlasFlightPaths.js";
 import { haversineKm } from "../src/workspace.js";
@@ -43,6 +43,24 @@ test("standing data supplies a reference only for an exact, plausible two-airpor
   assert.equal(routeNearReport(route, { ...report, details: { callsign: "CPA841" } }), false);
   const noIata = airportPair("CPA840", { ...entry, _airports: [{ ...hkg, iata: null }, jfk] });
   assert.equal(noIata.origin.code, "VHHH");
+});
+
+test("compare ground track and direct bearing without interpreting the reference as an itinerary", () => {
+  const route = parseFlightRoute("CPA840", airportPair("CPA840", entry));
+  const at = (track, more = {}) => ({
+    ...report, details: { ...report.details, speed: 270, heading: 70, headingSource: "true", track, ...more },
+  });
+  assert.deepEqual(referenceDirection(route, at(159.03)), { track: 159, bearing: 76, away: false });
+  assert.deepEqual(referenceDirection(route, at(256)), { track: 256, bearing: 76, away: true });
+  assert.equal(referenceDirection(route, at(null)), undefined);
+  assert.equal(referenceDirection(route, at(250, { altitude: "ground" })), undefined);
+  assert.equal(referenceDirection(route, at(250, { speed: 0 })), undefined);
+  assert.equal(referenceDirection(route, { ...at(250), ...jfk }), undefined);
+  assert.equal(referenceDirection(route, { ...at(250), lat: -jfk.lat, lon: jfk.lon + 180 }), undefined);
+  const across = { ...route, destination: { ...jfk, lat: 0, lon: -179 } };
+  const nearDateLine = { ...at(89), lat: 0, lon: 179 };
+  assert.deepEqual(referenceDirection(across, nearDateLine), { track: 89, bearing: 90, away: false });
+  assert.equal(route.destination.icao, "KJFK");
 });
 
 test("reject ambiguous, invalid and unrelated route records", () => {
@@ -193,8 +211,8 @@ test("route outages and inconsistent pairs are never cached as no match", async 
   assert.equal((await load(async () => entry)).route.destination.code, "JFK");
 });
 
-test("the rotorcraft is self-contained and faces forward in the same Cesium frame as the jet", () => {
-  const data = readFileSync(new URL("../public/models/turboworld-rotorcraft.glb", import.meta.url));
+function readModel(name) {
+  const data = readFileSync(new URL(`../public/models/turboworld-${name}.glb`, import.meta.url));
   assert.equal(data.toString("ascii", 0, 4), "glTF");
   assert.equal(data.readUInt32LE(4), 2);
   assert.equal(data.readUInt32LE(8), data.length);
@@ -202,6 +220,36 @@ test("the rotorcraft is self-contained and faces forward in the same Cesium fram
   assert.equal(json.buffers.length, 1);
   assert.equal(json.buffers[0].uri, undefined);
   assert.ok(!json.images?.some(image => image.uri));
+  return { json, data };
+}
+
+test("the Follow twinjet faces +Z, has its fin aft and engines under both wings, and uses a single glTF primitive", () => {
+  const { json, data } = readModel("aircraft");
+  const traffic = readModel("traffic");
+  assert.ok(traffic.data.length < data.length);
+  assert.ok(traffic.data.length < 12000);
+  assert.equal(json.meshes.length, 1);
+  assert.equal(json.meshes[0].primitives.length, 1);
+  const primitive = json.meshes[0].primitives[0];
+  assert.ok(Number.isInteger(primitive.attributes.COLOR_0));
+  const pos = json.accessors[primitive.attributes.POSITION];
+  assert.equal(pos.componentType, 5126);
+  assert.equal(pos.type, "VEC3");
+  const view = json.bufferViews[pos.bufferView];
+  const offset = 28 + data.readUInt32LE(12) + (view.byteOffset || 0) + (pos.byteOffset || 0);
+  const vertices = Array.from({ length: pos.count }, (_, i) =>
+    [0, 4, 8].map(d => data.readFloatLE(offset + i * (view.byteStride || 12) + d)));
+  assert.ok(vertices.flat().every(Number.isFinite));
+  assert.ok(vertices.some(([x, y, z]) => Math.abs(x) < 0.15 && y < 0 && z > 20.9));
+  assert.ok(vertices.some(([x, y, z]) => Math.abs(x) < 0.2 && y > 8 && z < -17));
+  for (const side of [-1, 1]) {
+    assert.ok(vertices.some(([x, y]) => side*x > 18 && y > 2));
+    assert.ok(vertices.some(([x, y, z]) => Math.abs(side*x-6.33) < 0.3 && y < -4 && z > 4));
+  }
+});
+
+test("the rotorcraft is self-contained and faces forward in the same Cesium frame as the jet", () => {
+  const { json } = readModel("rotorcraft");
   const main = json.nodes.find(node => node.name === "Main rotor");
   const tail = json.nodes.find(node => node.name === "Tail rotor");
   // The main rotor is above the fuselage (+Y), the tail behind it (−Z).
