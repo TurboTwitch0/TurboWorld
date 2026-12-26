@@ -1,35 +1,24 @@
+import { greatCircleArc, splitAtDateline } from "./greatCircle.js";
 import { observedFlightSegments } from "./observedFlightTrail.js";
 
 /** @typedef {import('./types').Observation} Observation */
 /** @typedef {[number, number]} Coordinate */
 /** @typedef {{path: Coordinate[], selected: boolean}} AtlasFlightPath */
 
-/** Split only the drawing geometry at the date line. Report records stay intact.
- * @param {Observation[]} segment
- * @returns {Coordinate[][]}
- */
+/** @param {Observation[]} segment */
 function drawingPaths(segment) {
-  const [first, ...rest] = segment;
   /** @type {Coordinate[]} */
-  let path = [[first.lon, first.lat]];
-  const paths = [path];
-  for (const { lon, lat } of rest) {
-    const [previousLon, previousLat] = path[path.length - 1];
-    const delta = lon - previousLon;
-    if (Math.abs(delta) > 180) {
-      const edge = previousLon > 0 ? 180 : -180;
-      const wrappedDelta = delta + 2 * edge;
-      const latitude = wrappedDelta
-        ? previousLat +
-          ((edge - previousLon) / wrappedDelta) * (lat - previousLat)
-        : previousLat;
-      path.push([edge, latitude]);
-      path = [[-edge, latitude]];
-      paths.push(path);
-    }
-    path.push([lon, lat]);
+  const points = [[segment[0].lon, segment[0].lat]];
+  for (let i = 1; i < segment.length; i++) {
+    const last = points[points.length - 1];
+    /** @type {Coordinate} */
+    const next = [segment[i].lon, segment[i].lat];
+    // Most reports are a few km apart. Only longer gaps need subdivision.
+    if (Math.abs(last[0] - next[0]) + Math.abs(last[1] - next[1]) > 0.26)
+      points.push(...greatCircleArc(last, next).slice(1));
+    else points.push(next);
   }
-  return paths;
+  return splitAtDateline(points);
 }
 
 /** Build short continuous paths only from genuine reports for visible aircraft.

@@ -226,6 +226,24 @@ def main():
         require(sign, "No callsign to verify")
         return endpoint("lookup", "feed?kind=flightLookup&q=" + sign)
 
+    def compare_route():
+        # A standing-data lookup is independent of which flights are airborne.
+        # Compare the reference to its publisher, never to a presumed itinerary.
+        sign = "CPA840"
+        response = get(base + "feed?kind=flightRoute&q=" + sign)
+        published = get(f"https://vrs-standing-data.adsb.lol/routes/{sign[:2]}/{sign}.json")
+        route = response["route"]
+        require(response["status"] == "available" and response["items"] == [], "Expected reference data only")
+        require(route and response["callsign"] == route["callsign"] == published["callsign"] == sign,
+                "Missing or unrelated route reference")
+        airports = published["_airports"]
+        require(len(airports) == 2, "Publisher no longer lists a single leg")
+        for key, airport in zip(("origin", "destination"), airports):
+            point = route[key]
+            require(position(point) and all(point[k] == airport[k] for k in ("icao", "lat", "lon", "name"))
+                    and point["code"] == (airport["iata"] or airport["icao"]), f"Incorrect {key} airport")
+        return {"source": response["source"], "callsign": sign, "airports": published["airport_codes"]}
+
     location = "&lat=40.7&lon=-74"
     endpoints = {
         "flights": "feed?kind=flights" + location, "iss": "feed?kind=iss", "issOrbit": "feed?kind=issOrbit",
@@ -246,6 +264,7 @@ def main():
             # The upstream ADS-B allowance is one request per second.
             time.sleep(max(0, sampled + 1.1 - time.monotonic()))
             check("lookup", lookup)
+    check("flightRoute", compare_route)
     check("radar", radar)
     check("openMeteo", lambda: compare_air(data["airQuality"]["items"][0]))
     check("noaa", lambda: compare_kp(data["spaceWeather"]["items"][0]["details"]))

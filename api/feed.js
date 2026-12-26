@@ -1,4 +1,5 @@
 import { cacheHeader, feedCacheMs as TTL } from '../lib/feedTiming.js';
+import { airlineCallsign, lookupRoute } from '../lib/flightRoute.js';
 import { loadVessels } from '../lib/marine.js';
 import { currentWeather, dailyWeather, validModelTime, weatherText } from '../lib/weather.js';
 import { fetch, EnvHttpProxyAgent } from 'undici';
@@ -20,12 +21,14 @@ const REQUESTED_WEATHER_HOURS = WEATHER_HOURS + 2;
 const proxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy;
 const dispatcher = proxy ? new EnvHttpProxyAgent() : undefined;
 const SOURCES = {
+  flightRoute: 'VRS standing data via adsb.lol',
   ships: 'Fintraffic / Digitraffic',
   airQuality: 'Open-Meteo · CAMS', spaceWeather: 'NOAA Space Weather Prediction Center',
   earthquakes: 'USGS Earthquake Hazards Program', events: 'NASA EONET', flights: 'Public community ADS-B networks', flightLookup: 'Public ADS-B callsign lookup',
   iss: 'Where the ISS at?', issOrbit: 'CelesTrak · predicted ground track', weather: 'Open-Meteo', search: 'Open-Meteo Geocoding · GeoNames', news: 'BBC World News', cameras: 'Caltrans QuickMap · Transport for London',
 };
 const INFO_URLS = {
+  flightRoute: 'https://github.com/adsblol/vrs-standing-data',
   ships: 'https://www.digitraffic.fi/en/marine-traffic/',
   airQuality: 'https://open-meteo.com/en/docs/air-quality-api', spaceWeather: 'https://www.swpc.noaa.gov/products/planetary-k-index',
   earthquakes: 'https://earthquake.usgs.gov/', events: 'https://eonet.gsfc.nasa.gov/', flights: 'https://adsb.fi/', flightLookup: 'https://adsb.fi/',
@@ -260,16 +263,18 @@ function normalizeTfl(raw, metadataUrl) {
 }
 
 export async function loadFeed(kind, params = {}, { request = upstream, storage = cache, now = Date.now } = {}) {
-  if (!Object.hasOwn(TTL, kind)) throw new InputError('Unknown feed. Choose earthquakes, events, ships, flights, flightLookup, iss, issOrbit, weather, airQuality, spaceWeather, search, news, or cameras.');
+  if (!Object.hasOwn(TTL, kind)) throw new InputError('Unknown feed. Choose earthquakes, events, ships, flights, flightLookup, flightRoute, iss, issOrbit, weather, airQuality, spaceWeather, search, news, or cameras.');
   const lat = coordinate(params.lat, 'Latitude', 40.7, -90, 90);
   const lon = coordinate(params.lon, 'Longitude', -74, -180, 180);
-  const query = kind === 'flightLookup' && typeof params.q !== 'string' ? '' : String(params.q || '').trim();
-  const callsign = kind === 'flightLookup' ? query.toUpperCase() : '';
+  const byCallsign = kind === 'flightLookup' || kind === 'flightRoute';
+  const query = byCallsign && typeof params.q !== 'string' ? '' : String(params.q || '').trim();
+  const callsign = byCallsign ? query.toUpperCase() : '';
   const cameraRegion = String(params.region || 'california');
   if (kind === 'cameras' && !Object.hasOwn(CAMERA_REGIONS, cameraRegion)) throw new InputError('Camera region must be california or london.');
   if (kind === 'search' && (query.length < 2 || query.length > 100)) throw new InputError('Search must be between 2 and 100 characters.');
   if (kind === 'flightLookup' && !/^[a-zA-Z0-9]{2,8}$/.test(query)) throw new InputError('Enter a callsign with 2 to 8 letters and numbers.');
-  const key = kind === 'weather' || kind === 'airQuality' || kind === 'flights' ? `${kind}:${lat}:${lon}` : kind === 'search' ? `${kind}:${query.toLowerCase()}` : kind === 'flightLookup' ? `${kind}:${callsign}` : kind === 'cameras' ? `cameras:${cameraRegion}` : kind;
+  if (kind === 'flightRoute' && !airlineCallsign(query)) throw new InputError('A valid airline callsign is required.');
+  const key = kind === 'weather' || kind === 'airQuality' || kind === 'flights' ? `${kind}:${lat}:${lon}` : kind === 'search' ? `${kind}:${query.toLowerCase()}` : byCallsign ? `${kind}:${callsign}` : kind === 'cameras' ? `cameras:${cameraRegion}` : kind;
   const cached = storage.get(key);
   if (cached && cached.expires > now()) {
     // Touch a hit so bounded eviction retains frequently requested areas.
@@ -318,6 +323,12 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
       coverage: '250 nautical miles around map centre', center: { lat, lon },
       total: received.raw.total ?? received.items.length,
       note: 'Only explicitly source-timestamped positions up to 60 seconds old at retrieval are included. Display estimates remain separate from these received positions.' });
+  } else if (kind === 'flightRoute') {
+    const route = await lookupRoute(callsign, request);
+    data = result(kind, [], {
+      status: 'available', callsign, route,
+      note: 'Callsign reference only. The current flight plan is unconfirmed.',
+    });
   } else if (kind === 'flightLookup') {
     const received = await lookupAircraft({ callsign, request, now });
     data = aircraftResult(kind, received, {
