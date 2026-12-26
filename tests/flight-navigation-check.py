@@ -11,7 +11,7 @@ from datetime import timedelta
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
-from browser_helpers import BASE, OUTPUT, by_button, launch, new_page
+from browser_helpers import AtlasTiles, BASE, OUTPUT, by_button, launch, new_page
 from flight_replay import capture, replay, when
 
 engine = os.environ.get("TW_ENGINE", "chromium")
@@ -104,6 +104,8 @@ def check_pacific(name):
     A valid GeoJSON line alone is insufficient. A wrap can put the HKG
     label in Europe or repeat a whole flight on a wide, shallow display.
     """
+    tiles.wait()
+    assert not tiles.failures, tiles.failures[:4]
     point = selected_visible()
     file = snap(name)
     geometry = page.evaluate("""() => {
@@ -142,6 +144,19 @@ def check_pacific(name):
                 outside += 1
     results[name] = {**geometry, "arcPixels": inside, "repeatedPixels": outside}
     assert inside > 65 and outside < 5, results[name]
+    if name in ("date-line-320", "date-line-844"):
+        # The endpoints and vector outlines can render over a missing
+        # raster even after MapLibre reports all tiles loaded. Sample
+        # unobstructed patches of the actual dark basemap on both wraps.
+        coverage = {}
+        for key, anchor, dx, dy in (("HKG", start, -45, -65), ("JFK", end, 28, -50)):
+            x, y = round(anchor["x"] + dx), round(anchor["y"] + dy)
+            patch = img.crop((x, y, x + 31, y + 38))
+            # The background has red 8. Ocean and land both exceed 25.
+            red = patch.histogram()[:256]
+            coverage[key] = sum(red[25:]) / sum(red)
+        results[name]["basemapCoverage"] = coverage
+        assert min(coverage.values()) > .85, (name, coverage)
 
 
 def check_follow():
@@ -405,6 +420,7 @@ def run():
 with sync_playwright() as playwright:
     browser = launch(playwright, engine)
     page = new_page(browser, 1280, 860, mode="atlas", errors=errors)
+    tiles = AtlasTiles(page)
     card = page.locator(".flight-detail")
     try:
         run()
