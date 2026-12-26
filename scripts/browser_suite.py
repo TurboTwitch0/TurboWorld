@@ -30,7 +30,8 @@ GROUPS = {
                 rotorcraft-check rotorcraft-check:webkit parked-aircraft-check parked-aircraft-check:webkit
                 globe-navigation-check globe-navigation-check:webkit
                 tracking-visual-check director-edit-record-check""",
-    "recovery": """graphics-recovery-check startup-recovery-check visibility-polling-check flight-cadence-check""",
+    "recovery": """graphics-recovery-check startup-recovery-check visibility-polling-check flight-cadence-check
+                 feed-lifecycle-check feed-lifecycle-3d-check""",
     "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check
                  responsive-layout-check:webkit mobile-controls-check""",
     "access": """accessibility-browser-check:phone accessibility-browser-check:landscape accessibility-browser-check""",
