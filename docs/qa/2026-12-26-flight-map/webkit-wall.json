@@ -1,0 +1,181 @@
+{
+  "wall-0": {
+    "engine": "webkit",
+    "version": "26.5",
+    "capabilities": {
+      "recorder": false,
+      "videoCapture": false,
+      "canvasCapture": true,
+      "nativeHls": false,
+      "hlsJsLoaded": true
+    },
+    "checks": [
+      "Real WLNG frame and time progression, native HLS capability False, HLS.js fetched True",
+      "Recording disabled with explanation. Missing MediaRecorder",
+      "A failed custom-camera write rolls back the new wall slot and preserves the form",
+      "Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion",
+      "Wall chooser, real polar snapshots, video and Grid presentation",
+      "16 sources, 13 actual images, 3 independent advancing HLS videos, 17th source refused",
+      "Freed wall slot reused without replacing other cameras, unmounted players"
+    ],
+    "errors": [],
+    "playback": {},
+    "exit": 0,
+    "entry": "index-DoLoAKMh.js",
+    "expected": []
+  },
+  "wall-1": {
+    "engine": "webkit",
+    "version": "26.5",
+    "capabilities": {},
+    "checks": [],
+    "errors": [],
+    "playback": {},
+    "exit": 1,
+    "entry": "index-DoLoAKMh.js",
+    "expected": [
+      "AssertionError: Locator expected to contain text '1 playing · 1 live'",
+      "Actual value: 1 / 16 sources 1 playing · 0 live Use verified streamsChoose cameras "
+    ]
+  },
+  "wallFixed": {
+    "engine": "webkit",
+    "version": "26.5",
+    "capabilities": {
+      "recorder": false,
+      "videoCapture": false,
+      "canvasCapture": true,
+      "nativeHls": true,
+      "hlsJsLoaded": false
+    },
+    "checks": [
+      "Real WLNG frame and time progression, native HLS capability True, HLS.js fetched False",
+      "Recording disabled with explanation. Missing MediaRecorder",
+      "A failed custom-camera write rolls back the new wall slot and preserves the form",
+      "Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion",
+      "Wall chooser, real polar snapshots, video and Grid presentation"
+    ],
+    "errors": [],
+    "playback": {},
+    "exit": 1,
+    "entry": "index-asLodECD.js",
+    "expected": [
+      "AssertionError: Locator expected to contain text '3 playing · 3 live'",
+      "Actual value: 16 / 16 sources 1 playing · 1 live Use verified streamsChoose cameras "
+    ]
+  },
+  "three-1": {
+    "engine": "webkit",
+    "version": "26.5",
+    "capabilities": {
+      "recorder": false,
+      "videoCapture": false,
+      "canvasCapture": true,
+      "nativeHls": true,
+      "hlsJsLoaded": false
+    },
+    "simultaneous": [
+      {
+        "before": {
+          "time": 14.450567486,
+          "frames": 10
+        },
+        "after": {
+          "time": 14.920784235,
+          "frames": 24
+        }
+      },
+      {
+        "before": {
+          "time": 4.930621167,
+          "frames": 9
+        },
+        "after": {
+          "time": 5.40079462,
+          "frames": 23
+        }
+      },
+      {
+        "before": {
+          "time": 2.878579957,
+          "frames": 28
+        },
+        "after": {
+          "time": 3.348741633,
+          "frames": 42
+        }
+      }
+    ],
+    "checks": [
+      "Real WLNG frame and time progression, native HLS capability True, HLS.js fetched False",
+      "Recording disabled with explanation. Missing MediaRecorder",
+      "A failed custom-camera write rolls back the new wall slot and preserves the form",
+      "Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion",
+      "Wall chooser, real polar snapshots, video and Grid presentation",
+      "16 sources, 13 actual images, 3 independent advancing HLS videos, 17th source refused",
+      "Freed wall slot reused without replacing other cameras, unmounted players"
+    ],
+    "errors": [],
+    "playback": {},
+    "exit": 0,
+    "entry": "index-asLodECD.js",
+    "expected": []
+  },
+  "three-0": {
+    "engine": "webkit",
+    "version": "26.5",
+    "capabilities": {
+      "recorder": false,
+      "videoCapture": false,
+      "canvasCapture": true,
+      "nativeHls": false,
+      "hlsJsLoaded": true
+    },
+    "simultaneous": [
+      {
+        "before": {
+          "time": 21.968316657,
+          "frames": 15
+        },
+        "after": {
+          "time": 22.42369684,
+          "frames": 29
+        }
+      },
+      {
+        "before": {
+          "time": 8.444443552,
+          "frames": 17
+        },
+        "after": {
+          "time": 8.899819468,
+          "frames": 30
+        }
+      },
+      {
+        "before": {
+          "time": 4.397855483,
+          "frames": 36
+        },
+        "after": {
+          "time": 4.85323185,
+          "frames": 49
+        }
+      }
+    ],
+    "checks": [
+      "Real WLNG frame and time progression, native HLS capability False, HLS.js fetched True",
+      "Recording disabled with explanation. Missing MediaRecorder",
+      "A failed custom-camera write rolls back the new wall slot and preserves the form",
+      "Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion",
+      "Wall chooser, real polar snapshots, video and Grid presentation",
+      "16 sources, 13 actual images, 3 independent advancing HLS videos, 17th source refused",
+      "Freed wall slot reused without replacing other cameras, unmounted players"
+    ],
+    "errors": [],
+    "playback": {},
+    "exit": 0,
+    "entry": "index-asLodECD.js",
+    "expected": []
+  }
+}

@@ -1,0 +1,307 @@
+{
+  "camera-recording-check": {
+    "clips": {
+      "Atlas": {
+        "codec_name": "vp8",
+        "width": 1280,
+        "height": 720,
+        "nb_read_frames": "98",
+        "alpha_mode": null,
+        "playback": {
+          "chromium": {
+            "endTime": 5.533,
+            "duration": 5.533,
+            "seek": {
+              "target": 2.7665,
+              "actual": 2.7665,
+              "readyState": 4
+            },
+            "frames": 98,
+            "samples": 25
+          },
+          "webkit": {
+            "endTime": 5.586,
+            "duration": 5.533,
+            "seek": {
+              "target": 2.793,
+              "actual": 2.793,
+              "readyState": 4
+            },
+            "frames": 98,
+            "samples": 27
+          }
+        }
+      },
+      "3D": {
+        "codec_name": "vp8",
+        "width": 1280,
+        "height": 720,
+        "nb_read_frames": "60",
+        "alpha_mode": null,
+        "playback": {
+          "chromium": {
+            "endTime": 2.034,
+            "duration": 2.034,
+            "seek": {
+              "target": 1.017,
+              "actual": 1.016999,
+              "readyState": 4
+            },
+            "frames": 60,
+            "samples": 11
+          },
+          "webkit": {
+            "endTime": 2.07,
+            "duration": 2.034,
+            "seek": {
+              "target": 1.035,
+              "actual": 1.035,
+              "readyState": 4
+            },
+            "frames": 58,
+            "samples": 10
+          }
+        }
+      }
+    },
+    "errors": [],
+    "passed": [
+      "Escape, close and navigation preserve the active Atlas recording",
+      "Backup remains usable, restoration waits for the recording to finish",
+      "Atlas clip plays start to end in chromium: {'endTime': 5.533, 'duration': 5.533, 'seek': {'target': 2.7665, 'actual': 2.7665, 'readyState': 4}, 'frames': 98, 'samples': 25}",
+      "Atlas clip plays start to end in webkit: {'endTime': 5.586, 'duration': 5.533, 'seek': {'target': 2.793, 'actual': 2.793, 'readyState': 4}, 'frames': 98, 'samples': 27}",
+      "Atlas downloaded and decoded {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '98', 'alpha_mode': None, 'playback': {'chromium': {'endTime': 5.533, 'duration': 5.533, 'seek': {'target': 2.7665, 'actual': 2.7665, 'readyState': 4}, 'frames': 98, 'samples': 25}, 'webkit': {'endTime': 5.586, 'duration': 5.533, 'seek': {'target': 2.793, 'actual': 2.793, 'readyState': 4}, 'frames': 98, 'samples': 27}}}",
+      "Selected camera survives Atlas → 3D and recording locks the map and source switches",
+      "3D clip plays start to end in chromium: {'endTime': 2.034, 'duration': 2.034, 'seek': {'target': 1.017, 'actual': 1.016999, 'readyState': 4}, 'frames': 60, 'samples': 11}",
+      "3D clip plays start to end in webkit: {'endTime': 2.07, 'duration': 2.034, 'seek': {'target': 1.035, 'actual': 1.035, 'readyState': 4}, 'frames': 58, 'samples': 10}",
+      "3D downloaded and decoded {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '60', 'alpha_mode': None, 'playback': {'chromium': {'endTime': 2.034, 'duration': 2.034, 'seek': {'target': 1.017, 'actual': 1.016999, 'readyState': 4}, 'frames': 60, 'samples': 11}, 'webkit': {'endTime': 2.07, 'duration': 2.034, 'seek': {'target': 1.035, 'actual': 1.035, 'readyState': 4}, 'frames': 58, 'samples': 10}}}",
+      "Camera is playable again on return to Atlas"
+    ]
+  },
+  "camera-recording-check-phone": {
+    "clips": {
+      "Atlas": {
+        "codec_name": "vp8",
+        "width": 1280,
+        "height": 720,
+        "nb_read_frames": "89",
+        "alpha_mode": null,
+        "playback": {
+          "chromium": {
+            "endTime": 3.938,
+            "duration": 3.938,
+            "seek": {
+              "target": 1.969,
+              "actual": 1.969,
+              "readyState": 4
+            },
+            "frames": 89,
+            "samples": 19
+          },
+          "webkit": {
+            "endTime": 3.968,
+            "duration": 3.938,
+            "seek": {
+              "target": 1.984,
+              "actual": 1.984,
+              "readyState": 4
+            },
+            "frames": 88,
+            "samples": 20
+          }
+        }
+      },
+      "3D": {
+        "codec_name": "vp8",
+        "width": 1280,
+        "height": 720,
+        "nb_read_frames": "60",
+        "alpha_mode": null,
+        "playback": {
+          "chromium": {
+            "endTime": 1.994,
+            "duration": 1.994,
+            "seek": {
+              "target": 0.997,
+              "actual": 0.997,
+              "readyState": 4
+            },
+            "frames": 60,
+            "samples": 10
+          },
+          "webkit": {
+            "endTime": 2.043,
+            "duration": 1.994,
+            "seek": {
+              "target": 1.0215,
+              "actual": 1.0215,
+              "readyState": 4
+            },
+            "frames": 60,
+            "samples": 10
+          }
+        }
+      }
+    },
+    "errors": [],
+    "passed": [
+      "Escape, close and navigation preserve the active Atlas recording",
+      "Backup remains usable, restoration waits for the recording to finish",
+      "Atlas keeps picture and Stop action together on the phone {'video': 1, 'stop': 1}",
+      "Atlas clip plays start to end in chromium: {'endTime': 3.938, 'duration': 3.938, 'seek': {'target': 1.969, 'actual': 1.969, 'readyState': 4}, 'frames': 89, 'samples': 19}",
+      "Atlas clip plays start to end in webkit: {'endTime': 3.968, 'duration': 3.938, 'seek': {'target': 1.984, 'actual': 1.984, 'readyState': 4}, 'frames': 88, 'samples': 20}",
+      "Atlas downloaded and decoded {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '89', 'alpha_mode': None, 'playback': {'chromium': {'endTime': 3.938, 'duration': 3.938, 'seek': {'target': 1.969, 'actual': 1.969, 'readyState': 4}, 'frames': 89, 'samples': 19}, 'webkit': {'endTime': 3.968, 'duration': 3.938, 'seek': {'target': 1.984, 'actual': 1.984, 'readyState': 4}, 'frames': 88, 'samples': 20}}}",
+      "Selected camera survives Atlas → 3D and recording locks the map and source switches",
+      "3D keeps picture and Stop action together on the phone {'video': 1, 'stop': 1}",
+      "3D clip plays start to end in chromium: {'endTime': 1.994, 'duration': 1.994, 'seek': {'target': 0.997, 'actual': 0.997, 'readyState': 4}, 'frames': 60, 'samples': 10}",
+      "3D clip plays start to end in webkit: {'endTime': 2.043, 'duration': 1.994, 'seek': {'target': 1.0215, 'actual': 1.0215, 'readyState': 4}, 'frames': 60, 'samples': 10}",
+      "3D downloaded and decoded {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '60', 'alpha_mode': None, 'playback': {'chromium': {'endTime': 1.994, 'duration': 1.994, 'seek': {'target': 0.997, 'actual': 0.997, 'readyState': 4}, 'frames': 60, 'samples': 10}, 'webkit': {'endTime': 2.043, 'duration': 1.994, 'seek': {'target': 1.0215, 'actual': 1.0215, 'readyState': 4}, 'frames': 60, 'samples': 10}}}",
+      "Camera is playable again on return to Atlas"
+    ],
+    "AtlasVisible": {
+      "video": 1,
+      "stop": 1
+    },
+    "3DVisible": {
+      "video": 1,
+      "stop": 1
+    }
+  },
+  "camera-wall-check": {
+    "checks": [
+      "Real WLNG frame and time progression, native HLS capability True, HLS.js fetched True",
+      "Protected in-progress recording and decoded downloaded clip {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '75'}",
+      "Wall clip plays start to end in chromium: {'endTime': 6.498, 'duration': 6.498, 'seek': {'target': 3.249, 'actual': 3.249, 'readyState': 4}, 'frames': 75, 'samples': 33}",
+      "Wall clip plays start to end in webkit: {'endTime': 6.534, 'duration': 6.498, 'seek': {'target': 3.267, 'actual': 3.267, 'readyState': 4}, 'frames': 74, 'samples': 32}",
+      "A failed custom-camera write rolls back the new wall slot and preserves the form",
+      "Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion",
+      "Wall chooser, real polar snapshots, video and Grid presentation",
+      "16 sources, 13 actual images, 3 independent advancing HLS videos, 17th source refused",
+      "Freed wall slot reused without replacing other cameras, unmounted players"
+    ],
+    "errors": [],
+    "playback": {
+      "chromium": {
+        "endTime": 6.498,
+        "duration": 6.498,
+        "seek": {
+          "target": 3.249,
+          "actual": 3.249,
+          "readyState": 4
+        },
+        "frames": 75,
+        "samples": 33
+      },
+      "webkit": {
+        "endTime": 6.534,
+        "duration": 6.498,
+        "seek": {
+          "target": 3.267,
+          "actual": 3.267,
+          "readyState": 4
+        },
+        "frames": 74,
+        "samples": 32
+      }
+    }
+  },
+  "camera-wall-check-canvas": {
+    "checks": [
+      "Real WLNG frame and time progression, native HLS capability True, HLS.js fetched True",
+      "Protected in-progress recording and decoded downloaded clip {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '72'}",
+      "Wall clip plays start to end in chromium: {'endTime': 7.857, 'duration': 7.857, 'seek': {'target': 3.9285, 'actual': 3.9285, 'readyState': 4}, 'frames': 72, 'samples': 40}",
+      "Wall clip plays start to end in webkit: {'endTime': 7.857, 'duration': 7.857, 'seek': {'target': 3.9285, 'actual': 3.9285, 'readyState': 4}, 'frames': 71, 'samples': 39}",
+      "A failed custom-camera write rolls back the new wall slot and preserves the form",
+      "Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion",
+      "Wall chooser, real polar snapshots, video and Grid presentation",
+      "16 sources, 13 actual images, 3 independent advancing HLS videos, 17th source refused",
+      "Freed wall slot reused without replacing other cameras, unmounted players"
+    ],
+    "errors": [],
+    "playback": {
+      "chromium": {
+        "endTime": 7.857,
+        "duration": 7.857,
+        "seek": {
+          "target": 3.9285,
+          "actual": 3.9285,
+          "readyState": 4
+        },
+        "frames": 72,
+        "samples": 40
+      },
+      "webkit": {
+        "endTime": 7.857,
+        "duration": 7.857,
+        "seek": {
+          "target": 3.9285,
+          "actual": 3.9285,
+          "readyState": 4
+        },
+        "frames": 71,
+        "samples": 39
+      }
+    }
+  },
+  "camera-wall-check-webkit": {
+    "checks": [
+      "Real WLNG frame and time progression, native HLS capability False, HLS.js fetched True",
+      "Recording control reports the missing browser captureStream capability",
+      "A failed custom-camera write rolls back the new wall slot and preserves the form",
+      "Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion",
+      "Wall chooser, real polar snapshots, video and Grid presentation",
+      "16 sources, 13 actual images, 3 independent advancing HLS videos, 17th source refused",
+      "Freed wall slot reused without replacing other cameras, unmounted players"
+    ],
+    "errors": [],
+    "playback": {}
+  },
+  "director-edit-record-check": {
+    "errors": [],
+    "checks": [
+      "Capture, rename, reframe, edit duration, reorder and export",
+      "Delete, reject invalid view, cancel replacement, import with confirmation and reload",
+      "Record real Cesium frames through a two-scene transition and decode the downloaded movie",
+      "Downloaded Director clip has valid alpha and timestamps, and plays start to end in Chromium and WebKit"
+    ],
+    "passed": true,
+    "clip": {
+      "codec_name": "vp8",
+      "width": 1418,
+      "height": 1080,
+      "nb_read_frames": "70",
+      "bytes": 1453141
+    },
+    "compatibility": {
+      "alphaMode": null,
+      "videoFrames": 70,
+      "audioPackets": 0,
+      "videoDuration": 7.831,
+      "audioDuration": null
+    },
+    "playback": {
+      "chromium": {
+        "endTime": 7.832,
+        "duration": 7.832,
+        "seek": {
+          "target": 3.916,
+          "actual": 3.916,
+          "readyState": 4
+        },
+        "frames": 70,
+        "samples": 38
+      },
+      "webkit": {
+        "endTime": 7.832,
+        "duration": 7.832,
+        "seek": {
+          "target": 3.916,
+          "actual": 3.916,
+          "readyState": 4
+        },
+        "frames": 69,
+        "samples": 39
+      }
+    }
+  }
+}

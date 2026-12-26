@@ -1,0 +1,257 @@
+{
+  "isolated": {
+    "checkedAt": "2026-12-26T02:17:25.245106+00:00",
+    "browser": "webkit",
+    "version": "26.5",
+    "nativeHls": "maybe",
+    "entries": [
+      {
+        "index": 9,
+        "id": "live-durban-blue-waters",
+        "type": "embed",
+        "title": "Durban · Blue Waters beachfront",
+        "result": "unverified",
+        "label": "Angelcam player",
+        "first": {
+          "seconds": 0.311139043,
+          "frames": 1,
+          "width": 256,
+          "height": 144,
+          "mse": true
+        },
+        "last": null,
+        "failures": [
+          "e1-eu8.angelcam.com Load request cancelled"
+        ],
+        "elapsed": 26.46
+      }
+    ],
+    "unverified": [
+      "live-durban-blue-waters"
+    ],
+    "pageErrors": []
+  },
+  "durban-wk-1": {
+    "nativeEnabled": "1",
+    "checkedAt": "2026-12-26T02:25:17.024687+00:00",
+    "source": "da5483b",
+    "case": "live-durban-blue-waters",
+    "checks": {
+      "wall": {
+        "advanced": false,
+        "http": [
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "document",
+            "count": 1
+          },
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "script",
+            "count": 6
+          },
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "stylesheet",
+            "count": 1
+          },
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "image",
+            "count": 1
+          },
+          {
+            "host": "e1-eu8.angelcam.com",
+            "response": "200",
+            "resource": "xhr",
+            "count": 33
+          },
+          {
+            "host": "e1-eu8.angelcam.com",
+            "response": "Load request cancelled",
+            "resource": "xhr",
+            "count": 1
+          }
+        ],
+        "elapsed": 30.3,
+        "first": {
+          "at": 7.5,
+          "width": 0,
+          "height": 0,
+          "time": 0,
+          "frames": 0,
+          "paused": false,
+          "state": 0,
+          "code": null,
+          "ended": false,
+          "muted": true,
+          "buffered": [],
+          "mse": false
+        },
+        "last": {
+          "at": 35.4,
+          "width": 256,
+          "height": 144,
+          "time": 12.923000000000002,
+          "frames": 0,
+          "paused": true,
+          "state": 1,
+          "code": null,
+          "ended": false,
+          "muted": true,
+          "buffered": [
+            0.255999,
+            30.487936
+          ],
+          "mse": true
+        },
+        "samplesTaken": 30,
+        "maximumFrames": 1
+      },
+      "reconnect": {
+        "advanced": true,
+        "http": [
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "document",
+            "count": 1
+          },
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "stylesheet",
+            "count": 1
+          },
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "script",
+            "count": 6
+          },
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "image",
+            "count": 1
+          },
+          {
+            "host": "e1-eu8.angelcam.com",
+            "response": "200",
+            "resource": "xhr",
+            "count": 4
+          }
+        ],
+        "elapsed": 5.2,
+        "first": {
+          "at": 37.1,
+          "width": 0,
+          "height": 0,
+          "time": 0,
+          "frames": 0,
+          "paused": false,
+          "state": 0,
+          "code": null,
+          "ended": false,
+          "muted": true,
+          "buffered": [],
+          "mse": true
+        },
+        "last": {
+          "at": 40.9,
+          "width": 1920,
+          "height": 1080,
+          "time": 2.81466065,
+          "frames": 64,
+          "paused": false,
+          "state": 4,
+          "code": null,
+          "ended": false,
+          "muted": true,
+          "buffered": [
+            0.28,
+            17.92
+          ],
+          "mse": true
+        },
+        "samplesTaken": 5,
+        "maximumFrames": 64
+      },
+      "operator": {
+        "advanced": true,
+        "http": [
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "document",
+            "count": 1
+          },
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "script",
+            "count": 6
+          },
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "stylesheet",
+            "count": 1
+          },
+          {
+            "host": "v.angelcam.com",
+            "response": "200",
+            "resource": "image",
+            "count": 1
+          },
+          {
+            "host": "e1-eu8.angelcam.com",
+            "response": "200",
+            "resource": "xhr",
+            "count": 4
+          }
+        ],
+        "elapsed": 5.7,
+        "first": {
+          "at": 43.9,
+          "width": 0,
+          "height": 0,
+          "time": 0,
+          "frames": 0,
+          "paused": false,
+          "state": 0,
+          "code": null,
+          "ended": false,
+          "muted": true,
+          "buffered": [],
+          "mse": true
+        },
+        "last": {
+          "at": 47.6,
+          "width": 1920,
+          "height": 1080,
+          "time": 2.915078186,
+          "frames": 67,
+          "paused": false,
+          "state": 4,
+          "code": null,
+          "ended": false,
+          "muted": true,
+          "buffered": [
+            0.264,
+            17.92
+          ],
+          "mse": true
+        },
+        "samplesTaken": 5,
+        "maximumFrames": 67
+      }
+    },
+    "errors": [],
+    "engine": "26.5"
+  }
+}

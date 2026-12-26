@@ -1,0 +1,283 @@
+{
+  "devNative": {
+    "before": {
+      "checks": [],
+      "errors": [],
+      "mediaRequests": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        "5b8d2cbe62ad6.streamlock.net",
+        "5b8d2cbe62ad6.streamlock.net",
+        null,
+        "5b8d2cbe62ad6.streamlock.net",
+        "5b8d2cbe62ad6.streamlock.net",
+        "5b8d2cbe62ad6.streamlock.net"
+      ],
+      "engine": "webkit"
+    },
+    "beforeExit": 1,
+    "expectation": [
+      "AssertionError: Locator expected to have text 'Live HLS'",
+      "Actual value: Video playback "
+    ],
+    "after": {
+      "checks": [
+        "Native browser HLS advances on a real stream with no HLS.js download"
+      ],
+      "errors": [],
+      "mediaRequests": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        "5b8d2cbe62ad6.streamlock.net",
+        "5b8d2cbe62ad6.streamlock.net",
+        null,
+        "5b8d2cbe62ad6.streamlock.net",
+        "5b8d2cbe62ad6.streamlock.net",
+        "5b8d2cbe62ad6.streamlock.net"
+      ],
+      "engine": "webkit"
+    },
+    "afterExit": 0
+  },
+  "originalPlayer": {
+    "checkedAt": "2026-12-26T02:26:07.332782+00:00",
+    "entry": "/assets/index-DoLoAKMh.js",
+    "native": "maybe",
+    "hlsJsFetched": false,
+    "errors": [],
+    "selectedSamples": [
+      {
+        "elapsed": 1.19,
+        "values": [
+          {
+            "id": "live-wlng-studio",
+            "label": "Connecting",
+            "src": "https",
+            "duration": "NaN",
+            "time": 0,
+            "paused": false,
+            "ready": 0,
+            "frames": 0,
+            "seekable": [],
+            "buffered": [],
+            "error": null
+          },
+          {
+            "id": "live-earnewald-waterfront",
+            "label": "Connecting",
+            "src": "https",
+            "duration": "NaN",
+            "time": 0,
+            "paused": false,
+            "ready": 0,
+            "frames": 0,
+            "seekable": [],
+            "buffered": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "elapsed": 10.36,
+        "values": [
+          {
+            "id": "live-wlng-studio",
+            "label": "Video playback",
+            "src": "https",
+            "duration": "16.935645636",
+            "time": 16.962216726,
+            "paused": false,
+            "ready": 4,
+            "frames": 233,
+            "seekable": [
+              0,
+              16.962216726
+            ],
+            "buffered": [],
+            "error": null
+          },
+          {
+            "id": "live-earnewald-waterfront",
+            "label": "Video playback",
+            "src": "https",
+            "duration": "8.471616796",
+            "time": 8.498599979,
+            "paused": false,
+            "ready": 4,
+            "frames": 198,
+            "seekable": [
+              0,
+              8.498599979
+            ],
+            "buffered": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "elapsed": 19.71,
+        "values": [
+          {
+            "id": "live-wlng-studio",
+            "label": "Video playback",
+            "src": "https",
+            "duration": "26.239461865",
+            "time": 26.314276311,
+            "paused": false,
+            "ready": 4,
+            "frames": 501,
+            "seekable": [
+              0,
+              26.314276311
+            ],
+            "buffered": [],
+            "error": null
+          },
+          {
+            "id": "live-earnewald-waterfront",
+            "label": "Video playback",
+            "src": "https",
+            "duration": "17.775320215",
+            "time": 17.853641196,
+            "paused": false,
+            "ready": 4,
+            "frames": 419,
+            "seekable": [
+              0,
+              17.853641196
+            ],
+            "buffered": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "elapsed": 28.56,
+        "values": [
+          {
+            "id": "live-wlng-studio",
+            "label": "Video playback",
+            "src": "https",
+            "duration": "34.968253584",
+            "time": 35.152087773,
+            "paused": false,
+            "ready": 4,
+            "frames": 748,
+            "seekable": [
+              0,
+              35.152087773
+            ],
+            "buffered": [],
+            "error": null
+          },
+          {
+            "id": "live-earnewald-waterfront",
+            "label": "Video playback",
+            "src": "https",
+            "duration": "26.5043739",
+            "time": 26.691336573,
+            "paused": false,
+            "ready": 4,
+            "frames": 625,
+            "seekable": [
+              0,
+              26.691336573
+            ],
+            "buffered": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "elapsed": 37.2,
+        "values": [
+          {
+            "id": "live-wlng-studio",
+            "label": "Video playback",
+            "src": "https",
+            "duration": "43.643794512",
+            "time": 43.801136274,
+            "paused": false,
+            "ready": 4,
+            "frames": 1007,
+            "seekable": [
+              0,
+              43.801136274
+            ],
+            "buffered": [],
+            "error": null
+          },
+          {
+            "id": "live-earnewald-waterfront",
+            "label": "Video playback",
+            "src": "https",
+            "duration": "35.180026116",
+            "time": 35.337198482,
+            "paused": false,
+            "ready": 4,
+            "frames": 840,
+            "seekable": [
+              0,
+              35.337198482
+            ],
+            "buffered": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "elapsed": 42.29,
+        "values": [
+          {
+            "id": "live-wlng-studio",
+            "label": "Video playback",
+            "src": "https",
+            "duration": "48.736938552",
+            "time": 48.900906723,
+            "paused": false,
+            "ready": 4,
+            "frames": 1159,
+            "seekable": [
+              0,
+              48.900906723
+            ],
+            "buffered": [],
+            "error": null
+          },
+          {
+            "id": "live-earnewald-waterfront",
+            "label": "Video playback",
+            "src": "https",
+            "duration": "40.272883883",
+            "time": 40.436992617,
+            "paused": false,
+            "ready": 4,
+            "frames": 967,
+            "seekable": [
+              0,
+              40.436992617
+            ],
+            "buffered": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,708 @@
+{
+  "safari-hosted-fallback-check": {
+    "base": "http://127.0.0.1:4184",
+    "engine": "Playwright WebKit",
+    "localHtmlReplies": 8,
+    "hostedResponses": [
+      {
+        "feed": "earthquakes",
+        "http": 200,
+        "status": "live",
+        "items": 233,
+        "source": "USGS Earthquake Hazards Program",
+        "cors": "*"
+      },
+      {
+        "feed": "news",
+        "http": 200,
+        "status": "live",
+        "items": 23,
+        "source": "BBC World News",
+        "cors": "*"
+      },
+      {
+        "feed": "events",
+        "http": 200,
+        "status": "live",
+        "items": 100,
+        "source": "NASA EONET",
+        "cors": "*"
+      },
+      {
+        "feed": "markets",
+        "http": 200,
+        "status": "live",
+        "items": 3,
+        "source": "Coinbase Exchange",
+        "cors": "*"
+      },
+      {
+        "feed": "flights",
+        "http": 200,
+        "status": "live",
+        "items": 328,
+        "source": "adsb.fi community ADS-B network",
+        "cors": "*"
+      },
+      {
+        "feed": "iss",
+        "http": 200,
+        "status": "live",
+        "items": 1,
+        "source": "Where the ISS at?",
+        "cors": "*"
+      },
+      {
+        "feed": "cameras:london",
+        "http": 200,
+        "status": "live",
+        "items": 889,
+        "source": "Transport for London JamCams",
+        "cors": "*"
+      },
+      {
+        "feed": "cameras:california",
+        "http": 200,
+        "status": "live",
+        "items": 1666,
+        "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+        "cors": "*"
+      }
+    ],
+    "sourceButton": "8 feeds connected",
+    "pageErrors": [],
+    "passed": true,
+    "fixture": "Only local API functions are replaced by HTML. Public observation payloads and cross-origin responses are genuine."
+  },
+  "4k-rendering-check": {
+    "url": "http://127.0.0.1:4184",
+    "engine": "WebKit",
+    "screens": {
+      "desktop4k": {
+        "cssWidth": 1920,
+        "cssHeight": 1080,
+        "width": 3840,
+        "height": 2160,
+        "dpr": 2,
+        "renderingMode": "hardware",
+        "aircraftModel": "3d-model",
+        "effectiveQuality": "4k",
+        "basemap": "ready",
+        "cameraMarkers": "0",
+        "cameraClusters": "0",
+        "shownAircraft": "64",
+        "inViewAircraft": "313",
+        "renderCount": "44",
+        "view": "{\"lon\":-74,\"lat\":40.70000000000007,\"height\":1049999.9999980798,\"heading\":360,\"pitch\":-90}",
+        "bufferWidth": "3840",
+        "bufferHeight": "2160",
+        "quality": "4k",
+        "nearbyModels": "0",
+        "aircraftIcons": "328",
+        "tilesLoaded": "true",
+        "aircraft": "328",
+        "cameraMode": "orbit",
+        "selectedVisual": "none",
+        "terrainGrid": "full",
+        "trailSegments": "0"
+      },
+      "city4k": {
+        "cssWidth": 1920,
+        "cssHeight": 1080,
+        "width": 3840,
+        "height": 2160,
+        "dpr": 2,
+        "renderingMode": "hardware",
+        "aircraftModel": "3d-model",
+        "effectiveQuality": "4k",
+        "basemap": "ready",
+        "cameraMarkers": "0",
+        "cameraClusters": "0",
+        "shownAircraft": "0",
+        "inViewAircraft": "0",
+        "renderCount": "100",
+        "view": "{\"lon\":-74.00597000000003,\"lat\":40.71427,\"height\":14999.999999996258,\"heading\":360,\"pitch\":-90}",
+        "bufferWidth": "3840",
+        "bufferHeight": "2160",
+        "quality": "4k",
+        "nearbyModels": "0",
+        "aircraftIcons": "326",
+        "tilesLoaded": "true",
+        "aircraft": "326",
+        "cameraMode": "orbit",
+        "selectedVisual": "none",
+        "terrainGrid": "full",
+        "trailSegments": "0"
+      },
+      "speed": {
+        "cssWidth": 1920,
+        "cssHeight": 1080,
+        "width": 1920,
+        "height": 1080,
+        "dpr": 2,
+        "renderingMode": "hardware",
+        "aircraftModel": "3d-model",
+        "effectiveQuality": "speed",
+        "basemap": "ready",
+        "cameraMarkers": "0",
+        "cameraClusters": "0",
+        "shownAircraft": "0",
+        "inViewAircraft": "0",
+        "renderCount": "102",
+        "view": "{\"lon\":-74.00597000000003,\"lat\":40.71427,\"height\":14999.999999996258,\"heading\":360,\"pitch\":-90}",
+        "bufferWidth": "1920",
+        "bufferHeight": "1080",
+        "quality": "speed",
+        "nearbyModels": "0",
+        "aircraftIcons": "325",
+        "tilesLoaded": "false",
+        "aircraft": "325",
+        "cameraMode": "orbit",
+        "selectedVisual": "none",
+        "terrainGrid": "full",
+        "trailSegments": "0"
+      },
+      "retinaPhone": {
+        "cssWidth": 390,
+        "cssHeight": 844,
+        "width": 1170,
+        "height": 2532,
+        "dpr": 3,
+        "renderingMode": "hardware",
+        "aircraftModel": "3d-model",
+        "effectiveQuality": "native",
+        "basemap": "ready",
+        "cameraMarkers": "0",
+        "cameraClusters": "0",
+        "shownAircraft": "17",
+        "inViewAircraft": "258",
+        "renderCount": "35",
+        "view": "{\"lon\":-74,\"lat\":40.70000000000007,\"height\":1049999.9999980798,\"heading\":360,\"pitch\":-90}",
+        "bufferWidth": "1170",
+        "bufferHeight": "2532",
+        "quality": "native",
+        "nearbyModels": "0",
+        "aircraftIcons": "316",
+        "tilesLoaded": "true",
+        "aircraft": "316",
+        "cameraMode": "orbit",
+        "selectedVisual": "none",
+        "terrainGrid": "full",
+        "trailSegments": "0"
+      }
+    },
+    "errors": [],
+    "passed": true,
+    "cityDetailTiles": [
+      [
+        14,
+        6159,
+        4823
+      ]
+    ],
+    "cityMapDelta": 58.17,
+    "sourceFlightTime": "Sat, 26 Dec 2026 01:58:59 GMT"
+  },
+  "globe-imagery-recovery-check": {
+    "url": "http://127.0.0.1:4184",
+    "errors": [],
+    "checks": [
+      "Known local globe imagery remains available through an Esri outage with real live aircraft",
+      "Retry restores real Esri imagery without leaving the globe",
+      "Keyboard focus returns to Share after Escape",
+      "Mobile camera open and close keep keyboard focus",
+      "Changing scan regions keeps the selected keyboard control focused"
+    ],
+    "passed": true,
+    "localTiles": 26,
+    "detailTileCount": 1
+  },
+  "globe-atlas-handoff-check": {
+    "url": "http://127.0.0.1:4184",
+    "checks": [
+      "Real flight remains selected through 3D → Atlas → 3D round trip",
+      "Live camera remains selected and plays after the same round trip"
+    ],
+    "errors": [],
+    "passed": true,
+    "engine": "webkit",
+    "atlasTiles": 24
+  },
+  "mobile-workflows-check-webkit": {
+    "checks": [
+      "3d follows the same aircraft above the controls after four resizes",
+      "Touch selection, Follow, Cockpit, Free view and back",
+      "Tapping a rendered aircraft on the canvas selects its exact transponder ID",
+      "Folding the selected aircraft adds 141px of map height without ending Follow",
+      "atlas follows the same aircraft above the controls after four resizes",
+      "Tapping the real WLNG marker in both views reopens the same camera with verified playback"
+    ],
+    "errors": [],
+    "gestures": [],
+    "warnings": [],
+    "reportButtons": {
+      "320": {
+        "height": 44,
+        "above": 141.78125,
+        "below": 7
+      },
+      "844": {
+        "height": 44,
+        "above": 120.1875,
+        "below": 5
+      },
+      "768": {
+        "height": 44,
+        "above": 196.78125,
+        "below": 17
+      },
+      "390": {
+        "height": 44,
+        "above": 141.78125,
+        "below": 7
+      }
+    },
+    "reportSource": {
+      "x": 495,
+      "y": 182.375,
+      "width": 212.0625,
+      "height": 44
+    }
+  },
+  "camera-refresh-check-webkit": {
+    "checks": [
+      "NOAA snapshot holds its last good frame and timestamp on pause and HTTP 503, then refreshes on resume without HLS.js",
+      "Background stops HLS traffic and preserves user pause",
+      "Background stops HLS traffic and restores playing video"
+    ],
+    "errors": [],
+    "mediaRequests": [
+      "gml.noaa.gov",
+      null,
+      "gml.noaa.gov",
+      null,
+      "gml.noaa.gov",
+      "gml.noaa.gov",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "play.video.serverroom.net",
+      null,
+      "play.video.serverroom.net",
+      null,
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      null,
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net",
+      "play.video.serverroom.net"
+    ],
+    "engine": "webkit"
+  },
+  "youtube-player-check-webkit": {
+    "checks": [
+      "Video/channel parsing rejects script URLs, credentials and lookalike hosts",
+      "16 distinct operator links match their embeds and stay out of the playback-verified filter",
+      "Iframe load and static live flags alone never claim LIVE",
+      "Trusted-looking origin with wrong window source is ignored",
+      "One live metadata message without advancing media time is not confirmation",
+      "Recordings also need advancing playback to claim Playing",
+      "Playing a recording does not inherit LIVE from catalogue flags",
+      "A genuinely live source buffering is not labelled playing LIVE",
+      "Only PLAYING plus current provider isLive metadata enables LIVE",
+      "Paused streams stop reporting LIVE",
+      "A paused stream must show new progress before displaying Live again",
+      "Provider refusal is disclosed with a user-operated official source link",
+      "Idle, buffering, ready and autoplay metadata cannot erase a provider denial",
+      "Actual PLAYING and fresh time progress recover a provider-error latch",
+      "A changed broadcast in the same frame cannot reuse progress from a previous video",
+      "An ended broadcast retains its actual cause after the stall timeout",
+      "An explicit user play attempt clears a provider-error latch",
+      "YouTube sources do not offer unsupported local recording",
+      "Validated stable channel embeds work and reset prior playback status",
+      "A 20-second stall remains unavailable through repeated idle, buffering and ready metadata",
+      "PLAYING without advancing time cannot erase a stalled-stream failure",
+      "Genuinely increasing media time recovers the stalled-stream latch",
+      "Explicit user retry also clears a stalled-stream failure",
+      "Malformed video identifiers cannot create an iframe",
+      "Unmount removes the embedded player and listeners without errors"
+    ],
+    "errors": [],
+    "fixture": "Controlled cross-origin iframe events; no real media or provider-playback claim",
+    "passed": true
+  },
+  "atlas-tiles-check-webkit": {
+    "errors": [],
+    "blocked": [
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/8/96/75",
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/8/96/75",
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/8/96/75"
+    ],
+    "responses": [
+      [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/8/96/75",
+        503
+      ],
+      [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/8/96/75",
+        503
+      ],
+      [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/8/96/75",
+        503
+      ],
+      [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/8/96/75",
+        200
+      ],
+      [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/8/96/75",
+        200
+      ]
+    ],
+    "checks": [
+      "Transient labels recovered. Persistent failure stopped after one retry.",
+      "Manual retry restored just the missing tile. Map and live aircraft retained.",
+      "Cancellation releases pending requests and restores real tiles on the same map."
+    ],
+    "interrupted": {
+      "holding": false,
+      "started": 16,
+      "aborted": 16,
+      "recovered": 30
+    }
+  },
+  "workspace-actions-check-webkit": {
+    "errors": [],
+    "checks": [
+      "Watch area persists the actual location and seen IDs on reload",
+      "Blocked shortcut save leaves the displayed and stored zones unchanged. Deleting cleans seen IDs.",
+      "Cancel protects notebook drafts when locating saved or historical records",
+      "A second tab's saved copy survives and the draft remains exportable"
+    ],
+    "prompts": [
+      "Discard your unsaved notebook changes?",
+      "Discard your unsaved notebook changes?"
+    ]
+  },
+  "responsive-layout-check-webkit": {
+    "responsive-webkit-3d-1280": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "3d-1280": {
+          "width": 1280,
+          "height": 860,
+          "overflow": 0
+        },
+        "3d-1280-selected": {
+          "width": 1280,
+          "height": 860,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-3d-1920": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "3d-1920": {
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0
+        },
+        "3d-1920-selected": {
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-3d-320": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "3d-320": {
+          "width": 320,
+          "height": 568,
+          "overflow": 0
+        },
+        "3d-320-selected": {
+          "width": 320,
+          "height": 568,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-3d-360": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "3d-360": {
+          "width": 360,
+          "height": 800,
+          "overflow": 0
+        },
+        "3d-360-selected": {
+          "width": 360,
+          "height": 800,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-3d-390": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "3d-390": {
+          "width": 390,
+          "height": 844,
+          "overflow": 0
+        },
+        "3d-390-selected": {
+          "width": 390,
+          "height": 844,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-3d-430": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "3d-430": {
+          "width": 430,
+          "height": 932,
+          "overflow": 0
+        },
+        "3d-430-selected": {
+          "width": 430,
+          "height": 932,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-3d-768": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "3d-768": {
+          "width": 768,
+          "height": 1024,
+          "overflow": 0
+        },
+        "3d-768-selected": {
+          "width": 768,
+          "height": 1024,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-3d-844": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "3d-844": {
+          "width": 844,
+          "height": 390,
+          "overflow": 0
+        },
+        "3d-844-selected": {
+          "width": 844,
+          "height": 390,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-atlas-1280": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "atlas-1280": {
+          "width": 1280,
+          "height": 860,
+          "overflow": 0
+        },
+        "atlas-1280-selected": {
+          "width": 1280,
+          "height": 860,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-atlas-1920": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "atlas-1920": {
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0
+        },
+        "atlas-1920-selected": {
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-atlas-320": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "atlas-320": {
+          "width": 320,
+          "height": 568,
+          "overflow": 0
+        },
+        "atlas-320-selected": {
+          "width": 320,
+          "height": 568,
+          "overflow": 0
+        },
+        "atlas-320-radar": {
+          "width": 320,
+          "height": 568,
+          "overflow": 0
+        },
+        "atlas-320-radar-follow": {
+          "width": 320,
+          "height": 568,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-atlas-360": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "atlas-360": {
+          "width": 360,
+          "height": 800,
+          "overflow": 0
+        },
+        "atlas-360-selected": {
+          "width": 360,
+          "height": 800,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-atlas-390": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "atlas-390": {
+          "width": 390,
+          "height": 844,
+          "overflow": 0
+        },
+        "atlas-390-selected": {
+          "width": 390,
+          "height": 844,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-atlas-430": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "atlas-430": {
+          "width": 430,
+          "height": 932,
+          "overflow": 0
+        },
+        "atlas-430-selected": {
+          "width": 430,
+          "height": 932,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-atlas-768": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "atlas-768": {
+          "width": 768,
+          "height": 1024,
+          "overflow": 0
+        },
+        "atlas-768-selected": {
+          "width": 768,
+          "height": 1024,
+          "overflow": 0
+        }
+      }
+    },
+    "responsive-webkit-atlas-844": {
+      "failures": [],
+      "errors": [],
+      "overlap": {},
+      "views": {
+        "atlas-844": {
+          "width": 844,
+          "height": 390,
+          "overflow": 0
+        },
+        "atlas-844-selected": {
+          "width": 844,
+          "height": 390,
+          "overflow": 0
+        }
+      }
+    }
+  }
+}

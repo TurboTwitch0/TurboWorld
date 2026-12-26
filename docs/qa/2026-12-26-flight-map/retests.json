@@ -1,0 +1,1517 @@
+{
+  "application": "4bb8db898a04d646162b25dcddd0c29c0680e86b",
+  "entry": "index-y0JjkovO.js",
+  "initialCases": 27,
+  "firstPass": 24,
+  "labels": {
+    "firstFailure": "No reference requests at the 700 ms check",
+    "approach": "Inspect the early zoom regardless of network progress, then check the screen again while a real reference request is held. Count aircraft and neutral lettering at each stage.",
+    "negativeBuild": "da5483b, index-DoLoAKMh.js",
+    "slowbaseMethod": "Delay real base requests until after the early screenshot. Resume the original requests, including real reference requests.",
+    "negative": {
+      "exit": 1,
+      "report": {
+        "engine": "webkit",
+        "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+        "errors": [],
+        "regional": {
+          "lettering": 3618,
+          "aircraft": 352
+        },
+        "firstReferenceMs": 1670,
+        "pendingAtZoom": 8,
+        "zoomed": {
+          "lettering": 20718,
+          "aircraft": 1089
+        },
+        "pending": 13,
+        "loading": {
+          "lettering": 20718,
+          "aircraft": 1089
+        },
+        "settled": {
+          "lettering": 1618,
+          "aircraft": 1089
+        },
+        "completed": 178
+      }
+    },
+    "slowbase": {
+      "exit": 0,
+      "report": {
+        "engine": "webkit",
+        "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+        "errors": [],
+        "regional": {
+          "lettering": 3618,
+          "aircraft": 352
+        },
+        "pendingAtZoom": 0,
+        "zoomed": {
+          "lettering": 0,
+          "aircraft": 858
+        },
+        "heldBase": 16,
+        "firstReferenceMs": 3104,
+        "pending": 2,
+        "loading": {
+          "lettering": 0,
+          "aircraft": 1089
+        },
+        "settled": {
+          "lettering": 1618,
+          "aircraft": 1089
+        },
+        "completed": 178,
+        "passed": true
+      }
+    },
+    "standard": {
+      "exit": 0,
+      "report": {
+        "engine": "webkit",
+        "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+        "errors": [],
+        "regional": {
+          "lettering": 3618,
+          "aircraft": 352
+        },
+        "firstReferenceMs": 1208,
+        "pendingAtZoom": 16,
+        "zoomed": {
+          "lettering": 0,
+          "aircraft": 1089
+        },
+        "pending": 16,
+        "loading": {
+          "lettering": 0,
+          "aircraft": 1089
+        },
+        "settled": {
+          "lettering": 1618,
+          "aircraft": 1089
+        },
+        "completed": 186,
+        "passed": true
+      }
+    }
+  },
+  "terrain": {
+    "firstFailure": "The initial free-view terrain was full and the returned Follow grid was reduced. All three projected arc and airport checks passed.",
+    "auto": {
+      "exit": 1,
+      "report": {
+        "engine": "webkit",
+        "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+        "errors": [],
+        "beforeRoute": [
+          {
+            "t": 1072,
+            "state": "///unidentified"
+          },
+          {
+            "t": 1176,
+            "state": "orbit//auto/unidentified"
+          },
+          {
+            "t": 1585,
+            "state": "orbit/full/auto/unidentified"
+          },
+          {
+            "t": 14715,
+            "state": "follow/full/auto/unidentified"
+          }
+        ],
+        "390": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 342.9243662393811,
+            "screenY": 325.4025891031167
+          },
+          "dashPixels": 462,
+          "bendPx": 44.9,
+          "labelPixels": [
+            599,
+            569
+          ]
+        },
+        "320": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 273.9525655249182,
+            "screenY": 184.0322218963393
+          },
+          "dashPixels": 478,
+          "bendPx": 35.9,
+          "labelPixels": [
+            535,
+            539
+          ]
+        },
+        "844": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 429.1876000326222,
+            "screenY": 237.8050466264435
+          },
+          "dashPixels": 544,
+          "bendPx": 57.7,
+          "labelPixels": [
+            540,
+            528
+          ]
+        },
+        "beforeEscape": [
+          {
+            "t": 1072,
+            "state": "///unidentified"
+          },
+          {
+            "t": 1176,
+            "state": "orbit//auto/unidentified"
+          },
+          {
+            "t": 1585,
+            "state": "orbit/full/auto/unidentified"
+          },
+          {
+            "t": 14715,
+            "state": "follow/full/auto/unidentified"
+          },
+          {
+            "t": 17057,
+            "state": "follow/ellipsoid/auto/unidentified"
+          },
+          {
+            "t": 17523,
+            "state": "orbit/ellipsoid/auto/unidentified"
+          }
+        ],
+        "history": [
+          {
+            "t": 1072,
+            "state": "///unidentified"
+          },
+          {
+            "t": 1176,
+            "state": "orbit//auto/unidentified"
+          },
+          {
+            "t": 1585,
+            "state": "orbit/full/auto/unidentified"
+          },
+          {
+            "t": 14715,
+            "state": "follow/full/auto/unidentified"
+          },
+          {
+            "t": 17057,
+            "state": "follow/ellipsoid/auto/unidentified"
+          },
+          {
+            "t": 17523,
+            "state": "orbit/ellipsoid/auto/unidentified"
+          },
+          {
+            "t": 25489,
+            "state": "orbit/reduced/auto/unidentified"
+          },
+          {
+            "t": 25597,
+            "state": "follow/reduced/auto/unidentified"
+          }
+        ]
+      }
+    },
+    "detail": {
+      "exit": 0,
+      "report": {
+        "engine": "webkit",
+        "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+        "errors": [],
+        "beforeRoute": [
+          {
+            "t": 859,
+            "state": "///unidentified"
+          },
+          {
+            "t": 949,
+            "state": "orbit//native/unidentified"
+          },
+          {
+            "t": 1120,
+            "state": "orbit/full/native/unidentified"
+          },
+          {
+            "t": 15391,
+            "state": "follow/full/native/unidentified"
+          }
+        ],
+        "390": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 342.9243662393811,
+            "screenY": 325.4025891031167
+          },
+          "dashPixels": 462,
+          "bendPx": 44.9,
+          "labelPixels": [
+            599,
+            569
+          ]
+        },
+        "320": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 273.9525655249182,
+            "screenY": 184.0322218963393
+          },
+          "dashPixels": 343,
+          "bendPx": 36.5,
+          "labelPixels": [
+            521,
+            539
+          ]
+        },
+        "844": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 429.1876000326222,
+            "screenY": 237.8050466264435
+          },
+          "dashPixels": 544,
+          "bendPx": 57.7,
+          "labelPixels": [
+            540,
+            528
+          ]
+        },
+        "beforeEscape": [
+          {
+            "t": 859,
+            "state": "///unidentified"
+          },
+          {
+            "t": 949,
+            "state": "orbit//native/unidentified"
+          },
+          {
+            "t": 1120,
+            "state": "orbit/full/native/unidentified"
+          },
+          {
+            "t": 15391,
+            "state": "follow/full/native/unidentified"
+          },
+          {
+            "t": 17957,
+            "state": "follow/ellipsoid/native/unidentified"
+          },
+          {
+            "t": 18184,
+            "state": "orbit/ellipsoid/native/unidentified"
+          }
+        ],
+        "outage": {
+          "id": "789214",
+          "lon": -73.935364,
+          "lat": 40.610229,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 640.0000000008125,
+          "screenY": 430.0000000027168
+        },
+        "passed": true,
+        "history": [
+          {
+            "t": 859,
+            "state": "///unidentified"
+          },
+          {
+            "t": 949,
+            "state": "orbit//native/unidentified"
+          },
+          {
+            "t": 1120,
+            "state": "orbit/full/native/unidentified"
+          },
+          {
+            "t": 15391,
+            "state": "follow/full/native/unidentified"
+          },
+          {
+            "t": 17957,
+            "state": "follow/ellipsoid/native/unidentified"
+          },
+          {
+            "t": 18184,
+            "state": "orbit/ellipsoid/native/unidentified"
+          },
+          {
+            "t": 26438,
+            "state": "orbit/full/native/unidentified"
+          },
+          {
+            "t": 26668,
+            "state": "follow/full/native/unidentified"
+          }
+        ]
+      }
+    },
+    "gridAgain": {
+      "cases": {
+        "startedAt": "2026-12-26T03:23:50.672135+00:00",
+        "count": 2,
+        "pass": 1,
+        "failed": [
+          "globe-route-check:webkit"
+        ],
+        "runs": [
+          {
+            "case": "globe-route-check:webkit",
+            "seconds": 35.4,
+            "exit": 1
+          },
+          {
+            "case": "atlas-label-zoom-check:webkit",
+            "seconds": 10.2,
+            "exit": 0
+          }
+        ]
+      },
+      "report": {
+        "engine": "webkit",
+        "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+        "errors": [],
+        "terrain": {
+          "initial": "full",
+          "quality": "auto",
+          "beforeRoute": "reduced",
+          "overview": "ellipsoid",
+          "returned": "reduced"
+        },
+        "390": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 342.9243662393811,
+            "screenY": 325.4025891031167
+          },
+          "dashPixels": 462,
+          "bendPx": 44.9,
+          "labelPixels": [
+            599,
+            569
+          ]
+        },
+        "320": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 273.9525655249184,
+            "screenY": 184.0322218963393
+          },
+          "dashPixels": 478,
+          "bendPx": 35.9,
+          "labelPixels": [
+            535,
+            539
+          ]
+        },
+        "844": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 429.1876000326222,
+            "screenY": 237.8050466264435
+          },
+          "dashPixels": 544,
+          "bendPx": 57.7,
+          "labelPixels": [
+            540,
+            528
+          ]
+        }
+      }
+    },
+    "gridExtra": {
+      "cases": {
+        "startedAt": "2026-12-26T03:26:32.196366+00:00",
+        "count": 1,
+        "pass": 1,
+        "failed": [],
+        "runs": [
+          {
+            "case": "globe-route-check:webkit",
+            "seconds": 31.5,
+            "exit": 0
+          }
+        ]
+      },
+      "report": {
+        "engine": "webkit",
+        "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+        "errors": [],
+        "terrain": {
+          "initial": "full",
+          "quality": "auto",
+          "beforeRoute": "reduced",
+          "overview": "ellipsoid",
+          "returned": "reduced",
+          "detail": "full"
+        },
+        "390": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 342.9243662393811,
+            "screenY": 325.4025891031167
+          },
+          "dashPixels": 462,
+          "bendPx": 44.9,
+          "labelPixels": [
+            599,
+            569
+          ]
+        },
+        "320": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 273.9525655249184,
+            "screenY": 184.0322218963393
+          },
+          "dashPixels": 478,
+          "bendPx": 35.9,
+          "labelPixels": [
+            535,
+            539
+          ]
+        },
+        "844": {
+          "sample": {
+            "id": "789214",
+            "lon": -73.92590638915203,
+            "lat": 40.59149004784511,
+            "sourceLon": -73.935364,
+            "sourceLat": 40.610229,
+            "sourceTime": 1798241287816,
+            "mode": "stale",
+            "screenX": 429.1876000326222,
+            "screenY": 237.8050466264435
+          },
+          "dashPixels": 544,
+          "bendPx": 57.7,
+          "labelPixels": [
+            540,
+            528
+          ]
+        },
+        "outage": {
+          "id": "789214",
+          "lon": -73.935364,
+          "lat": 40.610229,
+          "sourceLon": -73.935364,
+          "sourceLat": 40.610229,
+          "sourceTime": 1798241287816,
+          "mode": "stale",
+          "screenX": 639.9999999996014,
+          "screenY": 430.0000000027168
+        },
+        "passed": true
+      }
+    }
+  },
+  "phone": {
+    "firstFailure": "The first interval sample in Chromium read 0.901032 s for a 1.730 s clip. The test requires an initial sample before 0.865 s.",
+    "originalSamples": [
+      0.901032,
+      0.997135,
+      1.197203,
+      1.397158,
+      1.597059
+    ],
+    "sameFileUnmodifiedTest": {
+      "contentSha256": "93b535459b21ddc50cc5b6e5356abdcf6e736f64fc5c75f04b755c12f1f7ff49",
+      "bytes": 574504,
+      "videoStart": 0.028,
+      "lastVideo": 1.729,
+      "duration": 1.73,
+      "frames": 52,
+      "playback": {
+        "chromium": {
+          "ok": true,
+          "engine": "chromium",
+          "state": "ended",
+          "samples": [
+            0.003232,
+            1.067005,
+            1.159498,
+            1.361896,
+            1.559228
+          ],
+          "error": null,
+          "frames": 52,
+          "width": 1280,
+          "height": 720,
+          "endTime": 1.73,
+          "lastTime": 1.73,
+          "duration": 1.73,
+          "elapsedMs": 1922.5,
+          "seek": {
+            "target": 0.865,
+            "actual": 0.865,
+            "readyState": 4
+          }
+        },
+        "webkit": {
+          "ok": true,
+          "engine": "webkit",
+          "state": "ended",
+          "samples": [
+            0.168075958,
+            0.368130773,
+            0.570357305,
+            0.770927503,
+            0.970812593,
+            1.17676148,
+            1.378601723,
+            1.582686755
+          ],
+          "error": null,
+          "frames": 52,
+          "width": 1280,
+          "height": 720,
+          "endTime": 1.748,
+          "lastTime": 1.748,
+          "duration": 1.73,
+          "elapsedMs": 1754,
+          "seek": {
+            "target": 0.874,
+            "actual": 0.874,
+            "readyState": 4
+          }
+        }
+      }
+    },
+    "phoneAgain": {
+      "cases": {
+        "startedAt": "2026-12-26T03:21:14.156077+00:00",
+        "count": 1,
+        "pass": 1,
+        "failed": [],
+        "runs": [
+          {
+            "case": "camera-recording-check:phone",
+            "seconds": 49.1,
+            "exit": 0
+          }
+        ]
+      },
+      "report": {
+        "clips": {
+          "Atlas": {
+            "codec_name": "vp8",
+            "width": 1280,
+            "height": 720,
+            "nb_read_frames": "85",
+            "alpha_mode": null,
+            "playback": {
+              "chromium": {
+                "endTime": 4.234,
+                "duration": 4.234,
+                "playingAt": 0,
+                "firstFrameTime": 0.535,
+                "seek": {
+                  "target": 2.117,
+                  "actual": 2.117,
+                  "readyState": 4
+                },
+                "frames": 85,
+                "samples": 22
+              },
+              "webkit": {
+                "endTime": 4.267,
+                "duration": 4.234,
+                "playingAt": 0.004522433,
+                "firstFrameTime": 0.029,
+                "seek": {
+                  "target": 2.1335,
+                  "actual": 2.1335,
+                  "readyState": 4
+                },
+                "frames": 84,
+                "samples": 22
+              }
+            }
+          },
+          "3D": {
+            "codec_name": "vp8",
+            "width": 1280,
+            "height": 720,
+            "nb_read_frames": "54",
+            "alpha_mode": null,
+            "playback": {
+              "chromium": {
+                "endTime": 1.806,
+                "duration": 1.806,
+                "playingAt": 0.011548,
+                "firstFrameTime": 0.028,
+                "seek": {
+                  "target": 0.903,
+                  "actual": 0.903,
+                  "readyState": 4
+                },
+                "frames": 54,
+                "samples": 7
+              },
+              "webkit": {
+                "endTime": 1.838,
+                "duration": 1.806,
+                "playingAt": 0.010812169,
+                "firstFrameTime": 0.028,
+                "seek": {
+                  "target": 0.919,
+                  "actual": 0.919,
+                  "readyState": 4
+                },
+                "frames": 53,
+                "samples": 10
+              }
+            }
+          }
+        },
+        "errors": [],
+        "passed": [
+          "Escape, close and navigation preserve the active Atlas recording",
+          "Backup remains usable, restoration waits for the recording to finish",
+          "Atlas keeps picture and Stop action together on the phone {'video': 1, 'stop': 1}",
+          "Atlas clip plays start to end in chromium: {'endTime': 4.234, 'duration': 4.234, 'playingAt': 0, 'firstFrameTime': 0.535, 'seek': {'target': 2.117, 'actual': 2.117, 'readyState': 4}, 'frames': 85, 'samples': 22}",
+          "Atlas clip plays start to end in webkit: {'endTime': 4.267, 'duration': 4.234, 'playingAt': 0.004522433, 'firstFrameTime': 0.029, 'seek': {'target': 2.1335, 'actual': 2.1335, 'readyState': 4}, 'frames': 84, 'samples': 22}",
+          "Atlas downloaded and decoded {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '85', 'alpha_mode': None, 'playback': {'chromium': {'endTime': 4.234, 'duration': 4.234, 'playingAt': 0, 'firstFrameTime': 0.535, 'seek': {'target': 2.117, 'actual': 2.117, 'readyState': 4}, 'frames': 85, 'samples': 22}, 'webkit': {'endTime': 4.267, 'duration': 4.234, 'playingAt': 0.004522433, 'firstFrameTime': 0.029, 'seek': {'target': 2.1335, 'actual': 2.1335, 'readyState': 4}, 'frames': 84, 'samples': 22}}}",
+          "Selected camera survives Atlas → 3D and recording locks the map and source switches",
+          "3D keeps picture and Stop action together on the phone {'video': 1, 'stop': 1}",
+          "3D clip plays start to end in chromium: {'endTime': 1.806, 'duration': 1.806, 'playingAt': 0.011548, 'firstFrameTime': 0.028, 'seek': {'target': 0.903, 'actual': 0.903, 'readyState': 4}, 'frames': 54, 'samples': 7}",
+          "3D clip plays start to end in webkit: {'endTime': 1.838, 'duration': 1.806, 'playingAt': 0.010812169, 'firstFrameTime': 0.028, 'seek': {'target': 0.919, 'actual': 0.919, 'readyState': 4}, 'frames': 53, 'samples': 10}",
+          "3D downloaded and decoded {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '54', 'alpha_mode': None, 'playback': {'chromium': {'endTime': 1.806, 'duration': 1.806, 'playingAt': 0.011548, 'firstFrameTime': 0.028, 'seek': {'target': 0.903, 'actual': 0.903, 'readyState': 4}, 'frames': 54, 'samples': 7}, 'webkit': {'endTime': 1.838, 'duration': 1.806, 'playingAt': 0.010812169, 'firstFrameTime': 0.028, 'seek': {'target': 0.919, 'actual': 0.919, 'readyState': 4}, 'frames': 53, 'samples': 10}}}",
+          "Camera is playable again on return to Atlas"
+        ],
+        "AtlasVisible": {
+          "video": 1,
+          "stop": 1
+        },
+        "3DVisible": {
+          "video": 1,
+          "stop": 1
+        }
+      }
+    }
+  },
+  "presentedFrames": {
+    "camera-recording-check-3D": {
+      "case": "camera-recording-check-3D",
+      "bytes": 615538,
+      "sha256": "fd2de62c0a72c84511bb705eb9d4ab9d3215b54b6119c12d4c20a187ea39f637",
+      "firstPacket": 0.021,
+      "lastPacket": 1.922,
+      "duration": 1.923,
+      "packets": 58,
+      "playback": {
+        "chromium": {
+          "ok": true,
+          "engine": "chromium",
+          "state": "ended",
+          "samples": [
+            0.000983,
+            0.013986,
+            1.019929,
+            1.134109,
+            1.336006,
+            1.531031,
+            1.739645,
+            1.923
+          ],
+          "error": null,
+          "frames": 58,
+          "width": 1280,
+          "height": 720,
+          "endTime": 1.923,
+          "lastTime": 1.923,
+          "duration": 1.923,
+          "firstFrameTime": 0.021,
+          "playingAt": 0.000983,
+          "elapsedMs": 2081.7999999988824,
+          "seek": {
+            "target": 0.9615,
+            "actual": 0.9615,
+            "readyState": 4
+          }
+        },
+        "webkit": {
+          "ok": true,
+          "engine": "webkit",
+          "state": "ended",
+          "samples": [
+            0.005152875,
+            0.005152875,
+            0.205202679,
+            0.405280847,
+            0.638245485,
+            0.837010989,
+            1.037055586,
+            1.241082885,
+            1.445101346,
+            1.649102901,
+            1.853092519
+          ],
+          "error": null,
+          "frames": 58,
+          "width": 1280,
+          "height": 720,
+          "endTime": 1.98,
+          "lastTime": 1.98,
+          "duration": 1.923,
+          "firstFrameTime": 0.021,
+          "playingAt": 0.005152875,
+          "elapsedMs": 1990,
+          "seek": {
+            "target": 0.99,
+            "actual": 0.99,
+            "readyState": 4
+          }
+        }
+      }
+    },
+    "camera-recording-check-Atlas": {
+      "case": "camera-recording-check-Atlas",
+      "bytes": 1118690,
+      "sha256": "8111c5598b454bf05cf1b87f61fbdd04259951305a2f3b24cc91a96d7f928df3",
+      "firstPacket": 0.035,
+      "lastPacket": 5.626,
+      "duration": 5.627,
+      "packets": 96,
+      "playback": {
+        "chromium": {
+          "ok": true,
+          "engine": "chromium",
+          "state": "ended",
+          "samples": [
+            0,
+            0.089798,
+            0.82826,
+            0.889855,
+            1.092827,
+            1.290229,
+            1.485234,
+            1.691456,
+            1.889761,
+            2.069752,
+            2.271375,
+            2.472615,
+            2.67231,
+            2.872613,
+            3.069795,
+            3.269846,
+            3.469724,
+            3.670061,
+            3.869709,
+            4.069636,
+            4.269782,
+            4.468708,
+            4.669763,
+            4.869666,
+            5.069754,
+            5.269846,
+            5.469655
+          ],
+          "error": null,
+          "frames": 96,
+          "width": 1280,
+          "height": 720,
+          "endTime": 5.627,
+          "lastTime": 5.627,
+          "duration": 5.627,
+          "firstFrameTime": 0.035,
+          "playingAt": 0,
+          "elapsedMs": 5722.5999999996275,
+          "seek": {
+            "target": 2.8135,
+            "actual": 2.8135,
+            "readyState": 4
+          }
+        },
+        "webkit": {
+          "ok": true,
+          "engine": "webkit",
+          "state": "ended",
+          "samples": [
+            0.005064723,
+            0.127327384,
+            0.327402336,
+            0.528574005,
+            0.728634855,
+            0.928744594,
+            1.132087708,
+            1.340719909,
+            1.544061031,
+            1.74807227,
+            1.955616883,
+            2.156055408,
+            2.371558316,
+            2.568029208,
+            2.772021616,
+            2.976042072,
+            3.180040445,
+            3.384175525,
+            3.588148439,
+            3.792992665,
+            3.996362193,
+            4.200050267,
+            4.404149938,
+            4.608102992,
+            4.812101956,
+            5.016017508,
+            5.220103784,
+            5.424526863
+          ],
+          "error": null,
+          "frames": 96,
+          "width": 1280,
+          "height": 720,
+          "endTime": 5.67,
+          "lastTime": 5.67,
+          "duration": 5.627,
+          "firstFrameTime": 0.035,
+          "playingAt": 0.005064723,
+          "elapsedMs": 5675,
+          "seek": {
+            "target": 2.835,
+            "actual": 2.835,
+            "readyState": 4
+          }
+        }
+      }
+    },
+    "camera-recording-check-phone-3D": {
+      "case": "camera-recording-check-phone-3D",
+      "bytes": 574504,
+      "sha256": "93b535459b21ddc50cc5b6e5356abdcf6e736f64fc5c75f04b755c12f1f7ff49",
+      "firstPacket": 0.028,
+      "lastPacket": 1.729,
+      "duration": 1.73,
+      "packets": 52,
+      "playback": {
+        "chromium": {
+          "ok": true,
+          "engine": "chromium",
+          "state": "ended",
+          "samples": [
+            0.000666,
+            0.012668,
+            0.210947,
+            0.411194,
+            0.611146,
+            0.810897,
+            1.01096,
+            1.212033,
+            1.390692,
+            1.58633
+          ],
+          "error": null,
+          "frames": 52,
+          "width": 1280,
+          "height": 720,
+          "endTime": 1.73,
+          "lastTime": 1.73,
+          "duration": 1.73,
+          "firstFrameTime": 0.028,
+          "playingAt": 0.000666,
+          "elapsedMs": 1808.199999999255,
+          "seek": {
+            "target": 0.865,
+            "actual": 0.865,
+            "readyState": 4
+          }
+        },
+        "webkit": {
+          "ok": true,
+          "engine": "webkit",
+          "state": "ended",
+          "samples": [
+            0.00990136,
+            0.050520611,
+            0.25370643,
+            0.455111568,
+            0.654723787,
+            0.85481234,
+            1.055320804,
+            1.258121816,
+            1.462145161,
+            1.666165775
+          ],
+          "error": null,
+          "frames": 50,
+          "width": 1280,
+          "height": 720,
+          "endTime": 1.748,
+          "lastTime": 1.748,
+          "duration": 1.73,
+          "firstFrameTime": 0.028,
+          "playingAt": 0.00990136,
+          "elapsedMs": 1756,
+          "seek": {
+            "target": 0.874,
+            "actual": 0.874,
+            "readyState": 4
+          }
+        }
+      }
+    },
+    "camera-recording-check-phone-Atlas": {
+      "case": "camera-recording-check-phone-Atlas",
+      "bytes": 1121793,
+      "sha256": "6faafae7b80d329e869c0cdab013246268dbc7149162630fd85fb2dbb9c23f61",
+      "firstPacket": 0.026,
+      "lastPacket": 4.135,
+      "duration": 4.136,
+      "packets": 92,
+      "playback": {
+        "chromium": {
+          "ok": true,
+          "engine": "chromium",
+          "state": "ended",
+          "samples": [
+            0.000725,
+            1.460182,
+            1.641639,
+            1.846429,
+            2.040689,
+            2.241508,
+            2.441313,
+            2.642552,
+            2.841664,
+            3.040771,
+            3.241549,
+            3.441508,
+            3.641859,
+            3.84176,
+            4.041522
+          ],
+          "error": null,
+          "frames": 92,
+          "width": 1280,
+          "height": 720,
+          "endTime": 4.136,
+          "lastTime": 4.136,
+          "duration": 4.136,
+          "firstFrameTime": 0.026,
+          "playingAt": 0.000725,
+          "elapsedMs": 4230.5999999996275,
+          "seek": {
+            "target": 2.068,
+            "actual": 2.068,
+            "readyState": 4
+          }
+        },
+        "webkit": {
+          "ok": true,
+          "engine": "webkit",
+          "state": "ended",
+          "samples": [
+            0.005176771,
+            0.007345187,
+            0.211111998,
+            0.411213577,
+            0.611300645,
+            0.812487714,
+            1.032644036,
+            1.240750059,
+            1.441687595,
+            1.641874032,
+            1.845892853,
+            2.049909244,
+            2.253935003,
+            2.458048951,
+            2.661860847,
+            2.865857233,
+            3.06982799,
+            3.273839869,
+            3.479020555,
+            3.687042834,
+            3.90813513,
+            4.110050352
+          ],
+          "error": null,
+          "frames": 90,
+          "width": 1280,
+          "height": 720,
+          "endTime": 4.136,
+          "lastTime": 4.136,
+          "duration": 4.136,
+          "firstFrameTime": 0.026,
+          "playingAt": 0.005176771,
+          "elapsedMs": 4152,
+          "seek": {
+            "target": 2.068,
+            "actual": 2.068,
+            "readyState": 4
+          }
+        }
+      }
+    },
+    "camera-wall-check-canvas": {
+      "case": "camera-wall-check-canvas",
+      "bytes": 901811,
+      "sha256": "fce8b0bac0b063dcf9c35312f7856635cde99a2e8529286201f8d2ad8ac67611",
+      "firstPacket": 0.0,
+      "lastPacket": 8.105,
+      "duration": 8.106,
+      "packets": 67,
+      "playback": {
+        "chromium": {
+          "ok": true,
+          "engine": "chromium",
+          "state": "ended",
+          "samples": [
+            0.0011,
+            0.0389,
+            0.2389,
+            0.4428,
+            0.6389,
+            0.8389,
+            1.0394,
+            1.2388,
+            1.4388,
+            1.6389,
+            1.8389,
+            2.0388,
+            2.2388,
+            2.4389,
+            2.6389,
+            2.8389,
+            3.04,
+            3.2389,
+            3.439,
+            3.6389,
+            3.8427,
+            4.0389,
+            4.2388,
+            4.4389,
+            4.6389,
+            4.8389,
+            5.0427,
+            5.2402,
+            5.4389,
+            5.6389,
+            5.8389,
+            6.0389,
+            6.2389,
+            6.439,
+            6.6389,
+            6.8389,
+            7.0389,
+            7.2501,
+            7.4389,
+            7.6389,
+            7.8389,
+            8.039,
+            8.106
+          ],
+          "error": null,
+          "frames": 67,
+          "width": 1280,
+          "height": 720,
+          "endTime": 8.106,
+          "lastTime": 8.106,
+          "duration": 8.106,
+          "firstFrameTime": 0,
+          "playingAt": 0.0011,
+          "elapsedMs": 8248.700000001118,
+          "seek": {
+            "target": 4.053,
+            "actual": 4.053,
+            "readyState": 4
+          }
+        },
+        "webkit": {
+          "ok": true,
+          "engine": "webkit",
+          "state": "ended",
+          "samples": [
+            0.003914564,
+            0.189323604,
+            0.389400451,
+            0.589549417,
+            0.789610436,
+            0.989718274,
+            1.193632564,
+            1.397660281,
+            1.601654102,
+            1.805620591,
+            2.010052579,
+            2.213623385,
+            2.417694412,
+            2.621620921,
+            2.8256237,
+            3.029,
+            3.233604917,
+            3.437795074,
+            3.64168003,
+            3.845936007,
+            4.04964989,
+            4.253573629,
+            4.457690214,
+            4.661788263,
+            4.865558786,
+            5.06961482,
+            5.273638141,
+            5.477558583,
+            5.681630338,
+            5.885743681,
+            6.089888922,
+            6.293585921,
+            6.497658813,
+            6.701647738,
+            6.905665837,
+            7.112287004,
+            7.313590987,
+            7.517624355,
+            7.721649589,
+            7.925868096
+          ],
+          "error": null,
+          "frames": 66,
+          "width": 1280,
+          "height": 720,
+          "endTime": 8.106,
+          "lastTime": 8.106,
+          "duration": 8.106,
+          "firstFrameTime": 0,
+          "playingAt": 0.003914564,
+          "elapsedMs": 8116,
+          "seek": {
+            "target": 4.053,
+            "actual": 4.053,
+            "readyState": 4
+          }
+        }
+      }
+    },
+    "camera-wall-check": {
+      "case": "camera-wall-check",
+      "bytes": 775909,
+      "sha256": "750e587673eb35529f3f1cc0d4ee48c675d1bd969db6c688aa34564b589a8dc2",
+      "firstPacket": 0.032,
+      "lastPacket": 5.826,
+      "duration": 5.827,
+      "packets": 67,
+      "playback": {
+        "chromium": {
+          "ok": true,
+          "engine": "chromium",
+          "state": "ended",
+          "samples": [
+            0.000867,
+            0.655933,
+            0.825806,
+            1.025807,
+            1.226053,
+            1.425807,
+            1.635216,
+            1.825794,
+            2.024366,
+            2.225776,
+            2.425743,
+            2.625753,
+            2.825739,
+            3.033207,
+            3.225772,
+            3.42283,
+            3.625823,
+            3.825837,
+            4.025721,
+            4.225721,
+            4.425779,
+            4.625748,
+            4.82576,
+            5.035239,
+            5.225768,
+            5.425648,
+            5.625833,
+            5.82575
+          ],
+          "error": null,
+          "frames": 67,
+          "width": 1280,
+          "height": 720,
+          "endTime": 5.827,
+          "lastTime": 5.827,
+          "duration": 5.827,
+          "firstFrameTime": 0.032,
+          "playingAt": 0.000867,
+          "elapsedMs": 5968.4000000003725,
+          "seek": {
+            "target": 2.9135,
+            "actual": 2.9135,
+            "readyState": 4
+          }
+        },
+        "webkit": {
+          "ok": true,
+          "engine": "webkit",
+          "state": "ended",
+          "samples": [
+            0.004846627,
+            0.013614474,
+            0.210322188,
+            0.410418866,
+            0.610534518,
+            0.811128455,
+            1.032549285,
+            1.234919759,
+            1.438913522,
+            1.642728013,
+            1.846752389,
+            2.050735896,
+            2.254732743,
+            2.458785893,
+            2.662713206,
+            2.866721772,
+            3.070799224,
+            3.275367359,
+            3.479152825,
+            3.68276966,
+            3.886700418,
+            4.09070522,
+            4.294717927,
+            4.498703855,
+            4.702752938,
+            4.906748058,
+            5.110802924,
+            5.314725211,
+            5.523211007,
+            5.732985491
+          ],
+          "error": null,
+          "frames": 67,
+          "width": 1280,
+          "height": 720,
+          "endTime": 5.883,
+          "lastTime": 5.883,
+          "duration": 5.827,
+          "firstFrameTime": 0.032,
+          "playingAt": 0.004846627,
+          "elapsedMs": 5891,
+          "seek": {
+            "target": 2.9415,
+            "actual": 2.9415,
+            "readyState": 4
+          }
+        }
+      }
+    },
+    "director-edit-record-check": {
+      "case": "director-edit-record-check",
+      "bytes": 1296692,
+      "sha256": "05f46941d594e712a02d521d5fd29cd565708f04e91ecb42303bf7152d79f686",
+      "firstPacket": 0.0,
+      "lastPacket": 8.163,
+      "duration": 8.164,
+      "packets": 64,
+      "playback": {
+        "chromium": {
+          "ok": true,
+          "engine": "chromium",
+          "state": "ended",
+          "samples": [
+            0.0005,
+            0.0166,
+            0.2166,
+            0.4167,
+            0.6166,
+            0.8838,
+            1.0184,
+            1.2269,
+            1.4583,
+            1.6166,
+            1.8166,
+            2.0166,
+            2.2196,
+            2.4165,
+            2.6166,
+            2.8166,
+            3.0166,
+            3.2166,
+            3.4166,
+            3.5956,
+            3.6175,
+            3.8173,
+            4.0172,
+            4.2172,
+            4.4173,
+            4.6173,
+            4.8172,
+            5.0173,
+            5.2173,
+            5.4173,
+            5.6519,
+            5.8256,
+            6.0173,
+            6.2172,
+            6.4172,
+            6.6173,
+            6.8172,
+            7.0172,
+            7.2174,
+            7.4173,
+            7.6172,
+            7.8172,
+            8.0322,
+            8.164
+          ],
+          "error": null,
+          "frames": 64,
+          "width": 1418,
+          "height": 1080,
+          "endTime": 8.164,
+          "lastTime": 8.164,
+          "duration": 8.164,
+          "firstFrameTime": 0,
+          "playingAt": 0.0005,
+          "elapsedMs": 8496.199999999255,
+          "seek": {
+            "target": 4.082,
+            "actual": 4.082,
+            "readyState": 4
+          }
+        },
+        "webkit": {
+          "ok": true,
+          "engine": "webkit",
+          "state": "ended",
+          "samples": [
+            0,
+            0.048351615,
+            0.24845878,
+            0.416,
+            0.653100518,
+            0.853199879,
+            1.053221816,
+            1.256465924,
+            1.460610493,
+            1.66457774,
+            1.868558974,
+            2.072573303,
+            2.284009561,
+            2.476,
+            2.668,
+            2.892603303,
+            3.096568378,
+            3.300489931,
+            3.50452712,
+            3.707,
+            3.912497566,
+            4.118418732,
+            4.320576441,
+            4.524510945,
+            4.72856873,
+            4.956822112,
+            5.144512747,
+            5.349180074,
+            5.55257001,
+            5.756597939,
+            5.960555183,
+            6.16459448,
+            6.368587487,
+            6.57255806,
+            6.776501427,
+            6.980635032,
+            7.147,
+            7.492317834,
+            7.692537444,
+            7.896576737,
+            8.100476963
+          ],
+          "error": null,
+          "frames": 63,
+          "width": 1418,
+          "height": 1080,
+          "endTime": 8.164,
+          "lastTime": 8.164,
+          "duration": 8.164,
+          "firstFrameTime": 0,
+          "playingAt": 0,
+          "elapsedMs": 8177,
+          "seek": {
+            "target": 4.082,
+            "actual": 4.082,
+            "readyState": 4
+          }
+        }
+      }
+    }
+  }
+}

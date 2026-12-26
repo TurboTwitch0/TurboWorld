@@ -205,6 +205,7 @@ def playback_summary(played):
     duration = played["duration"]
     return {"endTime": round(played["endTime"], 3),
             "duration": round(duration, 3) if duration is not None else None,
+            "playingAt": played.get("playingAt"), "firstFrameTime": played.get("firstFrameTime"),
             "seek": played.get("seek"), "frames": played["frames"], "samples": len(played["samples"])}
 
 

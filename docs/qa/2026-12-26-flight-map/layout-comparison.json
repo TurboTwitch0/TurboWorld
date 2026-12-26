@@ -1,0 +1,321 @@
+{
+  "startedAt": "2026-12-26T01:35:26.331975+00:00",
+  "source": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+  "engine": "chromium",
+  "flight": "THY1",
+  "errors": [],
+  "views": {
+    "baseline-1440": {
+      "search": {
+        "x": 86,
+        "y": 94,
+        "width": 470,
+        "height": 48,
+        "scrollHeight": 46,
+        "clientHeight": 46
+      },
+      "card": {
+        "x": 668,
+        "y": 155,
+        "width": 360,
+        "height": 636.015625,
+        "scrollHeight": 634,
+        "clientHeight": 634
+      },
+      "map": {
+        "x": 66,
+        "y": 76,
+        "width": 1040,
+        "height": 840,
+        "scrollHeight": 840,
+        "clientHeight": 840
+      },
+      "overflow": 0,
+      "row": {
+        "x": 1107,
+        "y": 792.375,
+        "width": 333,
+        "height": 134.296875
+      },
+      "areaPx": 228966,
+      "flightConfirmedOnCard": true,
+      "bundle": "index-CvRwujQ-.js",
+      "cardAndSearchAreaPx": 251526
+    },
+    "baseline-390": {
+      "search": {
+        "x": 8,
+        "y": 114,
+        "width": 374,
+        "height": 46,
+        "scrollHeight": 44,
+        "clientHeight": 44
+      },
+      "card": {
+        "x": 8,
+        "y": 327.53125,
+        "width": 374,
+        "height": 354.46875,
+        "scrollHeight": 587,
+        "clientHeight": 352
+      },
+      "map": {
+        "x": 0,
+        "y": 106,
+        "width": 390,
+        "height": 686,
+        "scrollHeight": 686,
+        "clientHeight": 686
+      },
+      "overflow": 0,
+      "row": {
+        "x": 41,
+        "y": 577.59375,
+        "width": 349,
+        "height": 126.296875
+      },
+      "areaPx": 132571,
+      "flightConfirmedOnCard": true,
+      "bundle": "index-CvRwujQ-.js",
+      "cardAndSearchAreaPx": 149775
+    },
+    "baseline-320": {
+      "search": {
+        "x": 8,
+        "y": 114,
+        "width": 304,
+        "height": 46,
+        "scrollHeight": 44,
+        "clientHeight": 44
+      },
+      "card": {
+        "x": 8,
+        "y": 235,
+        "width": 304,
+        "height": 171,
+        "scrollHeight": 616,
+        "clientHeight": 169
+      },
+      "map": {
+        "x": 0,
+        "y": 106,
+        "width": 320,
+        "height": 410,
+        "scrollHeight": 410,
+        "clientHeight": 410
+      },
+      "overflow": 0,
+      "row": {
+        "x": 21,
+        "y": 613.59375,
+        "width": 299,
+        "height": 144.296875
+      },
+      "areaPx": 51984,
+      "flightConfirmedOnCard": true,
+      "bundle": "index-CvRwujQ-.js",
+      "cardAndSearchAreaPx": 65968
+    },
+    "baseline-844": {
+      "search": {
+        "x": 8,
+        "y": 68,
+        "width": 469,
+        "height": 46,
+        "scrollHeight": 44,
+        "clientHeight": 44
+      },
+      "card": {
+        "x": 491,
+        "y": 68,
+        "width": 345,
+        "height": 211,
+        "scrollHeight": 587,
+        "clientHeight": 209
+      },
+      "map": {
+        "x": 0,
+        "y": 60,
+        "width": 844,
+        "height": 278,
+        "scrollHeight": 278,
+        "clientHeight": 278
+      },
+      "overflow": 0,
+      "row": {
+        "x": 495,
+        "y": 531.59375,
+        "width": 349,
+        "height": 126.296875
+      },
+      "areaPx": 72795,
+      "flightConfirmedOnCard": true,
+      "bundle": "index-CvRwujQ-.js",
+      "cardAndSearchAreaPx": 94369
+    },
+    "current-1440": {
+      "search": {
+        "x": 86,
+        "y": 94,
+        "width": 470,
+        "height": 48,
+        "scrollHeight": 46,
+        "clientHeight": 46
+      },
+      "card": {
+        "x": 686,
+        "y": 155,
+        "width": 342,
+        "height": 350.453125,
+        "scrollHeight": 348,
+        "clientHeight": 348
+      },
+      "map": {
+        "x": 66,
+        "y": 76,
+        "width": 1040,
+        "height": 840,
+        "scrollHeight": 840,
+        "clientHeight": 840
+      },
+      "overflow": 0,
+      "row": {
+        "x": 1107,
+        "y": 508,
+        "width": 333,
+        "height": 68
+      },
+      "areaPx": 119855,
+      "flightConfirmedOnCard": true,
+      "bundle": "index-CCZvf1jk.js",
+      "expandedMap": {
+        "x": 66,
+        "y": 76,
+        "width": 1374,
+        "height": 840,
+        "scrollHeight": 840,
+        "clientHeight": 840
+      },
+      "cardAndSearchAreaPx": 142415,
+      "cardAreaReductionPercent": 47.7,
+      "combinedAreaReductionPx": 109111
+    },
+    "current-390": {
+      "search": {
+        "x": 8,
+        "y": 114,
+        "width": 374,
+        "height": 46,
+        "scrollHeight": 44,
+        "clientHeight": 44
+      },
+      "card": {
+        "x": 8,
+        "y": 412.40625,
+        "width": 374,
+        "height": 269.59375,
+        "scrollHeight": 268,
+        "clientHeight": 268
+      },
+      "map": {
+        "x": 0,
+        "y": 106,
+        "width": 390,
+        "height": 686,
+        "scrollHeight": 686,
+        "clientHeight": 686
+      },
+      "overflow": 0,
+      "row": {
+        "x": 41,
+        "y": 465,
+        "width": 349,
+        "height": 68
+      },
+      "areaPx": 100828,
+      "flightConfirmedOnCard": true,
+      "bundle": "index-CCZvf1jk.js",
+      "cardAndSearchAreaPx": 118032,
+      "cardAreaReductionPercent": 23.9,
+      "combinedAreaReductionPx": 31743
+    },
+    "current-320": {
+      "search": {
+        "x": 8,
+        "y": 114,
+        "width": 46,
+        "height": 46,
+        "scrollHeight": 44,
+        "clientHeight": 44
+      },
+      "card": {
+        "x": 8,
+        "y": 214.40625,
+        "width": 304,
+        "height": 191.59375,
+        "scrollHeight": 190,
+        "clientHeight": 190
+      },
+      "map": {
+        "x": 0,
+        "y": 106,
+        "width": 320,
+        "height": 410,
+        "scrollHeight": 410,
+        "clientHeight": 410
+      },
+      "overflow": 0,
+      "row": {
+        "x": 21,
+        "y": 465,
+        "width": 299,
+        "height": 68
+      },
+      "areaPx": 58244,
+      "flightConfirmedOnCard": true,
+      "bundle": "index-CCZvf1jk.js",
+      "cardAndSearchAreaPx": 60360,
+      "cardAreaReductionPercent": -12.0,
+      "combinedAreaReductionPx": 5608
+    },
+    "current-844": {
+      "search": {
+        "x": 8,
+        "y": 68,
+        "width": 46,
+        "height": 46,
+        "scrollHeight": 44,
+        "clientHeight": 44
+      },
+      "card": {
+        "x": 491,
+        "y": 68,
+        "width": 345,
+        "height": 191.59375,
+        "scrollHeight": 190,
+        "clientHeight": 190
+      },
+      "map": {
+        "x": 0,
+        "y": 60,
+        "width": 844,
+        "height": 278,
+        "scrollHeight": 278,
+        "clientHeight": 278
+      },
+      "overflow": 0,
+      "row": {
+        "x": 495,
+        "y": 419,
+        "width": 349,
+        "height": 68
+      },
+      "areaPx": 66100,
+      "flightConfirmedOnCard": true,
+      "bundle": "index-CCZvf1jk.js",
+      "cardAndSearchAreaPx": 68216,
+      "cardAreaReductionPercent": 9.2,
+      "combinedAreaReductionPx": 26153
+    }
+  }
+}

@@ -1,8 +1,22 @@
 # TurboWorld design and browser QA
 
-[Current results](docs/qa/2026-12-22/README.md) · [Previous audit](docs/verification-2026-12-21.md) · [Performance](docs/map-performance.md) · [Provider coverage](docs/catalog-sources.md) · [Release status](docs/deployment.md)
+[Flight map checks](docs/qa/2026-12-26-flight-map/README.md) · [22 December results](docs/qa/2026-12-22/README.md) · [Previous audit](docs/verification-2026-12-21.md) · [Performance](docs/map-performance.md) · [Provider coverage](docs/catalog-sources.md) · [Release status](docs/deployment.md)
 
 The December 2026 audit checks the free TurboWorld application on a local production build. The public Argos Atlas references informed the map-first hierarchy and information density. Its private workspace was outside the comparison. The screenshots and measurements in the current record come from TurboWorld.
+
+## Flight map regression checks
+
+1. In Atlas, hover an aircraft and compare the callsign, bearing source, speed, altitude and vertical rate to its report. Check a helicopter and a report without a direction. Use the keyboard to hide and restore the flight list and verify focus moves with it.
+2. Choose a distant flight, press zoom repeatedly, use the wheel and pinch around the selected icon. The same scan should keep updating and the aircraft should stay clear of the sheet. Follow tracks the displayed point. A pan releases Follow. Recenter returns to the report without a second scan.
+3. Open a matching airline **Route**. Both airport labels should remain in view. Test a crossing of the date line and check for duplicate aircraft and a line across the opposite side of the map. Escape should restore the selection. A callsign without a plausible match must leave the track unchanged.
+4. Turn on reduced motion. Interrupt a refresh while the report is younger than 15 seconds. Confirm the card, list, hover and marker agree about the held position. Reconnect and compare the observation timestamp with the response.
+5. In 3D Free view, focus the globe, use the arrow keys and try several quick zoom presses. Confirm that dragging takes over. Select an airborne flight, use Follow and Cockpit and return through the route preview. Check the controls and marker on a short phone and after rotating into landscape.
+
+The Atlas and globe suites include controlled replays. Use the [flight map record](docs/qa/2026-12-26-flight-map/README.md) to distinguish these from live requests.
+
+On an airfield with only stationary reports, check **Show all aircraft** and search by registration. In 3D, verify that Follow and Cockpit are unavailable on the ground. Resize from desktop to 320×568, expand the full report and zoom. The entire marker must stay above the sheet. A scan with fresh stationary reports must remain connected even when it has zero moving aircraft.
+
+Run `python3 scripts/browser_suite.py --webkit` with the local preview and dev servers running. Use `--webkit --list` to inspect the 27 default cases and the optional YouTube test. The camera wall, Director and camera recording cases also launch Chromium for cross-browser playback. Keep `python3 scripts/browser_suite.py youtube --webkit` separate to distinguish provider access from app failures. A blocked wall must report zero advancing players.
 
 ## December 22 regression checks
 

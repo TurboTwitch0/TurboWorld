@@ -1,0 +1,40 @@
+{
+  "startedAt": "2026-12-26T01:44:40.164892+00:00",
+  "client": "index-D9gOI2iT.js",
+  "source": "dca569a",
+  "scope": "Chromium density reproduction, WebKit and recording cases. Playback checks also use Chromium. Dev-only fixture tests run against Vite. Separate route regression after finding the partial basemap.",
+  "timing": "These are pass and failure records. The runner paused between checks for isolated browser diagnostics. Timings are excluded.",
+  "total": 26,
+  "passed": 25,
+  "failed": [
+    "camera-provider-audit:webkit"
+  ],
+  "tests": {
+    "aircraft-density-check": 0,
+    "rotorcraft-check:webkit": 0,
+    "tracking-visual-check": 0,
+    "director-edit-record-check": 0,
+    "flight-navigation-check:webkit": 0,
+    "globe-route-check:webkit": 0,
+    "flight-state-check:webkit": 0,
+    "globe-navigation-check:webkit": 0,
+    "parked-aircraft-check:webkit": 0,
+    "safari-flight-check": 0,
+    "globe-atlas-handoff-check": 0,
+    "globe-imagery-recovery-check": 0,
+    "safari-hosted-fallback-check": 0,
+    "4k-rendering-check": 0,
+    "atlas-tiles-check:webkit": 0,
+    "workspace-actions-check:webkit": 0,
+    "mobile-workflows-check:webkit": 0,
+    "responsive-layout-check:webkit": 0,
+    "camera-wall-check": 0,
+    "camera-wall-check:webkit": 0,
+    "camera-wall-check:canvas": 0,
+    "camera-recording-check": 0,
+    "camera-recording-check:phone": 0,
+    "youtube-player-check:webkit": 0,
+    "camera-refresh-check:webkit": 0,
+    "camera-provider-audit:webkit": 1
+  }
+}

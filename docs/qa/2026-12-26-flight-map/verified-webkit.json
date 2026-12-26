@@ -1,0 +1,3320 @@
+{
+  "git": "4bb8db898a04d646162b25dcddd0c29c0680e86b",
+  "entry": "index-y0JjkovO.js",
+  "startedAt": "2026-12-26T02:48:19.795121+00:00",
+  "command": "python3 scripts/browser_suite.py --webkit --preview http://127.0.0.1:4184 --dev http://127.0.0.1:4180",
+  "passed": 24,
+  "total": 27,
+  "failed": [
+    "atlas-label-zoom-check:webkit",
+    "globe-route-check:webkit",
+    "camera-recording-check:phone"
+  ],
+  "reports": [
+    {
+      "case": "4k-rendering-check",
+      "seconds": 180.7,
+      "exit": 0
+    },
+    {
+      "case": "globe-atlas-handoff-check",
+      "seconds": 31.0,
+      "exit": 0
+    },
+    {
+      "case": "safari-flight-check",
+      "seconds": 32.3,
+      "exit": 0
+    },
+    {
+      "case": "globe-imagery-recovery-check",
+      "seconds": 28.6,
+      "exit": 0
+    },
+    {
+      "case": "safari-hosted-fallback-check",
+      "seconds": 6.9,
+      "exit": 0
+    },
+    {
+      "case": "atlas-tiles-check:webkit",
+      "seconds": 11.7,
+      "exit": 0
+    },
+    {
+      "case": "atlas-label-zoom-check:webkit",
+      "seconds": 7.4,
+      "exit": 1
+    },
+    {
+      "case": "flight-navigation-check:webkit",
+      "seconds": 49.8,
+      "exit": 0
+    },
+    {
+      "case": "flight-state-check:webkit",
+      "seconds": 19.8,
+      "exit": 0
+    },
+    {
+      "case": "workspace-actions-check:webkit",
+      "seconds": 14.9,
+      "exit": 0
+    },
+    {
+      "case": "aircraft-density-check:webkit",
+      "seconds": 148.0,
+      "exit": 0
+    },
+    {
+      "case": "globe-route-check:webkit",
+      "seconds": 31.5,
+      "exit": 1
+    },
+    {
+      "case": "rotorcraft-check:webkit",
+      "seconds": 25.7,
+      "exit": 0
+    },
+    {
+      "case": "parked-aircraft-check:webkit",
+      "seconds": 64.6,
+      "exit": 0
+    },
+    {
+      "case": "globe-navigation-check:webkit",
+      "seconds": 52.1,
+      "exit": 0
+    },
+    {
+      "case": "tracking-visual-check",
+      "seconds": 94.0,
+      "exit": 0
+    },
+    {
+      "case": "director-edit-record-check",
+      "seconds": 48.6,
+      "exit": 0
+    },
+    {
+      "case": "mobile-workflows-check:webkit",
+      "seconds": 96.5,
+      "exit": 0
+    },
+    {
+      "case": "responsive-layout-check:webkit",
+      "seconds": 312.0,
+      "exit": 0
+    },
+    {
+      "case": "camera-wall-check",
+      "seconds": 82.4,
+      "exit": 0
+    },
+    {
+      "case": "camera-wall-check:webkit",
+      "seconds": 48.8,
+      "exit": 0
+    },
+    {
+      "case": "camera-wall-check:canvas",
+      "seconds": 94.6,
+      "exit": 0
+    },
+    {
+      "case": "camera-recording-check",
+      "seconds": 61.5,
+      "exit": 0
+    },
+    {
+      "case": "camera-recording-check:phone",
+      "seconds": 45.8,
+      "exit": 1
+    },
+    {
+      "case": "youtube-player-check:webkit",
+      "seconds": 5.7,
+      "exit": 0
+    },
+    {
+      "case": "camera-refresh-check:webkit",
+      "seconds": 58.9,
+      "exit": 0
+    },
+    {
+      "case": "camera-provider-audit:webkit",
+      "seconds": 168.4,
+      "exit": 0
+    }
+  ],
+  "exit": 1,
+  "callbackExceptions": [],
+  "evidence": {
+    "densityScan": {
+      "checks": [
+        {
+          "map": "3d",
+          "level": "wide",
+          "scale": 4800000,
+          "reports": 240,
+          "viewport": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 1000
+          },
+          "shown": 4,
+          "pixels": 4,
+          "silhouettes": 4,
+          "orientations": [
+            {
+              "id": "a09e0f",
+              "heading": 24.43,
+              "measured": 27,
+              "difference": 2.57,
+              "residual": 0.075
+            }
+          ]
+        },
+        {
+          "map": "3d",
+          "level": "regional",
+          "scale": 2133335.8,
+          "reports": 236,
+          "viewport": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 1000
+          },
+          "shown": 17,
+          "pixels": 17,
+          "silhouettes": 17,
+          "orientations": [
+            {
+              "id": "a445b0",
+              "heading": 33.37,
+              "measured": 36,
+              "difference": 2.63,
+              "residual": 0.086
+            },
+            {
+              "id": "a09e0f",
+              "heading": 27.22,
+              "measured": 30,
+              "difference": 2.78,
+              "residual": 0.08
+            },
+            {
+              "id": "8964a2",
+              "heading": 78.48,
+              "measured": 78,
+              "difference": 0.48,
+              "residual": 0.065
+            },
+            {
+              "id": "478854",
+              "heading": 31.03,
+              "measured": 30,
+              "difference": 1.03,
+              "residual": 0.081
+            },
+            {
+              "id": "ab0d15",
+              "heading": 76.36,
+              "measured": 72,
+              "difference": 4.36,
+              "residual": 0.059
+            },
+            {
+              "id": "a583f5",
+              "heading": 42.47,
+              "measured": 42,
+              "difference": 0.47,
+              "residual": 0.099
+            },
+            {
+              "id": "ab1bf0",
+              "heading": 83.09,
+              "measured": 81,
+              "difference": 2.09,
+              "residual": 0.067
+            },
+            {
+              "id": "020123",
+              "heading": 72.23,
+              "measured": 72,
+              "difference": 0.23,
+              "residual": 0.067
+            },
+            {
+              "id": "a13651",
+              "heading": 271.99,
+              "measured": 273,
+              "difference": 1.01,
+              "residual": 0.063
+            },
+            {
+              "id": "06a12c",
+              "heading": 64.03,
+              "measured": 63,
+              "difference": 1.03,
+              "residual": 0.068
+            },
+            {
+              "id": "06a0eb",
+              "heading": 34.58,
+              "measured": 33,
+              "difference": 1.58,
+              "residual": 0.087
+            },
+            {
+              "id": "a1c4d8",
+              "heading": 130.06,
+              "measured": 129,
+              "difference": 1.06,
+              "residual": 0.083
+            },
+            {
+              "id": "a1373d",
+              "heading": 114.02,
+              "measured": 114,
+              "difference": 0.02,
+              "residual": 0.071
+            }
+          ]
+        },
+        {
+          "map": "3d",
+          "level": "near",
+          "scale": 948154.5,
+          "reports": 235,
+          "viewport": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 1000
+          },
+          "shown": 52,
+          "pixels": 52,
+          "silhouettes": 52,
+          "orientations": [
+            {
+              "id": "a4caba",
+              "heading": 29.77,
+              "measured": 30,
+              "difference": 0.23,
+              "residual": 0.081
+            },
+            {
+              "id": "a09e0f",
+              "heading": 27.54,
+              "measured": 30,
+              "difference": 2.46,
+              "residual": 0.091
+            },
+            {
+              "id": "a9f4c6",
+              "heading": 299.53,
+              "measured": 300,
+              "difference": 0.47,
+              "residual": 0.074
+            },
+            {
+              "id": "a9961b",
+              "heading": 57.97,
+              "measured": 60,
+              "difference": 2.03,
+              "residual": 0.082
+            },
+            {
+              "id": "06a0eb",
+              "heading": 34.63,
+              "measured": 33,
+              "difference": 1.63,
+              "residual": 0.076
+            },
+            {
+              "id": "ac22fb",
+              "heading": 47.77,
+              "measured": 51,
+              "difference": 3.23,
+              "residual": 0.09
+            },
+            {
+              "id": "a24a31",
+              "heading": 211.56,
+              "measured": 213,
+              "difference": 1.44,
+              "residual": 0.085
+            },
+            {
+              "id": "c041b9",
+              "heading": 356.04,
+              "measured": 357,
+              "difference": 0.96,
+              "residual": 0.057
+            },
+            {
+              "id": "a7bbe9",
+              "heading": 26.33,
+              "measured": 27,
+              "difference": 0.67,
+              "residual": 0.081
+            },
+            {
+              "id": "0d0e4b",
+              "heading": 40.42,
+              "measured": 39,
+              "difference": 1.42,
+              "residual": 0.09
+            },
+            {
+              "id": "a7d32e",
+              "heading": 38.56,
+              "measured": 39,
+              "difference": 0.44,
+              "residual": 0.105
+            },
+            {
+              "id": "a5ac3b",
+              "heading": 75.27,
+              "measured": 78,
+              "difference": 2.73,
+              "residual": 0.059
+            },
+            {
+              "id": "a2597f",
+              "heading": 96.37,
+              "measured": 102,
+              "difference": 5.63,
+              "residual": 0.067
+            },
+            {
+              "id": "a9a929",
+              "heading": 42.54,
+              "measured": 42,
+              "difference": 0.54,
+              "residual": 0.12
+            },
+            {
+              "id": "a583f5",
+              "heading": 42.56,
+              "measured": 45,
+              "difference": 2.44,
+              "residual": 0.085
+            },
+            {
+              "id": "c0502e",
+              "heading": 204.92,
+              "measured": 207,
+              "difference": 2.08,
+              "residual": 0.078
+            },
+            {
+              "id": "a34d98",
+              "heading": 280.7,
+              "measured": 285,
+              "difference": 4.3,
+              "residual": 0.077
+            },
+            {
+              "id": "ab0d15",
+              "heading": 76.39,
+              "measured": 72,
+              "difference": 4.39,
+              "residual": 0.06
+            },
+            {
+              "id": "a79e7f",
+              "heading": 266.42,
+              "measured": 270,
+              "difference": 3.58,
+              "residual": 0.119
+            },
+            {
+              "id": "a13651",
+              "heading": 271.99,
+              "measured": 276,
+              "difference": 4.01,
+              "residual": 0.066
+            },
+            {
+              "id": "c08852",
+              "heading": 23.93,
+              "measured": 27,
+              "difference": 3.07,
+              "residual": 0.074
+            },
+            {
+              "id": "a1d3b4",
+              "heading": 208.45,
+              "measured": 210,
+              "difference": 1.55,
+              "residual": 0.068
+            },
+            {
+              "id": "040049",
+              "heading": 177.59,
+              "measured": 168,
+              "difference": 9.59,
+              "residual": 0.065
+            },
+            {
+              "id": "a19ae0",
+              "heading": 304.88,
+              "measured": 327,
+              "difference": 22.12,
+              "residual": 0.077
+            },
+            {
+              "id": "a8c796",
+              "heading": 225.33,
+              "measured": 228,
+              "difference": 2.67,
+              "residual": 0.104
+            },
+            {
+              "id": "a6dfaa",
+              "heading": 338.11,
+              "measured": 336,
+              "difference": 2.11,
+              "residual": 0.075
+            },
+            {
+              "id": "ab1bf0",
+              "heading": 83.13,
+              "measured": 81,
+              "difference": 2.13,
+              "residual": 0.072
+            },
+            {
+              "id": "a1a0a1",
+              "heading": 163.72,
+              "measured": 162,
+              "difference": 1.72,
+              "residual": 0.074
+            },
+            {
+              "id": "a3b8e1",
+              "heading": 289.88,
+              "measured": 291,
+              "difference": 1.12,
+              "residual": 0.076
+            },
+            {
+              "id": "3c6706",
+              "heading": 55.68,
+              "measured": 54,
+              "difference": 1.68,
+              "residual": 0.088
+            },
+            {
+              "id": "020123",
+              "heading": 72.23,
+              "measured": 72,
+              "difference": 0.23,
+              "residual": 0.082
+            },
+            {
+              "id": "a1c4d8",
+              "heading": 130.07,
+              "measured": 129,
+              "difference": 1.07,
+              "residual": 0.085
+            },
+            {
+              "id": "48436f",
+              "heading": 36.85,
+              "measured": 36,
+              "difference": 0.85,
+              "residual": 0.085
+            },
+            {
+              "id": "89659b",
+              "heading": 49.36,
+              "measured": 51,
+              "difference": 1.64,
+              "residual": 0.104
+            },
+            {
+              "id": "a1373d",
+              "heading": 114.13,
+              "measured": 114,
+              "difference": 0.13,
+              "residual": 0.087
+            },
+            {
+              "id": "c0130c",
+              "heading": 354.21,
+              "measured": 0,
+              "difference": 5.79,
+              "residual": 0.083
+            },
+            {
+              "id": "a445b0",
+              "heading": 33.28,
+              "measured": 33,
+              "difference": 0.28,
+              "residual": 0.083
+            },
+            {
+              "id": "a38367",
+              "heading": 244.43,
+              "measured": 246,
+              "difference": 1.57,
+              "residual": 0.073
+            },
+            {
+              "id": "a959b4",
+              "heading": 145.28,
+              "measured": 147,
+              "difference": 1.72,
+              "residual": 0.094
+            },
+            {
+              "id": "a2477a",
+              "heading": 126,
+              "measured": 123,
+              "difference": 3,
+              "residual": 0.074
+            },
+            {
+              "id": "0c6064",
+              "heading": 7.56,
+              "measured": 9,
+              "difference": 1.44,
+              "residual": 0.063
+            },
+            {
+              "id": "ab0ef9",
+              "heading": 28.5,
+              "measured": 30,
+              "difference": 1.5,
+              "residual": 0.072
+            },
+            {
+              "id": "a2b153",
+              "heading": 106.71,
+              "measured": 108,
+              "difference": 1.29,
+              "residual": 0.081
+            }
+          ]
+        },
+        {
+          "map": "atlas",
+          "level": "wide",
+          "scale": 2.5,
+          "reports": 234,
+          "viewport": {
+            "x": 66,
+            "y": 76,
+            "width": 1040,
+            "height": 840
+          },
+          "shown": 1,
+          "pixels": 1,
+          "silhouettes": 1,
+          "orientations": []
+        },
+        {
+          "map": "atlas",
+          "level": "regional",
+          "scale": 4.5,
+          "reports": 234,
+          "viewport": {
+            "x": 66,
+            "y": 76,
+            "width": 1040,
+            "height": 840
+          },
+          "shown": 11,
+          "pixels": 11,
+          "silhouettes": 11,
+          "orientations": [
+            {
+              "id": "a09e0f",
+              "heading": 18.2,
+              "measured": 18,
+              "difference": 0.2,
+              "residual": 0.074
+            },
+            {
+              "id": "a13651",
+              "heading": 271.99,
+              "measured": 273,
+              "difference": 1.01,
+              "residual": 0.072
+            },
+            {
+              "id": "c08852",
+              "heading": 24.02,
+              "measured": 24,
+              "difference": 0.02,
+              "residual": 0.073
+            },
+            {
+              "id": "ab1bf0",
+              "heading": 83.15,
+              "measured": 84,
+              "difference": 0.85,
+              "residual": 0.071
+            },
+            {
+              "id": "478854",
+              "heading": 31.1,
+              "measured": 30,
+              "difference": 1.1,
+              "residual": 0.107
+            },
+            {
+              "id": "8964a2",
+              "heading": 78.54,
+              "measured": 78,
+              "difference": 0.54,
+              "residual": 0.064
+            },
+            {
+              "id": "ab0d15",
+              "heading": 76.39,
+              "measured": 75,
+              "difference": 1.39,
+              "residual": 0.078
+            }
+          ]
+        },
+        {
+          "map": "atlas",
+          "level": "near",
+          "scale": 6.5,
+          "reports": 235,
+          "viewport": {
+            "x": 66,
+            "y": 76,
+            "width": 1040,
+            "height": 840
+          },
+          "shown": 44,
+          "pixels": 44,
+          "silhouettes": 44,
+          "orientations": [
+            {
+              "id": "a9a929",
+              "heading": 42.6,
+              "measured": 42,
+              "difference": 0.6,
+              "residual": 0.1
+            },
+            {
+              "id": "c06751",
+              "heading": 27.88,
+              "measured": 27,
+              "difference": 0.88,
+              "residual": 0.082
+            },
+            {
+              "id": "3c6706",
+              "heading": 55.82,
+              "measured": 57,
+              "difference": 1.18,
+              "residual": 0.106
+            },
+            {
+              "id": "020123",
+              "heading": 72.39,
+              "measured": 75,
+              "difference": 2.61,
+              "residual": 0.084
+            },
+            {
+              "id": "48436f",
+              "heading": 37.15,
+              "measured": 36,
+              "difference": 1.15,
+              "residual": 0.096
+            },
+            {
+              "id": "a5cf8b",
+              "heading": 36.68,
+              "measured": 36,
+              "difference": 0.68,
+              "residual": 0.093
+            },
+            {
+              "id": "a78cfc",
+              "heading": 177.9,
+              "measured": 180,
+              "difference": 2.1,
+              "residual": 0.083
+            },
+            {
+              "id": "a9f4c6",
+              "heading": 299.61,
+              "measured": 300,
+              "difference": 0.39,
+              "residual": 0.076
+            },
+            {
+              "id": "ac6227",
+              "heading": 223.19,
+              "measured": 225,
+              "difference": 1.81,
+              "residual": 0.115
+            },
+            {
+              "id": "a2477a",
+              "heading": 126.61,
+              "measured": 126,
+              "difference": 0.61,
+              "residual": 0.073
+            },
+            {
+              "id": "a9c151",
+              "heading": 62.8,
+              "measured": 63,
+              "difference": 0.2,
+              "residual": 0.098
+            },
+            {
+              "id": "a1d3b4",
+              "heading": 208.5,
+              "measured": 210,
+              "difference": 1.5,
+              "residual": 0.076
+            },
+            {
+              "id": "a959b4",
+              "heading": 146.06,
+              "measured": 144,
+              "difference": 2.06,
+              "residual": 0.114
+            },
+            {
+              "id": "a9961b",
+              "heading": 58.02,
+              "measured": 60,
+              "difference": 1.98,
+              "residual": 0.087
+            },
+            {
+              "id": "ad27f3",
+              "heading": 259.59,
+              "measured": 258,
+              "difference": 1.59,
+              "residual": 0.075
+            },
+            {
+              "id": "a38e69",
+              "heading": 90.66,
+              "measured": 90,
+              "difference": 0.66,
+              "residual": 0.084
+            },
+            {
+              "id": "4005c0",
+              "heading": 242.24,
+              "measured": 243,
+              "difference": 0.76,
+              "residual": 0.093
+            },
+            {
+              "id": "abc2c8",
+              "heading": 76.35,
+              "measured": 75,
+              "difference": 1.35,
+              "residual": 0.071
+            },
+            {
+              "id": "a3b8e1",
+              "heading": 290.21,
+              "measured": 288,
+              "difference": 2.21,
+              "residual": 0.082
+            },
+            {
+              "id": "a2b153",
+              "heading": 106.76,
+              "measured": 105,
+              "difference": 1.76,
+              "residual": 0.071
+            },
+            {
+              "id": "a2bc5a",
+              "heading": 226.71,
+              "measured": 225,
+              "difference": 1.71,
+              "residual": 0.119
+            },
+            {
+              "id": "a1373d",
+              "heading": 114.1,
+              "measured": 114,
+              "difference": 0.1,
+              "residual": 0.073
+            },
+            {
+              "id": "a99764",
+              "heading": 148.47,
+              "measured": 150,
+              "difference": 1.53,
+              "residual": 0.092
+            },
+            {
+              "id": "0d0e4b",
+              "heading": 40.47,
+              "measured": 39,
+              "difference": 1.47,
+              "residual": 0.091
+            },
+            {
+              "id": "a19ae0",
+              "heading": 351.97,
+              "measured": 351,
+              "difference": 0.97,
+              "residual": 0.063
+            },
+            {
+              "id": "a35cba",
+              "heading": 217.14,
+              "measured": 216,
+              "difference": 1.14,
+              "residual": 0.117
+            },
+            {
+              "id": "a6dfaa",
+              "heading": 338.32,
+              "measured": 339,
+              "difference": 0.68,
+              "residual": 0.09
+            },
+            {
+              "id": "c01bc8",
+              "heading": 325.85,
+              "measured": 327,
+              "difference": 1.15,
+              "residual": 0.094
+            },
+            {
+              "id": "a38367",
+              "heading": 244.43,
+              "measured": 246,
+              "difference": 1.57,
+              "residual": 0.076
+            },
+            {
+              "id": "ad734a",
+              "heading": 208.4,
+              "measured": 210,
+              "difference": 1.6,
+              "residual": 0.087
+            },
+            {
+              "id": "a8c796",
+              "heading": 225.54,
+              "measured": 225,
+              "difference": 0.54,
+              "residual": 0.093
+            },
+            {
+              "id": "040049",
+              "heading": 149.53,
+              "measured": 150,
+              "difference": 0.47,
+              "residual": 0.084
+            },
+            {
+              "id": "a441f5",
+              "heading": 225.19,
+              "measured": 225,
+              "difference": 0.19,
+              "residual": 0.082
+            },
+            {
+              "id": "aa7f27",
+              "heading": 27.86,
+              "measured": 27,
+              "difference": 0.86,
+              "residual": 0.078
+            },
+            {
+              "id": "a1c4d8",
+              "heading": 130.2,
+              "measured": 129,
+              "difference": 1.2,
+              "residual": 0.094
+            },
+            {
+              "id": "a75fbf",
+              "heading": 274.53,
+              "measured": 273,
+              "difference": 1.53,
+              "residual": 0.07
+            },
+            {
+              "id": "a5e999",
+              "heading": 313.81,
+              "measured": 315,
+              "difference": 1.19,
+              "residual": 0.08
+            },
+            {
+              "id": "a1cf6b",
+              "heading": 278.32,
+              "measured": 276,
+              "difference": 2.32,
+              "residual": 0.078
+            },
+            {
+              "id": "a583f5",
+              "heading": 42.72,
+              "measured": 42,
+              "difference": 0.72,
+              "residual": 0.136
+            }
+          ]
+        }
+      ],
+      "errors": [],
+      "tileErrors": [],
+      "movingReports": {
+        "new-york": 181
+      },
+      "region": "new-york"
+    },
+    "density-3d": {
+      "views": [
+        {
+          "level": "wide",
+          "scale": 4800000,
+          "reports": 240,
+          "shown": 4,
+          "pixels": 4,
+          "silhouettes": 4
+        },
+        {
+          "level": "regional",
+          "scale": 2133335.8,
+          "reports": 236,
+          "shown": 17,
+          "pixels": 17,
+          "silhouettes": 17
+        },
+        {
+          "level": "near",
+          "scale": 948154.5,
+          "reports": 235,
+          "shown": 52,
+          "pixels": 52,
+          "silhouettes": 52
+        }
+      ],
+      "comparisons": 57,
+      "medianDegrees": 1.63
+    },
+    "density-atlas": {
+      "views": [
+        {
+          "level": "wide",
+          "scale": 2.5,
+          "reports": 234,
+          "shown": 1,
+          "pixels": 1,
+          "silhouettes": 1
+        },
+        {
+          "level": "regional",
+          "scale": 4.5,
+          "reports": 234,
+          "shown": 11,
+          "pixels": 11,
+          "silhouettes": 11
+        },
+        {
+          "level": "near",
+          "scale": 6.5,
+          "reports": 235,
+          "shown": 44,
+          "pixels": 44,
+          "silhouettes": 44
+        }
+      ],
+      "comparisons": 46,
+      "medianDegrees": 1.15
+    },
+    "screens": {
+      "states": 34,
+      "layouts": {
+        "responsive-webkit-3d-1280": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "3d-1280": {
+              "width": 1280,
+              "height": 860,
+              "overflow": 0
+            },
+            "3d-1280-selected": {
+              "width": 1280,
+              "height": 860,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-3d-1920": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "3d-1920": {
+              "width": 1920,
+              "height": 1080,
+              "overflow": 0
+            },
+            "3d-1920-selected": {
+              "width": 1920,
+              "height": 1080,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-3d-320": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "3d-320": {
+              "width": 320,
+              "height": 568,
+              "overflow": 0
+            },
+            "3d-320-selected": {
+              "width": 320,
+              "height": 568,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-3d-360": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "3d-360": {
+              "width": 360,
+              "height": 800,
+              "overflow": 0
+            },
+            "3d-360-selected": {
+              "width": 360,
+              "height": 800,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-3d-390": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "3d-390": {
+              "width": 390,
+              "height": 844,
+              "overflow": 0
+            },
+            "3d-390-selected": {
+              "width": 390,
+              "height": 844,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-3d-430": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "3d-430": {
+              "width": 430,
+              "height": 932,
+              "overflow": 0
+            },
+            "3d-430-selected": {
+              "width": 430,
+              "height": 932,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-3d-768": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "3d-768": {
+              "width": 768,
+              "height": 1024,
+              "overflow": 0
+            },
+            "3d-768-selected": {
+              "width": 768,
+              "height": 1024,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-3d-844": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "3d-844": {
+              "width": 844,
+              "height": 390,
+              "overflow": 0
+            },
+            "3d-844-selected": {
+              "width": 844,
+              "height": 390,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-atlas-1280": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "atlas-1280": {
+              "width": 1280,
+              "height": 860,
+              "overflow": 0
+            },
+            "atlas-1280-selected": {
+              "width": 1280,
+              "height": 860,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-atlas-1920": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "atlas-1920": {
+              "width": 1920,
+              "height": 1080,
+              "overflow": 0
+            },
+            "atlas-1920-selected": {
+              "width": 1920,
+              "height": 1080,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-atlas-320": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "atlas-320": {
+              "width": 320,
+              "height": 568,
+              "overflow": 0
+            },
+            "atlas-320-selected": {
+              "width": 320,
+              "height": 568,
+              "overflow": 0
+            },
+            "atlas-320-radar": {
+              "width": 320,
+              "height": 568,
+              "overflow": 0
+            },
+            "atlas-320-radar-follow": {
+              "width": 320,
+              "height": 568,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-atlas-360": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "atlas-360": {
+              "width": 360,
+              "height": 800,
+              "overflow": 0
+            },
+            "atlas-360-selected": {
+              "width": 360,
+              "height": 800,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-atlas-390": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "atlas-390": {
+              "width": 390,
+              "height": 844,
+              "overflow": 0
+            },
+            "atlas-390-selected": {
+              "width": 390,
+              "height": 844,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-atlas-430": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "atlas-430": {
+              "width": 430,
+              "height": 932,
+              "overflow": 0
+            },
+            "atlas-430-selected": {
+              "width": 430,
+              "height": 932,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-atlas-768": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "atlas-768": {
+              "width": 768,
+              "height": 1024,
+              "overflow": 0
+            },
+            "atlas-768-selected": {
+              "width": 768,
+              "height": 1024,
+              "overflow": 0
+            }
+          }
+        },
+        "responsive-webkit-atlas-844": {
+          "failures": [],
+          "errors": [],
+          "overlap": {},
+          "views": {
+            "atlas-844": {
+              "width": 844,
+              "height": 390,
+              "overflow": 0
+            },
+            "atlas-844-selected": {
+              "width": 844,
+              "height": 390,
+              "overflow": 0
+            }
+          }
+        }
+      },
+      "diagnostics": {
+        "3d-1280": {
+          "readySeconds": 14.76,
+          "console": [],
+          "network": {}
+        },
+        "3d-1920": {
+          "readySeconds": 25.23,
+          "console": [],
+          "network": {}
+        },
+        "3d-320": {
+          "readySeconds": 19.39,
+          "console": [
+            [
+              "warning",
+              "The resource http://127.0.0.1:4184/assets/index-y0JjkovO.js was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it wasn't preloaded for nothing."
+            ]
+          ],
+          "network": {}
+        },
+        "3d-360": {
+          "readySeconds": 16.2,
+          "console": [],
+          "network": {}
+        },
+        "3d-390": {
+          "readySeconds": 12.73,
+          "console": [
+            [
+              "warning",
+              "The resource http://127.0.0.1:4184/assets/index-y0JjkovO.js was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it wasn't preloaded for nothing."
+            ]
+          ],
+          "network": {}
+        },
+        "3d-430": {
+          "readySeconds": 9.93,
+          "console": [],
+          "network": {}
+        },
+        "3d-768": {
+          "readySeconds": 13.59,
+          "console": [],
+          "network": {}
+        },
+        "3d-844": {
+          "readySeconds": 17.99,
+          "console": [],
+          "network": {}
+        },
+        "atlas-1280": {
+          "readySeconds": 2.82,
+          "console": [],
+          "network": {
+            "server.arcgisonline.com · Load request cancelled": 22
+          }
+        },
+        "atlas-1920": {
+          "readySeconds": 2.91,
+          "console": [],
+          "network": {
+            "server.arcgisonline.com · Load request cancelled": 4
+          }
+        },
+        "atlas-320": {
+          "readySeconds": 3.56,
+          "console": [],
+          "network": {
+            "server.arcgisonline.com · Load request cancelled": 26
+          }
+        },
+        "atlas-360": {
+          "readySeconds": 2.56,
+          "console": [],
+          "network": {
+            "server.arcgisonline.com · Load request cancelled": 12
+          }
+        },
+        "atlas-390": {
+          "readySeconds": 2.5,
+          "console": [],
+          "network": {
+            "server.arcgisonline.com · Load request cancelled": 8
+          }
+        },
+        "atlas-430": {
+          "readySeconds": 3.23,
+          "console": [],
+          "network": {
+            "server.arcgisonline.com · Load request cancelled": 12
+          }
+        },
+        "atlas-768": {
+          "readySeconds": 2.8,
+          "console": [],
+          "network": {
+            "server.arcgisonline.com · Load request cancelled": 14
+          }
+        },
+        "atlas-844": {
+          "readySeconds": 2.96,
+          "console": [],
+          "network": {
+            "server.arcgisonline.com · Load request cancelled": 27
+          }
+        }
+      }
+    },
+    "mobile-workflows-check:webkit": {
+      "checks": [
+        "3d follows the same aircraft above the controls after four resizes",
+        "Touch selection, Follow, Cockpit, Free view and back",
+        "Tapping a rendered aircraft on the canvas selects its exact transponder ID",
+        "Folding the selected aircraft adds 142px of map height without ending Follow",
+        "atlas follows the same aircraft above the controls after four resizes",
+        "Tapping the real WLNG marker in both views reopens the same camera with verified playback"
+      ],
+      "errors": [],
+      "gestures": [],
+      "warnings": [],
+      "reportButtons": {
+        "320": {
+          "height": 44,
+          "above": 141.78125,
+          "below": 7
+        },
+        "844": {
+          "height": 44,
+          "above": 120.1875,
+          "below": 5
+        },
+        "768": {
+          "height": 44,
+          "above": 196.78125,
+          "below": 57.78125
+        },
+        "390": {
+          "height": 44,
+          "above": 141.78125,
+          "below": 7
+        }
+      },
+      "reportSource": {
+        "x": 495,
+        "y": 182.375,
+        "width": 212.0625,
+        "height": 44
+      }
+    },
+    "providerAudit": {
+      "webkit": {
+        "checkedAt": "2026-12-26T03:18:41.697659+00:00",
+        "version": "26.5",
+        "nativeHls": "maybe",
+        "unverified": [],
+        "pageErrors": [],
+        "summary": {
+          "advancing frames": 17,
+          "snapshot": 22
+        },
+        "checks": [
+          {
+            "id": "live-jeju-witseoreum",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Connecting",
+            "first": {
+              "seconds": 0,
+              "frames": 0,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "last": {
+              "seconds": 5.068000000000001,
+              "frames": 7,
+              "width": 1280,
+              "height": 720,
+              "mse": true
+            },
+            "failures": [
+              "hallacctv.kr Load request cancelled"
+            ]
+          },
+          {
+            "id": "live-douarnenez-beach",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Live HLS",
+            "first": {
+              "seconds": 19.255239617,
+              "frames": 0,
+              "width": 1920,
+              "height": 1080,
+              "mse": false
+            },
+            "last": {
+              "seconds": 21.967927144,
+              "frames": 10,
+              "width": 1920,
+              "height": 1080,
+              "mse": true
+            },
+            "failures": [
+              "visionenvironnement.quanteec.com Load request cancelled"
+            ]
+          },
+          {
+            "id": "live-penestin-beach",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Live HLS",
+            "first": {
+              "seconds": 17.805833113,
+              "frames": 0,
+              "width": 2688,
+              "height": 1512,
+              "mse": false
+            },
+            "last": {
+              "seconds": 23.109830178,
+              "frames": 7,
+              "width": 2688,
+              "height": 1512,
+              "mse": true
+            },
+            "failures": []
+          },
+          {
+            "id": "live-tybee-beach",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Video playback",
+            "first": {
+              "seconds": 0.153769666,
+              "frames": 5,
+              "width": 1920,
+              "height": 1080,
+              "mse": false
+            },
+            "last": {
+              "seconds": 1.371059336,
+              "frames": 42,
+              "width": 1920,
+              "height": 1080,
+              "mse": false
+            },
+            "failures": []
+          },
+          {
+            "id": "live-holwerd-waterfront",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Video playback",
+            "first": {
+              "seconds": 0,
+              "frames": 0,
+              "width": 1284,
+              "height": 720,
+              "mse": false
+            },
+            "last": {
+              "seconds": 1.164555455,
+              "frames": 29,
+              "width": 1284,
+              "height": 720,
+              "mse": false
+            },
+            "failures": []
+          },
+          {
+            "id": "live-earnewald-waterfront",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Video playback",
+            "first": {
+              "seconds": 0.355101921,
+              "frames": 9,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "last": {
+              "seconds": 1.633068454,
+              "frames": 41,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "failures": []
+          },
+          {
+            "id": "live-wlng-studio",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Video playback",
+            "first": {
+              "seconds": 8.732989218,
+              "frames": 7,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "last": {
+              "seconds": 9.973591496,
+              "frames": 45,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "failures": []
+          },
+          {
+            "id": "live-camps-bay-beach",
+            "type": "embed",
+            "result": "advancing frames",
+            "label": "IPCamLive player",
+            "first": {
+              "seconds": 5.44928437,
+              "frames": 5,
+              "width": 1920,
+              "height": 1080,
+              "mse": false
+            },
+            "last": {
+              "seconds": 6.703154403,
+              "frames": 18,
+              "width": 1920,
+              "height": 1080,
+              "mse": false
+            },
+            "failures": []
+          },
+          {
+            "id": "live-durban-blue-waters",
+            "type": "embed",
+            "result": "advancing frames",
+            "label": "Angelcam player",
+            "first": {
+              "seconds": 0.532192725,
+              "frames": 5,
+              "width": 1920,
+              "height": 1080,
+              "mse": true
+            },
+            "last": {
+              "seconds": 1.766297326,
+              "frames": 36,
+              "width": 1920,
+              "height": 1080,
+              "mse": true
+            },
+            "failures": []
+          },
+          {
+            "id": "live-ohope-beach",
+            "type": "embed",
+            "result": "advancing frames",
+            "label": "Angelcam player",
+            "first": {
+              "seconds": 2.59185267,
+              "frames": 6,
+              "width": 640,
+              "height": 360,
+              "mse": true
+            },
+            "last": {
+              "seconds": 3.873407874,
+              "frames": 25,
+              "width": 640,
+              "height": 360,
+              "mse": true
+            },
+            "failures": []
+          },
+          {
+            "id": "live-portillo-laguna-del-inca",
+            "type": "embed",
+            "result": "advancing frames",
+            "label": "IPCamLive player",
+            "first": {
+              "seconds": 2.220560709,
+              "frames": 6,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "last": {
+              "seconds": 3.448778093,
+              "frames": 36,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "failures": []
+          },
+          {
+            "id": "live-jeju-wanggwalleung",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Video playback",
+            "first": {
+              "seconds": 0,
+              "frames": 0,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "last": {
+              "seconds": 2.450479669,
+              "frames": 15,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "failures": []
+          },
+          {
+            "id": "live-jeju-eoseungsaengak",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Video playback",
+            "first": {
+              "seconds": 0,
+              "frames": 0,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "last": {
+              "seconds": 2.451202796,
+              "frames": 15,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "failures": []
+          },
+          {
+            "id": "live-jeju-road1100",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Video playback",
+            "first": {
+              "seconds": 0,
+              "frames": 0,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "last": {
+              "seconds": 1.454730623,
+              "frames": 42,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "failures": []
+          },
+          {
+            "id": "noaa-brw",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 1920,
+              "imageHeight": 1080
+            },
+            "failures": []
+          },
+          {
+            "id": "noaa-spo",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 1280,
+              "imageHeight": 960
+            },
+            "failures": []
+          },
+          {
+            "id": "geonet-raoulisland",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 640,
+              "imageHeight": 480
+            },
+            "failures": []
+          },
+          {
+            "id": "geonet-whakatane",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 640,
+              "imageHeight": 480
+            },
+            "failures": []
+          },
+          {
+            "id": "geonet-tekaha",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 640,
+              "imageHeight": 480
+            },
+            "failures": []
+          },
+          {
+            "id": "geonet-tongarirotemaaricrater",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 640,
+              "imageHeight": 480
+            },
+            "failures": []
+          },
+          {
+            "id": "geonet-ruapehunorth",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 640,
+              "imageHeight": 480
+            },
+            "failures": []
+          },
+          {
+            "id": "geonet-tongariro",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 640,
+              "imageHeight": 480
+            },
+            "failures": []
+          },
+          {
+            "id": "geonet-ngauruhoe",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 640,
+              "imageHeight": 480
+            },
+            "failures": []
+          },
+          {
+            "id": "geonet-ruapehueast",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 640,
+              "imageHeight": 480
+            },
+            "failures": []
+          },
+          {
+            "id": "geonet-ngauruhoetongariro",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 640,
+              "imageHeight": 480
+            },
+            "failures": []
+          },
+          {
+            "id": "geonet-ruapehusouth",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 640,
+              "imageHeight": 480
+            },
+            "failures": []
+          },
+          {
+            "id": "geonet-taranaki",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 640,
+              "imageHeight": 480
+            },
+            "failures": []
+          },
+          {
+            "id": "noaa-mlo-northcam",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 1920,
+              "imageHeight": 1080
+            },
+            "failures": []
+          },
+          {
+            "id": "noaa-mlo-mkcam",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 1024,
+              "imageHeight": 768
+            },
+            "failures": []
+          },
+          {
+            "id": "fintraffic-C1453301",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 1280,
+              "imageHeight": 720
+            },
+            "failures": []
+          },
+          {
+            "id": "fintraffic-C1453501",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 1280,
+              "imageHeight": 720
+            },
+            "failures": []
+          },
+          {
+            "id": "fintraffic-C1452601",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 1280,
+              "imageHeight": 720
+            },
+            "failures": []
+          },
+          {
+            "id": "fintraffic-C1250901",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 1280,
+              "imageHeight": 720
+            },
+            "failures": []
+          },
+          {
+            "id": "fintraffic-C0355801",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 1280,
+              "imageHeight": 720
+            },
+            "failures": []
+          },
+          {
+            "id": "fintraffic-C0151301",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 1280,
+              "imageHeight": 720
+            },
+            "failures": []
+          },
+          {
+            "id": "fintraffic-C0252900",
+            "type": "snapshot",
+            "result": "snapshot",
+            "label": "Snapshot",
+            "first": null,
+            "last": {
+              "imageWidth": 1280,
+              "imageHeight": 720
+            },
+            "failures": []
+          },
+          {
+            "id": "broadcast-dw-english",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Video playback",
+            "first": {
+              "seconds": 1776.319746926,
+              "frames": 0,
+              "width": 480,
+              "height": 270,
+              "mse": false
+            },
+            "last": {
+              "seconds": 1777.644024242,
+              "frames": 24,
+              "width": 480,
+              "height": 270,
+              "mse": false
+            },
+            "failures": [
+              "dwamdstream102.akamaized.net Load request cancelled"
+            ]
+          },
+          {
+            "id": "tfl-JamCams_00002.00865",
+            "type": "clip",
+            "result": "advancing frames",
+            "label": "Recent clip",
+            "first": {
+              "seconds": 0.001422319,
+              "frames": 0,
+              "width": 352,
+              "height": 288,
+              "mse": false
+            },
+            "last": {
+              "seconds": 1.325159029,
+              "frames": 34,
+              "width": 352,
+              "height": 288,
+              "mse": false
+            },
+            "failures": [
+              "s3-eu-west-1.amazonaws.com Load request cancelled"
+            ]
+          },
+          {
+            "id": "caltrans-7-1",
+            "type": "hls",
+            "result": "advancing frames",
+            "label": "Video playback",
+            "first": {
+              "seconds": 0.061480668,
+              "frames": 1,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "last": {
+              "seconds": 1.308726469,
+              "frames": 20,
+              "width": 1280,
+              "height": 720,
+              "mse": false
+            },
+            "failures": []
+          }
+        ]
+      }
+    },
+    "atlas-label-zoom-check:webkit": {
+      "engine": "webkit",
+      "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+      "errors": [],
+      "regional": {
+        "lettering": 3618,
+        "aircraft": 352
+      },
+      "pending": 0
+    },
+    "safari-flight-check": {
+      "base": "http://127.0.0.1:4184",
+      "engine": "Playwright WebKit",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15",
+      "sourceButton": "8 feeds connected",
+      "responses": [
+        {
+          "path": "/api/feed",
+          "query": "kind=earthquakes",
+          "http": 200,
+          "status": "live",
+          "items": 237,
+          "source": "USGS Earthquake Hazards Program",
+          "updatedAt": "2026-12-26T02:51:37.190Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=news",
+          "http": 200,
+          "status": "live",
+          "items": 23,
+          "source": "BBC World News",
+          "updatedAt": "2026-12-26T02:51:37.132Z"
+        },
+        {
+          "path": "/api/markets",
+          "query": "",
+          "http": 200,
+          "status": "live",
+          "items": 3,
+          "source": "Coinbase Exchange",
+          "updatedAt": "2026-12-26T02:51:36.990Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=events",
+          "http": 200,
+          "status": "live",
+          "items": 100,
+          "source": "NASA EONET",
+          "updatedAt": "2026-12-26T02:51:39.056Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=cameras&region=london",
+          "http": 200,
+          "status": "live",
+          "items": 889,
+          "source": "Transport for London JamCams",
+          "updatedAt": "2026-12-26T02:51:37.334Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=cameras&region=california",
+          "http": 200,
+          "status": "live",
+          "items": 1666,
+          "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+          "updatedAt": "2026-12-26T02:51:39.475Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=flights&lat=40.7&lon=-74",
+          "http": 200,
+          "status": "live",
+          "items": 242,
+          "source": "adsb.fi community ADS-B network",
+          "updatedAt": "2026-12-26T02:51:52.520Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=iss",
+          "http": 200,
+          "status": "live",
+          "items": 1,
+          "source": "Where the ISS at?",
+          "updatedAt": "2026-12-26T02:51:53.548Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=flightRoute&q=AMX410",
+          "http": 200,
+          "status": "available",
+          "items": 0,
+          "source": "VRS standing data via adsb.lol",
+          "updatedAt": "2026-12-26T02:51:54.944Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=flights&lat=40.7&lon=-74",
+          "http": 200,
+          "status": "live",
+          "items": 243,
+          "source": "adsb.fi community ADS-B network",
+          "updatedAt": "2026-12-26T02:52:00.660Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=iss",
+          "http": 200,
+          "status": "live",
+          "items": 1,
+          "source": "Where the ISS at?",
+          "updatedAt": "2026-12-26T02:52:02.001Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=flights&lat=40.7&lon=-74",
+          "http": 200,
+          "status": "live",
+          "items": 241,
+          "source": "adsb.fi community ADS-B network",
+          "updatedAt": "2026-12-26T02:52:08.680Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=iss",
+          "http": 200,
+          "status": "live",
+          "items": 1,
+          "source": "Where the ISS at?",
+          "updatedAt": "2026-12-26T02:52:11.027Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=iss",
+          "http": 200,
+          "status": "live",
+          "items": 1,
+          "source": "Where the ISS at?",
+          "updatedAt": "2026-12-26T02:52:17.752Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=flights&lat=40.7&lon=-74",
+          "http": 200,
+          "status": "live",
+          "items": 239,
+          "source": "adsb.fi community ADS-B network",
+          "updatedAt": "2026-12-26T02:52:18.104Z"
+        },
+        {
+          "path": "/api/feed",
+          "query": "kind=flights&lat=51.5&lon=-0.12",
+          "http": 200,
+          "status": "live",
+          "items": 34,
+          "source": "adsb.fi community ADS-B network",
+          "updatedAt": "2026-12-26T02:52:23.492Z"
+        }
+      ],
+      "realAircraftCoordinateChanges": 219,
+      "sharedAircraft": 235,
+      "renderedBetweenReportMotion": {
+        "first": {
+          "at": 1798253518792,
+          "diagnostics": {
+            "flightPaths": "0",
+            "flightTrailRenderer": "maplibre",
+            "pixelRatio": "1",
+            "renderingMode": "auto-hardware",
+            "softwareRenderer": "false",
+            "renderWidth": "1040",
+            "renderHeight": "840",
+            "renderCount": "98",
+            "motionUpdates": "22",
+            "staticUpdates": "1",
+            "motionErrors": "0",
+            "issUpdates": "2",
+            "renderedMotionSample": "{\"id\":\"0d112d\",\"lon\":-74.1178035736084,\"lat\":40.76594902435784,\"heading\":205.48,\"mode\":\"estimated\",\"screenX\":308.61708913809724,\"screenY\":411.934971857544,\"source\":\"rendered\"}",
+            "trackedAircraft": "188",
+            "visibleAircraft": "7",
+            "estimatedAircraft": "7",
+            "staleAircraft": "0",
+            "reducedMotion": "false",
+            "catalogLoaded": "false",
+            "lastMotionAt": "1798253517849",
+            "motionSample": "{\"id\":\"0d112d\",\"lon\":-74.11793429458714,\"lat\":40.76575837500935,\"mode\":\"estimated\",\"sourceLon\":-74.115906,\"sourceLat\":40.768982,\"sourceTime\":1798253511674,\"speedKnots\":165.1,\"heading\":205.48,\"ageMs\":6175,\"screenX\":308.42671291447346,\"screenY\":412.3015667607387}",
+            "cameraCount": "14",
+            "selectedAircraft": "{\"id\":\"0d112d\",\"x\":308.42671291447346,\"y\":412.3015667607387}"
+          },
+          "motion": {
+            "id": "0d112d",
+            "lon": -74.11793429458714,
+            "lat": 40.76575837500935,
+            "mode": "estimated",
+            "sourceLon": -74.115906,
+            "sourceLat": 40.768982,
+            "sourceTime": 1798253511674,
+            "speedKnots": 165.1,
+            "heading": 205.48,
+            "ageMs": 6175,
+            "screenX": 308.42671291447346,
+            "screenY": 412.3015667607387
+          },
+          "rendered": {
+            "id": "0d112d",
+            "lon": -74.1178035736084,
+            "lat": 40.76594902435784,
+            "heading": 205.48,
+            "mode": "estimated",
+            "screenX": 308.61708913809724,
+            "screenY": 411.934971857544,
+            "source": "rendered"
+          }
+        },
+        "second": {
+          "at": 1798253519215,
+          "diagnostics": {
+            "flightPaths": "0",
+            "flightTrailRenderer": "maplibre",
+            "pixelRatio": "1",
+            "renderingMode": "auto-hardware",
+            "softwareRenderer": "false",
+            "renderWidth": "1040",
+            "renderHeight": "840",
+            "renderCount": "110",
+            "motionUpdates": "28",
+            "staticUpdates": "1",
+            "motionErrors": "0",
+            "issUpdates": "2",
+            "renderedMotionSample": "{\"id\":\"0d112d\",\"lon\":-74.1183614730835,\"lat\":40.76510393154848,\"heading\":205.48,\"mode\":\"estimated\",\"screenX\":307.80458913809724,\"screenY\":413.55997185752034,\"source\":\"rendered\"}",
+            "trackedAircraft": "188",
+            "visibleAircraft": "7",
+            "estimatedAircraft": "7",
+            "staleAircraft": "0",
+            "reducedMotion": "false",
+            "catalogLoaded": "false",
+            "lastMotionAt": "1798253518884",
+            "motionSample": "{\"id\":\"0d112d\",\"lon\":-74.11838331288118,\"lat\":40.76504469066518,\"mode\":\"estimated\",\"sourceLon\":-74.115906,\"sourceLat\":40.768982,\"sourceTime\":1798253511674,\"speedKnots\":165.1,\"heading\":205.48,\"ageMs\":7210,\"screenX\":307.7727826274104,\"screenY\":413.6738833466929}",
+            "cameraCount": "14",
+            "selectedAircraft": "{\"id\":\"0d112d\",\"x\":307.82648651772547,\"y\":413.5611814477141}"
+          },
+          "motion": {
+            "id": "0d112d",
+            "lon": -74.11838331288118,
+            "lat": 40.76504469066518,
+            "mode": "estimated",
+            "sourceLon": -74.115906,
+            "sourceLat": 40.768982,
+            "sourceTime": 1798253511674,
+            "speedKnots": 165.1,
+            "heading": 205.48,
+            "ageMs": 7210,
+            "screenX": 307.7727826274104,
+            "screenY": 413.6738833466929
+          },
+          "rendered": {
+            "id": "0d112d",
+            "lon": -74.1183614730835,
+            "lat": 40.76510393154848,
+            "heading": 205.48,
+            "mode": "estimated",
+            "screenX": 307.80458913809724,
+            "screenY": 413.55997185752034,
+            "source": "rendered"
+          }
+        },
+        "screenDistancePixels": 1.8168052316974288
+      },
+      "regionSwitch": {
+        "region": "London",
+        "http": 200,
+        "status": "live",
+        "items": 34,
+        "source": "adsb.fi community ADS-B network"
+      },
+      "pageErrors": [],
+      "limitations": [
+        "Linux WebKit is the Safari engine, not a physical iPhone or macOS Safari installation.",
+        "Between-report display positions are estimates from received reports, not extra measured ADS-B observations.",
+        "Diagnostic timestamps publish about once per second and must not be treated as measured aircraft velocity."
+      ],
+      "passed": true
+    },
+    "4k-rendering-check": {
+      "url": "http://127.0.0.1:4184",
+      "engine": "WebKit",
+      "screens": {
+        "desktop4k": {
+          "cssWidth": 1920,
+          "cssHeight": 1080,
+          "width": 3840,
+          "height": 2160,
+          "dpr": 2,
+          "renderingMode": "unidentified",
+          "aircraftModel": "3d-model",
+          "effectiveQuality": "4k",
+          "basemap": "ready",
+          "cameraMarkers": "0",
+          "cameraClusters": "0",
+          "shownAircraft": "55",
+          "inViewAircraft": "234",
+          "renderCount": "44",
+          "view": "{\"lon\":-74,\"lat\":40.70000000000007,\"height\":1049999.9999980798,\"heading\":360,\"pitch\":-90}",
+          "bufferWidth": "3840",
+          "bufferHeight": "2160",
+          "quality": "4k",
+          "nearbyModels": "0",
+          "aircraftIcons": "244",
+          "tilesLoaded": "true",
+          "aircraft": "244",
+          "cameraMode": "orbit",
+          "selectedVisual": "none",
+          "terrainGrid": "full",
+          "trailSegments": "0"
+        },
+        "city4k": {
+          "cssWidth": 1920,
+          "cssHeight": 1080,
+          "width": 3840,
+          "height": 2160,
+          "dpr": 2,
+          "renderingMode": "unidentified",
+          "aircraftModel": "3d-model",
+          "effectiveQuality": "4k",
+          "basemap": "ready",
+          "cameraMarkers": "0",
+          "cameraClusters": "0",
+          "shownAircraft": "0",
+          "inViewAircraft": "0",
+          "renderCount": "102",
+          "view": "{\"lon\":-74.00597000000003,\"lat\":40.71427,\"height\":14999.999999996258,\"heading\":360,\"pitch\":-90}",
+          "bufferWidth": "3840",
+          "bufferHeight": "2160",
+          "quality": "4k",
+          "nearbyModels": "0",
+          "aircraftIcons": "244",
+          "tilesLoaded": "true",
+          "aircraft": "244",
+          "cameraMode": "orbit",
+          "selectedVisual": "none",
+          "terrainGrid": "full",
+          "trailSegments": "0"
+        },
+        "speed": {
+          "cssWidth": 1920,
+          "cssHeight": 1080,
+          "width": 1920,
+          "height": 1080,
+          "dpr": 2,
+          "renderingMode": "unidentified",
+          "aircraftModel": "3d-model",
+          "effectiveQuality": "speed",
+          "basemap": "ready",
+          "cameraMarkers": "0",
+          "cameraClusters": "0",
+          "shownAircraft": "0",
+          "inViewAircraft": "0",
+          "renderCount": "104",
+          "view": "{\"lon\":-74.00597000000003,\"lat\":40.71427,\"height\":14999.999999996258,\"heading\":360,\"pitch\":-90}",
+          "bufferWidth": "1920",
+          "bufferHeight": "1080",
+          "quality": "speed",
+          "nearbyModels": "0",
+          "aircraftIcons": "242",
+          "tilesLoaded": "false",
+          "aircraft": "242",
+          "cameraMode": "orbit",
+          "selectedVisual": "none",
+          "terrainGrid": "full",
+          "trailSegments": "0"
+        },
+        "retinaPhone": {
+          "cssWidth": 390,
+          "cssHeight": 844,
+          "width": 1170,
+          "height": 2532,
+          "dpr": 3,
+          "renderingMode": "unidentified",
+          "aircraftModel": "3d-model",
+          "effectiveQuality": "native",
+          "basemap": "ready",
+          "cameraMarkers": "0",
+          "cameraClusters": "0",
+          "shownAircraft": "17",
+          "inViewAircraft": "201",
+          "renderCount": "34",
+          "view": "{\"lon\":-74,\"lat\":40.70000000000007,\"height\":1049999.9999980798,\"heading\":360,\"pitch\":-90}",
+          "bufferWidth": "1170",
+          "bufferHeight": "2532",
+          "quality": "native",
+          "nearbyModels": "0",
+          "aircraftIcons": "242",
+          "tilesLoaded": "true",
+          "aircraft": "242",
+          "cameraMode": "orbit",
+          "selectedVisual": "none",
+          "terrainGrid": "full",
+          "trailSegments": "0"
+        }
+      },
+      "errors": [],
+      "passed": true,
+      "cityDetailTiles": [
+        [
+          14,
+          6159,
+          4823
+        ]
+      ],
+      "cityMapDelta": 58.22,
+      "sourceFlightTime": "Sat, 26 Dec 2026 02:50:47 GMT"
+    },
+    "safari-hosted-fallback-check": {
+      "base": "http://127.0.0.1:4184",
+      "engine": "Playwright WebKit",
+      "localHtmlReplies": 8,
+      "hostedResponses": [
+        {
+          "feed": "earthquakes",
+          "http": 200,
+          "status": "live",
+          "items": 236,
+          "source": "USGS Earthquake Hazards Program",
+          "cors": "*"
+        },
+        {
+          "feed": "news",
+          "http": 200,
+          "status": "live",
+          "items": 23,
+          "source": "BBC World News",
+          "cors": "*"
+        },
+        {
+          "feed": "markets",
+          "http": 200,
+          "status": "live",
+          "items": 3,
+          "source": "Coinbase Exchange",
+          "cors": "*"
+        },
+        {
+          "feed": "flights",
+          "http": 200,
+          "status": "live",
+          "items": 244,
+          "source": "adsb.fi community ADS-B network",
+          "cors": "*"
+        },
+        {
+          "feed": "cameras:london",
+          "http": 200,
+          "status": "live",
+          "items": 889,
+          "source": "Transport for London JamCams",
+          "cors": "*"
+        },
+        {
+          "feed": "events",
+          "http": 200,
+          "status": "live",
+          "items": 100,
+          "source": "NASA EONET",
+          "cors": "*"
+        },
+        {
+          "feed": "iss",
+          "http": 200,
+          "status": "live",
+          "items": 1,
+          "source": "Where the ISS at?",
+          "cors": "*"
+        },
+        {
+          "feed": "cameras:california",
+          "http": 200,
+          "status": "live",
+          "items": 1666,
+          "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+          "cors": "*"
+        }
+      ],
+      "sourceButton": "8 feeds connected",
+      "pageErrors": [],
+      "passed": true,
+      "fixture": "Only local API functions are replaced by HTML. Public observation payloads and cross-origin responses are genuine."
+    },
+    "camera-wall-check:webkit": {
+      "engine": "webkit",
+      "version": "26.5",
+      "capabilities": {
+        "recorder": false,
+        "videoCapture": false,
+        "canvasCapture": true,
+        "nativeHls": false,
+        "hlsJsLoaded": true
+      },
+      "simultaneous": [
+        {
+          "before": {
+            "time": 17.473478874,
+            "frames": 13
+          },
+          "after": {
+            "time": 17.952926841,
+            "frames": 27
+          }
+        },
+        {
+          "before": {
+            "time": 8.659463409,
+            "frames": 12
+          },
+          "after": {
+            "time": 9.138903394,
+            "frames": 27
+          }
+        },
+        {
+          "before": {
+            "time": 7.904532643,
+            "frames": 32
+          },
+          "after": {
+            "time": 8.383401656,
+            "frames": 46
+          }
+        }
+      ],
+      "checks": [
+        "Real WLNG frame and time progression, native HLS capability False, HLS.js fetched True",
+        "Recording disabled with explanation. Missing MediaRecorder",
+        "A failed custom-camera write rolls back the new wall slot and preserves the form",
+        "Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion",
+        "Wall chooser, real polar snapshots, video and Grid presentation",
+        "16 sources, 13 actual images, 3 independent advancing HLS videos, 17th source refused",
+        "Freed wall slot reused without replacing other cameras, unmounted players"
+      ],
+      "errors": [],
+      "playback": {}
+    },
+    "flight-navigation-check:webkit": {
+      "engine": "webkit",
+      "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+      "errors": [],
+      "checks": [
+        "Only the selected callsign is looked up. A late cancelled result cannot overwrite a later selection",
+        "Rapid presses and keyboard zoom preserve the aircraft anchor. Hover shows reported readings",
+        "Hiding and restoring the list preserves selection and transfers keyboard focus",
+        "One dashed great circle, two visible endpoint labels and Escape back to the previous flight zoom",
+        "Drag and arrow keys release Follow. Recenter returns without scanning the abandoned viewport",
+        "Single and repeated wheel zooms preserve the distant aircraft's scan, marker and Follow control",
+        "Failed lookup retries. Pacific arc, aircraft, labels and search survive rotation and restore the globe projection",
+        "Phone route view, both endpoint labels, return, fold and expand keep the selected aircraft exposed",
+        "All five flight controls fit and respond on short screens. Full readings remain available in Details",
+        "At zoom 13 Follow stays centred on one report, holds at 15 seconds and preserves the painted marker"
+      ],
+      "zoomAnchors": {
+        "initial": [
+          296.0000000001419,
+          414.99999999990064
+        ],
+        "buttons": [
+          295.99999999909176,
+          414.9999999992053
+        ],
+        "keyboard": [
+          295.99999999903497,
+          415.0000000032357
+        ]
+      },
+      "route": {
+        "curvePixels": 212,
+        "chordPixels": 0,
+        "endpoints": [
+          {
+            "x": 478,
+            "y": 451.34490966796875,
+            "text": "IST",
+            "clear": true
+          },
+          {
+            "x": 114.92054748535156,
+            "y": 454.2724304199219,
+            "text": "JFK",
+            "clear": true
+          }
+        ]
+      },
+      "wheelZoom": {
+        "before": [
+          296.0000000001136,
+          415.0000000003406
+        ],
+        "after": [
+          295.99999999540194,
+          414.9999999968211
+        ],
+        "afterBurst": [
+          295.99999998532587,
+          415.00000000193006
+        ],
+        "regions": [
+          [
+            40.7,
+            -74
+          ]
+        ]
+      },
+      "date-line": {
+        "ends": {
+          "HKG": {
+            "x": 98,
+            "y": 586,
+            "label": [
+              80,
+              618,
+              117,
+              642
+            ],
+            "clear": "CANVAS"
+          },
+          "JFK": {
+            "x": 494,
+            "y": 536,
+            "label": [
+              476,
+              568,
+              513,
+              592
+            ],
+            "clear": "CANVAS"
+          }
+        },
+        "canvas": [
+          66,
+          76,
+          946,
+          776
+        ],
+        "card": [
+          526,
+          155,
+          868,
+          303
+        ],
+        "arcPixels": 944,
+        "repeatedPixels": 0
+      },
+      "date-line-320": {
+        "ends": {
+          "HKG": {
+            "x": 126,
+            "y": 234,
+            "label": [
+              107,
+              178,
+              145,
+              202
+            ],
+            "clear": "CANVAS"
+          },
+          "JFK": {
+            "x": 248,
+            "y": 219,
+            "label": [
+              230,
+              162,
+              267,
+              187
+            ],
+            "clear": "CANVAS"
+          }
+        },
+        "canvas": [
+          0,
+          106,
+          320,
+          516
+        ],
+        "card": [
+          8,
+          258,
+          312,
+          406
+        ],
+        "arcPixels": 228,
+        "repeatedPixels": 0,
+        "basemapCoverage": {
+          "HKG": 1.0,
+          "JFK": 1.0
+        }
+      },
+      "date-line-844": {
+        "ends": {
+          "HKG": {
+            "x": 248,
+            "y": 201,
+            "label": [
+              230,
+              145,
+              267,
+              169
+            ],
+            "clear": "CANVAS"
+          },
+          "JFK": {
+            "x": 371,
+            "y": 186,
+            "label": [
+              352,
+              130,
+              390,
+              154
+            ],
+            "clear": "CANVAS"
+          }
+        },
+        "canvas": [
+          0,
+          60,
+          844,
+          338
+        ],
+        "card": [
+          491,
+          68,
+          836,
+          216
+        ],
+        "arcPixels": 234,
+        "repeatedPixels": 0,
+        "basemapCoverage": {
+          "HKG": 1.0,
+          "JFK": 1.0
+        }
+      },
+      "phone-route": {
+        "curvePixels": 171,
+        "chordPixels": 0,
+        "endpoints": [
+          {
+            "x": 342,
+            "y": 373.6301574707031,
+            "text": "IST",
+            "clear": true
+          },
+          {
+            "x": 48.7435188293457,
+            "y": 375.99468994140625,
+            "text": "JFK",
+            "clear": true
+          }
+        ]
+      },
+      "follow": [
+        {
+          "elapsed": 2,
+          "point": [
+            295.99999999545867,
+            414.99999999545867
+          ],
+          "sample": {
+            "id": "4ba947",
+            "lon": -74.03866365134581,
+            "lat": 41.92590919140411,
+            "mode": "estimated",
+            "sourceLon": -74.038738,
+            "sourceLat": 41.927902,
+            "sourceTime": 1798241287977,
+            "speedKnots": 432.2,
+            "heading": 178.41,
+            "ageMs": 2497,
+            "screenX": 230.86622460683188,
+            "screenY": 370.2069487494514
+          }
+        },
+        {
+          "elapsed": 5,
+          "point": [
+            295.99999999523163,
+            414.99999999523163
+          ],
+          "sample": {
+            "id": "4ba947",
+            "lon": -74.0384399622435,
+            "lat": 41.919912776082086,
+            "mode": "estimated",
+            "sourceLon": -74.038738,
+            "sourceLat": 41.927902,
+            "sourceTime": 1798241287977,
+            "speedKnots": 432.2,
+            "heading": 178.41,
+            "ageMs": 5497,
+            "screenX": 232.60616693042573,
+            "screenY": 432.8966794829142
+          }
+        },
+        {
+          "elapsed": 10,
+          "point": [
+            295.99999999545867,
+            414.9999999947775
+          ],
+          "sample": {
+            "id": "4ba947",
+            "lon": -74.03806724047763,
+            "lat": 41.9099187495809,
+            "mode": "estimated",
+            "sourceLon": -74.038738,
+            "sourceLat": 41.927902,
+            "sourceTime": 1798241287977,
+            "speedKnots": 432.2,
+            "heading": 178.41,
+            "ageMs": 10497,
+            "screenX": 234.34252331052508,
+            "screenY": 495.47487560680935
+          }
+        },
+        {
+          "elapsed": 15,
+          "point": [
+            295.99999999545867,
+            414.9999999961399
+          ],
+          "sample": {
+            "id": "4ba947",
+            "lon": -74.03773166712432,
+            "lat": 41.900918128282704,
+            "mode": "stale",
+            "sourceLon": -74.038738,
+            "sourceLat": 41.927902,
+            "sourceTime": 1798241287977,
+            "speedKnots": 432.2,
+            "heading": 178.41,
+            "ageMs": 15497,
+            "screenX": 233.90971293449402,
+            "screenY": 479.9003242254257
+          }
+        },
+        {
+          "elapsed": 19,
+          "point": [
+            295.99999999545867,
+            414.9999999961399
+          ],
+          "sample": {
+            "id": "4ba947",
+            "lon": -74.03773166712432,
+            "lat": 41.900918128282704,
+            "mode": "stale",
+            "sourceLon": -74.038738,
+            "sourceLat": 41.927902,
+            "sourceTime": 1798241287977,
+            "speedKnots": 432.2,
+            "heading": 178.41,
+            "ageMs": 19497,
+            "screenX": 233.90971293449402,
+            "screenY": 479.9003242254257
+          }
+        }
+      ],
+      "selectedRingPixels": 455,
+      "passed": true
+    },
+    "camera-recording-check": {
+      "clips": {
+        "Atlas": {
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "96",
+          "alpha_mode": null,
+          "playback": {
+            "chromium": {
+              "endTime": 5.627,
+              "duration": 5.627,
+              "seek": {
+                "target": 2.8135,
+                "actual": 2.8135,
+                "readyState": 4
+              },
+              "frames": 96,
+              "samples": 27
+            },
+            "webkit": {
+              "endTime": 5.67,
+              "duration": 5.627,
+              "seek": {
+                "target": 2.835,
+                "actual": 2.835,
+                "readyState": 4
+              },
+              "frames": 96,
+              "samples": 27
+            }
+          }
+        },
+        "3D": {
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "58",
+          "alpha_mode": null,
+          "playback": {
+            "chromium": {
+              "endTime": 1.923,
+              "duration": 1.923,
+              "seek": {
+                "target": 0.9615,
+                "actual": 0.9615,
+                "readyState": 4
+              },
+              "frames": 58,
+              "samples": 9
+            },
+            "webkit": {
+              "endTime": 1.98,
+              "duration": 1.923,
+              "seek": {
+                "target": 0.99,
+                "actual": 0.99,
+                "readyState": 4
+              },
+              "frames": 58,
+              "samples": 9
+            }
+          }
+        }
+      },
+      "errors": [],
+      "passed": [
+        "Escape, close and navigation preserve the active Atlas recording",
+        "Backup remains usable, restoration waits for the recording to finish",
+        "Atlas clip plays start to end in chromium: {'endTime': 5.627, 'duration': 5.627, 'seek': {'target': 2.8135, 'actual': 2.8135, 'readyState': 4}, 'frames': 96, 'samples': 27}",
+        "Atlas clip plays start to end in webkit: {'endTime': 5.67, 'duration': 5.627, 'seek': {'target': 2.835, 'actual': 2.835, 'readyState': 4}, 'frames': 96, 'samples': 27}",
+        "Atlas downloaded and decoded {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '96', 'alpha_mode': None, 'playback': {'chromium': {'endTime': 5.627, 'duration': 5.627, 'seek': {'target': 2.8135, 'actual': 2.8135, 'readyState': 4}, 'frames': 96, 'samples': 27}, 'webkit': {'endTime': 5.67, 'duration': 5.627, 'seek': {'target': 2.835, 'actual': 2.835, 'readyState': 4}, 'frames': 96, 'samples': 27}}}",
+        "Selected camera survives Atlas → 3D and recording locks the map and source switches",
+        "3D clip plays start to end in chromium: {'endTime': 1.923, 'duration': 1.923, 'seek': {'target': 0.9615, 'actual': 0.9615, 'readyState': 4}, 'frames': 58, 'samples': 9}",
+        "3D clip plays start to end in webkit: {'endTime': 1.98, 'duration': 1.923, 'seek': {'target': 0.99, 'actual': 0.99, 'readyState': 4}, 'frames': 58, 'samples': 9}",
+        "3D downloaded and decoded {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '58', 'alpha_mode': None, 'playback': {'chromium': {'endTime': 1.923, 'duration': 1.923, 'seek': {'target': 0.9615, 'actual': 0.9615, 'readyState': 4}, 'frames': 58, 'samples': 9}, 'webkit': {'endTime': 1.98, 'duration': 1.923, 'seek': {'target': 0.99, 'actual': 0.99, 'readyState': 4}, 'frames': 58, 'samples': 9}}}",
+        "Camera is playable again on return to Atlas"
+      ]
+    },
+    "camera-recording-check:phone": {
+      "clips": {
+        "Atlas": {
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "92",
+          "alpha_mode": null,
+          "playback": {
+            "chromium": {
+              "endTime": 4.136,
+              "duration": 4.136,
+              "seek": {
+                "target": 2.068,
+                "actual": 2.068,
+                "readyState": 4
+              },
+              "frames": 92,
+              "samples": 21
+            },
+            "webkit": {
+              "endTime": 4.136,
+              "duration": 4.136,
+              "seek": {
+                "target": 2.068,
+                "actual": 2.068,
+                "readyState": 4
+              },
+              "frames": 91,
+              "samples": 21
+            }
+          }
+        }
+      },
+      "errors": [],
+      "passed": [
+        "Escape, close and navigation preserve the active Atlas recording",
+        "Backup remains usable, restoration waits for the recording to finish",
+        "Atlas keeps picture and Stop action together on the phone {'video': 1, 'stop': 1}",
+        "Atlas clip plays start to end in chromium: {'endTime': 4.136, 'duration': 4.136, 'seek': {'target': 2.068, 'actual': 2.068, 'readyState': 4}, 'frames': 92, 'samples': 21}",
+        "Atlas clip plays start to end in webkit: {'endTime': 4.136, 'duration': 4.136, 'seek': {'target': 2.068, 'actual': 2.068, 'readyState': 4}, 'frames': 91, 'samples': 21}",
+        "Atlas downloaded and decoded {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '92', 'alpha_mode': None, 'playback': {'chromium': {'endTime': 4.136, 'duration': 4.136, 'seek': {'target': 2.068, 'actual': 2.068, 'readyState': 4}, 'frames': 92, 'samples': 21}, 'webkit': {'endTime': 4.136, 'duration': 4.136, 'seek': {'target': 2.068, 'actual': 2.068, 'readyState': 4}, 'frames': 91, 'samples': 21}}}",
+        "Selected camera survives Atlas → 3D and recording locks the map and source switches",
+        "3D keeps picture and Stop action together on the phone {'video': 1, 'stop': 1}"
+      ]
+    },
+    "camera-wall-check": {
+      "capabilities": {
+        "recorder": true,
+        "videoCapture": true,
+        "canvasCapture": true,
+        "nativeHls": true,
+        "hlsJsLoaded": true
+      },
+      "simultaneous": [
+        {
+          "before": {
+            "time": 25.908915,
+            "frames": 192
+          },
+          "after": {
+            "time": 27.288602,
+            "frames": 205
+          }
+        },
+        {
+          "before": {
+            "time": 9.5992,
+            "frames": 144
+          },
+          "after": {
+            "time": 10.9782,
+            "frames": 160
+          }
+        },
+        {
+          "before": {
+            "time": 11.3071,
+            "frames": 107
+          },
+          "after": {
+            "time": 12.6862,
+            "frames": 121
+          }
+        }
+      ],
+      "checks": [
+        "Real WLNG frame and time progression, native HLS capability True, HLS.js fetched True",
+        "Protected in-progress recording and decoded downloaded clip {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '67'}",
+        "Wall clip plays start to end in chromium: {'endTime': 5.827, 'duration': 5.827, 'seek': {'target': 2.9135, 'actual': 2.9135, 'readyState': 4}, 'frames': 67, 'samples': 30}",
+        "Wall clip plays start to end in webkit: {'endTime': 5.883, 'duration': 5.827, 'seek': {'target': 2.9415, 'actual': 2.9415, 'readyState': 4}, 'frames': 67, 'samples': 28}",
+        "A failed custom-camera write rolls back the new wall slot and preserves the form",
+        "Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion",
+        "Wall chooser, real polar snapshots, video and Grid presentation",
+        "16 sources, 13 actual images, 3 independent advancing HLS videos, 17th source refused",
+        "Freed wall slot reused without replacing other cameras, unmounted players"
+      ],
+      "errors": [],
+      "playback": {
+        "chromium": {
+          "endTime": 5.827,
+          "duration": 5.827,
+          "seek": {
+            "target": 2.9135,
+            "actual": 2.9135,
+            "readyState": 4
+          },
+          "frames": 67,
+          "samples": 30
+        },
+        "webkit": {
+          "endTime": 5.883,
+          "duration": 5.827,
+          "seek": {
+            "target": 2.9415,
+            "actual": 2.9415,
+            "readyState": 4
+          },
+          "frames": 67,
+          "samples": 28
+        }
+      }
+    },
+    "camera-wall-check:canvas": {
+      "capabilities": {
+        "recorder": true,
+        "videoCapture": false,
+        "canvasCapture": true,
+        "nativeHls": true,
+        "hlsJsLoaded": true
+      },
+      "simultaneous": [
+        {
+          "before": {
+            "time": 26.555363,
+            "frames": 202
+          },
+          "after": {
+            "time": 28.344192,
+            "frames": 220
+          }
+        },
+        {
+          "before": {
+            "time": 10.1066,
+            "frames": 105
+          },
+          "after": {
+            "time": 11.8918,
+            "frames": 118
+          }
+        },
+        {
+          "before": {
+            "time": 11.1537,
+            "frames": 197
+          },
+          "after": {
+            "time": 12.9006,
+            "frames": 210
+          }
+        }
+      ],
+      "checks": [
+        "Real WLNG frame and time progression, native HLS capability True, HLS.js fetched True",
+        "Protected in-progress recording and decoded downloaded clip {'codec_name': 'vp8', 'width': 1280, 'height': 720, 'nb_read_frames': '67'}",
+        "Wall clip plays start to end in chromium: {'endTime': 8.106, 'duration': 8.106, 'seek': {'target': 4.053, 'actual': 4.053, 'readyState': 4}, 'frames': 67, 'samples': 41}",
+        "Wall clip plays start to end in webkit: {'endTime': 8.106, 'duration': 8.106, 'seek': {'target': 4.053, 'actual': 4.053, 'readyState': 4}, 'frames': 66, 'samples': 40}",
+        "A failed custom-camera write rolls back the new wall slot and preserves the form",
+        "Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion",
+        "Wall chooser, real polar snapshots, video and Grid presentation",
+        "16 sources, 13 actual images, 3 independent advancing HLS videos, 17th source refused",
+        "Freed wall slot reused without replacing other cameras, unmounted players"
+      ],
+      "errors": [],
+      "playback": {
+        "chromium": {
+          "endTime": 8.106,
+          "duration": 8.106,
+          "seek": {
+            "target": 4.053,
+            "actual": 4.053,
+            "readyState": 4
+          },
+          "frames": 67,
+          "samples": 41
+        },
+        "webkit": {
+          "endTime": 8.106,
+          "duration": 8.106,
+          "seek": {
+            "target": 4.053,
+            "actual": 4.053,
+            "readyState": 4
+          },
+          "frames": 66,
+          "samples": 40
+        }
+      }
+    },
+    "director-edit-record-check": {
+      "errors": [],
+      "checks": [
+        "Capture, rename, reframe, edit duration, reorder and export",
+        "Delete, reject invalid view, cancel replacement, import with confirmation and reload",
+        "Record real Cesium frames through a two-scene transition and decode the downloaded movie",
+        "Downloaded Director clip has valid alpha and timestamps, and plays start to end in Chromium and WebKit"
+      ],
+      "passed": true,
+      "clip": {
+        "codec_name": "vp8",
+        "width": 1418,
+        "height": 1080,
+        "nb_read_frames": "64",
+        "bytes": 1296692
+      },
+      "compatibility": {
+        "alphaMode": null,
+        "videoFrames": 64,
+        "audioPackets": 0,
+        "videoDuration": 8.163,
+        "audioDuration": null
+      },
+      "playback": {
+        "chromium": {
+          "endTime": 8.164,
+          "duration": 8.164,
+          "seek": {
+            "target": 4.082,
+            "actual": 4.082,
+            "readyState": 4
+          },
+          "frames": 64,
+          "samples": 42
+        },
+        "webkit": {
+          "endTime": 8.164,
+          "duration": 8.164,
+          "seek": {
+            "target": 4.082,
+            "actual": 4.082,
+            "readyState": 4
+          },
+          "frames": 63,
+          "samples": 40
+        }
+      }
+    }
+  }
+}

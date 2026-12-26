@@ -1,0 +1,306 @@
+{
+  "flightChanges": "dca569a4e2a43964cead46853673a8a41ef151bc",
+  "baseline": "2eebb6aa1bc33d9bff18085c877f499bf22cf0ec",
+  "environment": {
+    "node": "v24.22.1",
+    "typescript": "Version 5.9.3",
+    "python": "3.12.14",
+    "playwright": "1.62.0",
+    "Pillow": "13.0.0",
+    "rendering": "Linux, Mesa software WebGL. The isolated A–B comparison uses Chromium SwiftShader."
+  },
+  "startedAtUTC": "Sat Dec 26 01:43:47 UTC 2026",
+  "npx tsc --noEmit": {
+    "exit": 0,
+    "diagnostics": []
+  },
+  "npm test": {
+    "tests": 314,
+    "suites": 0,
+    "pass": 314,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 2910.162043
+  },
+  "npm run build": {
+    "exit": 0,
+    "viteSeconds": 12.27,
+    "viteSizeLines": [
+      "dist/assets/index-CqcWGMcI.js                                 18.93 kB │ gzip:   7.46 kB",
+      "dist/assets/ImmersiveGlobe-F3rjmH9m.js                        42.11 kB │ gzip:  15.51 kB",
+      "dist/assets/ImmersiveWorkspace-157h7g90.js                    98.63 kB │ gzip:  30.61 kB",
+      "dist/assets/index-D9gOI2iT.js                                411.12 kB │ gzip: 133.73 kB",
+      "dist/assets/hls-39WTWagW.js                                  596.60 kB │ gzip: 186.63 kB",
+      "dist/assets/deckFlightTrails-pApFIwuq.js                     784.21 kB │ gzip: 222.31 kB",
+      "dist/assets/WorldMap-D-8H8-L0.js                           1,116.38 kB │ gzip: 305.39 kB"
+    ]
+  },
+  "node scripts/verify_catalog.js --lookup dist": {
+    "uniqueRecords": 323540,
+    "bytes": 19314481,
+    "totals": [
+      {
+        "zoom": 0,
+        "tiles": 1,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 1,
+        "tiles": 4,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 2,
+        "tiles": 16,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 3,
+        "tiles": 52,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 4,
+        "tiles": 151,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 5,
+        "tiles": 413,
+        "places": 237174,
+        "airports": 86366
+      },
+      {
+        "zoom": 6,
+        "tiles": 1146,
+        "places": 237174,
+        "airports": 86366
+      }
+    ],
+    "lookup": {
+      "records": 323540,
+      "aliases": 486321,
+      "buckets": 2039,
+      "bytes": 52026308,
+      "medianBytes": 22694,
+      "maxBytes": 118602
+    },
+    "auditMs": 8104
+  },
+  "bundleComparison": {
+    "note": "Sizes are bytes, compressed one file at a time with gzip level 6. The JavaScript sum includes lazy modules. It does not include static Cesium workers, models or imagery.",
+    "baseline": {
+      "index": {
+        "asset": "index-CvRwujQ-.js",
+        "bytes": 395714,
+        "gzipBytes": 127975
+      },
+      "WorldMap": {
+        "asset": "WorldMap-CBt4Xcm5.js",
+        "bytes": 1107782,
+        "gzipBytes": 301358
+      },
+      "ImmersiveGlobe": {
+        "asset": "ImmersiveGlobe-CGlXHDVG.js",
+        "bytes": 33348,
+        "gzipBytes": 12301
+      },
+      "ImmersiveWorkspace": {
+        "asset": "ImmersiveWorkspace-CxE-kaBB.js",
+        "bytes": 97175,
+        "gzipBytes": 29868
+      },
+      "deckFlightTrails": {
+        "asset": "deckFlightTrails-E3ZSVxM-.js",
+        "bytes": 784205,
+        "gzipBytes": 221730
+      },
+      "hls": {
+        "asset": "hls-39WTWagW.js",
+        "bytes": 596595,
+        "gzipBytes": 186184
+      },
+      "entryCSS": {
+        "asset": "index-Ba3YygDs.css",
+        "bytes": 52540,
+        "gzipBytes": 12068
+      },
+      "javascriptSum": 3388058
+    },
+    "latest": {
+      "index": {
+        "asset": "index-D9gOI2iT.js",
+        "bytes": 411124,
+        "gzipBytes": 133542
+      },
+      "WorldMap": {
+        "asset": "WorldMap-D-8H8-L0.js",
+        "bytes": 1116382,
+        "gzipBytes": 303979
+      },
+      "ImmersiveGlobe": {
+        "asset": "ImmersiveGlobe-F3rjmH9m.js",
+        "bytes": 42109,
+        "gzipBytes": 15464
+      },
+      "ImmersiveWorkspace": {
+        "asset": "ImmersiveWorkspace-157h7g90.js",
+        "bytes": 98631,
+        "gzipBytes": 30531
+      },
+      "deckFlightTrails": {
+        "asset": "deckFlightTrails-pApFIwuq.js",
+        "bytes": 784205,
+        "gzipBytes": 221727
+      },
+      "hls": {
+        "asset": "hls-39WTWagW.js",
+        "bytes": 596595,
+        "gzipBytes": 186184
+      },
+      "entryCSS": {
+        "asset": "index-CMGXEYQs.css",
+        "bytes": 64543,
+        "gzipBytes": 14343
+      },
+      "javascriptSum": 3423686
+    }
+  },
+  "publicClient": {
+    "time": "2026-12-26T01:33:11Z",
+    "status": 200,
+    "entry": [
+      "index-D3WtwVVJ.js",
+      "index-Ba3YygDs.css"
+    ]
+  },
+  "clientTests": {
+    "nodeSource": "dca569a",
+    "routeFix": "da5483b",
+    "note": "The focused suite started before the raster issue was visible. The route regression uses the follow-up build. Both passed 314 Node tests, TypeScript and catalogue verification."
+  },
+  "webkitRouteRetest": {
+    "commit": "da5483b12d40717431aaaa0c7262f11c9de16c57",
+    "startedUTC": "Sat Dec 26 01:53:40 UTC 2026",
+    "npx tsc --noEmit": {
+      "exit": 0,
+      "diagnostics": []
+    },
+    "nodeTests": {
+      "tests": 314,
+      "suites": 0,
+      "pass": 314,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 2412.917964
+    },
+    "productionBuild": {
+      "exit": 0,
+      "viteSeconds": 12.55,
+      "sizes": {
+        "index": {
+          "asset": "index-DoLoAKMh.js",
+          "bytes": 411124,
+          "gzipBytes": 133543
+        },
+        "WorldMap": {
+          "asset": "WorldMap-C2EnFaIW.js",
+          "bytes": 1116456,
+          "gzipBytes": 303997
+        },
+        "ImmersiveGlobe": {
+          "asset": "ImmersiveGlobe-Dn3RobMr.js",
+          "bytes": 42109,
+          "gzipBytes": 15464
+        },
+        "ImmersiveWorkspace": {
+          "asset": "ImmersiveWorkspace-CZBWLM5n.js",
+          "bytes": 98631,
+          "gzipBytes": 30530
+        },
+        "deckFlightTrails": {
+          "asset": "deckFlightTrails-BYy0pApT.js",
+          "bytes": 784205,
+          "gzipBytes": 221729
+        },
+        "hls": {
+          "asset": "hls-39WTWagW.js",
+          "bytes": 596595,
+          "gzipBytes": 186184
+        },
+        "entryCSS": {
+          "asset": "index-CMGXEYQs.css",
+          "bytes": 64543,
+          "gzipBytes": 14343
+        },
+        "javascriptSum": 3423760
+      }
+    },
+    "catalogue": {
+      "uniqueRecords": 323540,
+      "bytes": 19314481,
+      "totals": [
+        {
+          "zoom": 0,
+          "tiles": 1,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 1,
+          "tiles": 4,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 2,
+          "tiles": 16,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 3,
+          "tiles": 52,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 4,
+          "tiles": 151,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 5,
+          "tiles": 413,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 6,
+          "tiles": 1146,
+          "places": 237174,
+          "airports": 86366
+        }
+      ],
+      "lookup": {
+        "records": 323540,
+        "aliases": 486321,
+        "buckets": 2039,
+        "bytes": 52026308,
+        "medianBytes": 22694,
+        "maxBytes": 118602
+      },
+      "auditMs": 9292
+    }
+  }
+}

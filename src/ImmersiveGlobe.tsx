@@ -12,7 +12,7 @@ import type { FeatureCollection } from "geojson";
 import type { Observation } from "./types";
 import { createMotionTracks, sampleAircraft } from "./motion.js";
 import { imageryForDate } from "./satelliteImagery";
-import { effectiveGlobeQuality, globePixelRatio } from "./globeQuality.js";
+import { effectiveGlobeQuality, globePixelRatio, motionUnderLoad } from "./globeQuality.js";
 import { aircraftScreenRotation, clearAircraftTarget, trafficOrder, clusterCameras, cockpitPitch, densityLimits, inFrontOfCamera, portraitTrackingFrame, validGlobeView } from "./globeVisibility.js";
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSheet } from "./aircraftSprite";
 import { flightDirection, flightReadings, isRotorcraft } from "./flightReadings.js";
@@ -428,6 +428,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       let stopHover: (() => void) | undefined;
       let stopTerrainError: (() => void) | undefined;
       let setTerrainQuality: ((quality: GlobeQuality) => void) | undefined;
+      let reduceTerrain: (() => void) | undefined;
       let stopMoveStart: (() => void) | undefined;
       let stopMoveEnd: (() => void) | undefined;
       let rendererStopped = false;
@@ -447,11 +448,13 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         else setFailure(message);
       }
       let cameraMoving = false;
+      const monitorMotion = motionUnderLoad();
       let cameraMarkersDirty = true;
       let sizeChanged = false;
       function visibilityChanged() {
         if (disposed || rendererStopped || !viewer || viewer.isDestroyed()) return;
         if (document.hidden) {
+          monitorMotion(0, false);
           navigation.current?.cancel();
           clock.shouldAnimate = false;
         }
@@ -523,7 +526,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         if (host.current)
           host.current.dataset.renderingMode = softwareRenderer
             ? "adaptive-software"
-            : "hardware";
+            : !renderer || renderer === "Apple GPU"
+              ? "unidentified"
+              : "hardware";
         if (host.current)
           host.current.dataset.aircraftModel = adaptiveModel
             ? "plane-icons"
@@ -678,16 +683,37 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           softwareRenderer ? import("./softwareTerrain").catch(() => undefined) : undefined,
         ]).then(([source, reduced]) => {
             if (disposed) return;
-            const light = reduced?.softwareTerrain(source);
-            // Switching grid resolution must also invalidate older cached tiles.
-            // Adaptive motion changes only drawing resolution, never the provider.
+            let light = reduced?.softwareTerrain(source);
+            // A renderer can be anonymous. After sustained slow motion, try
+            // the smaller ArcGIS grid once. Keep it across gestures to avoid
+            // reloading the terrain each time the camera starts or stops.
+            if (!softwareRenderer) {
+              reduceTerrain = function reduceForMotion() {
+                reduceTerrain = undefined;
+                import("./softwareTerrain").then(({ softwareTerrain }) => {
+                  if (disposed || rendererStopped || viewer.isDestroyed()) return;
+                  // A route may have opened during this import. Its overview
+                  // has no terrain, so wait for a new run of slow local frames.
+                  if (usesWholeEarth(latest.current.referenceRoute)) {
+                    reduceTerrain = reduceForMotion;
+                    return;
+                  }
+                  light = softwareTerrain(source);
+                  setTerrainQuality?.(latest.current.quality ?? "auto");
+                  viewer.scene.requestRender();
+                }, () => {
+                  // Keep using the original provider if the optional module fails to load.
+                });
+              };
+            }
             setTerrainQuality = quality => {
               // ArcGIS elevation ends at ±85°. Intercontinental overviews
               // can see beyond that boundary. Use Cesium's continuous WGS84
               // surface there and restore the selected terrain on return.
               const distant = usesWholeEarth(latest.current.referenceRoute);
+              if (distant) monitorMotion(0, false);
               const provider = distant ? wholeEarth
-                : light && (quality === "auto" || quality === "speed") ? light : source;
+                : light && (quality === "auto" || (softwareRenderer && quality === "speed")) ? light : source;
               if (viewer.terrainProvider !== provider) viewer.terrainProvider = provider;
               if (host.current) host.current.dataset.terrainGrid =
                 provider === wholeEarth ? "ellipsoid" : provider === source ? "full" : "reduced";
@@ -1087,6 +1113,12 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               viewer.camera.pitch > -1.4;
           }
           const { selectedId, mode } = latest.current;
+          if (reduceTerrain && monitorMotion(
+            performance.now(),
+            (latest.current.quality ?? "auto") === "auto" &&
+              !usesWholeEarth(latest.current.referenceRoute) &&
+              (cameraMoving || mode !== "orbit"),
+          )) reduceTerrain();
           const selectionChanged = selectedId !== lastSelectedId;
           const modeChanged = mode !== lastMode.current;
           renderModelChanges = false;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { effectiveGlobeQuality, globePixelRatio } from "../src/globeQuality.js";
+import { effectiveGlobeQuality, globePixelRatio, motionUnderLoad } from "../src/globeQuality.js";
 
 test("4K rendering uses a full 3840 by 2160 buffer at desktop sizes", () => {
   assert.equal(globePixelRatio(3840, 2160, 1), 1);
@@ -39,4 +39,29 @@ test("Auto uses device density at rest and CSS pixels during movement or flight 
   assert.equal(effectiveGlobeQuality("4k", "follow", true), "4k");
   assert.equal(effectiveGlobeQuality("native", "cockpit", true), "native");
   assert.equal(effectiveGlobeQuality("speed", "orbit", false), "speed");
+});
+
+test("Adaptive mode ignores a hitch, background gaps and isolated slow frames", () => {
+  const measure = motionUnderLoad();
+  let now = 0;
+  for (const gap of [33, 44, 600, 4200, 180, 90, 45, 210, 225, 35, 45, 45]) {
+    now += gap;
+    assert.equal(measure(now, true), false);
+  }
+});
+
+test("the terrain signal requires five slow intervals and resets between gestures", () => {
+  const measure = motionUnderLoad();
+  let now = 0;
+  const tick = (gap, active = true) => measure((now += gap), active);
+  for (let i = 0; i < 5; i++) assert.equal(tick(180), false);
+  assert.equal(tick(180), true);
+  assert.equal(tick(180), true);
+  assert.equal(tick(40), false);
+  assert.equal(tick(180), false);
+  assert.equal(tick(180), true);
+  assert.equal(tick(33, false), false);
+  for (let i = 0; i < 5; i++) assert.equal(tick(350), false);
+  assert.equal(tick(4100), false);
+  assert.equal(tick(150), false);
 });
