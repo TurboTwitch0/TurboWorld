@@ -94,7 +94,14 @@ def run():
     expect(hud).to_contain_text("Unconfirmed")
     expect(hud.locator(".route-direction")).to_have_text("Track 159° · Bearing to JFK 76°")
     assert page.evaluate("references") == ["CPA840"]
-    results["terrain"]["beforeRoute"] = globe.get_attribute("data-terrain-grid")
+    # Follow can trigger Adaptive before the route opens. Record the grid
+    # that the user is leaving, and reject any other pre-route change.
+    prior = globe.get_attribute("data-terrain-grid")
+    results["terrain"]["beforeRoute"] = prior
+    if prior != terrain:
+        assert (results["terrain"]["quality"], terrain, prior) == ("auto", "full", "reduced"), results["terrain"]
+    if results["terrain"]["quality"] in ("native", "4k"):
+        assert terrain == prior == "full", results["terrain"]
     by_button(hud,"Route").click()
     expect(by_button(hud,"Aircraft")).to_have_attribute("aria-pressed","true")
     for width,height in [(390,844),(320,568),(844,390)]:
@@ -105,8 +112,8 @@ def run():
     expect(globe).to_have_attribute("data-camera-mode","follow",timeout=20000)
     results["terrain"]["returned"] = globe.get_attribute("data-terrain-grid")
     expect(quality).to_have_value(results["terrain"]["quality"])
-    assert results["terrain"]["returned"] == results["terrain"]["beforeRoute"], results["terrain"]
-    expect(globe).to_have_attribute("data-terrain-grid",terrain)
+    assert results["terrain"]["returned"] == prior, results["terrain"]
+    expect(globe).to_have_attribute("data-terrain-grid",prior)
     expect(hud.locator("strong").first).to_have_text("CPA840")
     expect(hud.locator(".flight-route")).to_have_count(0)
     take("returned")
@@ -127,6 +134,11 @@ def run():
     results["outage"] = json.loads(globe.get_attribute("data-motion-sample"))
     take("outage")
     print("PASS A failed update returns the selected aircraft to the exact source point", flush=True)
+    quality.select_option("native")
+    expect(globe).to_have_attribute("data-quality", "native")
+    expect(globe).to_have_attribute("data-terrain-grid", "full")
+    results["terrain"]["detail"] = globe.get_attribute("data-terrain-grid")
+    print("PASS Detail uses the full grid after returning from the route", flush=True)
     assert not errors, errors
 
 
