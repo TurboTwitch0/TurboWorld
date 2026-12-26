@@ -14,11 +14,20 @@ export const aircraftPath = [
   "L47 23 Q47 21 45 21 Q43 21 43 23 L43 25.5 L37 22 L37 15 C37 9 35 3 32 3 Z",
 ].join(" ");
 
+// Rounded cabin facing north, four main rotor blades and a tapered tail.
+export const rotorcraftPath = [
+  "M32 4 C26 4 23 10 23 18 L7 7 L4 12 L21 25 L4 38 L8 43 L23 32",
+  "Q24 38 29 40 L30 51 L21 54 L21 59 L30 57 L31 61 L34 61 L35 57",
+  "L43 59 L43 54 L34 51 L35 40 Q40 38 41 32 L56 43 L60 38 L43 25",
+  "L60 12 L57 7 L41 18 C41 10 38 4 32 4 Z",
+].join(" ");
+
 /** North-facing. Keep the dark outline outside the illuminated fuselage. */
-export function aircraftSprite(size: number, selected = false, tint = "#ffffff") {
+export function aircraftSprite(size: number, selected = false, tint = "#ffffff", rotorcraft = false) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   canvas.dataset.aircraftSprite = selected ? "selected" : "ordinary";
+  canvas.dataset.airframe = rotorcraft ? "rotorcraft" : "plane";
   const context = canvas.getContext("2d");
   if (!context) return canvas;
   context.scale(size / 64, size / 64);
@@ -35,7 +44,7 @@ export function aircraftSprite(size: number, selected = false, tint = "#ffffff")
     context.scale(0.67, 0.67);
     context.translate(-32, -32);
   }
-  const shape = new Path2D(aircraftPath);
+  const shape = new Path2D(rotorcraft ? rotorcraftPath : aircraftPath);
   context.fillStyle = tint;
   context.strokeStyle = "#03111e";
   context.lineWidth = 5;
@@ -43,6 +52,18 @@ export function aircraftSprite(size: number, selected = false, tint = "#ffffff")
   context.stroke(shape);
   context.fill(shape);
   return canvas;
+}
+
+/** One upload per density and selection state in the Cesium atlas. */
+export function aircraftSheet(size: number, selected: boolean) {
+  const sheet = document.createElement("canvas");
+  sheet.width = size * 2;
+  sheet.height = size;
+  sheet.dataset.aircraftSprite = selected ? "selected" : "ordinary";
+  const context = sheet.getContext("2d");
+  context?.drawImage(aircraftSprite(size, selected), 0, 0);
+  context?.drawImage(aircraftSprite(size, selected, "#ffffff", true), size, 0);
+  return sheet;
 }
 
 /** A circular position mark carries no invented direction for a parked or

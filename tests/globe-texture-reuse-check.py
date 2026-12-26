@@ -96,7 +96,9 @@ with sync_playwright() as playwright:
     assert result["status"] == "live" and result["items"], result.get("status")
     expect(globe).to_have_attribute("data-aircraft-icons", str(len(result["items"])))
     assert page.evaluate("window.planeTextureUploads") == 2
-    assert page.evaluate("window.planeVariants") == [["ordinary", 48, 48], ["selected", 48, 48]]
+    # Each of the same two uploads now contains two 48 × 48 symbols.
+    # Changing airframe or scan must never re-upload the sheet.
+    assert page.evaluate("window.planeVariants") == [["ordinary", 96, 48], ["selected", 96, 48]]
     assert not errors, errors
     print(json.dumps({"initialAircraft": first_count, "londonAircraft": len(result["items"]),
                       "textureUploads": 2, "tabletDrawerClosesOnSelection": True}))

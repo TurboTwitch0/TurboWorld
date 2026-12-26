@@ -8,7 +8,7 @@ when = datetime.fromisoformat(capture["flights"]["updatedAt"].replace("Z", "+00:
 
 # Delay one response even though its consumer cancelled. A component that
 # unconditionally applies the most recent completion will show the wrong route.
-replay = """(data => {
+_script = """(data => {
   const fetch = window.fetch;
   window.references = [];
   window.regions = [];
@@ -30,4 +30,11 @@ replay = """(data => {
     if (window.failReference) return Response.json({items: [], status: 'unavailable'}, {status: 503});
     return Response.json(data.routes[q]);
   };
-})(%s)""" % json.dumps(capture)
+})(%s)"""
+
+
+def flight_script(data):
+    return _script % json.dumps(data)
+
+
+replay = flight_script(capture)

@@ -14,8 +14,8 @@ import { createMotionTracks, sampleAircraft } from "./motion.js";
 import { imageryForDate } from "./satelliteImagery";
 import { effectiveGlobeQuality, globePixelRatio } from "./globeQuality.js";
 import { aircraftScreenRotation, clearAircraftTarget, trafficOrder, clusterCameras, cockpitPitch, densityLimits, inFrontOfCamera, portraitTrackingFrame, validGlobeView } from "./globeVisibility.js";
-import { aircraftPositionSprite, aircraftRasterSize, aircraftSprite } from "./aircraftSprite";
-import { flightReadings } from "./flightReadings.js";
+import { aircraftPositionSprite, aircraftRasterSize, aircraftSheet } from "./aircraftSprite";
+import { flightReadings, isRotorcraft } from "./flightReadings.js";
 import type { FlightRoute } from "./flightRoutes.js";
 import { showGlobeRoute, usesWholeEarth } from "./globeRoute";
 import { aircraftPriority, aircraftSpacing, selectMapAircraft } from "./aircraftDensity.js";
@@ -100,6 +100,7 @@ type AircraftMarker = {
   kind: "aircraft";
   observation: Observation;
   primitive: Cesium.Billboard;
+  rotorSprite?: boolean;
   sampledObservation?: Observation;
   sampledTrack?: FlightTrack;
   paused?: boolean;
@@ -108,6 +109,7 @@ type AircraftMarker = {
 type Marker = PointMarker | AircraftMarker;
 type AircraftModel = {
   entity: Cesium.Entity;
+  rotorcraft?: boolean;
   position: Cesium.ConstantPositionProperty;
   orientation: Cesium.ConstantProperty;
   sample?: PositionSample;
@@ -115,11 +117,17 @@ type AircraftModel = {
 const elevationService =
   "https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer";
 const modelUrl = "/models/turboworld-aircraft.glb";
-function setAircraftImage(billboard: Cesium.Billboard, selected: boolean, oriented: boolean, size: number) {
+const rotorModelUrl = "/models/turboworld-rotorcraft.glb";
+function setAircraftImage(marker: AircraftMarker, selected: boolean, oriented: boolean, size: number) {
+  const billboard = marker.primitive;
+  const rotorcraft = isRotorcraft(marker.observation);
   const key = !oriented ? "aircraft-position" : `${selected ? "selected-" : ""}aircraft-plane-${size}`;
-  if (billboard.image === key) return false;
+  if (billboard.image === key && marker.rotorSprite === rotorcraft) return false;
   // Named textures are shared across the entire scan and subsequent regions.
-  billboard.setImage(key, !oriented ? aircraftPositionSprite : () => aircraftSprite(size, selected));
+  marker.rotorSprite = rotorcraft;
+  billboard.setImage(key, !oriented ? aircraftPositionSprite : () => aircraftSheet(size, selected));
+  if (oriented)
+    billboard.setImageSubRegion(key, new Cesium.BoundingRectangle(rotorcraft ? size : 0, 0, size, size));
   return true;
 }
 const kindColors: Record<string, string> = {
@@ -446,6 +454,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       let disposed = false;
       let updateMotion: (() => void) | undefined;
       const clock = new Cesium.Clock();
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       // Register before the viewer, which also listens to this clock to
       // update its model and label visualizers before drawing a frame.
       const stopMotion = clock.onTick.addEventListener(() => updateMotion?.());
@@ -478,7 +487,10 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       let sizeChanged = false;
       function visibilityChanged() {
         if (disposed || rendererStopped || !viewer || viewer.isDestroyed()) return;
-        if (document.hidden) zoomStep.current = null;
+        if (document.hidden) {
+          zoomStep.current = null;
+          clock.shouldAnimate = false;
+        }
         viewer.useDefaultRenderLoop = !document.hidden;
         if (!document.hidden) {
           cameraMarkersDirty = true;
@@ -1034,7 +1046,18 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             model.entity.show = shouldShow;
             renderModelChanges = true;
           }
-          if (!marker || !sample || samePose(model.sample, sample)) return;
+          if (!marker || !sample) return;
+          const rotorcraft = isRotorcraft(marker.observation);
+          if (Boolean(model.rotorcraft) !== rotorcraft && model.entity.model) {
+            model.rotorcraft = rotorcraft;
+            model.entity.model.uri = new Cesium.ConstantProperty(rotorcraft ? rotorModelUrl : modelUrl);
+            if (model === selectedModel.current) {
+              mesh = undefined;
+              nextMeshCheck = 0;
+            }
+            renderModelChanges = true;
+          }
+          if (samePose(model.sample, sample)) return;
           model.sample = sample;
           const position = marker.primitive.position;
           model.position.setValue(position);
@@ -1122,7 +1145,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           }
           const showSelectedIcon = mode === "orbit" ||
             (mode === "follow" && (!mesh?.ready || !mesh.show ||
-              !Number.isFinite(selected?.observation.details?.heading)));
+              !(Number.isFinite(selected?.observation.details?.heading) || Number.isFinite(selected?.observation.details?.track))));
           const updateLayout = selectionChanged || modeChanged ||
             now - lastDensityUpdate >= (cameraMoving ? 150 : 250);
           for (const [id, marker] of aircraftMarkers.current) {
@@ -1229,7 +1252,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             const sprite = visible && (!active || showSelectedIcon);
             if (updateMarkerAppearance(marker, active, mode, sprite)) changed = true;
             if (sprite && marker.sample) {
-              if (setAircraftImage(marker.primitive, active, Number.isFinite(marker.sample.heading), spriteSize.current)) changed = true;
+              if (setAircraftImage(marker, active, Number.isFinite(marker.sample.heading), spriteSize.current)) changed = true;
               const rotation = aircraftScreenRotation(marker.sample, marker.primitive.position, viewer.camera);
               if (Math.abs(marker.primitive.rotation - rotation) > 0.002) {
                 marker.primitive.rotation = rotation;
@@ -1267,6 +1290,12 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               renderModelChanges = true;
             }
           }
+          // Only run the model's rotor clip on existing Follow frames.
+          // Report positions and timestamps use their own source clock.
+          const spin = mode === "follow" && !showSelectedIcon && model?.rotorcraft === true &&
+            !latest.current.paused && !reducedMotion.matches &&
+            (selectedPosition?.mode === "estimated" || selectedPosition?.mode === "interpolated");
+          if (clock.shouldAnimate !== spin) clock.shouldAnimate = spin;
           if (modeChanged && mode === "orbit")
             viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
           lastMode.current = mode;
@@ -1474,12 +1503,13 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               0.85,
             ),
           });
-          setAircraftImage(primitive, false, Number.isFinite(item.details?.heading), spriteSize.current);
           const marker: AircraftMarker = {
             kind: "aircraft",
             observation: item,
             primitive,
           };
+          setAircraftImage(marker, false, Number.isFinite(item.details?.heading) || Number.isFinite(item.details?.track),
+            spriteSize.current);
           markers.current.set(item.id, marker);
           aircraftMarkers.current.set(item.id, marker);
           continue;

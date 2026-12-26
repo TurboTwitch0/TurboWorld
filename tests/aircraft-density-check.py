@@ -3,9 +3,6 @@
 Use a dense live regional scan. No route overrides. Screen captures are compared
 with the North-facing texture and independent projections of provider reports.
 """
-import base64
-from functools import lru_cache
-from io import BytesIO
 import json
 import math
 import os
@@ -14,9 +11,10 @@ from statistics import median
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import urlopen
 
-from PIL import Image, ImageChops
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
+from aircraft_pixels import blobs, capture_templates, silhouette_matchers
 from browser_helpers import AtlasTiles, BASE, OUTPUT, by_button, launch, new_page, wait_for_globe
 
 engine = os.getenv("TW_ENGINE", "chromium")
@@ -46,52 +44,6 @@ def choose_scan():
         if counts[name] > 65:
             return name
     raise AssertionError(f"No dense live regional scan available: {counts}")
-
-
-def blobs(image):
-    """Find connected aircraft-colour pixels, tolerating alpha and antialiasing."""
-    r, g, b = image.convert("RGB").split()
-    mask = ImageChops.darker(r.point(lambda c: 255 if c > 220 else 0),
-                              g.point(lambda c: 255 if c > 204 else 0))
-    mask = ImageChops.darker(mask, ImageChops.subtract(r, b).point(lambda c: 255 if 56 < c < 104 else 0))
-    mask = ImageChops.darker(mask, ImageChops.subtract(r, g).point(lambda c: 255 if 5 < c < 28 else 0))
-    pixels = mask.tobytes()
-    stride = mask.width
-    points = {m.start() for m in re.finditer(b"\xff", pixels)}
-    while points:
-        component = [points.pop()]
-        for i in component:
-            for j in (i-1, i+1, i-stride, i+stride, i-stride-1, i-stride+1, i+stride-1, i+stride+1):
-                if j in points:
-                    component.append(j)
-                    points.remove(j)
-        if len(component) < 55:
-            continue
-        x = [i % stride for i in component]
-        y = [i // stride for i in component]
-        box = (min(x), min(y), max(x)+1, max(y)+1)
-        crop = mask.crop(box)
-        if 12 <= min(crop.size) and max(crop.size) <= 40:
-            yield ((box[0]+box[2])/2, (box[1]+box[3])/2, crop)
-
-
-def fit_angles(texture):
-    # Use the alpha-bearing bright interior. The dark stroke is intentionally
-    # excluded so the background and outlines cannot dictate the result.
-    sprite = ImageChops.darker(texture.getchannel("R"), texture.getchannel("A"))
-    targets = []
-    for angle in range(0, 360, 3):
-        mask = sprite.rotate(-angle, resample=Image.Resampling.BICUBIC, expand=True).point(lambda c: 255 if c >= 184 else 0)
-        targets.append((mask.crop(mask.getbbox()), angle))
-
-    @lru_cache(maxsize=80)
-    def options(size):
-        return [(mask.resize(size, Image.Resampling.LANCZOS), angle) for mask, angle in targets]
-
-    def compare(crop):
-        return min((sum(ImageChops.difference(crop, mask).tobytes()) / (255*crop.width*crop.height), angle)
-                   for mask, angle in options(crop.size))
-    return compare
 
 
 def projection(mode, scale, bounds, view):
@@ -180,8 +132,11 @@ def record(mode, label):
     bottom = round(bounds["y"] + bounds["height"])
     path = out / (mode + "-" + label + ".png")
     page.screenshot(path=path, scale="css", timeout=45000)
-    sprite = page.evaluate("window.__planeTexture.toDataURL()")
-    measure = fit_angles(Image.open(BytesIO(base64.b64decode(sprite.split(',')[1]))))
+    # Keep both north-up templates. Identify the closer silhouette from
+    # pixels before consulting nearby aircraft reports or their bearings.
+    compare = silhouette_matchers(page)
+    def measure(crop):
+        return min(match(crop) for match in compare.values())
     # Desert features can have the same colour and dimensions as a plane.
     # Also require a rotated sprite match with at most 20% pixel disagreement.
     # The sidebar shares the north-up sprite. Only count pixels on the
@@ -225,13 +180,7 @@ def check_map(mode):
     page = new_page(browser,width,height,mode=mode,errors=report["errors"])
     page.on("response", receive)
     tiles = AtlasTiles(page)
-    page.add_init_script("""
-        const original = HTMLCanvasElement.prototype.getContext;
-        HTMLCanvasElement.prototype.getContext = function(...args) {
-            if (this.dataset.aircraftSprite==='ordinary') window.__planeTexture=this;
-            return original.apply(this,args);
-        };
-    """)
+    capture_templates(page)
     page.goto(BASE+(f"/?view=3d&lon={lon}&lat={lat}&height=4800000&pitch=-90&heading=0&scanLat={lat}&scanLon={lon}"
                     if mode=="3d" else "/"),wait_until="domcontentloaded")
     if mode == "3d":

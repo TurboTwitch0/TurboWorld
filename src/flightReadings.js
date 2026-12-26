@@ -1,5 +1,13 @@
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
+/** ADS-B emitter category A7 explicitly denotes rotorcraft. Never infer
+ * an airframe from its speed, altitude, registration or callsign.
+ * @param {import("./types").Observation|undefined} item
+ */
+export function isRotorcraft(item) {
+  return item?.kind === "flights" && item.details?.category === "A7";
+}
+
 /** Heading or ground track are both true-north bearings. Never substitute
  * a magnetic heading, or turn a missing heading into a northbound plane.
  * @param {import("./types").Observation} item
@@ -17,13 +25,14 @@ export function flightReadings(item) {
   const climb = d.altitude !== "ground" && Number.isFinite(d.verticalRate) ? Math.round(Number(d.verticalRate)) : null;
   const verticalRate = climb === null ? "" : (climb > 0 ? "+" : "") + whole.format(climb) + " ft/min";
   const identity = [d.aircraftType, d.registration !== item.title && d.registration]
-    .filter(value => typeof value === "string" && value.trim()).join(" · ");
+    .filter(value => typeof value === "string" && value.trim()).join(" · ") || (isRotorcraft(item) ? "Rotorcraft" : "");
   return { bearing, bearingLabel, angle, altitude, speed, climb, verticalRate, identity };
 }
 
 /** Labels and units for the expanded aircraft report. Keep unavailable
  * values distinct from measured zeros. */
 export function flightField(key, value) {
+  if (key === "category" && value === "A7") return { label: "Category", value: "Rotorcraft (A7)" };
   const labels = {
     hex: "ICAO address", track: "Ground track", speed: "Ground speed",
     seenSeconds: "Position age at scan", headingSource: "Direction source",

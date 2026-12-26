@@ -1,9 +1,10 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { greatCircleArc, mercatorArc, mercatorLimit, splitAtDateline } from "../src/greatCircle.js";
 import { airlineCallsign, airportPair, routeUrl } from "../lib/flightRoute.js";
 import { parseFlightRoute, routeCallsign, routeNearReport } from "../src/flightRoutes.js";
-import { flightReadings, flightField } from "../src/flightReadings.js";
+import { flightReadings, flightField, isRotorcraft } from "../src/flightReadings.js";
 import { atlasFlightPaths } from "../src/atlasFlightPaths.js";
 import { haversineKm } from "../src/workspace.js";
 
@@ -137,6 +138,17 @@ test("aircraft readings preserve zeroes and differentiate ground track, heading 
   assert.equal(flightField("altitude", "ground").value, "ground");
 });
 
+test("only an explicit ADS-B rotorcraft category changes the airframe", () => {
+  const aircraft = { kind: "flights", title: "N136KY", details: { category: "A7" } };
+  assert.ok(isRotorcraft(aircraft));
+  assert.equal(flightReadings(aircraft).identity, "Rotorcraft");
+  assert.equal(flightReadings(aircraft).bearing, null);
+  assert.equal(flightField("category","A7").value, "Rotorcraft (A7)");
+  assert.equal(isRotorcraft({ ...aircraft, kind: "places" }), false);
+  for (const category of ["A1", "A3", "A5", "A70", null, undefined])
+    assert.equal(isRotorcraft({ ...aircraft, details: { category, speed: 90, aircraftType: "EC35" } }), false);
+});
+
 test("the route feed reuses one bounded, per-callsign cache without publishing a live observation", async () => {
   const { loadFeed } = await import("../api/feed.js");
   const requests = [];
@@ -179,4 +191,24 @@ test("route outages and inconsistent pairs are never cached as no match", async 
   await assert.rejects(load(async () => ({ ...entry, airport_codes: "XXXX-KJFK" })), /Inconsistent/);
   assert.equal(storage.size, 0);
   assert.equal((await load(async () => entry)).route.destination.code, "JFK");
+});
+
+test("the rotorcraft is self-contained and faces forward in the same Cesium frame as the jet", () => {
+  const data = readFileSync(new URL("../public/models/turboworld-rotorcraft.glb", import.meta.url));
+  assert.equal(data.toString("ascii", 0, 4), "glTF");
+  assert.equal(data.readUInt32LE(4), 2);
+  assert.equal(data.readUInt32LE(8), data.length);
+  const json = JSON.parse(data.toString("utf8", 20, 20 + data.readUInt32LE(12)));
+  assert.equal(json.buffers.length, 1);
+  assert.equal(json.buffers[0].uri, undefined);
+  assert.ok(!json.images?.some(image => image.uri));
+  const main = json.nodes.find(node => node.name === "Main rotor");
+  const tail = json.nodes.find(node => node.name === "Tail rotor");
+  // The main rotor is above the fuselage (+Y), the tail behind it (−Z).
+  assert.ok(main.translation[1] > 0 && tail.translation[2] < 0);
+  for (const rotor of [main, tail]) {
+    assert.ok(json.meshes[rotor.mesh].primitives.length);
+    assert.ok(json.animations.some(clip => clip.channels.some(({ target }) =>
+      json.nodes[target.node] === rotor && target.path === "rotation")));
+  }
 });

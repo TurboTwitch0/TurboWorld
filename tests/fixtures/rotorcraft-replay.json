@@ -1,0 +1,93 @@
+{
+  "provenance": "Two original adsb.fi reports from the New York scan at 2026-12-26 00:29 UTC. Filtered to N136KY (A7) and AAY869 (A3). For local Playwright replay only.",
+  "flights": {
+    "items": [
+      {
+        "kind": "flights",
+        "title": "N136KY",
+        "lat": 41.096176,
+        "lon": -75.096859,
+        "description": "N136KY · EC35 · 2,800 ft · 86 kt",
+        "time": "2026-12-26T00:29:33.294Z",
+        "url": "https://globe.adsb.fi/?icao=a09273",
+        "source": "adsb.fi community ADS-B network",
+        "details": {
+          "registration": "N136KY",
+          "callsign": "N136KY",
+          "aircraftType": "EC35",
+          "altitude": 2800,
+          "altitudeSource": "barometric",
+          "speed": 86,
+          "heading": 203.29,
+          "headingSource": "track",
+          "track": 203.29,
+          "magneticHeading": null,
+          "verticalRate": -448,
+          "verticalRateSource": "geometric",
+          "squawk": "0472",
+          "emergency": null,
+          "category": "A7",
+          "military": false,
+          "seenSeconds": 0.706,
+          "hex": "a09273",
+          "provider": "adsb-fi",
+          "attribution": "Aircraft data: adsb.fi · https://adsb.fi/"
+        },
+        "id": "a09273",
+        "sourceUrl": "https://adsb.fi/"
+      },
+      {
+        "kind": "flights",
+        "title": "AAY869",
+        "lat": 39.688622,
+        "lon": -79.145691,
+        "description": "N818NV · B38M · 34,000 ft · 451 kt",
+        "time": "2026-12-26T00:29:33.996Z",
+        "url": "https://globe.adsb.fi/?icao=ab2854",
+        "source": "adsb.fi community ADS-B network",
+        "details": {
+          "registration": "N818NV",
+          "callsign": "AAY869",
+          "aircraftType": "B38M",
+          "altitude": 34000,
+          "altitudeSource": "barometric",
+          "speed": 451.3,
+          "heading": 205.88,
+          "headingSource": "track",
+          "track": 205.88,
+          "magneticHeading": null,
+          "verticalRate": 0,
+          "verticalRateSource": "barometric",
+          "squawk": "7312",
+          "emergency": null,
+          "category": "A3",
+          "military": false,
+          "seenSeconds": 0.004,
+          "hex": "ab2854",
+          "provider": "adsb-fi",
+          "attribution": "Aircraft data: adsb.fi · https://adsb.fi/"
+        },
+        "id": "ab2854",
+        "sourceUrl": "https://adsb.fi/"
+      }
+    ],
+    "source": "adsb.fi community ADS-B network",
+    "sourceUrl": "https://adsb.fi/",
+    "updatedAt": "2026-12-26T00:29:34.919Z",
+    "status": "live",
+    "provider": "adsb-fi",
+    "attribution": "Aircraft data: adsb.fi · https://adsb.fi/",
+    "dataTerms": "Public API: personal/noncommercial use; attribution required; maximum one request per second.",
+    "fallbackUsed": false,
+    "providerUpdatedAt": "2026-12-26T00:29:34.000Z",
+    "positionsOmitted": 0,
+    "coverage": "250 nautical miles around map centre",
+    "center": {
+      "lat": 40.7,
+      "lon": -74
+    },
+    "total": 2,
+    "note": "Only explicitly source-timestamped positions up to 60 seconds old at retrieval are included. Display estimates remain separate from these received positions."
+  },
+  "routes": {}
+}
