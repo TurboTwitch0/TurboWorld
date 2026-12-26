@@ -18,6 +18,7 @@ import {
   CloudLightning,
   Crosshair,
   Download,
+  ExternalLink,
   Film,
   Globe2,
   Layers3,
@@ -1143,6 +1144,9 @@ export default function ImmersiveWorkspace({
                 cameraCatalogLoading={cameraCatalogLoading}
                 onLoadCameraCatalogs={loadCameraCatalogs}
               />
+              <a className="tw-device-link" href="?check=device" target="_blank" rel="noopener noreferrer">
+                Check map performance and video on this device <ExternalLink size={15} />
+              </a>
               </>
             )}
             {panel === "director" && (
@@ -1926,6 +1930,7 @@ export default function ImmersiveWorkspace({
             <CameraPlayer
               key={camera.id}
               camera={camera}
+              onSelectAlternative={chooseCamera}
               onRecordingChange={setCameraRecording}
             />
           </Suspense>

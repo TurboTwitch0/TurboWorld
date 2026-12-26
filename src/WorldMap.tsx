@@ -1,4 +1,5 @@
 import { clearAircraftTarget } from "./globeVisibility.js";
+import { rendererInfo } from "./renderCapability.js";
 import { addLayerCredits } from "./atlasCredits";
 import { atlasControlBounds, atlasFocusOffset } from "./atlasLayout";
 import { routeLongitude, showReferenceRoute } from "./atlasRoute";
@@ -95,6 +96,7 @@ export type MapDiagnostics = {
   } | null;
 };
 export type MapHandle = {
+  subscribeFrames: (draw: (canvas: HTMLCanvasElement) => void) => (() => void) | undefined;
   getView: () => (AtlasView & { height: number }) | undefined;
   isMoving: () => boolean;
   flyTo: (
@@ -102,6 +104,7 @@ export type MapHandle = {
     lat: number,
     zoom?: number,
     offset?: [number, number],
+    durationMs?: number,
   ) => void;
   trackTo: (lng: number, lat: number, offset?: [number, number]) => void;
   uncover: (lng: number, lat: number, offset: [number, number]) => void;
@@ -425,6 +428,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     data: FeatureCollection<Point, PointProperties>;
   }>({ items: [], data: emptyPoints() });
   const softwareRenderer = useRef(false);
+  const renderer = useRef<ReturnType<typeof rendererInfo>["kind"]>("unidentified");
   const ratioGuard = useRef(false);
   const flightItems = useRef<Observation[]>([]);
   const tracks = useRef<ReturnType<typeof createMotionTracks>>(new Map());
@@ -537,9 +541,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const pixelRatio = mapPixelRatio(container.current, mode, softwareRenderer.current);
     diagnostics.current.renderingMode =
       mode === "auto"
-        ? softwareRenderer.current
-          ? "auto-software"
-          : "auto-hardware"
+        ? `auto-${renderer.current}`
         : mode;
     diagnostics.current.softwareRenderer = softwareRenderer.current;
     applyPixelRatio(pixelRatio);
@@ -1021,6 +1023,13 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     m.zoomTo(zoom, options, { atlasStep: true });
   }
   useImperativeHandle(ref, () => ({
+    subscribeFrames(draw) {
+      const current = map.current;
+      if (!current) return;
+      const frame = () => draw(current.getCanvas());
+      current.on("render", frame);
+      return () => { current.off("render", frame); };
+    },
     isMoving: () => Boolean(map.current?.isMoving()),
     getView() {
       const current = map.current;
@@ -1033,7 +1042,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         height: current.getCanvas().clientHeight,
       };
     },
-    flyTo(lng, lat, zoom = 6, offset = [0, 0]) {
+    flyTo(lng, lat, zoom = 6, offset = [0, 0], durationMs) {
       const m = map.current;
       if (!m) return;
       const id = latest.current.selectedId;
@@ -1051,7 +1060,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         center: [lng, lat],
         zoom,
         offset,
-        duration: local ? 650 : 1100,
+        duration: durationMs ?? (local ? 650 : 1100),
         pitch: 0,
       }, { focusId: latest.current.selectedId });
     },
@@ -1225,20 +1234,11 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         | WebGLRenderingContext
         | WebGL2RenderingContext
         | null;
-      if (gl) {
-        const info = gl.getExtension("WEBGL_debug_renderer_info");
-        const renderer = String(
-          gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ||
-            "",
-        );
-        softwareRenderer.current =
-          /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(
-            renderer,
-          );
-      }
+      renderer.current = rendererInfo(gl).kind;
     } catch {
-      /* Browser privacy controls can hide renderer identity. */
+      renderer.current = "unidentified";
     }
+    softwareRenderer.current = renderer.current === "software";
     applyRenderingMode();
     m.addControl(
       new maplibregl.ScaleControl({ maxWidth: 90, unit: "metric" }),

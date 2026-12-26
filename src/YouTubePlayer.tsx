@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Play, RefreshCw } from "lucide-react";
+import { ExternalLink, Play, RefreshCw, Square } from "lucide-react";
 import type { Camera } from "./types";
 import type { CameraPlaybackStatus } from "./CameraPlayer";
+import { nearbyDirect } from "./directCameras";
 import "./youtube-player.css";
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -67,7 +68,7 @@ export function youtubeChannelId(value: unknown): string | null {
 type PlayerInfo = {
   playerState?: number;
   currentTime?: number;
-  videoData?: { isLive?: boolean; video_id?: string };
+  videoData?: { isLive?: boolean; isPlayable?: boolean; video_id?: string };
 };
 
 /** The official privacy-enhanced iframe keeps YouTube playback/ads/controls intact.
@@ -78,11 +79,13 @@ export default function YouTubePlayer({
   compact = false,
   onStatus,
   onRecordingChange,
+  onSelectAlternative,
 }: {
   camera: Camera;
   compact?: boolean;
   onStatus?: (status: CameraPlaybackStatus) => void;
   onRecordingChange?: (recording: boolean) => void;
+  onSelectAlternative?: (camera: Camera) => void;
 }) {
   const id =
     youtubeVideoId(camera.details?.youtubeVideoId) ||
@@ -91,20 +94,27 @@ export default function YouTubePlayer({
     youtubeChannelId(camera.details?.youtubeChannelId) ||
     youtubeChannelId(camera.details?.streamUrl);
   const target = id || channel;
+  // A saved wall can contain 16 embeds. Only contact YouTube for the tiles
+  // the viewer starts. Never mount a player smaller than YouTube permits.
+  const host = useRef<HTMLDivElement>(null);
+  const [fits, setFits] = useState(false);
+  const [requested, setRequested] = useState<string | null>(null);
+  const enabled = !!target && fits && (!compact || requested === target);
   const iframe = useRef<HTMLIFrameElement>(null);
+  const requestPlay = useRef<(() => void) | null>(null);
   const statusCallback = useRef(onStatus);
   statusCallback.current = onStatus;
   const recordingCallback = useRef(onRecordingChange);
   recordingCallback.current = onRecordingChange;
   const [retry, setRetry] = useState(0);
-  const [status, setStatus] = useState<CameraPlaybackStatus>("connecting");
+  const [status, setStatus] = useState<CameraPlaybackStatus>("idle");
   const [message, setMessage] = useState("Waiting for the YouTube player…");
   const [state, setState] = useState<number | null>(null);
   const [playerTime, setPlayerTime] = useState<number | null>(null);
   const [observed, setObserved] = useState(false);
+  const [attempted, setAttempted] = useState(false);
   const [liveConfirmed, setLiveConfirmed] = useState(false);
   const info = useRef<PlayerInfo>({});
-  const attemptAt = useRef(Date.now());
   const providerError = useRef(false);
   const stalled = useRef(false);
   const advancedWhilePlaying = useRef(false);
@@ -116,7 +126,7 @@ export default function YouTubePlayer({
   const embed = target
     ? `https://www.youtube-nocookie.com/embed/${id || "live_stream"}?${new URLSearchParams(
         {
-          autoplay: "1",
+          autoplay: "0",
           mute: "1",
           playsinline: "1",
           rel: "0",
@@ -142,6 +152,12 @@ export default function YouTubePlayer({
   }
 
   useEffect(() => {
+    const node = host.current!;
+    const resize = new ResizeObserver(([entry]) => setFits(entry.contentRect.width >= 200));
+    resize.observe(node);
+    return () => resize.disconnect();
+  }, []);
+  useEffect(() => {
     recordingCallback.current?.(false);
     return () => recordingCallback.current?.(false);
   }, []);
@@ -149,7 +165,7 @@ export default function YouTubePlayer({
     statusCallback.current?.(status);
   }, [status]);
   useEffect(() => {
-    setStatus(target ? "connecting" : "unavailable");
+    setStatus(!target ? "unavailable" : enabled ? "connecting" : "idle");
     setMessage(
       target
         ? "Waiting for the YouTube player…"
@@ -158,20 +174,51 @@ export default function YouTubePlayer({
     setState(null);
     setPlayerTime(null);
     setObserved(false);
+    setAttempted(false);
     setLiveConfirmed(false);
     info.current = {};
-    attemptAt.current = Date.now();
     providerError.current = false;
     stalled.current = false;
-    if (!target) return;
+    if (!enabled) return;
     let ready = false;
     let stopped = false;
     let lastProgressAt = Date.now();
     let lastPlayerTime: number | null = null;
-    let resumePlayback = false;
+    let inView = false;
+    let playPending = true;
     advancedWhilePlaying.current = false;
     let videoIdentity: string | undefined;
     let lastPublished = -1;
+    // One attempt for the individual camera, or an explicit wall click.
+    // A later scroll or visibility change must never restart a paused player.
+    function startIfVisible() {
+      if (!playPending || !ready || !inView || document.hidden ||
+          providerError.current || stalled.current) return;
+      playPending = false;
+      lastProgressAt = Date.now();
+      setMessage("Starting the embedded YouTube stream…");
+      command("mute");
+      command("playVideo");
+      setAttempted(true);
+    }
+    const visibility = new IntersectionObserver(([entry]) => {
+      inView = entry.intersectionRatio > 0.5;
+      if (!stopped) startIfVisible();
+    }, { threshold: [0, 0.5, 0.51, 1] });
+    visibility.observe(iframe.current!);
+    requestPlay.current = () => {
+      lastProgressAt = Date.now();
+      lastPlayerTime = null;
+      providerError.current = false;
+      stalled.current = false;
+      advancedWhilePlaying.current = false;
+      info.current.playerState = undefined;
+      playPending = true;
+      setStatus("connecting");
+      setMessage("Waiting for the YouTube player…");
+      iframe.current?.scrollIntoView({ block: "nearest" });
+      startIfVisible();
+    };
     // The official iframe accepts a listening handshake before onReady.
     // Calling its commands while the player API is booting throws inside
     // the provider, and re-sending listening from onReady can form a loop.
@@ -188,6 +235,7 @@ export default function YouTubePlayer({
       setObserved(true);
       setState(next);
       info.current.playerState = next;
+      if (next === 1 || next === 2 || next === 0) playPending = false;
       // A pause, buffering event, stall or denial ends this period of
       // playback. A new PLAYING event alone cannot reuse its old progress.
       if (next !== 1) advancedWhilePlaying.current = false;
@@ -196,7 +244,7 @@ export default function YouTubePlayer({
         const isLive = info.current.videoData?.isLive;
         // A once-live ID may later become a recording. Current player metadata,
         // rather than the catalogue's original description, decides this label.
-        const actualLive = isLive === true;
+        const actualLive = isLive === true && info.current.videoData?.isPlayable !== false;
         if (!advancedWhilePlaying.current) {
           setStatus("connecting");
           setMessage("Waiting for playback to advance…");
@@ -246,11 +294,7 @@ export default function YouTubePlayer({
         ready = true;
         setObserved(true);
         subscribe();
-        command("mute");
-        if (!document.hidden) command("playVideo");
-        else resumePlayback = true;
-        if (!providerError.current && !stalled.current)
-          setMessage("Starting the embedded YouTube stream…");
+        startIfVisible();
       } else if (data.event === "onStateChange") {
         if (info.current.playerState === 2 && data.info === 1)
           lastProgressAt = Date.now();
@@ -295,6 +339,7 @@ export default function YouTubePlayer({
         else if ((next.videoData || advanced) && info.current.playerState === 1)
           playback(1);
       } else if (data.event === "onAutoplayBlocked") {
+        playPending = false;
         setObserved(true);
         advancedWhilePlaying.current = false;
         info.current.playerState = 2;
@@ -305,6 +350,8 @@ export default function YouTubePlayer({
       } else if (data.event === "onError") {
         const code = Number(data.info);
         providerError.current = true;
+        playPending = false;
+        lastPlayerTime = null;
         advancedWhilePlaying.current = false;
         info.current.playerState = undefined;
         setObserved(true);
@@ -323,15 +370,14 @@ export default function YouTubePlayer({
     }
     function visibilityChanged() {
       if (document.hidden) {
-        if (info.current.playerState === 1) {
-          resumePlayback = true;
+        if (info.current.playerState === 1 || info.current.playerState === 3) {
           advancedWhilePlaying.current = false;
+          if (!providerError.current && !stalled.current) playback(2);
           command("pauseVideo");
         }
       } else {
         lastProgressAt = Date.now();
-        if (resumePlayback && !providerError.current) command("playVideo");
-        resumePlayback = false;
+        startIfVisible();
       }
     }
     document.addEventListener("visibilitychange", visibilityChanged);
@@ -342,9 +388,10 @@ export default function YouTubePlayer({
       if (!ready && !stalled.current && !providerError.current) listen();
       if (
         !providerError.current &&
+        !(ready && playPending && !inView) &&
         info.current.playerState !== 2 &&
         info.current.playerState !== 0 && !stalled.current &&
-        Date.now() - Math.max(lastProgressAt, attemptAt.current) > 20000
+        Date.now() - lastProgressAt > 20000
       ) {
         stalled.current = true;
         const wasPlaying = advancedWhilePlaying.current;
@@ -360,12 +407,29 @@ export default function YouTubePlayer({
     }, 1000);
     return () => {
       stopped = true;
+      visibility.disconnect();
+      requestPlay.current = null;
       if (ready) command("pauseVideo");
       document.removeEventListener("visibilitychange", visibilityChanged);
       window.removeEventListener("message", receive);
       window.clearInterval(timer);
     };
-  }, [id, channel, retry, camera.id]);
+  }, [id, channel, retry, camera.id, enabled]);
+
+  if (target && !enabled)
+    return (
+      <div ref={host} className="tw-camera-player tw-youtube-player tw-youtube-idle"
+        data-camera-id={camera.id} data-live-confirmed="false">
+        {fits ? (
+          <button className="tw-youtube-start" onClick={() => setRequested(target)}>
+            <Play size={17} /> Play stream
+          </button>
+        ) : <span>Expand this panel to play here.</span>}
+        <a href={source} target="_blank" rel="noreferrer">
+          Open YouTube <ExternalLink size={14} />
+        </a>
+      </div>
+    );
 
   const label =
     status === "live"
@@ -379,11 +443,13 @@ export default function YouTubePlayer({
             : "Connecting to YouTube";
   return (
     <div
+      ref={host}
       className={`tw-camera-player tw-youtube-player ${compact ? "compact" : ""}`}
       data-camera-id={camera.id}
       data-youtube-state={state ?? "unknown"}
       data-youtube-time={playerTime ?? "unknown"}
       data-youtube-observed={String(observed)}
+      data-youtube-attempted={String(attempted)}
       data-live-confirmed={String(liveConfirmed && status === "live")}
     >
       <div className="tw-camera-playback-heading">
@@ -422,10 +488,6 @@ export default function YouTubePlayer({
       </div>
       <div className="tw-camera-freshness">
         <span aria-live="polite">{message}</span>
-        <small>
-          YouTube controls playback and ads. Live status requires an advancing
-          video and confirmation from the player.
-        </small>
         {source && (
           <a
             className="tw-camera-provenance"
@@ -433,25 +495,26 @@ export default function YouTubePlayer({
             target="_blank"
             rel="noreferrer"
           >
-            {camera.source} · Open YouTube <ExternalLink size={10} />
+            Open YouTube <ExternalLink size={14} />
           </a>
         )}
       </div>
+      {status === "unavailable" && !compact && onSelectAlternative && (
+        <details className="tw-youtube-other">
+          <summary>Try cameras at other locations</summary>
+          {nearbyDirect(camera).map(({ camera: other, distance }) =>
+            <button type="button" key={other.id} onClick={() => onSelectAlternative(other)}>
+              <span>{other.title}</span>
+              <small>{Math.round(distance).toLocaleString()} km away · Direct stream</small>
+            </button>,
+          )}
+        </details>
+      )}
       <div className="tw-camera-controls tw-youtube-controls">
         <div className="tw-camera-record-actions">
           <button
             disabled={!target}
-            onClick={() => {
-              attemptAt.current = Date.now();
-              providerError.current = false;
-              stalled.current = false;
-              advancedWhilePlaying.current = false;
-              info.current.playerState = undefined;
-              setStatus("connecting");
-              setMessage("Starting the embedded YouTube stream…");
-              command("mute");
-              command("playVideo");
-            }}
+            onClick={() => requestPlay.current?.()}
           >
             <Play size={12} /> Play stream
           </button>
@@ -461,6 +524,9 @@ export default function YouTubePlayer({
           >
             <RefreshCw size={12} /> Reconnect
           </button>
+          {compact && <button onClick={() => setRequested(null)}>
+            <Square size={12} /> Stop
+          </button>}
         </div>
         {!compact && (
           <p>

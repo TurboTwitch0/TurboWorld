@@ -26,7 +26,7 @@ const noSavedCameras: readonly string[] = [];
 const cameraTypes: { id: CameraFilter; label: string }[] = [
   { id: "live", label: "Verified live" },
   { id: "streams", label: "Streaming video" },
-  { id: "youtube", label: "YouTube live" },
+  { id: "youtube", label: "YouTube" },
   { id: "snapshots", label: "Snapshots" },
   { id: "clips", label: "Recent clips" },
   { id: "all", label: "All cameras" },
@@ -64,7 +64,7 @@ function cameraMedia(camera: Camera) {
   if (isVerifiedLiveCamera(camera))
     return { label: "Verified live", icon: Video, tone: "live" };
   if (matchesCameraFilter(camera, "youtube"))
-    return { label: "YouTube live", icon: Video, tone: "video" };
+    return { label: "YouTube", icon: Video, tone: "video" };
   if (matchesCameraFilter(camera, "clips"))
     return { label: "Recent clip", icon: Video, tone: "video" };
   if (matchesCameraFilter(camera, "snapshots"))

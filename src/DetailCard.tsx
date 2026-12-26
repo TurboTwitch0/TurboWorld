@@ -374,6 +374,7 @@ export default function DetailCard(p: Props) {
             <CameraPlayer
               key={o.id}
               camera={o}
+              onSelectAlternative={p.onSelect}
               onRecordingChange={p.onCameraRecordingChange}
             />
           </Suspense>

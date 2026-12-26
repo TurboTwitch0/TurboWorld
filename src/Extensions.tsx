@@ -9,6 +9,7 @@ import CameraPlayer from "./CameraPlayer";
 import type { CameraPlaybackStatus } from "./CameraPlayer";
 import { createId } from "./id";
 import { isContinuousWebcam, isVerifiedLiveCamera } from "./cameras";
+import { directCameras } from "./directCameras";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -153,11 +154,13 @@ function formatTime(value: unknown) {
 function CameraTile({
   camera,
   onRemove,
+  direct = false,
   onStatus,
   onRecordingChange,
 }: {
   camera: Camera;
   onRemove?: () => void;
+  direct?: boolean;
   onStatus?: (status: CameraPlaybackStatus) => void;
   onRecordingChange?: (recording: boolean) => void;
 }) {
@@ -169,7 +172,9 @@ function CameraTile({
           <strong>{camera.title}</strong>
           <small>
             {camera.source}
-            {camera.details?.region
+            {direct && camera.details?.location
+              ? ` · ${camera.details.location}`
+              : camera.details?.region
               ? ` · ${String(camera.details.region)}`
               : ""}
           </small>
@@ -189,6 +194,7 @@ function CameraTile({
         camera={camera}
         compact
         preferSnapshot={
+          !direct &&
           camera.details?.region === "california" &&
           Boolean(camera.details?.snapshotUrl) &&
           camera.details?.verifiedPlayback !== true
@@ -202,6 +208,53 @@ function CameraTile({
     </article>
   );
 }
+
+function DirectCameraPreview({ cameras, onReturn, onRecordingChange, recording }: {
+  cameras: Camera[];
+  onReturn: () => void;
+  onRecordingChange: (id: string, value: boolean) => void;
+  recording: boolean;
+}) {
+  const [start, setStart] = useState(0);
+  // Keep only one row of decoders active. WebKit can suspend an offscreen
+  // row before its first frame. Lock the size until the preview closes so
+  // rotating a phone cannot interrupt a recording.
+  const [pageSize] = useState(() => matchMedia("(max-width: 900px)").matches ? 1 : 2);
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => back.current?.focus(), []);
+  const visible = cameras.slice(start, start + pageSize);
+  return (
+    <section className="tw-direct-preview" aria-label="Direct camera preview">
+      <div className="tw-wall-toolbar">
+        <h3>Direct cameras</h3>
+        <button ref={back} className="tw-ext-primary" disabled={recording} onClick={onReturn}>
+          <ChevronLeft size={16} /> Back to my wall
+        </button>
+      </div>
+      <p>Different locations, streamed by their operators. Your saved wall stays unchanged.</p>
+      <div className="tw-direct-pages">
+        <button className="tw-ext-secondary" aria-label="Previous cameras"
+          disabled={recording || !start} onClick={() => setStart(start - pageSize)}>
+          <ChevronLeft size={17} />
+        </button>
+        <span role="status">{start + 1}{visible.length > 1 ? "–" + (start + visible.length) : ""} of {cameras.length}</span>
+        <button className="tw-ext-secondary" aria-label="Next cameras"
+          disabled={recording || start + pageSize >= cameras.length} onClick={() => setStart(start + pageSize)}>
+          <ChevronRight size={17} />
+        </button>
+      </div>
+      {recording && <p role="status">Stop recording before switching cameras or returning to your wall.</p>}
+      <div className="tw-ext-wall wall-grid">
+        {visible.map(camera => (
+          <CameraTile key={camera.id} camera={camera} direct
+            onRecordingChange={value => onRecordingChange(camera.id, value)} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const recordingWarning = "Stop and download the current recording before closing the wall.";
 
 export default function Extensions(props: Props) {
   const {
@@ -235,6 +288,8 @@ export default function Extensions(props: Props) {
   const [rotationSeconds, setRotationSeconds] = useState(() => readSetting("wallSeconds", 15));
   const [cameraLimit, setCameraLimit] = useState(100);
   const [cameraPicker, setCameraPicker] = useState(false);
+  const [preview, setPreview] = useState<Camera[] | null>(null);
+  const previewButton = useRef<HTMLButtonElement>(null);
   const [cameraQuery, setCameraQuery] = useState("");
   const [cameraRegion, setCameraRegion] = useState("all");
   const [wallStatuses, setWallStatuses] = useState<
@@ -292,7 +347,7 @@ export default function Extensions(props: Props) {
   const [history, setHistory] = useState<Observation[]>(props.history);
   function canClose() {
     if (isRecording) {
-      setFormError("Stop and download the current recording before closing the wall.");
+      setFormError(recordingWarning);
       return false;
     }
     return !dirtyNote || window.confirm("Discard your unsaved notebook changes?");
@@ -353,6 +408,8 @@ export default function Extensions(props: Props) {
   }, []);
   useEffect(() => {
     setFormError("");
+    setPreview(null);
+    setWallStatuses({});
     dialog.current?.querySelector(".tw-ext-main")?.scrollTo(0, 0);
     if (mode === "history") setHistory(props.history());
   }, [mode]);
@@ -449,6 +506,14 @@ export default function Extensions(props: Props) {
     (status) => status === "external",
   ).length;
   const isRecording = Object.values(recordingIds).some(Boolean);
+  useEffect(() => {
+    if (!isRecording) setFormError(error => error === recordingWarning ? "" : error);
+  }, [isRecording]);
+  function updateRecording(id: string, value: boolean) {
+    setRecordingIds(previous =>
+      Boolean(previous[id]) === value ? previous : { ...previous, [id]: value },
+    );
+  }
   useEffect(() => setCameraLimit(100), [cameraRegion, cameraQuery]);
   const matchingCameras = useMemo(() => !cameraPicker || mode !== "cameras" ? [] : mergedCameras.filter((camera) => {
     const region = String(
@@ -541,6 +606,7 @@ export default function Extensions(props: Props) {
   useEffect(() => {
     if (
       !rotating ||
+      preview ||
       wallLayout !== "rotate" ||
       wallCameras.length < 2 ||
       isRecording ||
@@ -554,6 +620,7 @@ export default function Extensions(props: Props) {
     return () => window.clearInterval(timer);
   }, [
     rotating,
+    preview,
     wallLayout,
     wallCameras.length,
     rotationSeconds,
@@ -954,7 +1021,15 @@ export default function Extensions(props: Props) {
                 </div>
               </>
             )}
-            {mode === "cameras" && (
+            {mode === "cameras" && preview && (
+              <DirectCameraPreview cameras={preview} recording={isRecording}
+                onRecordingChange={updateRecording}
+                onReturn={() => {
+                  setPreview(null);
+                  requestAnimationFrame(() => previewButton.current?.focus());
+                }} />
+            )}
+            {mode === "cameras" && !preview && (
               <>
                 <div className="tw-wall-toolbar">
                   <div>
@@ -968,7 +1043,13 @@ export default function Extensions(props: Props) {
                     </h3>
                   </div>
                   <div className="tw-wall-actions">
-                    <button className="tw-ext-primary" disabled={isRecording} onClick={() => saveWall(defaultWallIds)}><Radio size={14} /> Use verified streams</button>
+                    <button className="tw-ext-primary" ref={previewButton} disabled={isRecording}
+                      onClick={() => {
+                        setWallStatuses({});
+                        setPreview(directCameras(cameras));
+                      }}>
+                      <Radio size={14} /> Try direct cameras
+                    </button>
                     <button
                       className="tw-ext-secondary"
                       onClick={() => setCameraPicker((value) => !value)}
@@ -1197,13 +1278,7 @@ export default function Extensions(props: Props) {
                             : { ...previous, [camera.id]: status },
                         )
                       }
-                      onRecordingChange={(recording) =>
-                        setRecordingIds((previous) =>
-                          previous[camera.id] === recording
-                            ? previous
-                            : { ...previous, [camera.id]: recording },
-                        )
-                      }
+                      onRecordingChange={value => updateRecording(camera.id, value)}
                     />
                   ))}
                 </div>
@@ -1628,6 +1703,9 @@ export default function Extensions(props: Props) {
               <>
                 <AtlasSourceHealth feeds={props.feeds} paused={props.paused}
                   refreshing={props.refreshing} onCheck={props.onCheck} />
+                <a className="tw-device-link" href="?check=device" target="_blank" rel="noopener noreferrer">
+                  Check map performance and video on this device <ExternalLink size={15} />
+                </a>
                 <div className="tw-ext-source-list">
                   {[
                     {

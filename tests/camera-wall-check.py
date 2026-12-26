@@ -86,6 +86,7 @@ def run():
         clip = out/event.value.suggested_filename
         event.value.save_as(clip)
         assert clip.stat().st_size > 4000
+        expect(dialog.get_by_role("alert").filter(has_text="Stop and download")).to_have_count(0)
         if shutil.which("ffprobe"):
             check = subprocess.run(["ffprobe","-v","error","-select_streams","v:0","-count_frames",
                 "-show_entries","stream=codec_name,width,height,nb_read_frames","-of","json",str(clip)],

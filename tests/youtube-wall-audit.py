@@ -57,10 +57,28 @@ def check():
     page.on("requestfailed",lambda req: failures.add(((urlparse(req.url).hostname or ""),safe_error(req.failure))))
     page.on("response",lambda res: failures.add(((urlparse(res.url).hostname or ""),str(res.status))) if res.status>=400 else None)
     page.goto(BASE, wait_until="domcontentloaded")
+    expect(page.locator(".world-map")).to_be_visible(timeout=20000)
     dialog=extension(page,"Camera wall")
     tiles=dialog.locator(".tw-youtube-player")
     expect(tiles).to_have_count(16)
+    expect(tiles.locator("iframe")).to_have_count(0)
+    for index, key in enumerate(ids):
+        tile = tiles.nth(index)
+        expect(tile).to_have_attribute("data-camera-id", key)
+        tile.get_by_role("button", name="Play stream", exact=True).click()
+        iframe = tile.locator("iframe")
+        expect(iframe).to_be_visible()
+        iframe.scroll_into_view_if_needed()
+        size = iframe.bounding_box()
+        assert size["height"] >= 200 and size["width"] >= 200, (key, size)
+        # Let the official API start while the requested player is in view.
+        try:
+            expect(tile).to_have_attribute("data-youtube-attempted","true", timeout=7500)
+        except AssertionError:
+            report.setdefault("slowHandshake", []).append(key)
     expect(tiles.locator("iframe")).to_have_count(16)
+    report["attempted"] = dialog.locator('.tw-youtube-player[data-youtube-attempted=true]').count()
+    page.locator(".tw-wall-toolbar").scroll_into_view_if_needed()
     expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("16 / 16 sources")
     start = time.monotonic()
     while time.monotonic()-start < 45:

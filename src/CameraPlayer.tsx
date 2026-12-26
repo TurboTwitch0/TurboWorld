@@ -33,6 +33,7 @@ function safeLink(value?: string) {
   }
 }
 export type CameraPlaybackStatus =
+  | "idle"
   | "connecting"
   | "live"
   | "clip"
@@ -45,6 +46,8 @@ type CameraPlayerProps = {
   camera: Camera;
   compact?: boolean;
   preferSnapshot?: boolean;
+  playbackOnly?: boolean;
+  onSelectAlternative?: (camera: Camera) => void;
   onStatus?: (status: CameraPlaybackStatus) => void;
   onRecordingChange?: (recording: boolean) => void;
 };
@@ -60,7 +63,7 @@ export default function CameraPlayer(props: CameraPlayerProps) {
     youtubeChannelId(details?.youtubeChannelId) ||
     youtubeChannelId(details?.streamUrl)
   )
-    return <YouTubePlayer {...props} />;
+    return <YouTubePlayer key={props.camera.id} {...props} />;
   return <DirectCameraPlayer key={props.camera.id} {...props} />;
 }
 
@@ -129,6 +132,7 @@ function DirectCameraPlayer({
   onStatus,
   onRecordingChange,
   preferSnapshot = false,
+  playbackOnly = false,
 }: CameraPlayerProps) {
   const [failed, setFailed] = useState(false);
   const [fallbackSnapshot, setFallbackSnapshot] = useState(
@@ -226,6 +230,7 @@ function DirectCameraPlayer({
     (camera.details?.autoRefresh === true ||
       camera.details?.verifiedSnapshot === true);
   const statusLabels: Record<CameraPlaybackStatus, string> = {
+    idle: "Ready to start",
     connecting: "Connecting",
     live: "Live HLS",
     clip: "Recent clip",
@@ -643,7 +648,7 @@ function DirectCameraPlayer({
       updateMediaTime();
     }
     function onPause() {
-      if (!inView && !document.hidden && !player.ended) pausedOffscreen = true;
+      if (!inView && !document.hidden && (!player.ended || liveManifest === true)) pausedOffscreen = true;
       if (!finished && hasPlayed) {
         setPlaybackStatus("paused");
         setPlaybackMessage("");
@@ -896,8 +901,10 @@ function DirectCameraPlayer({
     }
     setStarting(true);
     try {
-      if (player.ended) player.currentTime = 0;
-      if (player.paused || player.ended) await player.play();
+      // WebKit may report ended at the moving edge of native live HLS.
+      const replay = player.ended && playbackStatus !== "live";
+      if (replay) player.currentTime = 0;
+      if (player.paused || replay) await player.play();
       if (!mounted.current || playerRef.current !== player) return;
       const capture = captureVideo(player);
       capturedRef.current = capture;
@@ -1092,7 +1099,7 @@ function DirectCameraPlayer({
           </span>
         )}
       </div>
-      {media && video && (!failed || recording || finishing) && (
+      {!playbackOnly && media && video && (!failed || recording || finishing) && (
         <div className="tw-camera-controls">
           <div className="tw-camera-record-actions">
             {recording ? (

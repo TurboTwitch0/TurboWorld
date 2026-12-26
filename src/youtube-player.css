@@ -1,26 +1,84 @@
+.tw-camera-player.tw-youtube-player .tw-camera-picture {
+  min-height: 200px;
+  width: 100%;
+}
 .tw-youtube-player .tw-camera-picture > iframe {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 180px;
+  min-height: 200px;
   aspect-ratio: 16 / 9;
   border: 0;
   background: #03080b;
 }
-.tw-youtube-player.compact .tw-camera-picture > iframe {
-  min-height: 120px;
+.tw-youtube-idle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 16px;
+  padding-block: 18px;
+  border-top: 1px solid #1c3543;
+  background: #0b1923;
+  color: #bbcfdd;
+  text-align: center;
+  font-size: 14px;
 }
+.tw-youtube-idle a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  color: #99cddb;
+  text-underline-offset: 3px;
+}
+.tw-youtube-controls .tw-camera-record-actions {
+  flex-wrap: wrap;
+}
+.tw-youtube-other {
+  background: #0b1923;
+  border-block: 1px solid #28414c;
+  padding: 0 12px;
+}
+.tw-youtube-other summary,
+.tw-youtube-other button {
+  min-height: 44px;
+  font: 500 14px/1.5 Inter, sans-serif;
+  color: #9ae8dd;
+  padding: 11px 0;
+  cursor: pointer;
+}
+.tw-youtube-other button {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  border-top: 1px solid #28414c;
+}
+.tw-youtube-other small { font-size: 12px; color: #b0c6d2 }
+.tw-youtube-start,
 .tw-youtube-controls .tw-camera-record-actions > button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-height: 44px;
   gap: 6px;
   padding: 6px 9px;
   border: 1px solid #355965;
   border-radius: 4px;
   color: #acd8db;
   background: #12303a;
-  font:
-    10px Inter,
-    sans-serif;
+  font: 600 13px Inter, sans-serif;
   cursor: pointer;
+}
+.tw-youtube-idle .tw-youtube-start {
+  padding-inline: 18px;
+  background: #10413f;
+  border-color: #287675;
+  color: #acfff0;
+  border-radius: 7px;
+}
+.tw-youtube-idle .tw-youtube-start:hover,
+.tw-youtube-controls .tw-camera-record-actions > button:hover {
+  border-color: #63d9c9;
+  color: white;
 }

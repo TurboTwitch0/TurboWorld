@@ -1,0 +1,135 @@
+.device-check {
+  width: min(100%, 1100px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  color: #e4f1f7;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.device-check header,
+.device-check header a,
+.device-check button,
+.device-check strong,
+.device-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.device-check header {
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #293d49;
+}
+.device-check header span {
+  color: #8aa8bb;
+  font: 500 12px var(--mono);
+  letter-spacing: .08em;
+}
+.device-check header a {
+  min-height: 44px;
+  color: #6fe2d5;
+  font-weight: 600;
+  text-decoration: none;
+}
+.device-check h1 {
+  margin: 24px 0 6px;
+  font: 600 clamp(24px, 4.5vw, 34px)/1.22 Inter, sans-serif;
+  letter-spacing: -.025em;
+}
+.device-check p { color: #acc4d4; margin: 4px 0; max-width: 76ch }
+.device-actions { margin: 22px 0 12px; flex-wrap: wrap }
+.device-actions button {
+  padding: 10px 16px;
+  min-height: 46px;
+  font-weight: 600;
+  border-radius: 7px;
+  background: #183441;
+  color: #c4e7f5;
+  scroll-margin-top: max(12px, env(safe-area-inset-top));
+}
+.device-actions button:first-child { background: #54dfce; color: #092523 }
+.device-actions button:hover { filter: brightness(1.1) }
+.device-check > p[role="status"] { font-size: 14px; color: #c5e2ec }
+.device-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  background: #060d13;
+  margin: 14px auto;
+  overflow: hidden;
+  border: 1px solid #294250;
+  border-radius: 9px;
+}
+.device-map { height: clamp(220px, 58dvh, 650px) }
+.device-map .world-map { position: absolute; inset: 0 }
+.device-map .maplibregl-ctrl-bottom-right { max-width: calc(100% - 4px) }
+.device-map .maplibregl-ctrl-attrib {
+  margin: 0;
+  padding: 0 4px;
+  background: #081921ee !important;
+  color: #bdd3df !important;
+  font: 12px/1.35 Inter, sans-serif !important;
+}
+.device-map .atlas-credit-bar { display: none }
+.device-map .maplibregl-ctrl-attrib a {
+  color: #dffcf7 !important;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+}
+.device-video { width: min(100%, 700px); min-width: 0 }
+.device-check ol {
+  list-style: none;
+  margin: 22px 0 12px;
+  padding: 0;
+  border-block: 1px solid #294250;
+}
+.device-check li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  padding: 16px 0;
+  gap: 6px 18px;
+}
+.device-check li + li { border-top: 1px solid #1d303b }
+.device-check li > svg { color: #60d3c6 }
+.device-check li h2 { margin: 0; font-size: 16px; font-weight: 600 }
+.device-check li p { font-size: 14px; margin: 1px 0 }
+.device-check strong { font: 500 13px var(--mono); color: #a3c3d5 }
+.device-check [data-result="Measured"] strong { color: #72e6d7 }
+.device-check [data-result="Unavailable"] strong { color: #ffc093 }
+.device-check summary { min-height: 44px; padding-block: 11px; cursor: pointer; color: #95ddd8 }
+.device-network { max-width: 690px }
+.device-network label { display: grid; gap: 6px; margin: 12px 0 }
+.device-network select {
+  min-height: 46px;
+  width: 100%;
+  min-width: 0;
+  font: 16px Inter, sans-serif;
+  background: #102530;
+  border: 1px solid #456075;
+  border-radius: 6px;
+  padding-inline: 10px;
+}
+.device-network button { display: inline-flex }
+.device-check textarea {
+  width: 100%;
+  height: 260px;
+  font: 14px/1.5 var(--mono);
+  padding: 12px;
+  color: #d0e4ee;
+  background: #0b171f;
+  border: 1px solid #365461;
+  border-radius: 6px;
+}
+.device-check footer { max-width: 82ch; color: #98b3c3; font-size: 14px; margin-top: 15px }
+@media (max-width: 520px) {
+  .device-check li { grid-template-columns: auto 1fr; gap: 6px 12px }
+  .device-check strong { grid-column: 2 }
+  .device-check li > svg { align-self: start; margin-top: 2px }
+  .device-check header span { letter-spacing: 0 }
+}

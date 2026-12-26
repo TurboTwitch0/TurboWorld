@@ -39,8 +39,10 @@ GROUPS = {
     "media": """camera-playback-recovery-check youtube-player-check youtube-player-check:webkit camera-refresh-check
                 camera-refresh-check:webkit camera-provider-audit camera-provider-audit:webkit""",
     "performance": "map-motion-proof map-performance terrain-performance session-check",
+    "device": "device-check device-check:webkit",
     # Run separately. Availability depends on the provider and local network.
     "youtube": "youtube-wall-audit",
+    "direct": "direct-camera-preview-check direct-camera-preview-check:webkit",
 }
 DEV = {"camera-playback-recovery-check", "youtube-player-check", "camera-refresh-check", "camera-provider-audit"}
 VIEWPORTS = {"phone": (320, 568), "landscape": (844, 390)}
@@ -111,7 +113,7 @@ def execute(name, dest, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("groups", nargs="*", help=", ".join(GROUPS) + ", or all (excludes youtube)")
+    parser.add_argument("groups", nargs="*", help=", ".join(GROUPS) + ", or all (excludes youtube and direct)")
     parser.add_argument("--preview", type=server, default=os.getenv("TURBOWORLD_TEST_URL", "http://127.0.0.1:4173"))
     parser.add_argument("--dev", type=server, default="http://127.0.0.1:4175")
     parser.add_argument("--out", type=Path, help="New output directory, defaults to a timestamp under playwright-results")
@@ -131,7 +133,7 @@ def main():
     if unknown:
         parser.error("Unknown group " + ", ".join(sorted(unknown)))
     if "all" in choices:
-        choices = [key for key in GROUPS if key != "youtube" or "youtube" in choices]
+        choices = [key for key in GROUPS if key not in ("youtube", "direct") or key in choices]
     selected = [case for group in dict.fromkeys(choices) for case in cases_for(group, args.webkit)]
     if not selected:
         parser.error("The selected groups have no WebKit cases. Use --webkit --list to see available checks.")
