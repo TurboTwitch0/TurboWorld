@@ -287,7 +287,7 @@ function publicYouTubeCamera(camera: YouTubeLiveCamera): Camera {
     lat: camera.lat,
     lon: camera.lon,
     description: `${camera.description} Map location is approximate. Playback status is checked when opened; provider availability and network access can change.`,
-    source: `${camera.operator} · public live webcam`,
+    source: `${camera.operator} · public webcam`,
     url: providerUrl,
     details: {
       mode: "video",
@@ -300,8 +300,6 @@ function publicYouTubeCamera(camera: YouTubeLiveCamera): Camera {
       youtubeChannelId: camera.youtubeChannelId,
       verifiedVideoId: camera.verifiedVideoId,
       continuousLive: true,
-      verifiedLive: true,
-      isLive: true,
       sourceLiveVerified: true,
       livePlaybackVerified: false,
       liveVerifiedAt: "2026-12-22T07:28:26Z",

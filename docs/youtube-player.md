@@ -6,12 +6,21 @@ A listing describes a potential camera source. **Live YouTube** requires a playi
 
 Pausing, buffering, an ended broadcast, autoplay denial and a provider refusal have separate messages. YouTube error codes 101 and 150 use a neutral message because YouTube reports them for embedding restrictions, sign-in checks and unavailable streams. A stalled player reports no progress after 20 seconds in the foreground. Repeated metadata with the same time cannot clear the stall. A user can reconnect or follow the operator link. Hidden pages pause an active player where the iframe permits it.
 
-## Reproduce both levels of testing
+## Start a wall tile
 
-Run the servers described in [the README](../README.md). The two checks answer different questions.
+A saved YouTube tile stays idle until you press **Play stream**. The wall loads only the requested embeds, including in the rotating layout. The player keeps its own controls, uses a viewport of at least 200 × 200 pixels and waits for more than half of that viewport to be visible before sending the initial play command. A narrow tile offers the original operator link. **Stop** releases the iframe. Returning to a tab or scrolling cannot restart a paused stream. See the [YouTube player requirements](https://developers.google.com/youtube/terms/required-minimum-functionality).
+
+For a failed individual camera, **Try cameras at other locations** lists direct streams and distances. Selecting one moves to its actual map location. The original stream is never silently replaced. In the camera wall, **Try direct cameras** temporarily shows a row of up to two video players, or one on a phone. The list comes from built-in direct sources and available Caltrans entries in the currently loaded regional catalogue. It can contain fewer than 16 cameras. A failed road video may fall back to a clearly labelled snapshot. Finish any recording before changing rows or returning to the saved wall.
+
+## Reproduce playback checks
+
+Run the servers described in [the README](../README.md). The checks distinguish player events, decoded video and a working connection to other operators.
 
 - `python3 scripts/browser_suite.py media` includes `tests/youtube-player-check.py` on a local development server. It verifies unique source IDs, matching public and embedded links and exclusion from the playback-verified filter. It sends controlled cross-origin iframe events to exercise the status logic, origin checks, invalid identifiers, stalls, recovery and unmount. This fixture contains no video.
-- `python3 scripts/browser_suite.py youtube` opens the production preview with the 16 public webcam entries. The output includes the operator, video ID, live flag, playability flag and any player error that the official frame reported. Playwright also samples video elements inside the frames. Verification requires both a growing count of presented frames and advancing video time. The check returns a nonzero exit code if any player remains unverified. It does not extract or relay media.
+- `python3 scripts/browser_suite.py youtube` opens the production preview with 16 saved public webcam entries and presses Play on each tile. The output includes the operator, video ID, live flag, playability flag and any player error that the official frame reported. Playwright also samples video elements inside the frames. Verification requires both a growing count of presented frames and advancing video time. The check returns a nonzero exit code if any player remains unverified. It does not extract or relay media.
+
+- `python3 scripts/browser_suite.py direct` checks media time and displayed frame deltas for each of 16 direct sources separately in Chromium and WebKit. It also checks the saved wall, a phone layout and recording protection where supported. This opt-in group requires the California catalogue and external operator access.
+- `python3 scripts/browser_suite.py device` runs the [device checks](qa/2026-12-26-playback/README.md). A single-camera iframe can also be opened manually on that page. Cross-origin restrictions keep iframe frame counters out of the in-app report.
 
 The December audit's network could reach the YouTube player but failed to establish media connections to Googlevideo. **Zero of the 16 streams had confirmed advancing video on that network.** The in-app wall limit and real mixed HLS/snapshot playback are tested separately. See [the audit record](verification-2026-12-21.md) and the earlier [single-camera investigation](youtube-source-check.json).
 

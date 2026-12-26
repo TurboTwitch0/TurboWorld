@@ -1,4 +1,5 @@
 import { cameraHalo } from "./cameraMarker";
+import { rendererInfo } from "./renderCapability.js";
 import { clearTerrainBuffers } from "./terrainCleanup.js";
 import {
   forwardRef,
@@ -513,22 +514,14 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         };
         viewer.canvas.addEventListener("webglcontextlost", lostContext);
         stopContextListener = () => viewer.canvas.removeEventListener("webglcontextlost", lostContext);
-        const rendererInfo = gl?.getExtension("WEBGL_debug_renderer_info");
-        const renderer =
-          rendererInfo && gl
-            ? String(gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL))
-            : "";
-        const softwareRenderer = /swiftshader|llvmpipe|software/i.test(
-          renderer,
-        );
+        const { name: renderer, kind } = rendererInfo(gl);
+        const softwareRenderer = kind === "software";
         const adaptiveModel = /swiftshader/i.test(renderer);
         setAdaptiveMarkers(adaptiveModel);
         if (host.current)
           host.current.dataset.renderingMode = softwareRenderer
             ? "adaptive-software"
-            : !renderer || renderer === "Apple GPU"
-              ? "unidentified"
-              : "hardware";
+            : kind;
         if (host.current)
           host.current.dataset.aircraftModel = adaptiveModel
             ? "plane-icons"

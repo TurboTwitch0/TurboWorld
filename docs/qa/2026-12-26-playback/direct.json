@@ -1,0 +1,790 @@
+[
+  {
+    "run": "previous build",
+    "engine": "webkit",
+    "advancing": 15,
+    "unchanged": true,
+    "recordingProtected": null,
+    "pageErrorCount": 0,
+    "pages": 8,
+    "observations": [
+      {
+        "id": "live-douarnenez-beach",
+        "secondsDelta": 1.249,
+        "frameDelta": 24,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1920,
+          1080
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-penestin-beach",
+        "secondsDelta": 20.204,
+        "frameDelta": 13,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          2688,
+          1512
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-tybee-beach",
+        "secondsDelta": 1.662,
+        "frameDelta": 50,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1920,
+          1080
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-holwerd-waterfront",
+        "secondsDelta": 1.674,
+        "frameDelta": 40,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1284,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-earnewald-waterfront",
+        "secondsDelta": 1.674,
+        "frameDelta": 42,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-wlng-studio",
+        "secondsDelta": 1.682,
+        "frameDelta": 51,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-wanggwalleung",
+        "secondsDelta": 1.846,
+        "frameDelta": 55,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-eoseungsaengak",
+        "secondsDelta": 2.427,
+        "frameDelta": 11,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-road1100",
+        "secondsDelta": 1.533,
+        "frameDelta": 43,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-7-1",
+        "secondsDelta": 2.121,
+        "frameDelta": 24,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-1",
+        "secondsDelta": 11.192,
+        "frameDelta": 6,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          640,
+          360
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-209",
+        "secondsDelta": 1.447,
+        "frameDelta": 14,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          640,
+          360
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-7-268",
+        "secondsDelta": 1.45,
+        "frameDelta": 11,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-4-410",
+        "secondsDelta": 1.731,
+        "frameDelta": 46,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-72",
+        "secondsDelta": 1.731,
+        "frameDelta": 48,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          720,
+          405
+        ],
+        "retry": null
+      }
+    ]
+  },
+  {
+    "run": "production",
+    "engine": "chromium",
+    "advancing": 16,
+    "unchanged": true,
+    "recordingProtected": true,
+    "pageErrorCount": 0,
+    "pages": 8,
+    "observations": [
+      {
+        "id": "live-jeju-witseoreum",
+        "secondsDelta": 1.892,
+        "frameDelta": 50,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-douarnenez-beach",
+        "secondsDelta": 1.838,
+        "frameDelta": 31,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1920,
+          1080
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-penestin-beach",
+        "secondsDelta": 1.962,
+        "frameDelta": 24,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          2688,
+          1512
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-tybee-beach",
+        "secondsDelta": 1.514,
+        "frameDelta": 9,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1920,
+          1080
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-holwerd-waterfront",
+        "secondsDelta": 1.649,
+        "frameDelta": 20,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1284,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-earnewald-waterfront",
+        "secondsDelta": 2.415,
+        "frameDelta": 32,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-wlng-studio",
+        "secondsDelta": 1.449,
+        "frameDelta": 31,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-wanggwalleung",
+        "secondsDelta": 2.42,
+        "frameDelta": 39,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-eoseungsaengak",
+        "secondsDelta": 1.56,
+        "frameDelta": 18,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-road1100",
+        "secondsDelta": 2.396,
+        "frameDelta": 23,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-7-1",
+        "secondsDelta": 1.618,
+        "frameDelta": 16,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-1",
+        "secondsDelta": 1.629,
+        "frameDelta": 14,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          853,
+          480
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-7-268",
+        "secondsDelta": 1.667,
+        "frameDelta": 10,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-209",
+        "secondsDelta": 1.654,
+        "frameDelta": 9,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          853,
+          480
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-72",
+        "secondsDelta": 1.653,
+        "frameDelta": 35,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          853,
+          480
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-4-410",
+        "secondsDelta": 2.445,
+        "frameDelta": 36,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      }
+    ]
+  },
+  {
+    "run": "production",
+    "engine": "webkit",
+    "advancing": 15,
+    "unchanged": true,
+    "recordingProtected": null,
+    "pageErrorCount": 2,
+    "pages": 8,
+    "observations": [
+      {
+        "id": "live-douarnenez-beach",
+        "secondsDelta": 1.819,
+        "frameDelta": 20,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1920,
+          1080
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-witseoreum",
+        "secondsDelta": 1.659,
+        "frameDelta": 48,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-penestin-beach",
+        "secondsDelta": 1.661,
+        "frameDelta": 42,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          2688,
+          1512
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-holwerd-waterfront",
+        "secondsDelta": 1.686,
+        "frameDelta": 31,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1284,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-earnewald-waterfront",
+        "secondsDelta": 1.685,
+        "frameDelta": 37,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-wlng-studio",
+        "secondsDelta": 1.651,
+        "frameDelta": 50,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-wanggwalleung",
+        "secondsDelta": 1.664,
+        "frameDelta": 50,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-road1100",
+        "secondsDelta": 2.491,
+        "frameDelta": 16,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-eoseungsaengak",
+        "secondsDelta": 1.638,
+        "frameDelta": 49,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-7-1",
+        "secondsDelta": 1.086,
+        "frameDelta": 14,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-1",
+        "secondsDelta": 1.123,
+        "frameDelta": 16,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          640,
+          360
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-209",
+        "secondsDelta": 1.636,
+        "frameDelta": 16,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          640,
+          360
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-7-268",
+        "secondsDelta": 1.636,
+        "frameDelta": 8,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-4-410",
+        "secondsDelta": 1.654,
+        "frameDelta": 50,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-72",
+        "secondsDelta": 1.654,
+        "frameDelta": 50,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          720,
+          405
+        ],
+        "retry": null
+      }
+    ]
+  },
+  {
+    "run": "isolated",
+    "engine": "webkit",
+    "advancing": 16,
+    "unchanged": true,
+    "recordingProtected": null,
+    "pageErrorCount": 0,
+    "pages": 8,
+    "observations": [
+      {
+        "id": "live-douarnenez-beach",
+        "secondsDelta": 1.843,
+        "frameDelta": 36,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1920,
+          1080
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-witseoreum",
+        "secondsDelta": 1.216,
+        "frameDelta": 36,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-penestin-beach",
+        "secondsDelta": 1.661,
+        "frameDelta": 41,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          2688,
+          1512
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-tybee-beach",
+        "secondsDelta": 1.661,
+        "frameDelta": 49,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1920,
+          1080
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-holwerd-waterfront",
+        "secondsDelta": 1.699,
+        "frameDelta": 42,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1284,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-earnewald-waterfront",
+        "secondsDelta": 1.703,
+        "frameDelta": 42,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-wlng-studio",
+        "secondsDelta": 1.658,
+        "frameDelta": 50,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-wanggwalleung",
+        "secondsDelta": 1.658,
+        "frameDelta": 50,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-road1100",
+        "secondsDelta": 1.65,
+        "frameDelta": 50,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "live-jeju-eoseungsaengak",
+        "secondsDelta": 1.646,
+        "frameDelta": 50,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-7-1",
+        "secondsDelta": 1.644,
+        "frameDelta": 25,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-1",
+        "secondsDelta": 1.114,
+        "frameDelta": 13,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          640,
+          360
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-209",
+        "secondsDelta": 1.645,
+        "frameDelta": 16,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          640,
+          360
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-7-268",
+        "secondsDelta": 2.469,
+        "frameDelta": 7,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-3-72",
+        "secondsDelta": 1.64,
+        "frameDelta": 49,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          720,
+          405
+        ],
+        "retry": null
+      },
+      {
+        "id": "caltrans-4-410",
+        "secondsDelta": 1.642,
+        "frameDelta": 49,
+        "playback": "Live HLS",
+        "method": "MediaSource",
+        "size": [
+          1280,
+          720
+        ],
+        "retry": null
+      }
+    ]
+  }
+]

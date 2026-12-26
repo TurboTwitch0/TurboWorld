@@ -34,7 +34,7 @@ Development and build generate the local place and airport lookup index from the
 | Director | Save up to 30 camera views, rename, replace, reorder and time them at 3–30 seconds each. Play a sequence, transfer it as JSON or record a globe video with a supported browser. |
 | Atlas | Switch between flat and globe projection, measure distance, choose a basemap, search, inspect countries and reports, and toggle layers. Regional trails use deck.gl on demand in 2D with a native MapLibre fallback. |
 | Analyst Desk | Pin, add, remove, resize and reorder panels. Filter, sort, change layouts, inspect news and Coinbase quotes, explore AQI and Kp charts, and export data. |
-| Cameras | Browse all, sort nearby, filter by media type and save favourites. The wall has grid, featured and rotating layouts for up to 16 sources. Record supported direct media locally. |
+| Cameras | Browse nearby or filter by media type. Save up to 16 wall sources. Start YouTube tiles individually, try other direct streams without replacing the saved wall, and record supported direct media locally. |
 | Tools | Manage alerts, zones, a watchlist, imported points and a notebook. The local assistant searches loaded observations. It uses no remote model. |
 
 On a phone, use the bottom tools on the globe. In Atlas, use **Layers** and **Activity** to open drawers. The aircraft summary can fold to give the selected marker more room. In desktop Atlas, use **Ctrl / Cmd + K** for search, **/** for layer search, the arrow keys and **Enter** to choose results, and **Escape** to close the active panel.
@@ -62,6 +62,12 @@ In 3D Free view, focus the globe and use the arrow keys to pan. **+** and **−*
 - **Freshness** depends on the source. When a refresh fails, the UI can show the last successful response for the same selection with a warning. A different location starts a separate request. Updates pause when hidden. The Sources panel distinguishes a catalogue, a model and a live observation.
 
 Data can be missing, delayed or approximate. Use official services for aviation, marine navigation and emergency decisions.
+
+## Check a browser or device
+
+Open **Sources** on the globe or **Data sources** in Atlas and follow **Check map performance and video on this device**. The same page is available at `/?check=device` on builds containing this change. Start the checks in the browser you want to measure. Keep the tab visible. Each map moves for five seconds, then a public camera plays. **Copy results** works locally and includes the platform and renderer names reported by the browser. Inspect the technical results before sharing them.
+
+**Try YouTube on this network** opens an optional single-camera test. Select a public source and press **Play stream**. If playback is blocked, the camera wall's **Try direct cameras** shows different locations and preserves your saved wall. See [playback and device checks](docs/qa/2026-12-26-playback/README.md) for measurements and limitations.
 
 ## Protect local work
 

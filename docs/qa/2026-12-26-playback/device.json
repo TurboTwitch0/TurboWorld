@@ -1,0 +1,112 @@
+[
+  {
+    "started": "2026-12-26T16:45:59.717Z",
+    "viewport": [
+      1280,
+      860
+    ],
+    "pixelRatio": 1,
+    "browserHint": "Chrome/156.0.0.0",
+    "platformHint": "Linux x86_64",
+    "reducedMotion": false,
+    "checks": [
+      {
+        "name": "3D globe",
+        "measured": true,
+        "detail": "3.6 fps · 730 ms p95 · 1062 × 497 · Software renderer · Imagery loading",
+        "data": {
+          "samples": 18,
+          "elapsedMs": 4713,
+          "fps": 3.6,
+          "p95Ms": 730,
+          "buffer": "1062 × 497",
+          "rendererHint": "software",
+          "rendererName": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+          "tiles": "loading"
+        }
+      },
+      {
+        "name": "Atlas",
+        "measured": true,
+        "detail": "23.6 fps · 105 ms p95 · 1062 × 497 · Software renderer · Tiles no error reported",
+        "data": {
+          "samples": 120,
+          "elapsedMs": 5036,
+          "fps": 23.6,
+          "p95Ms": 105,
+          "buffer": "1062 × 497",
+          "rendererHint": "software",
+          "rendererName": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+          "tiles": "no error reported"
+        }
+      },
+      {
+        "name": "Camera playback",
+        "measured": true,
+        "detail": "HLS via MediaSource · 1280 × 720 · 63 frames in 2.3 s of media",
+        "data": {
+          "method": "HLS via MediaSource",
+          "size": "1280 × 720",
+          "frames": 63,
+          "seconds": 2.29,
+          "endedAtMovingEdge": false
+        }
+      }
+    ]
+  },
+  {
+    "started": "2026-12-26T16:46:26.458Z",
+    "viewport": [
+      390,
+      844
+    ],
+    "pixelRatio": 1,
+    "browserHint": "Version/26.5",
+    "platformHint": "Linux x86_64",
+    "reducedMotion": false,
+    "checks": [
+      {
+        "name": "3D globe",
+        "measured": true,
+        "detail": "4.7 fps · 553 ms p95 · 352 × 488 · Renderer unidentified · Imagery ready",
+        "data": {
+          "samples": 25,
+          "elapsedMs": 5108,
+          "fps": 4.7,
+          "p95Ms": 553,
+          "buffer": "352 × 488",
+          "rendererHint": "unidentified",
+          "rendererName": "Apple GPU",
+          "tiles": "ready"
+        }
+      },
+      {
+        "name": "Atlas",
+        "measured": true,
+        "detail": "49.1 fps · 33 ms p95 · 352 × 488 · Renderer unidentified · Tiles no error reported",
+        "data": {
+          "samples": 243,
+          "elapsedMs": 4926,
+          "fps": 49.1,
+          "p95Ms": 33,
+          "buffer": "352 × 488",
+          "rendererHint": "unidentified",
+          "rendererName": "Apple GPU",
+          "tiles": "no error reported"
+        }
+      },
+      {
+        "name": "Camera playback",
+        "measured": true,
+        "detail": "HLS via MediaSource · 1280 × 720 · 61 frames in 2.0 s of media",
+        "data": {
+          "method": "HLS via MediaSource",
+          "size": "1280 × 720",
+          "frames": 61,
+          "seconds": 2.05,
+          "endedAtMovingEdge": false
+        }
+      }
+    ]
+  }
+]

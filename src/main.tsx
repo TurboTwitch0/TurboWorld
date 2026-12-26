@@ -10,8 +10,14 @@ import "@fontsource/michroma/latin-400.css";
 import "./styles.css";
 import "./flight-map.css";
 import App from "./App";
+const checking = new URLSearchParams(location.search).get("check") === "device";
+const DeviceCheck = React.lazy(() => import("./DeviceCheck"));
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    {checking ? (
+      <React.Suspense fallback={<p role="status">Opening device checks…</p>}>
+        <DeviceCheck />
+      </React.Suspense>
+    ) : <App />}
   </React.StrictMode>,
 );

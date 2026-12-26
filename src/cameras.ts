@@ -60,6 +60,7 @@ export function matchesCameraFilter(camera: Camera, filter: CameraFilter) {
 }
 
 export function cameraSourceLabel(camera: Camera) {
+  if (camera.details?.mediaType === "youtube") return "YOUTUBE WEBCAM";
   if (isVerifiedLiveCamera(camera)) return "PLAYBACK-VERIFIED LIVE SOURCE";
   if (isContinuousWebcam(camera)) return "CONTINUOUS LIVE SOURCE";
   if (camera.details?.mediaType === "clip") return "RECENT CLIP";

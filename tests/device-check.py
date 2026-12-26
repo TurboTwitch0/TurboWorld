@@ -1,0 +1,97 @@
+"""Run the in-app graphics and video checks using real maps and HLS."""
+import json
+import os
+import re
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+from browser_helpers import BASE, OUTPUT, by_button, launch, new_page
+
+engine = os.getenv("TW_ENGINE", "chromium")
+out = OUTPUT / ("device-" + engine)
+out.mkdir(parents=True, exist_ok=True)
+errors, failed, requested = [], set(), []
+
+
+def overflow():
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    assert page.locator(".device-actions button").evaluate_all(
+        "buttons => buttons.every(b => b.offsetHeight >= 44 && b.getBoundingClientRect().right <= innerWidth)")
+
+
+def check():
+    page.add_init_script("""if (window === window.top) {
+      localStorage.setItem('turboworld.note','unchanged device test note');
+      localStorage.setItem('turboworld.wallIds','["live-wlng-studio"]');
+    }""")
+    page.on("request", lambda req: requested.append(urlsplit(req.url)))
+    page.on("requestfailed", lambda req: failed.add((urlsplit(req.url).hostname, req.failure.split('?')[0])))
+    page.on("pageerror", lambda exc: errors.append(re.sub(r"\?\S+", "?[redacted]", str(exc))))
+    page.goto(BASE + "/?check=device", wait_until="domcontentloaded")
+    root = page.locator(".device-check")
+    expect(root).to_be_visible(timeout=30000)
+    expect(root).to_have_attribute("data-check-state", "idle")
+    expect(page.locator("iframe, video, canvas")).to_have_count(0)
+    assert not any(req.path.startswith(("/api/","/cesium/")) or req.path.endswith(".m3u8") for req in requested)
+    saved = page.evaluate("JSON.stringify(localStorage)")
+    menu = root.locator(".device-network")
+    menu.locator("summary").click()
+    expect(menu.locator("option")).to_have_count(16)
+    menu.locator("select").select_option(index=15)
+    expect(menu.locator(".tw-youtube-idle")).to_be_visible()
+    expect(page.locator("iframe")).to_have_count(0)
+    menu.locator("summary").click()
+    expect(menu.locator(".tw-youtube-idle")).to_have_count(0)
+    assert not any(req.hostname == "www.youtube-nocookie.com" for req in requested)
+    for width, height in [(320,568), (360,800), (390,844), (430,932), (844,390),
+                          (768,1024), (1280,860), (1920,1080)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        overflow()
+    page.set_viewport_size(dict(width=390,height=844) if engine == "webkit" else dict(width=1280,height=860))
+    page.screenshot(path=out/"intro.png")
+    by_button(root, "Start checks").click()
+    expect(root).to_have_attribute("data-check-state","running")
+    expect(root.locator(".immersive-globe canvas").first).to_be_visible(timeout=40000)
+    by_button(root, "Stop check").click()
+    expect(root).to_have_attribute("data-check-state","idle")
+    expect(page.locator("video,canvas")).to_have_count(0)
+    by_button(root, "Run again").click()
+    for stage, css in [("globe",".immersive-globe canvas"),("atlas",".world-map canvas"),("camera","video")]:
+        expect(root.locator(css).first).to_be_visible(timeout=50000)
+        if stage == "camera":
+            page.wait_for_function("document.querySelector('video')?.videoWidth > 0",timeout=50000)
+        else:
+            page.wait_for_timeout(1800)
+        overflow()
+        page.screenshot(path=out/(stage + ".png"))
+    expect(root).to_have_attribute("data-check-state","complete",timeout=65000)
+    expect(page.locator("video,canvas")).to_have_count(0)
+    report = json.loads(root.get_by_label("Device check results").input_value())
+    print(json.dumps([row["detail"] for row in report["checks"]]),flush=True)
+    (out/"measurements.json").write_text(json.dumps(report, indent=2))
+    page.screenshot(path=out/"results.png", full_page=True)
+    assert page.evaluate("JSON.stringify(localStorage)") == saved
+    assert len(report["checks"]) == 3
+    for row in report["checks"][:2]:
+        assert row["measured"] and row["data"]["samples"] >= 3
+        assert row["data"]["fps"] > 0 and row["data"]["elapsedMs"] >= 1000
+        assert row["data"]["rendererHint"] in ("software","unidentified","hardware")
+    playback = report["checks"][2]
+    assert playback["measured"] and playback["data"]["frames"] >= 6 and playback["data"]["seconds"] >= 2
+    assert playback["data"]["method"] in ("Native HLS","HLS via MediaSource")
+    by_button(root, "Copy results").click()
+    expect(root.locator('p[role=status]')).to_contain_text(re.compile("copied|Select and copy"))
+    page.set_viewport_size(dict(width=320,height=568))
+    overflow()
+    assert not errors,errors
+
+
+with sync_playwright() as p:
+    browser = launch(p, engine)
+    page = new_page(browser, 390 if engine == "webkit" else 1280, 860)
+    try:
+        check()
+    finally:
+        page.screenshot(path=out/"last.png", full_page=True)
+        (out/"network.json").write_text(json.dumps(dict(errors=errors, failed=list(failed)), indent=2))
+        browser.close()

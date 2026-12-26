@@ -1,0 +1,72 @@
+[
+  {
+    "engine": "chromium",
+    "version": "156.0.8078.79",
+    "started": "2026-12-26T16:41:20Z",
+    "count": 16,
+    "attempted": 16,
+    "verified": [],
+    "claimedLive": 0,
+    "summary": "16 / 16 sources\n0 playing · 0 live",
+    "liveMetadata": 16,
+    "distinctFailedMediaHosts": 29,
+    "mediaErrorsByHostCount": {
+      "net::ERR_TUNNEL_CONNECTION_FAILED": 29
+    },
+    "pageExceptions": 0,
+    "labels": {
+      "live-sydney-harbour": "Stream unavailable",
+      "live-airlie-beach": "Stream unavailable",
+      "live-auckland-viaduct": "Stream unavailable",
+      "live-knysna-yacht-club": "Stream unavailable",
+      "live-naledi-dam": "Stream unavailable",
+      "live-natal-panorama": "Stream unavailable",
+      "live-buenos-aires-obelisco": "Stream unavailable",
+      "live-koh-samui-bang-po": "Stream unavailable",
+      "live-vancouver-english-bay": "Stream unavailable",
+      "live-toronto-skyline": "Stream unavailable",
+      "live-nazare-coast": "Stream unavailable",
+      "live-ol-donyo-waterhole": "Stream unavailable",
+      "live-kalahari-desert": "Stream unavailable",
+      "live-shibuya-crossing": "Stream unavailable",
+      "live-funchal-marina": "Stream unavailable",
+      "live-fort-myers-beach": "Stream unavailable"
+    },
+    "slowHandshake": []
+  },
+  {
+    "engine": "webkit",
+    "version": "26.5",
+    "started": "2026-12-26T16:43:21Z",
+    "count": 16,
+    "attempted": 16,
+    "verified": [],
+    "claimedLive": 0,
+    "summary": "16 / 16 sources\n0 playing · 0 live",
+    "liveMetadata": 16,
+    "distinctFailedMediaHosts": 28,
+    "mediaErrorsByHostCount": {
+      "Origin https://www.youtube-nocookie.com is not allowed by Access-Control-Allow-Origin. Status code: 403": 28
+    },
+    "pageExceptions": 121,
+    "labels": {
+      "live-sydney-harbour": "Stream unavailable",
+      "live-airlie-beach": "Stream unavailable",
+      "live-auckland-viaduct": "Stream unavailable",
+      "live-knysna-yacht-club": "Stream unavailable",
+      "live-naledi-dam": "Stream unavailable",
+      "live-natal-panorama": "Stream unavailable",
+      "live-buenos-aires-obelisco": "Stream unavailable",
+      "live-koh-samui-bang-po": "Stream unavailable",
+      "live-vancouver-english-bay": "Stream unavailable",
+      "live-toronto-skyline": "Stream unavailable",
+      "live-nazare-coast": "Stream unavailable",
+      "live-ol-donyo-waterhole": "Stream unavailable",
+      "live-kalahari-desert": "Stream unavailable",
+      "live-shibuya-crossing": "Stream unavailable",
+      "live-funchal-marina": "Stream unavailable",
+      "live-fort-myers-beach": "Stream unavailable"
+    },
+    "slowHandshake": []
+  }
+]

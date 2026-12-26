@@ -1,0 +1,312 @@
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { ArrowLeft, Check, Copy, Globe2, Map as MapIcon, Play, Square, Video } from "lucide-react";
+import type { MapHandle } from "./WorldMap";
+import type { ImmersiveGlobeHandle } from "./ImmersiveGlobe";
+import type { Observation } from "./types";
+import { loadCesium } from "./loadCesium";
+import { featuredCameras } from "./featuredCameras";
+import { frameTiming, rendererInfo } from "./renderCapability.js";
+import { nativeLiveWindow } from "./nativeHls.js";
+import CameraPlayer from "./CameraPlayer";
+import "./device-check.css";
+
+const Atlas = lazy(() => import("./WorldMap"));
+const Globe = lazy(async () => {
+  await loadCesium();
+  return import("./ImmersiveGlobe");
+});
+const steps = [
+  { name: "3D globe", icon: Globe2, description: "Cesium · adaptive quality" },
+  { name: "Atlas", icon: MapIcon, description: "MapLibre · adaptive quality" },
+  { name: "Camera playback", icon: Video, description: "WLNG studio · Sag Harbor, NY" },
+];
+type Reading = { measured: boolean; detail: string; data?: Record<string, unknown> };
+type Finish = (reading: Reading) => void;
+const items: Observation[] = [];
+const noop = () => {};
+const duration = 5000;
+const end = { lon: 2.35, lat: 48.86 };
+const studio = featuredCameras.find(camera => camera.id === "live-wlng-studio");
+const youtube = featuredCameras.filter(camera => camera.details?.mediaType === "youtube");
+
+// Keep each map and decoder isolated. A missing engine must not prevent
+// the other checks from completing or leave an active WebGL context behind.
+class CheckBoundary extends Component<{ children: ReactNode; finish: Finish }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() {
+    this.props.finish({ measured: false, detail: "Could not open this check. Reload the page and retry." });
+  }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+function MapCheck({ globe, finish }: { globe: boolean; finish: Finish }) {
+  const globeRef = useRef<ImmersiveGlobeHandle>(null);
+  const atlasRef = useRef<MapHandle>(null);
+  const [ready, setReady] = useState(false);
+  const imagery = useRef("loading");
+  const fail = (detail: string) => finish({ measured: false, detail });
+  useEffect(() => {
+    if (!ready) return;
+    const map = globe ? globeRef.current : atlasRef.current;
+    if (!map) return;
+    const times: number[] = [];
+    let canvas: HTMLCanvasElement | undefined;
+    let last = map.getView();
+    let stop: (() => void) | undefined;
+    let done: number;
+    const warmup = window.setTimeout(() => {
+      stop = map.subscribeFrames(node => {
+        const view = map.getView();
+        if (!view || (view.lon === last?.lon && view.lat === last.lat)) return;
+        canvas = node;
+        times.push(performance.now());
+        last = view;
+      });
+      if (globe)
+        globeRef.current?.flyTo({ ...end, height: 2_700_000, heading: 0, pitch: -90, duration: duration / 1000 });
+      else
+        atlasRef.current?.flyTo(end.lon, end.lat, 5, [0, 0], duration);
+      done = window.setTimeout(() => {
+        const timing = frameTiming(times);
+        const reached = last && Math.abs(last.lon - end.lon) < 0.1 && Math.abs(last.lat - end.lat) < 0.1;
+        if (!canvas || !timing || !reached) {
+          finish({ measured: false, detail: "Motion did not complete. Check reduced motion settings and leave the map untouched." });
+          return;
+        }
+        const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+        const { kind, name } = rendererInfo(gl);
+        const renderer = kind === "software" ? "Software renderer"
+          : kind === "hardware" ? "GPU name reported" : "Renderer unidentified";
+        const buffer = canvas.width + " × " + canvas.height;
+        const tiles = globe ? imagery.current : canvas.closest(".device-stage")?.querySelector(".atlas-catalog-recovery")
+          ? "incomplete" : "no error reported";
+        finish({
+          measured: true,
+          detail: timing.fps + " fps · " + timing.p95Ms + " ms p95 · " + buffer + " · " + renderer +
+            " · " + (globe ? "Imagery " : "Tiles ") + tiles,
+          data: { ...timing, buffer, rendererHint: kind, rendererName: name || null, tiles },
+        });
+      }, duration + 650);
+    }, 1200);
+    return () => {
+      clearTimeout(warmup);
+      clearTimeout(done);
+      stop?.();
+    };
+  }, [ready, globe, finish]);
+  return globe ? (
+    <Globe ref={globeRef} mode="orbit" quality="auto" items={items} onSelect={noop}
+      onReady={() => setReady(true)} onError={fail} onUnavailable={fail}
+      onBasemapStatus={status => { imagery.current = status; }} />
+  ) : (
+    <Atlas ref={atlasRef} items={items} fences={[]} globe={false} basemap="dark"
+      initialView={{ lon: -28, lat: 25, zoom: 2 }} performanceMode="auto"
+      countries={false} radar={false} measure={false} onMeasurement={noop} onManualPan={noop}
+      onReady={() => setReady(true)} onSelect={noop} onMove={noop} onCountry={noop} onLocation={noop}
+      onMapError={fail} onContextLost={() => fail("Graphics context lost.")} onContextRestored={noop} />
+  );
+}
+
+function VideoCheck({ finish }: { finish: Finish }) {
+  const holder = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = holder.current;
+    if (!node || !studio) {
+      finish({ measured: false, detail: "The studio camera is unavailable." });
+      return;
+    }
+    let first: { src: string; time: number; frames: number } | undefined;
+    let movingEdge = nativeLiveWindow(true);
+    const timer = window.setInterval(() => {
+      const v = node.querySelector("video");
+      if (!v || !v.videoWidth || v.paused || v.seeking || v.readyState < 2) {
+        first = undefined;
+        return;
+      }
+      const quality = v.getVideoPlaybackQuality?.();
+      if (!quality || !Number.isFinite(quality.totalVideoFrames) ||
+          !Number.isFinite(quality.droppedVideoFrames)) {
+        finish({ measured: false, detail: "This browser does not expose video frame counters." });
+        return;
+      }
+      const frames = quality.totalVideoFrames - quality.droppedVideoFrames;
+      if (!first || first.src !== v.currentSrc || v.currentTime < first.time || frames < first.frames) {
+        first = { src: v.currentSrc, time: v.currentTime, frames };
+        movingEdge = nativeLiveWindow(true);
+      }
+      const seconds = v.currentTime - first.time;
+      const shown = frames - first.frames;
+      if (shown < 6 || seconds < 2) return;
+      const method = v.currentSrc.startsWith("blob:") || v.srcObject ? "HLS via MediaSource" : "Native HLS";
+      // Native WebKit can set ended while the finite HLS window is growing
+      // behind the playback clock. Require independent live-window evidence.
+      if (v.ended && (method !== "Native HLS" || !movingEdge(v))) return;
+      const size = v.videoWidth + " × " + v.videoHeight;
+      finish({
+        measured: true,
+        detail: method + " · " + size + " · " + shown + " frames in " + seconds.toFixed(1) + " s of media",
+        data: { method, size, frames: shown, seconds: Number(seconds.toFixed(2)), endedAtMovingEdge: v.ended },
+      });
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [finish]);
+  return <div ref={holder} className="device-video">
+    {studio && <CameraPlayer camera={studio} playbackOnly onStatus={value => {
+      if (value === "unavailable") finish({ measured: false, detail: "No studio video on this connection." });
+    }} />}
+  </div>;
+}
+
+// Cross-origin policy permits player events here, not iframe frame counters.
+// Keep this separate from the measurements so it cannot certify a decode.
+function NetworkCheck() {
+  const [id, setId] = useState(youtube[0]?.id);
+  const [open, setOpen] = useState(false);
+  const camera = youtube.find(entry => entry.id === id);
+  return <details className="device-network" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Try YouTube on this network</summary>
+    {open && camera && <>
+      <p>Choose a camera and press play. YouTube reports its own status. This page cannot count frames inside the embed.</p>
+      <label>Camera
+        <select value={id} onChange={event => setId(event.currentTarget.value)}>
+          {youtube.map(entry => <option key={entry.id} value={entry.id}>{entry.title}</option>)}
+        </select>
+      </label>
+      <CameraPlayer camera={camera} compact />
+    </>}
+  </details>;
+}
+
+function Step({ index, complete }: { index: number; complete: Finish }) {
+  const ended = useRef(false);
+  const finish = useCallback((result: Reading) => {
+    if (!ended.current) {
+      ended.current = true;
+      complete(result);
+    }
+  }, [complete]);
+  useEffect(() => {
+    ended.current = false;
+    const timer = window.setTimeout(() => finish({
+      measured: false, detail: "The check timed out before it could collect a sample.",
+    }), index === 2 ? 60_000 : 45_000);
+    return () => { ended.current = true; clearTimeout(timer); };
+  }, [index, finish]);
+  return (
+    <CheckBoundary finish={finish}>
+      <Suspense fallback={<span>Loading {steps[index].name}…</span>}>
+        {index === 2 ? <VideoCheck finish={finish} /> : <MapCheck globe={!index} finish={finish} />}
+      </Suspense>
+    </CheckBoundary>
+  );
+}
+
+function environment() {
+  const ua = navigator.userAgent;
+  return {
+    started: new Date().toISOString(),
+    viewport: [innerWidth, innerHeight],
+    pixelRatio: devicePixelRatio,
+    browserHint: ua.match(/(?:Firefox|Chrom(?:e|ium)|Version|Edg|CriOS|FxiOS)\/[\d.]+/)?.[0] || "unknown",
+    platformHint: navigator.platform,
+    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+  };
+}
+
+export default function DeviceCheck() {
+  const [meta, setMeta] = useState<ReturnType<typeof environment>>();
+  const [readings, setReadings] = useState<Reading[]>([]);
+  const [running, setRunning] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [manualCopy, setManualCopy] = useState(false);
+  const start = useRef<HTMLButtonElement>(null);
+  const active = readings.length;
+  const done = active === steps.length;
+  const finish = useCallback((reading: Reading) => {
+    setReadings(previous => [...previous, reading]);
+  }, []);
+  const report = JSON.stringify({ ...meta, checks: readings.map((row, i) => ({
+    name: steps[i].name, ...row,
+  })) }, null, 2);
+  useEffect(() => {
+    if (!running) return;
+    if (done) {
+      setRunning(false);
+      setNotice("Checks complete. Review each result below.");
+      return;
+    }
+    const hidden = () => {
+      if (document.hidden) {
+        setRunning(false);
+        setNotice("Interrupted while this tab was hidden. Run again for a complete measurement.");
+      }
+    };
+    document.addEventListener("visibilitychange", hidden);
+    return () => document.removeEventListener("visibilitychange", hidden);
+  }, [running, done]);
+  useEffect(() => {
+    if (running) start.current?.scrollIntoView({ block: "start" });
+  }, [running]);
+  function toggle() {
+    if (running) {
+      setRunning(false);
+      setNotice("Check stopped.");
+      return;
+    }
+    setReadings([]);
+    setMeta(environment());
+    setManualCopy(false);
+    setNotice("");
+    setRunning(true);
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(report);
+      setNotice("Results copied.");
+    } catch {
+      setManualCopy(true);
+      setNotice("Select and copy the results below.");
+    }
+  }
+  return <main className="device-check" data-check-state={done ? "complete" : running ? "running" : "idle"}>
+    <header>
+      <a href="./"><ArrowLeft size={16} /> TurboWorld</a>
+      <span>DEVICE CHECK</span>
+    </header>
+    <h1>Map &amp; video performance</h1>
+    <p>Run two moving maps and a public camera in this browser. Results stay on this page until you copy them. Map and video providers receive normal requests during the check.</p>
+    <div className="device-actions">
+      <button ref={start} type="button" onClick={toggle}>
+        {running ? <Square size={15} /> : <Play size={17} />}
+        {running ? "Stop check" : meta ? "Run again" : "Start checks"}
+      </button>
+      {done && <button type="button" onClick={copy}><Copy size={16} /> Copy results</button>}
+    </div>
+    <p role="status">{running && !done ? (active + 1) + " / 3 · " + steps[active].name +
+      (active === 2 ? " · Press play if needed." : " · Leave the map untouched.") :
+      notice || "Keep this tab visible. Video and map tiles use data."}</p>
+    {running && !done && <div className={"device-stage" + (active < 2 ? " device-map" : "")}>
+      <Step key={active} index={active} complete={finish} />
+    </div>}
+    <ol>
+      {steps.map(({ name, icon: Icon, description }, i) => {
+        const reading = readings[i];
+        const state = reading ? reading.measured ? "Measured" : "Unavailable"
+          : running && active === i ? "Running" : "Waiting";
+        return <li key={name} data-result={state}>
+          <Icon aria-hidden="true" size={20} />
+          <div><h2>{name}</h2><p>{reading ? reading.detail : description}</p></div>
+          <strong>{reading?.measured && <Check size={14} />}{state}</strong>
+        </li>;
+      })}
+    </ol>
+    {done && <details open={manualCopy}>
+      <summary>Technical results</summary>
+      <textarea aria-label="Device check results" readOnly value={report} onFocus={e => e.target.select()} />
+    </details>}
+    {!running && <NetworkCheck />}
+    <footer>Rates count map frames during a five-second move without traffic layers. The 95th percentile (p95) shows slower frame intervals. Renderer and browser names are hints. They cannot prove physical hardware or certify Apple Safari.</footer>
+  </main>;
+}

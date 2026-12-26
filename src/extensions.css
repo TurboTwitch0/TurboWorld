@@ -571,6 +571,28 @@
   gap: 13px;
   margin-bottom: 26px;
 }
+.tw-direct-preview > p {
+  color: #b9d2db;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.tw-direct-preview .tw-ext-wall > :only-child { grid-column: 1 / -1 }
+.tw-direct-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0;
+  font: 500 14px var(--mono);
+}
+.tw-direct-pages > button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.tw-direct-pages > button:disabled {
+  opacity: .5;
+  cursor: default;
+}
 .tw-camera-tile {
   background: #0b141b;
   border: 1px solid #283d48;
@@ -1641,9 +1663,18 @@
   grid-column: span 2;
   grid-row: span 2;
 }
-.tw-ext-wall.wall-hero > .tw-camera-tile:not(:first-child) .tw-camera-controls,
+.tw-ext-wall.wall-hero > .tw-camera-tile:first-child:has(.tw-youtube-idle) {
+  grid-row: auto;
+}
+.tw-camera-tile:has(.tw-youtube-player) .tw-camera-meta :is(strong, small),
+.tw-direct-preview .tw-camera-meta :is(strong, small) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tw-ext-wall.wall-hero > .tw-camera-tile:not(:first-child) .tw-camera-player:not(.tw-youtube-player) .tw-camera-controls,
 .tw-ext-wall.wall-hero
   > .tw-camera-tile:not(:first-child)
+  .tw-camera-player:not(.tw-youtube-player)
   .tw-camera-freshness {
   display: none;
 }
