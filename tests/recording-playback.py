@@ -31,7 +31,18 @@ video.addEventListener('ended', () => {
   clip.frames = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality().totalVideoFrames : (video.webkitDecodedFrameCount || 0);
 });
 video.addEventListener('timeupdate', () => { clip.lastTime = video.currentTime; });
-setInterval(() => { if (!video.paused && !video.ended) clip.samples.push(video.currentTime); }, 200);
+// A busy renderer can delay the first interval until halfway through a
+// short clip. Observe actual playback start and the first presented frame
+// independently, then keep sampling to prove that playback advances.
+function sample() {
+  if (!video.paused && !video.ended) clip.samples.push(video.currentTime);
+}
+video.addEventListener('playing', () => {
+  clip.playingAt = video.currentTime;
+  sample();
+}, { once: true });
+video.requestVideoFrameCallback?.((_, frame) => { clip.firstFrameTime = frame.mediaTime; });
+setInterval(sample, 200);
 video.src = '/clip' + location.hash.slice(1);
 </script>"""
 
@@ -114,7 +125,11 @@ def play(path, engine, timeout_ms):
             f"{engine} did not seek to the middle of {path.name}: {seek}")
     samples = result["samples"]
     if result["endTime"] > 1.2:
-        assert samples and samples[0] < min(1.5, result["endTime"] / 2) and max(samples) > samples[0], (
+        start_limit = min(1.5, result["endTime"] / 2)
+        assert 0 <= result["playingAt"] < start_limit, f"{engine} late playback start: {result}"
+        if "firstFrameTime" in result:
+            assert 0 <= result["firstFrameTime"] < start_limit, f"{engine} late first picture: {result}"
+        assert samples and samples[0] < start_limit and max(samples) > samples[0], (
             f"{engine} did not start {path.name} at the beginning: {samples[:8]}")
         # WebKit can lag currentTime on variable-frame-rate WebM. Wall-clock
         # duration proves the whole file played instead of being skipped.
