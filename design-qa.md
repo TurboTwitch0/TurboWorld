@@ -4,6 +4,10 @@
 
 The December 2026 audit checks the free TurboWorld application on a local production build. The public Argos Atlas references informed the map-first hierarchy and information density. Its private workspace was outside the comparison. The screenshots and measurements in the current record come from TurboWorld.
 
+## Device and playback checks
+
+See [the playback verification record](docs/qa/2026-12-26-playback/README.md). Use `python3 scripts/browser_suite.py device` for the local device check. The `youtube` and `direct` groups contact public operators and run separately from `all`. Keep their results separate. The direct cameras cover different locations. They do not verify YouTube media delivery.
+
 ## Flight map regression checks
 
 1. In Atlas, hover an aircraft and compare the callsign, bearing source, speed, altitude and vertical rate to its report. Check a helicopter and a report without a direction. Use the keyboard to hide and restore the flight list and verify focus moves with it.
