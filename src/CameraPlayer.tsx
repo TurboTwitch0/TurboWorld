@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { Camera } from "./types";
 import { captureVideo, directVideoCapture, cameraRecordingAvailable } from "./videoCapture";
+import { nativeLiveWindow } from "./nativeHls.js";
 import { prepareRecordingBlob } from "./webmRecording.js";
 import { download } from "./download";
 import { approvedCameraEmbed } from "./providerCameras";
@@ -197,6 +198,8 @@ function DirectCameraPlayer({
   const isHls =
     !fallbackSnapshot &&
     (declaredType === "hls" || /\.m3u8(?:$|[?#])/i.test(media));
+  const verifiedContinuous = declaredType === "hls" &&
+    camera.details?.continuousLive === true && camera.details?.livePlaybackVerified === true;
   const video =
     !fallbackSnapshot && (camera.details?.mode === "video" || isHls);
   const mediaType = isHls
@@ -546,7 +549,9 @@ function DirectCameraPlayer({
     let lastFrame: number | undefined;
     let inView = true;
     let pausedOffscreen = false;
-    let firstSeekableStart: number | null = null;
+    const hasNativeLiveWindow = nativeLiveWindow(
+      verifiedContinuous && typeof player.getVideoPlaybackQuality === "function",
+    );
 
     function fail(message: string, decodeFailure = false) {
       if (finished) return;
@@ -607,17 +612,8 @@ function DirectCameraPlayer({
       }
       hasPlayed = true;
       autoplayBlocked = false;
-      if (isHls && transport !== "hls") {
-        const start = player.seekable.length ? player.seekable.start(0) : null;
-        if (firstSeekableStart === null) firstSeekableStart = start;
-        if (
-          player.duration === Infinity ||
-          (start !== null &&
-            firstSeekableStart !== null &&
-            start > firstSeekableStart + 0.5)
-        ) {
-          liveManifest = true;
-        }
+      if (isHls && transport !== "hls" && !liveManifest && hasNativeLiveWindow(player)) {
+        liveManifest = true;
       }
       setReady(true);
       setHasLiveWindow(liveManifest === true && player.seekable.length > 0);
@@ -873,7 +869,7 @@ function DirectCameraPlayer({
       player.removeAttribute("src");
       player.load();
     };
-  }, [media, video, isHls, retry, attempt, failed, compact]);
+  }, [media, video, isHls, verifiedContinuous, retry, attempt, failed, compact]);
 
   function reconnect() {
     setFailed(false);

@@ -1,5 +1,6 @@
 """Optional live-provider check. Record actual frame deltas, separate from mocked API tests."""
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -14,6 +15,13 @@ out = OUTPUT / "youtube-wall"
 out.mkdir(parents=True,exist_ok=True)
 errors, failures, samples = [], set(), {}
 report = {"verified":[],"errors":errors,"count":len(ids)}
+
+
+def safe_error(error):
+    # WebKit includes signed media URLs and client IPs in player exceptions,
+    # sometimes with a leading slash instead of a scheme. Keep the host,
+    # resource, status and failure reason for both logs and saved reports.
+    return re.sub(r"\?[^\s]+", "?[redacted]", str(error))
 
 
 def check():
@@ -46,7 +54,7 @@ def check():
       localStorage.setItem('turboworld.wallIds', JSON.stringify({json.dumps(ids)}));
       localStorage.setItem('turboworld.wallLayout', JSON.stringify('grid'));
     }}""")
-    page.on("requestfailed",lambda req: failures.add(((urlparse(req.url).hostname or ""),req.failure)))
+    page.on("requestfailed",lambda req: failures.add(((urlparse(req.url).hostname or ""),safe_error(req.failure))))
     page.on("response",lambda res: failures.add(((urlparse(res.url).hostname or ""),str(res.status))) if res.status>=400 else None)
     page.goto(BASE, wait_until="domcontentloaded")
     dialog=extension(page,"Camera wall")
@@ -103,8 +111,11 @@ def check():
 
 
 with sync_playwright() as p:
-    browser=launch(p)
-    page=new_page(browser,1440,960,"atlas",errors)
+    engine = os.getenv("TW_ENGINE", "chromium")
+    browser = launch(p, engine)
+    report.update(engine=engine, version=browser.version)
+    page=new_page(browser,1440,960,"atlas")
+    page.on("pageerror",lambda exc: errors.append(safe_error(exc)))
     try:
         check()
     finally:

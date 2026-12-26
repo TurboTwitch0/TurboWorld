@@ -15,6 +15,8 @@ out.mkdir(parents=True,exist_ok=True)
 checks = []
 errors = []
 wall_playback = {}
+capabilities = {}
+simultaneous = []
 source = Path(__file__).resolve().parent.parent / "src"
 snapshots = ["geonet-"+slug for slug in re.findall(r'slug: "([^"]+)"',(source/"geonetCameras.ts").read_text())] + ["noaa-brw","noaa-spo"]
 assert len(snapshots)>=13
@@ -58,7 +60,13 @@ def run():
     snap("playing")
     record(f"Real WLNG frame and time progression, native HLS capability {native}, HLS.js fetched {hls}")
     start = by_button(tile, "Start recording "+name)
-    supported = page.evaluate("!!window.MediaRecorder && (typeof HTMLVideoElement.prototype.captureStream==='function' || typeof HTMLVideoElement.prototype.mozCaptureStream==='function' || typeof HTMLCanvasElement.prototype.captureStream==='function')")
+    capabilities.update(page.evaluate("""() => ({
+        recorder: typeof MediaRecorder === 'function',
+        videoCapture: typeof HTMLVideoElement.prototype.captureStream === 'function' ||
+                      typeof HTMLVideoElement.prototype.mozCaptureStream === 'function',
+        canvasCapture: typeof HTMLCanvasElement.prototype.captureStream === 'function'
+    })"""), nativeHls=native, hlsJsLoaded=hls)
+    supported = capabilities["recorder"] and (capabilities["videoCapture"] or capabilities["canvasCapture"])
     if supported:
         if os.environ.get("TW_CANVAS_RECORD"):
             expect(tile).to_contain_text("without sound")
@@ -96,7 +104,12 @@ def run():
             record(f"Wall clip plays start to end in {playback_engine}: {wall_playback[playback_engine]}")
     else:
         expect(start).to_be_disabled()
-        record("Recording control reports the missing browser captureStream capability")
+        expect(tile).to_contain_text("This browser doesn’t support camera recording.")
+        missing = [name for name, present in [
+            ("MediaRecorder", capabilities["recorder"]),
+            ("captureStream", capabilities["videoCapture"] or capabilities["canvasCapture"]),
+        ] if not present]
+        record("Recording disabled with explanation. Missing " + " and ".join(missing))
 
     # Exercise a permitted public image URL and deletion, without using an invented camera.
     custom = dialog.locator(".tw-wall-custom")
@@ -197,6 +210,35 @@ def run():
         video.scroll_into_view_if_needed()
         print("Checking video",i+1,video.get_attribute("aria-label"),flush=True)
         assert_video_advances(video, timeout=45000)
+    # Native WebKit may suspend video as soon as scrolling takes it off
+    # screen. Centre both rows, then require all three to advance together.
+    panel = dialog.locator(".tw-ext-main")
+    panel.evaluate("""el => {
+        const videos = el.querySelectorAll('.tw-camera-tile video');
+        const first = videos[0].getBoundingClientRect();
+        const last = videos[2].getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        el.scrollTop += (first.top + last.bottom - box.top - box.bottom) / 2;
+    }""")
+    for index in range(3):
+        expect(tile.nth(index).locator("video")).to_be_in_viewport(ratio=0.6)
+    stats = page.wait_for_function("""() => {
+        const videos = [...document.querySelectorAll('.tw-camera-tile video')];
+        if (videos.length !== 3 || videos.some(v => v.paused || !v.videoWidth)) {
+            window.wallStart = undefined;
+            return false;
+        }
+        const current = videos.map(v => {
+            const q = v.getVideoPlaybackQuality();
+            return {time:v.currentTime, frames:q.totalVideoFrames - (q.droppedVideoFrames || 0)};
+        });
+        const first = window.wallStart ??= current;
+        if (current.every((v,i) => v.frames > first[i].frames + 12 && v.time > first[i].time + .4))
+            return current.map((after,i) => ({before:first[i], after}));
+        return false;
+    }""", polling=150, timeout=45000)
+    simultaneous.extend(stats.json_value())
+    stats.dispose()
     expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("3 playing · 3 live")
     snap("sixteen")
     record("16 sources, 13 actual images, 3 independent advancing HLS videos, 17th source refused")
@@ -224,5 +266,9 @@ with sync_playwright() as p:
         snap("error")
         raise
     finally:
-        (out/"wall.json").write_text(json.dumps({"checks":checks,"errors":errors,"playback":wall_playback},indent=2,allow_nan=False))
+        (out/"wall.json").write_text(json.dumps({
+            "engine":engine, "version":browser.version, "capabilities":capabilities,
+            "simultaneous":simultaneous,
+            "checks":checks, "errors":errors, "playback":wall_playback,
+        },indent=2,allow_nan=False))
         browser.close()

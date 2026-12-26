@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { nativeLiveWindow } from "../src/nativeHls.js";
+
+function sample(currentTime, duration, end = currentTime, start = 0) {
+  return { currentTime, duration, seekable: { length: 1, start: () => start, end: () => end } };
+}
+
+test("native HLS recognizes unlimited duration and a sliding window", () => {
+  const live = nativeLiveWindow(false);
+  assert.equal(live({ duration: Infinity, seekable: { length: 0 } }), true);
+  assert.equal(live(sample(6, 12, 12, 2)), false);
+  assert.equal(live(sample(7, 13, 13, 2.4)), false);
+  assert.equal(live(sample(8, 14, 14, 3)), true);
+});
+
+test("a verified WebKit stream needs sustained duration and seekable growth at the playing edge", () => {
+  const verified = nativeLiveWindow(true);
+  const unknown = nativeLiveWindow(false);
+  const samples = [8.8, 9.5, 10.3, 11.1].map((t) => sample(t, t - 0.23));
+  assert.deepEqual(samples.map(verified), [false, false, false, true]);
+  assert.deepEqual(samples.map(unknown), [false, false, false, false]);
+});
+
+test("native HLS cannot infer a live broadcast from fixed clips, seek jumps or partial downloads", () => {
+  for (const sequence of [
+    [1, 2, 3, 4, 5, 6].map((t) => sample(t, 6)),
+    [1, 2, 3, 4, 5].map((t) => sample(t, t + 12, t + 12)),
+    [2, 2.1, 2.2, 2.3, 2.4].map((t) => sample(t, t)),
+    [sample(1, 1), sample(2, 2), { ...sample(23, 23), seeking: true }, sample(24, 24), sample(25, 25)],
+    [sample(1, 1), sample(2, 2), sample(3, 3), sample(1, 1), sample(2, 2)],
+    [1, 2, 3, 4].map((t) => sample(t, NaN)),
+    [1, 2, 3, 4].map((t) => ({ ...sample(t, t), seekable: { length: 0 } })),
+  ]) {
+    const detect = nativeLiveWindow(true);
+    assert.ok(sequence.every((value) => !detect(value)));
+  }
+});
