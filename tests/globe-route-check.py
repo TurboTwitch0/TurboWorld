@@ -80,6 +80,8 @@ def run():
     wait_for_globe(page)
     terrain = globe.get_attribute("data-terrain-grid")
     assert terrain in ("full","reduced"), terrain
+    quality = page.get_by_role("combobox", name="Map rendering quality")
+    results["terrain"] = {"initial": terrain, "quality": quality.input_value()}
     by_button(page.locator(".cinema-nav"),"Flights").click()
     row = page.locator(".cinema-flight-row-select").filter(has_text="CPA840").first
     expect(row).to_be_visible(timeout=30000)
@@ -92,12 +94,18 @@ def run():
     expect(hud).to_contain_text("Unconfirmed")
     expect(hud.locator(".route-direction")).to_have_text("Track 159° · Bearing to JFK 76°")
     assert page.evaluate("references") == ["CPA840"]
+    results["terrain"]["beforeRoute"] = globe.get_attribute("data-terrain-grid")
     by_button(hud,"Route").click()
     expect(by_button(hud,"Aircraft")).to_have_attribute("aria-pressed","true")
     for width,height in [(390,844),(320,568),(844,390)]:
         measure_route(width,height)
+    results["terrain"]["overview"] = globe.get_attribute("data-terrain-grid")
+    assert results["terrain"]["overview"] == "ellipsoid"
     page.keyboard.press("Escape")
     expect(globe).to_have_attribute("data-camera-mode","follow",timeout=20000)
+    results["terrain"]["returned"] = globe.get_attribute("data-terrain-grid")
+    expect(quality).to_have_value(results["terrain"]["quality"])
+    assert results["terrain"]["returned"] == results["terrain"]["beforeRoute"], results["terrain"]
     expect(globe).to_have_attribute("data-terrain-grid",terrain)
     expect(hud.locator("strong").first).to_have_text("CPA840")
     expect(hud.locator(".flight-route")).to_have_count(0)

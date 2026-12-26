@@ -688,10 +688,16 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             // the smaller ArcGIS grid once. Keep it across gestures to avoid
             // reloading the terrain each time the camera starts or stops.
             if (!softwareRenderer) {
-              reduceTerrain = () => {
+              reduceTerrain = function reduceForMotion() {
                 reduceTerrain = undefined;
                 import("./softwareTerrain").then(({ softwareTerrain }) => {
                   if (disposed || rendererStopped || viewer.isDestroyed()) return;
+                  // A route may have opened during this import. Its overview
+                  // has no terrain, so wait for a new run of slow local frames.
+                  if (usesWholeEarth(latest.current.referenceRoute)) {
+                    reduceTerrain = reduceForMotion;
+                    return;
+                  }
                   light = softwareTerrain(source);
                   setTerrainQuality?.(latest.current.quality ?? "auto");
                   viewer.scene.requestRender();
@@ -705,6 +711,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               // can see beyond that boundary. Use Cesium's continuous WGS84
               // surface there and restore the selected terrain on return.
               const distant = usesWholeEarth(latest.current.referenceRoute);
+              if (distant) monitorMotion(0, false);
               const provider = distant ? wholeEarth
                 : light && (quality === "auto" || (softwareRenderer && quality === "speed")) ? light : source;
               if (viewer.terrainProvider !== provider) viewer.terrainProvider = provider;
@@ -1109,6 +1116,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           if (reduceTerrain && monitorMotion(
             performance.now(),
             (latest.current.quality ?? "auto") === "auto" &&
+              !usesWholeEarth(latest.current.referenceRoute) &&
               (cameraMoving || mode !== "orbit"),
           )) reduceTerrain();
           const selectionChanged = selectedId !== lastSelectedId;
