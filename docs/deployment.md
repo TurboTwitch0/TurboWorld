@@ -2,6 +2,16 @@
 
 The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch` (project ID `prj_KFd1zTDL2tlp281rnchs4AYsAbSG`).
 
+## Deployment on 21 December 2026
+
+The [release record on main](https://github.com/TurboTwitch0/TurboWorld/blob/a5f88fe9e50740cab072ca3e51c08ecc39e72c19/docs/deployment.md) documents the following Vercel inspection and deployment. These identifiers come from that record. Public requests independently verify the shipped files below.
+
+- **Release source** was `main` at `43b3fb0` after [PR #2](https://github.com/TurboTwitch0/TurboWorld/pull/2), including `fbf5045`, `5ffe0f7` and `b1e40a1`. The local [verification](verification-2026-12-21.md), [audit evidence](qa/2026-12-21-audit/README.md) and [recording compatibility notes](recording-compatibility.md) cover 290 Node tests, 23 live checks, the catalogue, playback and browser checks.
+- **Before release**, `turboworld.vercel.app` pointed to `dpl_B68gddjJrxWbg98z7hFkmH7XNWaG`, built from `work` at `8561d44`. The client loaded `index-CbplDdEB.js` and requests for air quality and space weather returned HTTP 400. The inspection found ten earlier deployments on `work`, no linked Git repository and automatic deployment creation disabled. Merging PR #2 did not publish the build.
+- **Project configuration** during the inspection used team `team_zwYg8eNHdWmGQumxyrPcFBe6`, Vite, Node 26.x, `iad1`, `npm run build` and `dist`. Deployment URLs and previews required SSO. The canonical alias was public.
+- **Production** was promoted via the Vercel CLI using a clean checkout of `43b3fb0`. The release log records `dpl_Cz8daHmecsPMnJHnti8YeJ95z6Ks` as READY/PROMOTED on the existing alias. The previous deployment remained available for rollback. Domain, project and protection settings stayed unchanged.
+- **Verification after release** found `index-D3WtwVVJ.js` and `index-Ba3YygDs.css`, HTTP 200 for Open-Meteo air quality and NOAA space weather, and HTTP 206 for the catalogue range. Connecting the project to GitHub would be a separate administrative change. Local Playwright results are reported separately from public endpoint checks.
+
 ## Public verification on 22 December 2026
 
 [PR #2](https://github.com/TurboTwitch0/TurboWorld/pull/2) was merged into [`main` at `43b3fb0`](https://github.com/TurboTwitch0/TurboWorld/commit/43b3fb0ab81f16c2cf38e4792ec288014ccfdab3). Anonymous requests between 05:23 and 05:38 UTC confirmed that the public site had moved past the older bundle recorded on 21 December.
@@ -9,9 +19,8 @@ The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)*
 - The deployed HTML and all 31 JavaScript and CSS files in `dist/assets` matched a clean local build of `43b3fb0` byte for byte. The entry files are `index-D3WtwVVJ.js` and `index-Ba3YygDs.css`. The aircraft model and catalogue metadata also matched.
 - The globe and WLNG camera deep links returned the expected HTML. A byte-range request to `/catalog.pmtiles` returned HTTP 206 with `bytes 0-1023/19314481`. Those bytes matched the local archive. Missing JavaScript, Cesium, reference and model files returned HTTP 404.
 - All 18 public API checks succeeded. Air quality returned a 24-hour forecast for New York and space weather returned a Kp observation and 17 forecast intervals. Both endpoints had returned HTTP 400 on the older deployment. A separate local run passed 23 live-provider checks, including comparisons against upstream sources.
-- The release handoff identified deployment `dpl_Cz8daHmecsPMnJHnti8YeJ95z6Ks`. Public responses establish the deployed content. Verifying that specific Vercel identifier requires access to deployment history.
 
-See the [public checks and browser evidence](qa/2026-12-22/README.md). These observations apply to the release at the time of the checks. Subsequent changes to recording exports and phone layout need a separate release.
+See the [public checks and browser evidence](qa/2026-12-22/README.md). These observations apply to the release at the time of the checks. Subsequent changes to recording exports, flight maps and phone layout need a separate release.
 
 ## Before releasing
 
