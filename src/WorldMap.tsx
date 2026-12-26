@@ -226,6 +226,8 @@ function aircraftIcons(
     "symbol-sort-key": ["case", selected, 1, 0],
   };
 }
+const labelOpacity = 0.95;
+
 function style(kind: string): StyleSpecification {
   const satellite = kind === "satellite";
   const shade = kind === "light" ? "World_Light_Gray" : "World_Dark_Gray";
@@ -280,7 +282,8 @@ function style(kind: string): StyleSpecification {
           type: "raster" as const,
           source: "labels",
           paint: {
-            "raster-opacity": 0.95,
+            "raster-opacity": labelOpacity,
+            "raster-opacity-transition": {duration: 90},
             "raster-brightness-min": kind === "dark" ? 0.2 : 0,
             "raster-fade-duration": 0,
           },
@@ -1923,6 +1926,19 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         refreshAircraftView();
       }, 160);
     });
+    // MapLibre scales parent rasters while a new zoom loads. This works for
+    // terrain, but on a large jump the old lettering can cover aircraft.
+    // Keep the source visible to the tile loader and fade only its paint.
+    let labelZoom = m.getZoom();
+    let checkingLabels = false;
+    let labelsFaded = false;
+    m.on("zoom", () => {
+      checkingLabels = true;
+      if (!labelsFaded && m.getZoom() - labelZoom > 1 && m.getLayer("labels")) {
+        labelsFaded = true;
+        m.setPaintProperty("labels", "raster-opacity", 0);
+      }
+    });
     let gestureFocus: string | undefined;
     m.on("zoomstart", () => {
       // On a slow frame even the gesture handler may have finished before
@@ -1962,6 +1978,16 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     });
     m.on("render", () => {
       diagnostics.current.renderCount++;
+      // Check after render, when MapLibre has requested the destination
+      // tiles. Continuous flight updates can prevent an idle event.
+      if (checkingLabels && !m.isZooming() && m.getLayer("labels") && m.isSourceLoaded("labels")) {
+        checkingLabels = false;
+        labelZoom = m.getZoom();
+        if (labelsFaded) {
+          labelsFaded = false;
+          m.setPaintProperty("labels", "raster-opacity", labelOpacity);
+        }
+      }
     });
     m.on("sourcedataabort", (e) => {
       if (e.tile) tiles.finished(e.tile);
