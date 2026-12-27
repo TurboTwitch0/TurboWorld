@@ -88,6 +88,15 @@ def check():
                     first.pop(key, None)
                     continue
                 initial = first.setdefault(key, row)
+                # WPE can report playing before the first seekable range
+                # exists. A missing edge can never establish growth. Start
+                # at a measurable sample and require a later one to pass.
+                if initial["method"] != row["method"] or (
+                    row["method"] == "direct" and row["ended"] and
+                    any(initial[k] is None or initial[k] <= 0 for k in ("duration", "seekEnd"))
+                ):
+                    first[key] = row
+                    continue
                 # WPE may expose ended=true at a growing native HLS edge.
                 # Require independent growth of duration AND seekable end.
                 if row["ended"] and not (

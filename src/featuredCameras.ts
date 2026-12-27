@@ -16,6 +16,7 @@ type YouTubeLiveCamera = {
   operator: string;
   sourcePage: string;
   verifiedVideoId: string;
+  metadataCheckedAt?: string;
   youtubeVideoId?: string;
   youtubeChannelId?: string;
 };
@@ -151,17 +152,19 @@ const youtubeLiveSources: YouTubeLiveCamera[] = [
     id: "live-vancouver-english-bay",
     title: "Vancouver · English Bay",
     description:
-      "A waterfront panorama over English Bay and the Vancouver coastline.",
+      "Rotating waterfront views of English Bay and the Vancouver coastline.",
     lat: 49.271436,
     lon: -123.138222,
     country: "Canada",
     continent: "North America",
     region: "canada",
     operator: "Bluemist",
-    sourcePage:
-      "https://www.webcamtaxi.com/en/canada/british-columbia/vancouver-english-bay.html",
-    verifiedVideoId: "3wksap3cIDo",
-    youtubeVideoId: "3wksap3cIDo",
+    // The previous broadcast can still advertise isLive while the player
+    // reports LIVE_STREAM_OFFLINE. Use the operator's active English Bay feed.
+    sourcePage: "https://www.youtube.com/@BluemistDesign/live",
+    verifiedVideoId: "cxXPrNQBy2o",
+    youtubeVideoId: "cxXPrNQBy2o",
+    metadataCheckedAt: "2026-12-27T21:23:47Z",
   },
   {
     id: "live-toronto-skyline",
@@ -302,9 +305,10 @@ function publicYouTubeCamera(camera: YouTubeLiveCamera): Camera {
       continuousLive: true,
       sourceLiveVerified: true,
       livePlaybackVerified: false,
-      liveVerifiedAt: "2026-12-22T07:28:26Z",
-      verificationMethod:
-        "Official YouTube iframe videoData.isLive and isPlayable; actual playback status is required at runtime",
+      liveVerifiedAt: camera.metadataCheckedAt ?? "2026-12-22T07:28:26Z",
+      verificationMethod: camera.metadataCheckedAt
+        ? "Official YouTube channel live page and player availability. Playback is checked when opened."
+        : "Official YouTube iframe videoData.isLive and isPlayable; actual playback status is required at runtime",
       locationType: "Public webcam · approximate locality",
       country: camera.country,
       continent: camera.continent,
