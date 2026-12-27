@@ -19,7 +19,7 @@ export const verifiedOutdoorCameras: Camera[] = [
       mode: "video",
       mediaType: "hls",
       streamUrl:
-        "https://hallacctv.kr/media/api/v1/hls/vurix/194434/100003/0/0",
+        "https://hallacctv.kr/media/api/v1/hls/vurix/194434/100003/0/1",
       operator: "Jeju government",
       continuousLive: true,
       livePlaybackVerified: true,
