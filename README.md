@@ -69,6 +69,8 @@ Open **Sources** on the globe or **Data sources** in Atlas and follow **Check ma
 
 **Try YouTube on this network** opens an optional single-camera test. Select a public source and press **Play stream**. If playback is blocked, the camera wall's **Try direct cameras** shows different locations and preserves your saved wall. See [playback and device checks](docs/qa/2026-12-26-playback/README.md) for measurements and limitations.
 
+If a Caltrans video in the direct preview falls back to a snapshot, **Try video stream** retries the same location. **Try another camera** shows the name and distance of the closest unused stream in the current operator feed. Selecting it changes only that preview tile. You can also choose another location if the snapshot fails. Returning to your saved wall clears these temporary choices.
+
 ## Protect local work
 
 Workspace data belongs to this browser profile and origin. Closing the app stops collection and watch-zone evaluation. Browser storage and the operating system can limit retention, notifications and recording.
@@ -111,9 +113,10 @@ python3 scripts/browser_suite.py core compat
 python3 scripts/browser_suite.py all --endurance
 python3 scripts/browser_suite.py --webkit
 python3 scripts/browser_suite.py youtube
+python3 scripts/browser_suite.py direct
 ```
 
-The [flight map verification](docs/qa/2026-12-26-flight-map/README.md) includes paired layout measurements, WebKit checks and screenshots. Use `--webkit --list` for the focused cases. That selection includes exports created in Chromium and played in WebKit. The provider-dependent 16-player check remains separate and accepts `youtube --webkit`.
+The [flight map verification](docs/qa/2026-12-26-flight-map/README.md) includes paired layout measurements, WebKit checks and screenshots. Use `--webkit --list` for the focused cases. That selection includes exports created in Chromium and played in WebKit. The provider-dependent YouTube and direct camera checks run separately with `youtube` and `direct`. Both accept `--webkit`. The `cameras` group includes a controlled outage test. The [follow-up checks](docs/qa/2026-12-27/camera-recovery.md) distinguish this test from real video playback.
 
 The [22 December checks](docs/qa/2026-12-22/README.md) cover the public release and an earlier local build. Catalogue validation found 323,540 records, 486,321 aliases and 2,039 buckets. The [21 December audit](docs/qa/2026-12-21-audit/README.md) preserves the earlier results.
 

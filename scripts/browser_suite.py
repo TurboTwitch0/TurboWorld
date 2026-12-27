@@ -35,7 +35,8 @@ GROUPS = {
     "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check
                  responsive-layout-check:webkit mobile-controls-check""",
     "access": """accessibility-browser-check:phone accessibility-browser-check:landscape accessibility-browser-check""",
-    "cameras": """camera-wall-check camera-wall-check:webkit camera-wall-check:canvas
+    "cameras": """direct-camera-recovery-check direct-camera-recovery-check:webkit
+                  camera-wall-check camera-wall-check:webkit camera-wall-check:canvas
                   camera-recording-check camera-recording-check:phone""",
     "media": """camera-playback-recovery-check youtube-player-check youtube-player-check:webkit camera-refresh-check
                 camera-refresh-check:webkit camera-provider-audit camera-provider-audit:webkit""",

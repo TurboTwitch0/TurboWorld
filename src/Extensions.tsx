@@ -3,13 +3,14 @@ import AtlasSourceHealth from "./AtlasSourceHealth";
 import WorkspaceBackup from "./WorkspaceBackup";
 import {readSetting, writeWorkspace, noteLimit, backupLimit, checkWorkspaceEdit, WorkspaceChanged} from "./workspaceBackup.js";
 import { download } from "./download";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import type { FormEvent } from "react";
 import CameraPlayer from "./CameraPlayer";
 import type { CameraPlaybackStatus } from "./CameraPlayer";
 import { createId } from "./id";
 import { isContinuousWebcam, isVerifiedLiveCamera } from "./cameras";
 import { directCameras } from "./directCameras";
+import { nearestPreviewRoad } from "./previewRoads.js";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -155,18 +156,22 @@ function CameraTile({
   camera,
   onRemove,
   direct = false,
+  children,
   onStatus,
   onRecordingChange,
 }: {
   camera: Camera;
   onRemove?: () => void;
   direct?: boolean;
+  children?: React.ReactNode;
   onStatus?: (status: CameraPlaybackStatus) => void;
   onRecordingChange?: (recording: boolean) => void;
 }) {
   const [recording, setRecording] = useState(false);
+  const [offerAlternative, setOfferAlternative] = useState(false);
   return (
-    <article className="tw-camera-tile">
+    <article className="tw-camera-tile" tabIndex={direct ? -1 : undefined}
+      aria-label={direct ? camera.title : undefined}>
       <div className="tw-camera-meta">
         <span>
           <strong>{camera.title}</strong>
@@ -199,23 +204,48 @@ function CameraTile({
           Boolean(camera.details?.snapshotUrl) &&
           camera.details?.verifiedPlayback !== true
         }
-        onStatus={onStatus}
+        onStatus={direct
+          ? status => setOfferAlternative(status === "snapshot" || status === "unavailable")
+          : onStatus}
         onRecordingChange={(value) => {
           setRecording(value);
           onRecordingChange?.(value);
         }}
       />
+      {offerAlternative && children}
     </article>
   );
 }
 
-function DirectCameraPreview({ cameras, onReturn, onRecordingChange, recording }: {
+function RoadAlternative({ camera, catalogue, used, disabled, onChoose }: {
+  camera: Camera;
+  catalogue: Camera[];
+  used: Camera[];
+  disabled: boolean;
+  onChoose: (next: Camera) => void;
+}) {
+  const next = useMemo(() => nearestPreviewRoad(camera, catalogue, used), [camera, catalogue, used]);
+  if (!next) return null;
+  return (
+    <button type="button" className="tw-road-alternative" disabled={disabled}
+      onClick={() => onChoose(next.camera)}>
+      Try another camera · {next.km < 1 ? "<1" : Math.round(next.km)} km away
+      <strong>{next.camera.title}</strong>
+    </button>
+  );
+}
+
+function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onRecordingChange, recording }: {
   cameras: Camera[];
+  catalogue: Camera[];
   onReturn: () => void;
   onRecordingChange: (id: string, value: boolean) => void;
   recording: boolean;
 }) {
   const [start, setStart] = useState(0);
+  const [cameras, setCameras] = useState(initial);
+  const [used, setUsed] = useState(initial);
+  const grid = useRef<HTMLDivElement>(null);
   // Keep only one row of decoders active. WebKit can suspend an offscreen
   // row before its first frame. Lock the size until the preview closes so
   // rotating a phone cannot interrupt a recording.
@@ -244,10 +274,21 @@ function DirectCameraPreview({ cameras, onReturn, onRecordingChange, recording }
         </button>
       </div>
       {recording && <p role="status">Stop recording before switching cameras or returning to your wall.</p>}
-      <div className="tw-ext-wall wall-grid">
-        {visible.map(camera => (
+      <div className="tw-ext-wall wall-grid" ref={grid}>
+        {visible.map((camera, index) => (
           <CameraTile key={camera.id} camera={camera} direct
-            onRecordingChange={value => onRecordingChange(camera.id, value)} />
+            onRecordingChange={value => onRecordingChange(camera.id, value)}>
+            <RoadAlternative camera={camera} catalogue={catalogue} used={used}
+              disabled={recording} onChoose={next => {
+                if (recording) return;
+                setUsed(previous => [...previous, next]);
+                setCameras(previous => previous.map(item => item.id === camera.id ? next : item));
+                requestAnimationFrame(() => {
+                  const tile = grid.current?.children.item(index);
+                  if (tile instanceof HTMLElement) tile.focus();
+                });
+              }} />
+          </CameraTile>
         ))}
       </div>
     </section>
@@ -290,6 +331,11 @@ export default function Extensions(props: Props) {
   const [cameraPicker, setCameraPicker] = useState(false);
   const [preview, setPreview] = useState<Camera[] | null>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
+  // The general directory includes custom and imported cameras. Direct
+  // playback must only use the operator feed, even when IDs collide.
+  const california = props.feeds.cameraCalifornia;
+  const previewRoads = california && !california.stale && california.status !== "unavailable"
+    ? california.items : [];
   const [cameraQuery, setCameraQuery] = useState("");
   const [cameraRegion, setCameraRegion] = useState("all");
   const [wallStatuses, setWallStatuses] = useState<
@@ -363,10 +409,12 @@ export default function Extensions(props: Props) {
   const dialog = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const importInput = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  // Sync the requested tab and focus before the first interaction. On
+  // WebKit a deferred mount effect can overwrite an immediate selection.
+  useLayoutEffect(() => {
     setMode(props.mode);
   }, [props.mode]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     closeButton.current?.focus();
     const background = Array.from(document.querySelectorAll<HTMLElement>(
@@ -1022,7 +1070,7 @@ export default function Extensions(props: Props) {
               </>
             )}
             {mode === "cameras" && preview && (
-              <DirectCameraPreview cameras={preview} recording={isRecording}
+              <DirectCameraPreview cameras={preview} catalogue={previewRoads} recording={isRecording}
                 onRecordingChange={updateRecording}
                 onReturn={() => {
                   setPreview(null);
@@ -1046,7 +1094,7 @@ export default function Extensions(props: Props) {
                     <button className="tw-ext-primary" ref={previewButton} disabled={isRecording}
                       onClick={() => {
                         setWallStatuses({});
-                        setPreview(directCameras(cameras));
+                        setPreview(directCameras(previewRoads));
                       }}>
                       <Radio size={14} /> Try direct cameras
                     </button>

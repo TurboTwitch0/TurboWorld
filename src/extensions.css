@@ -577,6 +577,23 @@
   line-height: 1.5;
 }
 .tw-direct-preview .tw-ext-wall > :only-child { grid-column: 1 / -1 }
+.tw-road-alternative {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 10px 12px 12px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #387264;
+  border-radius: 5px;
+  background: #10372f;
+  color: #a0ecd6;
+  font: 500 13px/1.45 Inter, sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.tw-road-alternative strong { display: block; color: #f2fffb; font-size: 14px }
+.tw-road-alternative:disabled { opacity: .6; cursor: default }
 .tw-direct-pages {
   display: flex;
   align-items: center;

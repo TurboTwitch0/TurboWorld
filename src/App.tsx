@@ -87,7 +87,8 @@ import {
   matchesCameraFilter,
   type CameraFilter,
 } from "./cameras";
-const Extensions = lazy(() => import("./Extensions"));
+const loadExtensions = () => import("./Extensions");
+const LazyExtensions = lazy(loadExtensions);
 const ImmersiveWorkspace = lazy(() => {
   const workspace = import("./ImmersiveWorkspace");
   // Download the engine while controls load. GlobeLoader handles failure
@@ -302,6 +303,15 @@ export default function App() {
   >(() => read("performanceMode", "auto"));
   const [basemap, setBasemap] = useState(() => read("clearMapStyle", read("basemap", "dark")));
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [toolsModule, setToolsModule] = useState<typeof import("./Extensions")>();
+  const Extensions = toolsModule?.default ?? LazyExtensions;
+  function openToolsMenu() {
+    // Prepare the dialog while the user picks a tool. A ready module can
+    // render in the click itself. Lazy loading still covers other entry
+    // points, with the workspace boundary handling any import failure.
+    if (!toolsModule) void loadExtensions().then(setToolsModule, () => {});
+    setToolsOpen(true);
+  }
   const [compactLayout, setCompactLayout] = useState(
     () => window.matchMedia("(max-width:900px)").matches,
   );
@@ -1491,14 +1501,14 @@ export default function App() {
               onKeyDown={event => {
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
-                  setToolsOpen(true);
+                  openToolsMenu();
                   const last = event.key === "ArrowUp";
                   requestAnimationFrame(() =>
                     document.querySelector<HTMLButtonElement>("#unified-tools > button:" + (last ? "last-child" : "first-child"))?.focus()
                   );
                 }
               }}
-              onClick={() => setToolsOpen(!toolsOpen)}
+              onClick={() => toolsOpen ? setToolsOpen(false) : openToolsMenu()}
             >
               <SquareStack size={18} /> Tools <ChevronDown size={13} />
             </button>
