@@ -76,6 +76,11 @@ def run(page):
     snapshot(page,"zone")
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
+    # New aircraft enter this wide zone on later scans. Pause automatic updates
+    # so Clear history is checked before another batch of matches can arrive.
+    by_button(page, "Layers").click()
+    page.get_by_role("checkbox", name="Automatic feed updates", exact=True).uncheck()
+    by_button(page, "Close layers").click()
     bell = by_button(page, "Area alerts")
     expect(bell).to_have_class(re.compile(r"has-alerts"))
     bell.click()
