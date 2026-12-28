@@ -51,6 +51,7 @@ GROUPS = {
                   wall-snapshot-check wall-snapshot-check:webkit
                   wall-catalogue-check wall-catalogue-check:webkit
                   direct-camera-recovery-check direct-camera-recovery-check:webkit
+                  stream-stall-check stream-stall-check:webkit
                   camera-wall-check camera-wall-check:webkit camera-wall-check:canvas
                   camera-recording-check camera-recording-check:phone""",
     "media": """camera-playback-recovery-check youtube-player-check youtube-player-check:webkit camera-refresh-check

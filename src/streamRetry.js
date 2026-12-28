@@ -4,6 +4,45 @@ import { retryDelayMs } from "./feed-state.js";
 // reopening tiles. No camera address or permission is written to storage.
 const deadlines = new Map();
 
+// Remember only fragment numbers or program times. An HLS reconnect can
+// play the same few seconds again while a frozen playlist still says live.
+// Keep the comparison per player and avoid holding URLs, keys or buffers.
+export function recentSegments() {
+  const seen = new Set();
+  return {
+    begin() {
+      const previous = new Set(seen);
+      let key;
+      return {
+        /** @param {{sn:number|string, cc:number, programDateTime?:number|null}} fragment */
+        select({ sn, cc, programDateTime }) {
+          if (typeof sn === "number")
+            key = Number.isFinite(programDateTime) ? String(programDateTime) : `${cc}/${sn}`;
+        },
+        // Called only after actual frame and media clock progression.
+        progressed() {
+          if (key === undefined) return !previous.size;
+          if (previous.has(key)) return false;
+          if (!seen.has(key)) {
+            if (seen.size >= 16) seen.delete(seen.values().next().value);
+            seen.add(key);
+          }
+          return true;
+        },
+      };
+    },
+  };
+}
+
+// Give the normal HLS gap controller at least one segment to catch up.
+// Only use the earlier retry when the player has no more video to show.
+/** @param {TimeRanges} ranges @param {number} time @param {number} targetSeconds */
+export function exhaustedStreamDelay(ranges, time, targetSeconds) {
+  if (ranges.length && ranges.end(ranges.length - 1) > time + 0.25) return 20000;
+  if (!Number.isFinite(targetSeconds) || targetSeconds <= 0) return 20000;
+  return Math.min(20000, Math.max(8000, (targetSeconds + 1) * 1000));
+}
+
 export function streamDeadline(url, now = Date.now()) {
   for (const [key, until] of deadlines) if (until <= now) deadlines.delete(key);
   return deadlines.get(url) ?? 0;

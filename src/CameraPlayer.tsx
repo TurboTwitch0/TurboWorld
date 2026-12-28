@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isOnline, useOnline } from "./useOnline";
 import { useStreamRetry } from "./useStreamRetry";
+import { exhaustedStreamDelay, recentSegments } from "./streamRetry.js";
 import { retryDelayMs } from "./feed-state.js";
 import type HlsEngine from "hls.js";
 import {
@@ -185,6 +186,7 @@ function DirectCameraPlayer({
   const [retry, setRetry] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const resumedLiveAttempt = useRef(false);
+  const segments = useRef<ReturnType<typeof recentSegments> | null>(null);
   const decodeRetries = useRef(0);
   const failedStarts = useRef(new Set<number>());
   const [snapshot, setSnapshot] = useState({ base: "", url: "" });
@@ -360,6 +362,7 @@ function DirectCameraPlayer({
     if (sourceKeyRef.current === nextKey) return;
     sourceKeyRef.current = nextKey;
     failedStarts.current.clear();
+    segments.current = null;
     snapshotLimit.current = 0;
     retryFirstImage.current = false;
     setImageFailures(0);
@@ -657,7 +660,9 @@ function DirectCameraPlayer({
     const transport = transports[attempt];
 
     let hls: HlsEngine | null = null;
+    const current = transport === "hls" ? (segments.current ??= recentSegments()).begin() : undefined;
     let liveManifest: boolean | null = null;
+    let targetSeconds = 0;
     let mediaRecoveryUsed = false;
     let finished = false;
     let hasPlayed = false;
@@ -669,6 +674,7 @@ function DirectCameraPlayer({
     let interrupted = false;
     let loadOnPlay = false;
     let suspendTimer: number | undefined;
+    let pauseTimer: number | undefined;
     let resumeTimer: number | undefined;
     let autoplayBlocked = false;
     let lastProgressAt = Date.now();
@@ -737,7 +743,17 @@ function DirectCameraPlayer({
       lastTime = player.currentTime;
       lastFrame = frames;
       if (!advanced) return;
+      if (Date.now() - lastProgressAt > 5000) stableSince = 0;
       lastProgressAt = Date.now();
+      hasPlayed = true;
+      autoplayBlocked = false;
+      if (liveManifest && current && !current.progressed()) {
+        stableSince = 0;
+        setReady(true);
+        setPlaybackStatus("video");
+        setPlaybackMessage("Replaying recent video while waiting for a new live segment.");
+        return;
+      }
       if (!stableSince) {
         stableSince = Date.now();
         decodeRetries.current = 0;
@@ -746,8 +762,6 @@ function DirectCameraPlayer({
         resumedLiveAttempt.current = false;
         decodeRetries.current = 0;
       }
-      hasPlayed = true;
-      autoplayBlocked = false;
       if (frames !== undefined && isHls && transport !== "hls" && !liveManifest) {
         if (hasNativeLiveWindow(player) || (!document.hidden && inView && evidence?.advancing())) {
           liveManifest = true;
@@ -784,11 +798,22 @@ function DirectCameraPlayer({
       updateMediaTime();
     }
     function onPause() {
+      stableSince = 0;
       if (suspended) return;
       if (!inView && !document.hidden && (!player.ended || liveManifest === true)) pausedOffscreen = true;
       if (!finished && hasPlayed) {
         setPlaybackStatus("paused");
         setPlaybackMessage("");
+        // An intentional pause otherwise keeps refreshing a live playlist
+        // indefinitely. Keep short pauses instant and resume only on play.
+        if (hls && liveManifest && !pausedOffscreen) {
+          window.clearTimeout(pauseTimer);
+          pauseTimer = window.setTimeout(() => {
+            if (finished || suspended || !player.paused || recorderRef.current) return;
+            loadOnPlay = true;
+            hls?.stopLoad();
+          }, 8000);
+        }
         // A native player may seek to zero as soon as it becomes visible,
         // before the observer fires. Release that exhausted window while
         // the muted tile is still paused. Keep recordings and PiP intact.
@@ -893,6 +918,10 @@ function DirectCameraPlayer({
         });
         hls.on(Hls.Events.LEVEL_LOADED, (_event, data) => {
           liveManifest = data.details.live;
+          targetSeconds = data.details.targetduration;
+        });
+        hls.on(Hls.Events.FRAG_CHANGED, (_event, { frag }) => {
+          if (frag.type === "main") current?.select(frag);
         });
         hls.on(Hls.Events.MANIFEST_PARSED, play);
         hls.on(Hls.Events.ERROR, (_event, data) => {
@@ -980,6 +1009,7 @@ function DirectCameraPlayer({
       setPlaybackStatus("paused");
     }
     function onPlay() {
+      window.clearTimeout(pauseTimer);
       if (finished || suspended || !loadOnPlay) return;
       loadOnPlay = false;
       lastProgressAt = Date.now();
@@ -1088,13 +1118,17 @@ function DirectCameraPlayer({
             pausedOffscreen = true;
             return;
           }
-          if (stalledFor > 0) {
-            if (stalledFor > (mediaRecoveryUsed && !hasPlayed ? 6500 : 20000)) {
-              fail("Playback stalled. Reconnect the camera or open its source.", mediaRecoveryUsed);
-            } else if (hasPlayed && stalledFor > 5000) {
-              setPlaybackStatus("connecting");
-              setPlaybackMessage("Waiting for new video from the camera…");
-            }
+          if (stalledFor <= 5000) return;
+          stableSince = 0;
+          const canReopen = hls && liveManifest && hasPlayed && !resumedLiveAttempt.current &&
+            !recorderRef.current && !player.seeking && inView && !autoplayBlocked;
+          const deadline = canReopen ? exhaustedStreamDelay(player.buffered, player.currentTime, targetSeconds)
+            : mediaRecoveryUsed && !hasPlayed ? 6500 : 20000;
+          if (stalledFor > deadline) {
+            fail("Playback stalled. Reconnect the camera or open its source.", mediaRecoveryUsed);
+          } else if (hasPlayed) {
+            setPlaybackStatus("connecting");
+            setPlaybackMessage("Waiting for new video from the camera…");
           }
         }, 1000);
 
@@ -1106,6 +1140,7 @@ function DirectCameraPlayer({
       visibility?.disconnect();
       window.clearInterval(watchdog);
       window.clearTimeout(suspendTimer);
+      window.clearTimeout(pauseTimer);
       window.clearTimeout(resumeTimer);
       document.removeEventListener("visibilitychange", visibilityChanged);
       window.removeEventListener("offline", visibilityChanged);

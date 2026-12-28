@@ -30,7 +30,7 @@ out = OUTPUT/("stream-endurance-"+engine)
 out.mkdir(parents=True,exist_ok=True)
 report = {"camera":args.camera, "minutes":args.minutes, "started":datetime.now(timezone.utc).isoformat(),
           "nativeOnly":args.native, "hlsChunks":0,
-          "engine":engine, "errors":[], "samples":[], "responses":{}, "transitions":[]}
+          "engine":engine, "errors":[], "samples":[], "responses":{}, "transitions":[], "interruptions":[]}
 
 start = """(id => {
   localStorage.setItem("turboworld.wallIds", JSON.stringify([id]));
@@ -91,13 +91,16 @@ probe = """el => {
     playing:!!v && !v.paused && !v.seeking && v.readyState>=2, t:v?.currentTime,
     width:v?.videoWidth, height:v?.videoHeight, displayed:q && q.totalVideoFrames-q.droppedVideoFrames,
     dropped:q?.droppedVideoFrames, bufferSeconds:Math.round(span(v?.buffered)*10)/10,
+    ready:v?.readyState, ahead:v?.buffered?.length
+      ? Math.round(10*(v.buffered.end(v.buffered.length-1)-v.currentTime))/10 : 0,
+    at:Math.round(performance.now()/100)/10,
     compositor: frames && {...frames, ageMs:Math.round(performance.now()-frames.last)},
     transport:!v?.currentSrc ? null : v.currentSrc.startsWith("blob:") ? "MediaSource" : "native"};
 }"""
 
 
 def response(r):
-    # Record only counts. No media URLs, tokens or video are stored here.
+    # Keep the status, timing and resource type without saving URLs or tokens.
     url = urlsplit(r.url)
     origin = url.hostname
     if re.search(r"/assets/hls-[\w-]+\.js$",url.path):
@@ -106,13 +109,20 @@ def response(r):
         key = f"{origin} {r.status}"
         stats = report["responses"]
         stats[key] = stats.get(key,0)+1
+        if r.status >= 400:
+            kind = ("manifest" if url.path.endswith(".m3u8") else
+                    "segment" if url.path.endswith((".ts",".m4s")) else r.request.resource_type)
+            report["interruptions"].append({"at":round(time.monotonic()-opened,1),
+                                             "kind":kind,"status":r.status})
 
 
 def check(page):
+    global opened
     cdp = page.context.new_cdp_session(page) if engine=="chromium" else None
     if args.native:
         page.add_init_script("delete window.MediaSource; delete window.ManagedMediaSource;")
     page.add_init_script(start)
+    opened = time.monotonic()
     page.on("response", response)
     page.goto(BASE,wait_until="domcontentloaded")
     if args.native:

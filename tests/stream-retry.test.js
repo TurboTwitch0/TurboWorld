@@ -1,12 +1,45 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { streamDeadline, streamRetry } from "../src/streamRetry.js";
+import { exhaustedStreamDelay, recentSegments, streamDeadline, streamRetry } from "../src/streamRetry.js";
 
 const now = Date.UTC(2026, 11, 28, 1);
 const first = { live:false, attempts:0 };
 const live = { live:true, attempts:0 };
 const error = (code, headers = "") => ({
   fatal:true, response:{ code }, networkDetails:{ getAllResponseHeaders:() => headers },
+});
+
+test("a reconnect cannot turn repeated HLS segments into new live footage", () => {
+  const session = recentSegments();
+  const first = session.begin();
+  for (const sn of [306,307,308]) {
+    first.select({ sn, cc:0 });
+    assert.equal(first.progressed(), true);
+    assert.equal(first.progressed(), true);
+  }
+  const again = session.begin();
+  assert.equal(again.progressed(), false);
+  for (const sn of [306,307,308]) {
+    again.select({ sn, cc:0 });
+    assert.equal(again.progressed(), false);
+  }
+  again.select({ sn:309, cc:0 });
+  assert.equal(again.progressed(), true);
+  again.select({ sn:310, cc:0, programDateTime:now });
+  assert.equal(again.progressed(), true);
+  const restart = session.begin();
+  restart.select({ sn:1, cc:1, programDateTime:now });
+  assert.equal(restart.progressed(), false, "same program time after renumbering");
+  restart.select({ sn:1, cc:1, programDateTime:now+5000 });
+  assert.equal(restart.progressed(), true);
+});
+
+test("reopening an exhausted live window waits for the next segment and leaves buffered data alone", () => {
+  const buffered = { length:2, end:n=>n===0 ? 2 : 15 };
+  assert.equal(exhaustedStreamDelay(buffered,2,2), 20000);
+  assert.equal(exhaustedStreamDelay(buffered,14.9,2), 8000);
+  assert.equal(exhaustedStreamDelay(buffered,15,12), 13000);
+  for (const target of [0, 60, NaN]) assert.equal(exhaustedStreamDelay({ length:0 },15,target),20000);
 });
 
 test("operator deadlines cover nonfatal playlist errors and survive a reopened source", () => {

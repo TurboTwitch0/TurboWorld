@@ -1,0 +1,137 @@
+"""Decode a local H.264 pattern through the production wall, with a frozen live playlist."""
+import json
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import time
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
+
+engine = os.getenv("TW_ENGINE", "chromium")
+out = OUTPUT / ("stream-stall-" + engine)
+out.mkdir(parents=True, exist_ok=True)
+errors, masters, playlists, segments = [], [], [], []
+headers = {"Access-Control-Allow-Origin":"*", "Cache-Control":"no-store"}
+setup = """(() => {
+  const url = "https://camera.invalid/master.m3u8";
+  const camera = {id:"camera-custom-pattern",kind:"cameras",source:"Your camera",
+    title:"Local HLS test pattern",description:"Controlled playback only",lat:0,lon:0,url,
+    details:{mode:"video",mediaType:"hls",streamUrl:url}};
+  localStorage.setItem("turboworld.cameras",JSON.stringify([camera]));
+  localStorage.setItem("turboworld.wallIds",JSON.stringify([camera.id]));
+  localStorage.setItem("turboworld.wallLayout",'"grid"');
+  window.probe = {loads:[],labels:[],frames:0};
+  document.addEventListener("loadstart", e => {
+    if (e.target instanceof HTMLVideoElement)
+      probe.loads.push({at:performance.now(),last:probe.last});
+  }, true);
+  document.addEventListener("playing", e => {
+    if (!(e.target instanceof HTMLVideoElement) || e.target.traced) return;
+    const v=e.target;
+    v.traced=true;
+    const frame = (now,meta) => {
+      if (!v.isConnected) return;
+      probe.last = now;
+      probe.frames++;
+      probe.time = meta.mediaTime;
+      v.requestVideoFrameCallback(frame);
+    };
+    v.requestVideoFrameCallback(frame);
+  }, true);
+  new MutationObserver(() => {
+    const label = document.querySelector(".tw-camera-player [role=status]")?.textContent;
+    if (label && label !== probe.labels.at(-1)?.[1])
+      probe.labels.push([performance.now(),label,probe.loads.length,probe.frames]);
+  }).observe(document,{subtree:true,characterData:true,childList:true});
+})();"""
+
+
+def stream(route):
+    u = urlsplit(route.request.url)
+    if u.scheme == "blob" or (u.hostname == urlsplit(BASE).hostname and not u.path.startswith("/api/")):
+        return route.continue_()
+    if u.hostname != "camera.invalid":
+        return route.abort()
+    file = u.path[1:]
+    now = time.monotonic()
+    if file == "master.m3u8":
+        masters.append(now)
+        body = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000\nlive.m3u8\n"
+    elif file == "live.m3u8":
+        # First variant stops moving. On reconnect, briefly return the very
+        # same segments, then allow a genuinely newer window through.
+        elapsed = now - masters[0]
+        first = min(int(elapsed//2), 2)
+        if len(masters) >= 2 and now - masters[1] >= 4:
+            first = int(elapsed//2)
+        playlists.append([round(elapsed,2),first])
+        body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
+        body += "".join(f"#EXTINF:2.000,\ns{i}.ts\n" for i in range(first,first+6))
+    else:
+        assert file.startswith("s") and file.endswith(".ts") and file[1:-3].isdigit()
+        segments.append(int(file[1:-3]))
+        return route.fulfill(path=str(pattern/file), content_type="video/mp2t", headers=headers)
+    route.fulfill(body=body, content_type="application/vnd.apple.mpegurl", headers=headers)
+
+
+def run():
+    page.add_init_script(setup)
+    page.route("**/*", stream)
+    page.goto(BASE, wait_until="domcontentloaded")
+    dialog = extension(page,"Camera wall")
+    video = dialog.locator("video")
+    label = dialog.locator(".tw-camera-player [role=status]")
+    expect(label).to_have_text("Live HLS", timeout=30000)
+    page.wait_for_function("probe.frames > 15")
+    page.wait_for_function("probe.loads.length === 2",timeout=48000)
+    page.wait_for_timeout(2800)
+    page.screenshot(path=out/"checking.png", scale="css")
+    page.wait_for_function("probe.loads.length === 2 && probe.time > 19 && performance.now()-probe.last < 1500",
+                           timeout=35000)
+    expect(label).to_have_text("Live HLS",timeout=10000)
+    page.screenshot(path=out/"restored.png",scale="css")
+    trace = page.evaluate("probe")
+    reload = trace["loads"][1]
+    delay = round(reload["at"]-reload["last"])
+    repeated = [e for e in trace["labels"] if e[1]=="Live HLS" and e[2]==2 and e[0]-reload["at"] < 3200]
+    print("Stall until reload",delay,"ms. Premature live labels",repeated,"frames",trace["frames"],flush=True)
+    assert not repeated, trace
+    assert 6500 <= delay < 14000, trace
+    assert any(e[1]=="Connecting" and e[2]==1 and e[3]>15 for e in trace["labels"]), trace
+    assert len(masters)==2 and max(segments)>7
+    video.evaluate("v => v.pause()")
+    expect(label).to_have_text("Paused")
+    page.wait_for_timeout(10500)
+    held = (len(playlists),len(segments))
+    page.wait_for_timeout(5000)
+    assert held == (len(playlists),len(segments)), "Still polling a paused camera"
+    assert len(masters)==2 and video.evaluate("v => v.paused"), "Restarted a user pause"
+    before = page.evaluate("probe.frames")
+    video.evaluate("v => v.play()")
+    page.wait_for_function("n=>probe.frames>n+10",arg=before)
+    expect(label).to_have_text("Live HLS", timeout=20000)
+    assert len(masters)==2 and len(playlists)>held[0], "The same stream must resume on play"
+    by_button(dialog,"Close extensions").click()
+    expect(video).to_have_count(0)
+    assert not errors, errors
+    print("PASS one reconnect, old window held, new frames verified and user pause respected")
+
+
+with TemporaryDirectory() as temp, sync_playwright() as pw:
+    pattern = Path(temp)
+    subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","testsrc2=size=320x180:rate=12",
+                    "-t","110","-an","-pix_fmt","yuv420p","-c:v","libx264","-threads","1",
+                    "-preset","ultrafast","-g","24","-sc_threshold","0","-f","hls","-hls_time","2",
+                    "-hls_list_size","0","-hls_segment_filename","s%d.ts","live.m3u8"], cwd=pattern,check=True)
+    browser = launch(pw,engine)
+    page = new_page(browser,800,640,"atlas",errors,touch=False)
+    try:
+        run()
+    finally:
+        (out/"report.json").write_text(json.dumps({"engine":engine,"errors":errors,"playlists":playlists,
+            "segments":segments,"loads":[round(t-masters[0],2) for t in masters],
+            "probe":page.evaluate("window.probe")},indent=2))
+        browser.close()

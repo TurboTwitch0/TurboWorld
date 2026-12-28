@@ -33,6 +33,17 @@ script = replay + """;(() => {
     const kind = url.searchParams.get('kind') || url.pathname;
     const entry = { kind, at:Date.now(), offline:!p.online, hidden:p.hidden };
     p.log.push(entry);
+    if (kind==="iss" && !p.missingStation) {
+      // Historical Where the ISS at? positions for this ADS-B replay.
+      // /v1/satellites/25544/positions?timestamps=1798241290,1798241353&units=kilometers
+      const [epoch,lat,lon] = entry.at >= 1798241353000
+        ? [1798241353,50.388404264438,91.986990934708]
+        : [1798241290,51.205608212809,85.951977075775];
+      const time = new Date(epoch*1000).toISOString();
+      return Response.json({status:"live",source:"Where the ISS at? replay",updatedAt:time,
+        items:[{id:"iss-25544",kind:"iss",title:"International Space Station",lat,lon,time,
+          source:"Where the ISS at? replay",description:"Historical position",details:{}}]});
+    }
     if (kind==="flights" || kind==="flightRoute") {
       options?.signal?.addEventListener("abort",()=>{entry.aborted=true;},{once:true});
       if (kind==="flights" && p.lag) {
@@ -96,17 +107,22 @@ def run():
     before = page.evaluate("netProbe.log.filter(r=>r.kind==='flights').length")
     page.evaluate("netProbe.connect(false)")
     expect(source).to_have_text("Offline")
-    page.evaluate("netProbe.throttle=false;netProbe.connect(true)")
+    page.evaluate("netProbe.throttle=false;netProbe.missingStation=true;netProbe.connect(true)")
     expect(refresh).to_be_enabled()
     refresh.click()
+    # A rate-limited aircraft feed and an empty station response are both held.
+    expect(source).to_have_text("6 feeds connected · 2 retrying")
     page.clock.set_fixed_time(when + timedelta(seconds=48))
     page.evaluate("netProbe.background(false)")
     page.wait_for_timeout(300)
     assert page.evaluate("netProbe.log.filter(r=>r.kind==='flights').length") == before
+    page.evaluate("netProbe.missingStation=false")
     page.clock.set_fixed_time(when + timedelta(seconds=65))
     page.evaluate("netProbe.background(false)")
     page.wait_for_function("n=>netProbe.log.filter(r=>r.kind==='flights').length===n+1",arg=before)
     expect(page.locator(".flight-feed-status").first).not_to_contain_text("moving")
+    # The station recovered, but the ADS-B replay is now over a minute old.
+    expect(source).to_have_text("7 feeds connected · 1 retrying")
     print("PASS manual refresh, reconnect and visibility all respect the provider cooldown",flush=True)
     page.evaluate("netProbe.connect(false)")
     expect(source).to_have_text("Offline")
