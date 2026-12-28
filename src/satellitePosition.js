@@ -23,7 +23,13 @@ export function satellitePositionTime(point) {
 /** @param {import('./types').FeedResult} feed */
 export function readSatellitePosition(feed) {
   if (feed.status !== "live" || feed.stale) return undefined;
-  return feed.items.find((item) => {
+  return satelliteItem(feed);
+}
+
+/** Read the last available point, including a held point for a labelled outage.
+ * @param {import('./types').FeedResult | undefined} feed */
+export function satelliteItem(feed) {
+  return feed?.items.find((item) => {
     const timestamp = satellitePositionTime(item);
     return (
       item?.kind === "iss" &&
@@ -97,4 +103,36 @@ export function acceptsSatellitePosition(previous, next) {
   )
     return true;
   return satellitePositionTime(next) > satellitePositionTime(previous);
+}
+
+/** A cached response can confirm a connection without advancing the track.
+ * @param {import('./types').Observation | undefined} previous
+ * @param {import('./types').Observation} next */
+export function satelliteUpdate(previous, next) {
+  if (acceptsSatellitePosition(previous, next)) return "new";
+  if (previous && satellitePositionTime(next) === satellitePositionTime(previous)
+      && previous.lat === next.lat && previous.lon === next.lon) return "same";
+  return "rejected";
+}
+
+/** Both maps share one clock. A newer fetch time alone cannot make an
+ * older or conflicting station position a new report.
+ * @param {import('./types').FeedResult | undefined} previous
+ * @param {import('./types').FeedResult} incoming
+ * @returns {import('./types').FeedResult}
+ */
+export function stationResult(previous, incoming) {
+  if (incoming.status === "unavailable" && !incoming.items.length) return incoming;
+  const point = satelliteItem(incoming);
+  if (point && satelliteUpdate(satelliteItem(previous), point) !== "rejected")
+    return { ...incoming, items:[point] };
+  return { ...incoming, items:[], status:"unavailable",
+    error:point ? "The station returned an older or conflicting report." : "No valid station position." };
+}
+
+/** @param {OrbitReport | undefined} previous @param {OrbitReport} next */
+export function orbitUpdate(previous, next) {
+  if (!previous) return "new";
+  if (next.start < previous.start || next.epoch < previous.epoch) return "rejected";
+  return next.start === previous.start && next.epoch === previous.epoch ? "same" : "new";
 }

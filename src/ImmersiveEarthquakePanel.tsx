@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, ArrowUpRight, ChevronRight, RefreshCw } from "lucide-react";
 import { exploreItems } from "./explorer.js";
 import { mergeFeedResult } from "./feed-state.js";
+import { isOnline, useOnline } from "./useOnline";
 import { requestFeed } from "./feedRequest.js";
 import type { FeedResult, Observation } from "./types";
 import "./immersive-earthquake-panel.css";
@@ -57,6 +58,7 @@ export default function ImmersiveEarthquakePanel({
   onSelect?: (event: Observation) => void;
 }) {
   const [feed, setFeed] = useState<FeedResult>();
+  const online = useOnline();
   const [loading, setLoading] = useState(false);
   const [coolingDown, setCoolingDown] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -73,7 +75,7 @@ export default function ImmersiveEarthquakePanel({
   }, [paused]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || !online) return;
     const controller = new AbortController();
     let timer: number | undefined;
 
@@ -86,7 +88,7 @@ export default function ImmersiveEarthquakePanel({
     };
 
     async function refresh() {
-      if (controller.signal.aborted || running || document.hidden ||
+      if (controller.signal.aborted || running || document.hidden || !isOnline() ||
           Date.now() < due || (stopped.current && due > 0)) return;
       if (Date.now() < nextAllowedAt.current) {
         setCoolingDown(true);
@@ -137,7 +139,7 @@ export default function ImmersiveEarthquakePanel({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [active, attempt]);
+  }, [active, attempt, online]);
 
   const events = useMemo(() => {
     if (!active || !feed?.items.length) return noEvents;
@@ -163,9 +165,9 @@ export default function ImmersiveEarthquakePanel({
   useEffect(() => onVisibleEvents(events), [events, onVisibleEvents]);
 
   const checked = eventTime(feed?.providerUpdatedAt);
-  const unavailable = feed?.status === "unavailable";
+  const unavailable = !online || feed?.status === "unavailable";
   const stale = unavailable && Boolean(feed?.items.length);
-  const emptyText = !feed
+  const emptyText = !online && !stale ? "Offline. Waiting for earthquake reports." : !feed
     ? "Loading earthquake reports…"
     : unavailable && !stale
       ? "Earthquake reports are unavailable."
@@ -189,7 +191,7 @@ export default function ImmersiveEarthquakePanel({
           type="button"
           aria-label="Refresh earthquake reports"
           title="Refresh earthquake reports"
-          disabled={loading || coolingDown}
+          disabled={!online || loading || coolingDown}
           onClick={() => setAttempt((number) => number + 1)}
         >
           <RefreshCw size={17} />

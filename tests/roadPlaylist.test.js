@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
-import { roadPlaylistWindow } from "../src/roadPlaylist.js";
+import { roadPlaylistWindow, studioPlaylistWindow } from "../src/roadPlaylist.js";
 
 const url = "https://wzmedia.dot.ca.gov/D3/test.stream/playlist.m3u8";
 const master = (target = "chunklist_w789.m3u8") =>
   "#EXTM3U\r\n#EXT-X-STREAM-INF:BANDWIDTH=512000\r\n" + target + "\r\n";
 const media = n => "#EXTM3U\n#EXT-X-TARGETDURATION:3\n#EXT-X-MEDIA-SEQUENCE:" + n + "\n#EXTINF:3,\nsegment.ts\n";
 
-function mock(t, responses) {
+function mock(t, responses, create = () => roadPlaylistWindow(url)) {
   let time = 100;
   t.mock.method(Date, "now", () => time);
   const calls = [];
@@ -16,7 +16,7 @@ function mock(t, responses) {
     calls.push({href, options});
     return new Response(responses.shift());
   });
-  const check = roadPlaylistWindow(url);
+  const check = create();
   async function step(ms) {
     time += ms;
     const result = check.advancing();
@@ -43,6 +43,28 @@ test("a native Caltrans window needs a moving sequence on the same media playlis
   }
   check.dispose();
   assert.equal(check.advancing(), false);
+});
+
+const studio = "https://play.video.serverroom.net/o/wowza4/wlngstudiowebcam/livestream/playlist.m3u8";
+test("the official studio playlist needs an advancing sequence from the same child", async t => {
+  const variant = "main_stream.m3u8?s=0123456789abcdef12345678";
+  const {calls, step} = mock(t, [master(variant),media(16),media(16),media(17)], () => studioPlaylistWindow(studio));
+  assert.equal(await step(0),false);
+  assert.equal(await step(3000),false);
+  assert.equal(await step(3000),false);
+  assert.equal(await step(1),true);
+  const child = new URL(variant, studio).href;
+  assert.deepEqual(calls.map(c => c.href),[studio,child,child,child]);
+  assert.ok(calls.every(c => c.options.credentials === "omit" && c.options.redirect === "error"));
+});
+
+test("the studio check rejects unrelated hosts and unconstrained query strings", async t => {
+  assert.equal(studioPlaylistWindow(url),undefined);
+  assert.equal(studioPlaylistWindow(studio.replace(".net/",".net.example/")),undefined);
+  const {calls, step} = mock(t, [master("main_stream.m3u8?s=0123456789abcdef&extra=1"),
+    master("../main_stream.m3u8"),master("https://example.org/main_stream.m3u8")], () => studioPlaylistWindow(studio));
+  for (let i=0;i<5;i++) assert.equal(await step(13000),false);
+  assert.deepEqual(calls.map(c => c.href),[studio,studio,studio]);
 });
 
 test("the playlist check refuses unrelated hosts, arbitrary variants and redirects", async t => {

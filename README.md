@@ -51,6 +51,18 @@ The default **Moving aircraft** filter skips slow and parked aircraft. When it h
 
 In 3D Free view, focus the globe and use the arrow keys to pan. **+** and **−** zoom. Mouse, wheel and touch input take over immediately. Open **Reports & aircraft info** to see the reference. Atlas temporarily displays a flat overview to keep both airports visible. Choose **Aircraft** or press **Escape** to return to the aircraft and the previous view. Follow can resume if the report is still usable. [Virtual Radar Server contributors](https://www.virtualradarserver.co.uk/Credits.aspx) provide the [CC0 standing data](https://github.com/vradarserver/standing-data/blob/master/LICENSE) via adsb.lol.
 
+When you follow a plane near the edge of a scan, the next scheduled request checks the area around its last reported position. The scan moves only if it confirms the same aircraft and callsign. This works in Atlas **Follow** and 3D **Follow** and **Cockpit**. Moving the map yourself, switching regions or stopping Follow can cancel a handoff. Sharp turns, missing callsigns and gaps in coverage can still interrupt tracking.
+
+### Review a track
+
+After a flight has at least two stored positions, open its Atlas **Details**. **Review track** freezes those reports on the map. Altitude and ground speed charts use the last ten minutes of source readings. A blank interval means the source skipped a reading or more than a minute separated reports.
+
+Use the arrows or drag the time slider to inspect individual positions. The purple pin stays on the chosen report as new scans arrive. Other aircraft keep moving. **Return to aircraft** is available when the same flight is still in the current scan. Following resumes only when you choose **Follow**.
+
+Open **Tools → History, geofences & exports → Observed history** for the complete local log. Filter by time or source, then search by callsign, registration, type or transponder. Moving to another page, scrolling the table or focusing a row freezes both the list and its time window. **Show latest** catches up. **Filtered CSV** uses all matching pages. **Export history** includes the whole log. Source time and time received by this browser are separate fields.
+
+Open **Space** in 3D to start receiving station reports. Both views share the ISS feed. Choose **ISS** in the history filter to review recorded ground positions, altitude in kilometres and speed in km/h. The purple line breaks across gaps longer than 30 seconds. Orbital predictions and model estimates stay separate from the archive.
+
 ## Understand the data
 
 - **Aircraft** come from real community ADS-B reports in a 250 nautical mile scan. A marker uses reported true heading when available, otherwise ground track. A position without a direction uses a nondirectional mark. Movement between reports is display-only. Forward estimates require valid speed, track and time, and stop after 15 seconds of source age. A failed refresh keeps the last known reports for that region and stops the estimate. With reduced motion enabled, the map shows received positions directly. The moving count covers reports above 80 kt in the last 15 seconds. A fresh ground report still counts as a connected feed. Saved paths and alerts use received positions. Wide views deliberately show a spaced subset. The searchable list retains the reports.
@@ -69,9 +81,25 @@ Open **Sources** on the globe or **Data sources** in Atlas and follow **Check ma
 
 **Try YouTube on this network** opens an optional single-camera test. Select a public source and press **Play stream**. In the camera wall, choose **Grid** and **Fit grid** to give the players the full window. Open a camera's title for its controls. **Edit wall** or Escape restores the editor without restarting the players.
 
+When multiple YouTube players are open and one fails, **Stop other YouTube players and retry** closes the other embeds and retries the selected one once. Your saved cameras stay in place. This can reduce load on the device. Availability still depends on the operator, YouTube and your network.
+
 For different locations streamed by their operators, choose **Try direct cameras**. This keeps your saved wall intact. The preview starts with one feed on a phone or two on larger screens. Above 900 pixels wide, **Open all 16 feeds** shows the available set together. The count depends on the regional catalogue. This can use significant bandwidth. **View in pairs** or Escape returns to the previous pair. See [the playback and flight checks](docs/qa/2026-12-28/README.md).
 
 If a Caltrans video in the direct preview falls back to a snapshot, **Try video stream** retries the same location. **Try another camera** shows the name and distance of the closest unused stream in the current operator feed. Selecting it changes only that preview tile. You can also choose another location if the snapshot fails. Returning to your saved wall clears these temporary choices.
+
+### Longer viewing sessions
+
+For an extended watch, open **Sources** on the globe or **Preferences** in Atlas and turn on **Keep screen awake**. The setting follows you between views in that tab. It uses the browser’s screen wake lock, releases it in the background and resets on reload. If your device releases or refuses the lock, the control shows what happened and lets you try again. Keeping the display on uses more battery.
+
+On a scrolling camera wall, muted videos that stay out of view for eight seconds can rest. Scroll back to resume a previously playing camera. A manual pause stays in effect. Active recordings, picture-in-picture and remote playback are exempt. Periodic images retain the last picture and catch up once if their refresh was due while they were out of view.
+
+### Interrupted connections
+
+An offline browser pauses automatic requests and treats displayed readings as last known. After reconnection, sources confirm their own status. A provider’s retry delay still applies. Changing location clears unrelated readings.
+
+If a snapshot refresh fails, the last complete image keeps its original timestamp. The wall marks the tile **Last image** and counts it separately from successfully refreshed snapshots. A camera can retry a transient failure before the first image arrives. A paused stream stays paused through a network interruption. Automatic wall rotation waits while the browser is offline or the page is hidden. Returning to the wall or choosing a different camera starts a full viewing interval.
+
+If the HLS.js player receives a rate limit or an operator asks it to wait, the camera shows the next retry time in UTC. **Cancel retry** stops automatic playback. You can retry manually once the wait ends. A previously live stream can also recover from a temporary network error after 15 seconds and again after a minute. The tile must be visible and online. Native players and YouTube handle their own network requests.
 
 ## Protect local work
 
@@ -83,10 +111,12 @@ Workspace data belongs to this browser profile and origin. Closing the app stops
 | Imported GeoJSON | Up to 5,000 points, 10,000,000 bytes per file. Imports remain personal markers. |
 | Watch zones | Up to 500 circular zones with optional category filters. Vessel alerts require the AIS layer and explicit opt-in. |
 | Alert history | The latest 250 entries. Seen identifiers suppress repeats even after an alert is deleted. |
-| Observation history | Up to 5,000 actual aircraft and ISS records over 24 hours. |
+| Observation history | Up to 5,000 received aircraft and ISS reports from the past 24 hours. Busy areas fill that limit sooner. Recent selected, saved and ISS tracks get priority. |
 | Camera wall | Up to 16 selected sources and 16 custom HTTPS entries. Recording support varies by browser and source. |
 
 Use **Tools → History, geofences & exports → Import & export → Download backup** before clearing browser data. The versioned JSON includes settings, Director scenes, the notebook, saved items, custom camera URLs and other local data. Keep it private. Restore accepts up to 10,000,000 bytes, validates the file, previews its contents, and replaces the known workspace keys only after confirmation. Storage quota may be lower than the file limit. Failed writes attempt rollback and report any failure. Downloaded recordings are independent files. CSV and GeoJSON exports are for analysis.
+
+Large logs use compressed local storage. Existing history arrays still load. Version 1 workspace files still contain ordinary arrays, so use a backup to transfer reports to an older version. If another tab replaces or clears history, the older tab keeps its own reports in memory and warns before it can overwrite the change. Export those reports before reloading.
 
 ## API and providers
 
@@ -117,9 +147,15 @@ python3 scripts/browser_suite.py --webkit
 python3 scripts/browser_suite.py youtube
 python3 scripts/browser_suite.py direct
 python3 scripts/browser_suite.py wall
+python3 tests/track-endurance-check.py --minutes 25
+python3 tests/wall-endurance-check.py --minutes 65
 ```
 
 The [flight map verification](docs/qa/2026-12-26-flight-map/README.md) includes paired layout measurements, WebKit checks and screenshots. Use `--webkit --list` for the focused cases. That selection includes exports created in Chromium and played in WebKit. The provider-dependent groups `youtube` (YouTube grid), `direct` (direct cameras in pairs) and `wall` (simultaneous HLS feeds) run separately from `all`. Each accepts `--webkit`. The `cameras` group includes controlled outage and layout checks. See [the recovery checks](docs/qa/2026-12-27/camera-recovery.md) for the distinction between a fallback and a verified stream.
+
+The optional Chromium track test follows one actual aircraft without changing the feed. It checks saved points against the responses, samples heap and worker counts, and verifies the storage limit. A flight can land or leave coverage. The separate `--endurance` switch lengthens the 3D and Atlas switching test to twelve round trips.
+
+The optional Chromium wall test opens actual Fintraffic images at the operator’s ten-minute cadence. It disables unrelated feeds in the test page, compares the loaded image bytes, and checks that replaced images are released. Runs of at least 25 minutes take the browser offline across one refresh. Both standalone checks read `TURBOWORLD_TEST_URL` (default `http://127.0.0.1:4173`) and `TURBOWORLD_TEST_OUTPUT`.
 
 The [22 December checks](docs/qa/2026-12-22/README.md) cover the public release and an earlier local build. Catalogue validation found 323,540 records, 486,321 aliases and 2,039 buckets. The [21 December audit](docs/qa/2026-12-21-audit/README.md) preserves the earlier results.
 

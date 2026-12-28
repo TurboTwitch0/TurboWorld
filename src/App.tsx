@@ -1,6 +1,9 @@
 import { LayerCoverage, useReferenceLayer } from "./RegionalLayers";
 import { newestSelection, partialFeedNote } from "./feed-state.js";
 import { useVisibleTime } from "./useVisibleTime";
+import { useSearchViewport } from "./useSearchViewport";
+import { useObservationHistory } from "./useObservationHistory";
+import { aircraftInScan } from "./observationHistory.js";
 import AtlasMapControls, { useAtlasFullscreen } from "./AtlasMapControls";
 import { atlasFocusOffset } from "./atlasLayout";
 import { useFlightRoute } from "./useFlightRoute";
@@ -107,7 +110,6 @@ import {
   answerQuestion,
   evaluateAlerts,
   validateFence,
-  trackHistory,
   haversineKm,
 } from "./workspace.js";
 import type {
@@ -116,9 +118,10 @@ import type {
   Fence,
   FeedResult,
   Observation,
+  PositionReview,
 } from "./types";
 
-import { readSetting as read, writeWorkspace, openHistoryStore, asImportedPoint, writeImports,
+import { readSetting as read, writeWorkspace, asImportedPoint, writeImports,
   writeZones, checkWorkspaceEdit, WorkspaceChanged } from "./workspaceBackup.js";
 import type { ZoneAlert } from "./AlertPanel";
 import { FLIGHT_REPORT_FRESH_MS, FLIGHT_REPORT_FUTURE_MS } from "./flightSourceState.js";
@@ -210,6 +213,7 @@ type AtlasOptions = {
   flightFilter: string;
 };
 export default function App() {
+  useSearchViewport();
   const [atlasOptions] = useState(() => read<Partial<AtlasOptions>>("atlasOptions", {}));
   const [sharedGlobeView, setSharedGlobeView] = useState(() =>
     readSharedGlobeView(window.location.search),
@@ -268,7 +272,7 @@ export default function App() {
   const [watchRecords, setWatchRecords] = useState<Record<string, Observation>>(
     () => read("watchRecords", {}),
   );
-  const [selected, setSelected] = useState<Observation | null>(null);
+  const [selected, setSelected] = useState<(Observation & { review?: PositionReview }) | null>(null);
   const [extension, setExtension] = useState<ExtensionMode | null>(null);
   const [rightTab, setRightTab] = useState("flights");
   const [mapMode, setMapMode] = useState<"flights" | "world">("flights");
@@ -331,8 +335,6 @@ export default function App() {
   const [autoScan, setAutoScan] = useState(atlasOptions.autoScan ?? true);
   const [flightFilter, setFlightFilter] = useState(atlasOptions.flightFilter ?? "airborne");
   const [followId, setFollowId] = useState<string | null>(null);
-  const [historyStore] = useState(() => openHistoryStore());
-  const [trackSamples, setTrackSamples] = useState<Observation[]>(() => historyStore.load());
   const [styleMenu, setStyleMenu] = useState(false);
   const [measure, setMeasure] = useState(false);
   const [distanceKm, setDistanceKm] = useState<number | undefined | null>();
@@ -349,6 +351,7 @@ export default function App() {
   }
   const [paused, setPaused] = useState(false);
   const [globeCameras, setGlobeCameras] = useState(false);
+  const [globeStation, setGlobeStation] = useState(false);
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -419,29 +422,10 @@ export default function App() {
   const unread = alerts.some(alert => !alert.read);
   const [seenMatches] = useState(() => ({ids:read<string[]>("seenAlerts", [])}));
   const restored = useRef(false);
-  const dirtyHistory = useRef(false);
-  const historyBuffer = useRef(trackSamples);
-  const historySaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const historyWarning = useRef("");
-  const flushHistory = useCallback(() => {
-    if (historySaveTimer.current) {
-      clearTimeout(historySaveTimer.current);
-      historySaveTimer.current = null;
-    }
-    if (restored.current || !dirtyHistory.current) return;
-    const status = historyStore.flush(historyBuffer.current);
-    if (status === "saved") {
-      dirtyHistory.current = false;
-      historyWarning.current = "";
-    } else if (status !== historyWarning.current) {
-      historyWarning.current = status;
-      notify(status === "damaged"
-        ? "Stored history could not be read. Export new reports from Observed history before clearing or restoring."
-        : status === "changed"
-          ? "Stored history changed outside this tab. Export this tab’s reports before reloading."
-          : "New history is only in memory. Download a workspace backup to keep it.");
-    }
-  }, [historyStore, notify]);
+  const globeTarget = useRef<{ id?: string; following?: boolean }>({});
+  const noteGlobeSelection = useCallback((id?: string, following?: boolean) => {
+    globeTarget.current = { id, following };
+  }, []);
   const map = useRef<MapHandle>(null);
   const [weatherPlace, setWeatherPlace] = useState<Observation>();
   const target = immersive ? undefined : weatherPlace;
@@ -459,16 +443,33 @@ export default function App() {
     if (pulseRef.current) pulseRef.current.scrollTop = 0;
   }, [rightTab, showMobilePulse]);
   const {
+    online,
     feeds,
     loading,
     refreshing,
     refresh,
     refreshSources,
     loadCameraCatalogs,
-  } = useLiveFeeds(flightCenter, paused, !immersive, enabled.ships, globeCameras);
+  } = useLiveFeeds(flightCenter, paused, {
+    atlasVisible: !immersive, showVessels: enabled.ships, globeCameras, globeStation,
+    followedId: () => immersive ? (globeTarget.current.following ? globeTarget.current.id : undefined) : followId,
+    moveScan: setFlightCenter,
+  });
   const cables = useReferenceLayer("cables", !immersive && enabled.cables);
   const conflict = useReferenceLayer("conflict", !immersive && enabled.conflict, board?.countryObservations);
   const currentFlightFeed = feeds.flights;
+  const { trackSamples, history: observedHistory, clearHistory, cancelHistorySave } =
+    useObservationHistory(currentFlightFeed, feeds.iss, {
+      paused, restored, extension, notify,
+      focus: () => ({
+        selectedId: immersive ? globeTarget.current.id : selected?.kind === "flights" ? selected.id
+          : selected?.review?.reports[selected.review.index]?.id,
+        watchIds,
+      }),
+    });
+  const currentAircraft = useMemo(() => selected?.review && online && !paused
+    ? aircraftInScan(selected.review, currentFlightFeed) : undefined,
+  [selected?.review, online, paused, currentFlightFeed]);
   const staleFlights = Boolean(currentFlightFeed?.stale || currentFlightFeed?.status === "unavailable");
   const routeLookup = useFlightRoute(immersive ? null : selected, paused);
   const [routePreview, setRoutePreview] = useState<{
@@ -477,8 +478,15 @@ export default function App() {
   const routeView = routePreview && routePreview.report.id === selected?.id &&
     routePreview.route === routeLookup.route && !followId && mapMode === "flights" ? routePreview : undefined;
   useEffect(() => {
-    if (routePreview && !routeView) setRoutePreview(undefined);
-  }, [routeView, routePreview]);
+    if (!routePreview || routeView) return;
+    // A withdrawn or revised VRS reference can end a preview while zoomed
+    // out to an entire continent. Restore the original scale for this plane.
+    if (selected?.id === routePreview.report.id && !immersive && !followId && mapMode === "flights" &&
+      (routeLookup.status === "matched" || routeLookup.status === "unmatched")) {
+      setFocusTarget({ item: selected, zoom: routePreview.zoom });
+    }
+    setRoutePreview(undefined);
+  }, [routeView, routePreview, selected, immersive, followId, mapMode, routeLookup.status]);
   function returnToAircraft(item: Observation) {
     if (!routeView) return;
     setRoutePreview(undefined);
@@ -493,6 +501,7 @@ export default function App() {
     selectionFeed.status !== "unavailable" && newestSelection(selected, latestReport) === latestReport);
   const holdReason = !fromFeed ? undefined
     : paused ? "Updates paused."
+    : !online ? "Offline."
     : !selectionFeed ? "Checking the source…"
     : selectionFeed.status === "unavailable" ? "Refresh failed."
     : selectionFeed.stale ? "Checking for updates…"
@@ -669,7 +678,7 @@ export default function App() {
     retryCount ? `${retryCount} retrying` : "",
   ].filter(Boolean).join(" · ");
   const downCount = partialCount + retryCount;
-  const connectionLabel = paused ? "Paused" : loading ? "Connecting" :
+  const connectionLabel = paused ? "Paused" : !online ? "Offline" : loading ? "Connecting" :
     `${liveCount} ${liveCount === 1 ? "feed" : "feeds"}${compactLayout ? "" : " connected"}`;
   useEffect(() => {
     const sync = () => setCameraExtras(read("cameras", []));
@@ -719,32 +728,6 @@ export default function App() {
       watchError.current = message;
     }
   }, [watchIds, watchRecords]);
-  useEffect(() => {
-    if (paused || restored.current) return;
-    const live = [currentFlightFeed, feeds.iss]
-      .flatMap((f) => (f?.status === "live" && !f.stale ? f.items : []))
-      .filter((o) => ["flights", "iss"].includes(o.kind) && !o.details?.modelBased && !o.details?.imported);
-    if (live.length) {
-      const next = trackHistory(historyBuffer.current, live);
-      historyBuffer.current = next;
-      dirtyHistory.current = true;
-      setTrackSamples(next);
-      if (!historySaveTimer.current)
-        historySaveTimer.current = setTimeout(flushHistory, 20000);
-    }
-  }, [currentFlightFeed, feeds.iss, flushHistory, paused]);
-  useEffect(() => {
-    window.addEventListener("pagehide", flushHistory);
-    window.addEventListener("tw-history-flush", flushHistory);
-    return () => {
-      window.removeEventListener("pagehide", flushHistory);
-      window.removeEventListener("tw-history-flush", flushHistory);
-      flushHistory();
-    };
-  }, [flushHistory]);
-  useEffect(() => {
-    if (extension) flushHistory();
-  }, [extension, flushHistory]);
   useEffect(() => {
     if (!fences.length || paused || restored.current) return;
     const now = Date.now();
@@ -925,7 +908,7 @@ export default function App() {
     if (selected?.id === item.id) {
       const offset = atlasFocusOffset(mapArea.current);
       if (zoom !== undefined) map.current?.flyTo(item.lon, item.lat, zoom, offset);
-      else if (item.kind === "flights") map.current?.trackTo(item.lon, item.lat, offset);
+      else if (item.kind === "flights" || item.kind === "history") map.current?.trackTo(item.lon, item.lat, offset);
       else map.current?.uncover(item.lon, item.lat, offset);
     }
     setFocusTarget(null);
@@ -936,18 +919,23 @@ export default function App() {
   latestSelection.current = selected;
   useEffect(() => {
     const area = mapArea.current;
-    if (!area || immersive || routeView || !mapReady || selected?.kind !== "flights") return;
+    if (!area || immersive || routeView || !mapReady ||
+      (selected?.kind !== "flights" && selected?.kind !== "history")) return;
     let width = area.clientWidth;
     let height = area.clientHeight;
+    const card = area.querySelector(".history-card");
+    let cardHeight = card?.clientHeight;
     const observer = new ResizeObserver(() => {
-      if (width === area.clientWidth && height === area.clientHeight) return;
+      if (width === area.clientWidth && height === area.clientHeight && cardHeight === card?.clientHeight) return;
       width = area.clientWidth;
       height = area.clientHeight;
+      cardHeight = card?.clientHeight;
       const item = latestSelection.current;
-      if (item?.kind === "flights" && width && height)
+      if ((item?.kind === "flights" || item?.kind === "history") && width && height)
         map.current?.trackTo(item.lon, item.lat, atlasFocusOffset(area));
     });
     observer.observe(area);
+    if (card) observer.observe(card);
     return () => observer.disconnect();
   }, [selected?.kind, mapReady, immersive, routeView]);
   // Focusing an existing report can place the map centre hundreds of km
@@ -1122,6 +1110,22 @@ export default function App() {
       notify(cause instanceof WorkspaceChanged ? cause.message : "Could not save your watchlist. Check available storage.");
     }
   }
+  function inspectHistory({ reports, index }: PositionReview, zoom?: number) {
+    const report = reports[index];
+    if (!report || !mayChangeSelection()) return;
+    // Never let a matching live feed, follow target or route replace the recorded pin.
+    const pin = { ...report, id: `history:${report.kind}:${report.id}`, kind: "history", review: { reports, index } };
+    setRoutePreview(undefined);
+    setMeasure(false);
+    setFollowId(null);
+    pendingFlightFocus.current = false;
+    setMapMode("world");
+    setSearchOpen(false);
+    setDrawer(null);
+    setExtension(null);
+    setSelected(pin);
+    setFocusTarget({ item: pin, zoom });
+  }
   function select(o: Observation, fly = true) {
     if (!mayChangeSelection()) return;
     setRoutePreview(undefined);
@@ -1266,7 +1270,7 @@ export default function App() {
   }
   const matchingObservations = useMemo(() => searchOpen && search.trim().length >= 2
     ? exploreItems(observations, {query:search}).slice(0,8) : [], [search,observations,searchOpen]);
-  const { items:searchMatches, online, catalog:references, loading:searchingPlaces } =
+  const { items:searchMatches, online:remotePlaces, catalog:references, loading:searchingPlaces } =
     usePlaceSearch(search,!immersive && searchOpen,matchingObservations);
   const prioritizedFlights = useMemo(() => {
     if (immersive || rightTab !== "flights") return [];
@@ -1381,6 +1385,10 @@ export default function App() {
         <ImmersiveWorkspace
           flights={currentFlightFeed?.items || []}
           flightHistory={trackSamples}
+          onSelectedFlight={noteGlobeSelection}
+          station={feeds.iss}
+          onStationLayerChange={setGlobeStation}
+          onRefreshStation={() => refreshSources(["iss"])}
           cameras={cameras}
           onLoadCameraCatalogs={loadCameraCatalogs}
           onCameraLayerChange={setGlobeCameras}
@@ -1414,7 +1422,7 @@ export default function App() {
   if (!board) return atlasFailed
     ? <WorkspaceRecovery view="Atlas" switchView={() => openGlobe()} />
     : <div className="map-renderer-loading" role="status">Opening Atlas…</div>;
-  const { AnalystDesk, DetailCard, SourceDetailCard, ExplorerControls, CameraNavigator,
+  const { AnalystDesk, DetailCard, HistoryCard, SourceDetailCard, ExplorerControls, CameraNavigator,
     AlertPanel, countryObservations } = board;
   const notice = toast && (
     <div className="toast" role="status">
@@ -1637,12 +1645,13 @@ export default function App() {
           </span>
           <button
             className="source-button"
-            title={paused || loading ? connectionLabel : [connectionLabel, connectionIssues].filter(Boolean).join(" · ")}
+            title={!online ? "Offline. Last known data will refresh when connected." :
+              paused || loading ? connectionLabel : [connectionLabel, connectionIssues].filter(Boolean).join(" · ")}
             onClick={() => setExtension("sources")}
           >
-            <span className={`status-dot ${downCount || loading || paused ? "warning" : ""}`} />
+            <span className={`status-dot ${downCount || loading || paused || !online ? "warning" : ""}`} />
             {connectionLabel}
-            {!loading && !paused && downCount > 0 && (
+            {online && !loading && !paused && downCount > 0 && (
               <small className="partial-feed-count">
                 {" "}
                 · {partialCount && retryCount ? `${downCount} issues` : connectionIssues}
@@ -2170,7 +2179,7 @@ export default function App() {
                 items={visible}
                 fences={fences}
                 selectedId={selected?.id}
-                selectedLocation={selected && (["weather", "cables", "ships", "places", "airports"].includes(selected.kind) ||
+                selectedLocation={selected && (["weather", "cables", "ships", "places", "airports", "history"].includes(selected.kind) ||
                   (selected.kind === "flights" && !latestReport)) ? selected : undefined}
                 followedId={followId ?? undefined}
                 routeView={routeView}
@@ -2207,6 +2216,7 @@ export default function App() {
                     ? trackSamples
                     : undefined
                 }
+                historyReports={selected?.review?.reports}
                 onSelect={(o) => select(o, false)}
                 onLocation={location}
                 onMove={(lat, lon, zoom, focusId) => setPosition({ lat, lon, zoom, focusId })}
@@ -2239,6 +2249,9 @@ export default function App() {
                 <input
                   ref={searchRef}
                   aria-label="Search the world"
+                  enterKeyHint="search"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -2296,7 +2309,7 @@ export default function App() {
                     <>
                       <span className="micro-label" role="status">
                         {!searchingPlaces ? "OBSERVATIONS & PLACES"
-                          : references.loading && online.loading ? "SEARCHING PLACES"
+                          : references.loading && remotePlaces.loading ? "SEARCHING PLACES"
                           : references.loading ? "SEARCHING CATALOGUE" : "SEARCHING ONLINE"}
                       </span>
                       {references.error && (
@@ -2305,10 +2318,10 @@ export default function App() {
                           <button onClick={references.retry}>Retry catalogue</button>
                         </div>
                       )}
-                      {online.error && (
+                      {remotePlaces.error && (
                         <div className="search-provider-error" role="status">
-                          <span>{online.error}</span>
-                          <button onClick={online.retry}>Retry place search</button>
+                          <span>{remotePlaces.error}</span>
+                          <button onClick={remotePlaces.retry}>Retry place search</button>
                         </div>
                       )}
                       {searchMatches.map((o) => (
@@ -2328,7 +2341,7 @@ export default function App() {
                       {!searchingPlaces &&
                         !references.error &&
                         !searchMatches.length &&
-                        !online.error && (
+                        !remotePlaces.error && (
                           <p>
                             No results. Try a city, airport code or observed callsign.
                           </p>
@@ -2575,7 +2588,15 @@ export default function App() {
               </div>
             )}
             {selected && detailItem &&
-              (["news", "quotes"].includes(selected.kind) ? (
+              (selected.review ? (
+                <HistoryCard
+                  review={selected.review}
+                  onStep={inspectHistory}
+                  onAircraft={currentAircraft ? () => select(currentAircraft) : undefined}
+                  onClose={() => setSelected(null)}
+                  onBack={() => setExtension("history")}
+                />
+              ) : ["news", "quotes"].includes(selected.kind) ? (
                 <SourceDetailCard
                   item={selected}
                   notice={selectionNotice}
@@ -2585,6 +2606,8 @@ export default function App() {
                 <DetailCard
                   key={selected.id}
                   item={detailItem}
+                  history={trackSamples}
+                  onReview={inspectHistory}
                   routeLookup={routeLookup}
                   onRecenter={() => setFocusTarget({ item: selected, zoom: Math.max(8, position.zoom) })}
                   viewingRoute={Boolean(routeView)}
@@ -3180,19 +3203,15 @@ export default function App() {
             items={observations}
             cameras={wallSources}
             saved={watchlist}
-            history={() => historyBuffer.current}
+            history={observedHistory}
+            onInspectHistory={review => inspectHistory(review, review.reports[review.index].kind === "iss" ? 4 : 9)}
             onClearHistory={() => {
-              historyStore.clear();
-              historyWarning.current = "";
-              if (historySaveTimer.current) clearTimeout(historySaveTimer.current);
-              historySaveTimer.current = null;
-              historyBuffer.current = [];
-              dirtyHistory.current = false;
-              setTrackSamples([]);
+              clearHistory();
+              if (selected?.review) setSelected(null);
             }}
             onRestored={() => {
               restored.current = true;
-              if (historySaveTimer.current) clearTimeout(historySaveTimer.current);
+              cancelHistorySave();
               window.location.reload();
             }}
             onDeleteCamera={(id, cameras, wallIds) => {

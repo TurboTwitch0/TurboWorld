@@ -2,6 +2,9 @@ import { useWeatherUnits, degrees, percentage, speed, WeatherGlyph } from "./Wea
 import { useDetailFocus } from "./useDetailFocus";
 import FlightRoutePanel from "./FlightRoutePanel";
 import FlightGlyph from "./FlightGlyph";
+import FlightTrend from "./FlightTrend";
+import { reportedFlightHistory } from "./flightReportHistory.js";
+import { flightReview } from "./observationHistory.js";
 import { flightField, flightReadings } from "./flightReadings.js";
 import { supportsEstimate } from "./motion.js";
 import { useReducedMotion } from "./useReducedMotion";
@@ -21,6 +24,7 @@ import {
   Clock,
   ExternalLink,
   Globe2,
+  History,
   LocateFixed,
   MapPin,
   Plane,
@@ -28,7 +32,7 @@ import {
   Target,
   X,
 } from "lucide-react";
-import type { Observation } from "./types";
+import type { Observation, PositionReview } from "./types";
 import { haversineKm } from "./workspace.js";
 import { useReport, type Report } from "./useReport";
 import { AirQualityPanel } from "./EnvironmentPanels";
@@ -41,6 +45,8 @@ function flightCardLayout() {
 }
 type Props = {
   item: Observation;
+  history: Observation[];
+  onReview: (review: PositionReview) => void;
   routeLookup: RouteLookup;
   viewingRoute: boolean;
   onViewRoute: () => void;
@@ -130,6 +136,10 @@ export default function DetailCard(p: Props) {
     ? Date.parse(d.elementsEpoch)
     : NaN;
   const [tab, setTab] = useState("overview");
+  const review = useMemo(() => tab === "data" && o.kind === "flights"
+    ? flightReview(p.history, o) : undefined, [tab, p.history, o]);
+  const samples = useMemo(() => review && review.reports.length > 1
+    ? reportedFlightHistory(o, review.reports) : [], [review, o]);
   const [layout, setLayout] = useState(flightCardLayout);
   useLayoutEffect(() => {
     if (o.kind !== "flights") return;
@@ -756,6 +766,18 @@ export default function DetailCard(p: Props) {
             </div>
           ) : flight ? (
             <>
+            {review && review.reports.length > 1 && (
+              <section className="flight-observed" aria-label="Recorded flight history">
+                <button onClick={() => p.onReview(review)} aria-label="Review recorded track">
+                  <History size={16} /> Review track
+                  <span>{review.reports.length.toLocaleString()} reports</span>
+                </button>
+                {samples.length > 1 && <>
+                  <FlightTrend samples={samples} field="altitude" />
+                  <FlightTrend samples={samples} field="speed" />
+                </>}
+              </section>
+            )}
             <FlightRoutePanel lookup={p.routeLookup} following={p.following}
               onView={shortFlight ? undefined : viewReference} expanded />
             <dl className="rich-data-list">

@@ -431,6 +431,10 @@ export default function ImmersiveFlightPanel({
           <Search size={17} />
           <input
             ref={searchInput}
+            autoCorrect="off"
+            spellCheck={false}
+            autoCapitalize={searchMode === "aircraft" ? "characters" : "words"}
+            enterKeyHint="search"
             aria-label={
               searchMode === "aircraft" ? "Find aircraft" : "Find a place"
             }

@@ -1,4 +1,5 @@
 import { useVisibleTime } from "./useVisibleTime";
+import { useOnline } from "./useOnline";
 import { flightSourceState, newestFlightReport } from "./flightSourceState.js";
 import { ChevronDown, LocateFixed, Radar, RefreshCw } from "lucide-react";
 import type { FeedResult, Observation } from "./types";
@@ -92,14 +93,15 @@ export default function LiveFlightPanel({
   // Ground traffic can be the only coverage near a small airfield. Use
   // source age for availability, independent of the fast-aircraft filter.
   const source = flightSourceState(feed, paused, latestTime ? now - latestTime : Infinity);
-  const live = source === "live";
+  const online = useOnline();
+  const live = online && source === "live";
   const moving = live && fresh > 0;
   const region = flightRegions.find(
     (r) =>
       Math.abs(r.lat - center.lat) < 0.01 &&
       Math.abs(r.lon - center.lon) < 0.01,
   );
-  const status = {
+  const status = !online && !paused ? (items.length ? "Last known" : "Offline") : {
     paused:"Paused", retained:"Last known", live:"Live ADS-B", unavailable:"Retrying source",
     waiting:"Waiting for reports", empty:"No reports", connecting:"Connecting",
   }[source];
@@ -174,6 +176,7 @@ export default function LiveFlightPanel({
         </button>
         <button
           onClick={onRefresh}
+          disabled={!online}
           aria-label="Refresh flight source"
           title="Refresh flight source"
         >

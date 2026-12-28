@@ -1,0 +1,69 @@
+.history-card { color: #dbedf6; font-size: 14px; border-color: #655f89; overflow-wrap: anywhere }
+.history-card :is(header, footer, .history-step, .history-reading > div:first-child) {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+.history-card header span { display: flex; align-items: center; gap: 6px; color: #d1c3ff; font-size: 13px }
+.history-card header h2 { flex: 1; min-width: 0; margin: 0; font-weight: 600; font-size: 18px; line-height: 1.25 }
+.history-card .history-toggle {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  justify-items: start;
+  padding: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.history-toggle[aria-expanded=true] span svg:last-child { transform: rotate(180deg) }
+.history-card header + .history-step { margin-top: 7px }
+.history-card button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 7px;
+  background: #132932;
+  border: 1px solid #38505c;
+  color: #e4f2ff;
+  cursor: pointer;
+}
+.history-card button:disabled { opacity: .48; cursor: default }
+.history-card button:enabled:hover { border-color: #bfadff }
+.history-reading { margin: 9px 0; font: 14px/1.55 "IBM Plex Mono", monospace }
+.history-reading > div:first-child { flex-wrap: wrap; gap: 0 6px }
+.history-reading time { color: #fff }
+.history-reading span, .history-card footer span { font: 13px/1.35 Inter, sans-serif; color: #b0c7d2 }
+.history-step label {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 13px;
+  color: #d3c8ff;
+  cursor: pointer;
+}
+.history-step input { display: block; width: 100%; height: 28px; accent-color: #c3abfc; margin: 0; cursor: pointer }
+.history-details { font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 7px; line-height: 1.45 }
+.history-card footer { margin-top: 8px; padding-top: 4px; border-top: 1px solid #293c48 }
+.history-card footer button { padding: 0 12px; color: #75eadb }
+.flight-observed { margin: 10px 0 }
+.flight-observed > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  gap: 6px;
+  background: #211f38;
+  border: 1px solid #716695;
+  border-radius: 6px;
+  color: #e7e1ff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.flight-observed > button:hover { background: #353052 }
+.flight-observed > button span { margin-left: auto; font-size: 13px; font-weight: 400 }

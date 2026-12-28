@@ -8,6 +8,8 @@ Pausing, buffering, an ended broadcast, autoplay denial and a provider refusal h
 
 ## Start a wall tile
 
+If several wall players are open and one fails, expand that tile and choose **Stop other YouTube players and retry**. This closes the other YouTube embeds in the same wall and requests the selected stream once. The saved list, direct feeds and recordings stay in place. Use **Play stream** to restart any other tile individually. This can help when the device has too many decoders open. A network or operator refusal can still prevent playback.
+
 A saved YouTube tile stays idle until you press **Play stream**. The wall loads only the requested embeds, including in the rotating layout. The player keeps its own controls, uses a viewport of at least 200 × 200 pixels and waits for more than half of that viewport to be visible before sending the initial play command. A narrow tile offers the original operator link. **Stop** releases the iframe. Returning to a tab or scrolling cannot restart a paused stream. See the [YouTube player requirements](https://developers.google.com/youtube/terms/required-minimum-functionality).
 
 For a failed individual camera, **Try cameras at other locations** lists direct streams and distances. Selecting one moves to its actual map location. The original stream is never silently replaced. In the camera wall, **Try direct cameras** temporarily shows a row of up to two video players, or one on a phone. The list comes from built-in direct sources and available Caltrans entries in the currently loaded regional catalogue. It can contain fewer than 16 cameras. A failed road video may fall back to a clearly labelled snapshot. Finish any recording before changing rows or returning to the saved wall.

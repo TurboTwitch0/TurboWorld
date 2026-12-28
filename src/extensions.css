@@ -726,54 +726,6 @@
   letter-spacing: 0.7px;
   margin-top: 8px;
 }
-.tw-ext-history-table {
-  overflow-x: auto;
-  border: 1px solid #263b47;
-  border-radius: 6px;
-}
-.tw-ext-history-table table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 500px;
-  text-align: left;
-}
-.tw-ext-history-table th {
-  font:
-    12px "IBM Plex Mono",
-    monospace;
-  letter-spacing: 0.6px;
-  color: #99b7c7;
-  text-transform: uppercase;
-  padding: 12px;
-  background: #101e26;
-  border-bottom: 1px solid #2a3b44;
-}
-.tw-ext-history-table td {
-  padding: 13px 12px;
-  border-bottom: 1px solid #1d3039;
-  font-size: 13px;
-  color: #849fab;
-  background: #0e1921;
-}
-.tw-ext-history-table tr:last-child td {
-  border-bottom: 0;
-}
-.tw-ext-history-table strong {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  color: #adc5ce;
-  max-width: 260px;
-}
-.tw-ext-history-table small {
-  display: block;
-  font-size: 12px;
-  color: #99b7c7;
-  margin-top: 5px;
-}
-.tw-ext-history-table p {
-  padding: 0 12px;
-}
 .tw-ext-mono {
   font-family: "IBM Plex Mono", monospace !important;
   font-size: 12px !important;
@@ -1521,9 +1473,13 @@
 .tw-camera-playback-status.snapshot > i {
   background: #72bde9;
 }
+.tw-camera-playback-status.staleSnapshot { color: #ffd38c }
+.tw-camera-playback-status.staleSnapshot > i { background: #ffd38c }
+.tw-camera-playback-status.offline,
 .tw-camera-playback-status.unavailable {
   color: #d98e86;
 }
+.tw-camera-playback-status.offline > i,
 .tw-camera-playback-status.unavailable > i {
   background: #d8857b;
 }
@@ -2196,7 +2152,6 @@
 .tw-ext-main .tw-ext-section-title > select { height: 44px; max-width: 100% }
 .tw-ext-main .tw-wall-rotation select { width: 118px }
 .tw-ext-main .tw-wall-rotation { flex-wrap: wrap }
-.tw-ext-main .tw-ext-history-table td { overflow-wrap: anywhere }
 .tw-ext-dialog .tw-backup h3 { font-size: 17px }
 .tw-ext-dialog .tw-backup small { line-height: 1.5 }
 
@@ -2242,34 +2197,6 @@
 }
 
 @media (max-width: 610px) {
-  .tw-ext-history-table table { min-width: 0 }
-  .tw-ext-history-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
-  }
-  .tw-ext-history-table tbody { display: block }
-  .tw-ext-history-table tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
-    gap: 6px;
-    padding: 12px;
-    background: #0e1921;
-    border-bottom: 1px solid #28444f;
-  }
-  .tw-ext-history-table tr:last-child { border: 0 }
-  .tw-ext-history-table td { padding: 0; border: 0; line-height: 1.4 }
-  .tw-ext-history-table td[data-name] { grid-column: 1 / -1 }
-  .tw-ext-history-table td[data-name]::before {
-    content: attr(data-name);
-    display: inline-block;
-    min-width: 72px;
-    color: #a9c0ce;
-  }
-  .tw-ext-history-table td:last-child { grid-column: 2; grid-row: 1; align-self: center }
-  .tw-ext-history-table strong { color: #dbedf6; font-size: 14px }
   .tw-ext-stats > div { padding: 12px 8px }
   .tw-ext-stats span { letter-spacing: 0; font: 12px/1.4 Inter, sans-serif; overflow-wrap: anywhere }
 }

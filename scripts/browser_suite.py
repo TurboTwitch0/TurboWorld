@@ -22,20 +22,27 @@ GROUPS = {
                  unified-site-check live-camera-smoke live-flight-ui-check safari-flight-check
                  globe-texture-reuse-check globe-imagery-recovery-check safari-hosted-fallback-check""",
     "atlas": """atlas-tiles-check atlas-tiles-check:webkit atlas-label-zoom-check:webkit
-                flight-navigation-check flight-navigation-check:webkit
-                flight-state-check flight-state-check:webkit workspace-actions-check
-                workspace-actions-check:webkit atlas-interactions-check environment-browser-check atlas-recovery-check
-                reference-search-check regional-layers-check imported-points-check workspace-restore-check""",
-    "globe": """aircraft-density-check globe-tools-check globe-route-check globe-route-check:webkit
+                flight-navigation-check flight-navigation-check:webkit route-refresh-check route-refresh-check:webkit
+                flight-state-check flight-state-check:webkit scan-continuity-check scan-continuity-check:webkit
+                workspace-actions-check
+                workspace-actions-check:webkit observation-history-check observation-history-check:webkit
+                history-storage-check history-storage-check:webkit
+                atlas-interactions-check environment-browser-check environment-browser-check:webkit atlas-recovery-check
+                reference-search-check regional-layers-check imported-points-check workspace-restore-check
+                workspace-restore-check:webkit""",
+    "globe": """aircraft-density-check aircraft-density-check:webkit globe-tools-check globe-route-check globe-route-check:webkit
                 rotorcraft-check rotorcraft-check:webkit parked-aircraft-check parked-aircraft-check:webkit
                 globe-navigation-check globe-navigation-check:webkit
                 tracking-visual-check director-edit-record-check""",
     "recovery": """graphics-recovery-check startup-recovery-check visibility-polling-check flight-cadence-check
-                 feed-lifecycle-check feed-lifecycle-3d-check""",
+                 feed-lifecycle-check feed-lifecycle-3d-check offline-recovery-check offline-recovery-check:webkit
+                 screen-awake-check screen-awake-check:webkit""",
     "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check
-                 responsive-layout-check:webkit mobile-controls-check""",
+                 responsive-layout-check:webkit search-viewport-check search-viewport-check:webkit
+                 mobile-controls-check""",
     "access": """accessibility-browser-check:phone accessibility-browser-check:landscape accessibility-browser-check""",
     "cameras": """wall-grid-check wall-grid-check:webkit
+                  wall-snapshot-check wall-snapshot-check:webkit
                   direct-camera-recovery-check direct-camera-recovery-check:webkit
                   camera-wall-check camera-wall-check:webkit camera-wall-check:canvas
                   camera-recording-check camera-recording-check:phone""",
@@ -66,7 +73,7 @@ def cases_for(group, webkit):
     for case in GROUPS[group].split():
         if not webkit or case.endswith(":webkit") or case in USES_WEBKIT:
             yield case
-        elif case in {"aircraft-density-check", "youtube-wall-audit"}:
+        elif case == "youtube-wall-audit":
             yield case + ":webkit"
 
 
@@ -107,12 +114,20 @@ def execute(name, dest, args):
     with (dest / "run.log").open("w") as log:
         print(name, flush=True)
         start = time.monotonic()
-        result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env)
+        # An unresponsive media process can also freeze JavaScript timers
+        # and screenshot capture. Keep that failure and run the next check.
+        timeout = 2700 if script == "session-check" and args.endurance else 900
+        try:
+            code = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                  env=env, timeout=timeout).returncode
+        except subprocess.TimeoutExpired:
+            print(f"FAILED: {name} exceeded its {timeout}s process timeout", file=log, flush=True)
+            code = 124
     elapsed = round(time.monotonic() - start, 1)
-    print(f"  Exit {result.returncode} in {elapsed}s", flush=True)
-    if result.returncode:
+    print(f"  Exit {code} in {elapsed}s", flush=True)
+    if code:
         print("\n".join((dest / "run.log").read_text(errors="replace").splitlines()[-12:]))
-    return {"case": name, "seconds": elapsed, "exit": result.returncode}
+    return {"case": name, "seconds": elapsed, "exit": code}
 
 
 def main():

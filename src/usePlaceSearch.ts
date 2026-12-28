@@ -1,4 +1,5 @@
 import { requestFeed } from "./feedRequest.js";
+import { isOnline, useOnline } from "./useOnline";
 import { rankMatches } from "./explorer.js";
 import { useEffect, useState, useMemo } from "react";
 import { combineMatches, findReferences, referenceBucket, referenceDirectory, referenceKey } from "./referenceSearch.js";
@@ -10,6 +11,7 @@ let routing: Set<string> | undefined;
 const recent = new Map<number, unknown[]>();
 
 async function readFile(name: string, signal: AbortSignal) {
+  if (!isOnline()) throw new Error("Offline");
   const response = await fetch(`/${referenceDirectory}/${name}.json`, {signal});
   if (!response.ok) throw new Error("Reference data unavailable");
   const data: unknown = await response.json();
@@ -49,6 +51,7 @@ async function geocode(query: string, signal: AbortSignal): Promise<Observation[
 // Keep retries independent. Reject a late response twice, on completion and
 // while reading state, so even a provider ignoring abort cannot change Enter.
 function useResults(query: string, local: boolean) {
+  const online = useOnline();
   const [result, setResult] = useState<Result>();
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -56,6 +59,7 @@ function useResults(query: string, local: boolean) {
       setResult(undefined);
       return;
     }
+    if (!online && !local) return;
     const controller = new AbortController();
     let active = true;
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -78,9 +82,9 @@ function useResults(query: string, local: boolean) {
       clearTimeout(delay);
       clearTimeout(timeout);
     };
-  },[query,attempt,local]);
+  },[query,attempt,local,online]);
   const current = query && query === result?.query && attempt === result.attempt ? result : undefined;
-  return { items:current?.items ?? empty, error:current?.error, loading:!!query && !current,
+  return { items:current?.items ?? empty, error:online ? current?.error : undefined, loading:online && !!query && !current,
     retry:()=>retry(value => value+1) };
 }
 

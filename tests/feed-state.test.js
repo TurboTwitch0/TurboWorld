@@ -1,9 +1,21 @@
 import { pollInterval, cacheHeader, feedCacheMs } from "../lib/feedTiming.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeFeedResult, nextFeedAttempt, sameFeedCenter, retryDelayMs, newestSelection, partialFeedNote, missedRefresh } from '../src/feed-state.js';
+import { mergeFeedResult, nextFeedAttempt, sameFeedCenter, retryDelayMs, newestSelection, partialFeedNote, missedRefresh, olderSnapshot } from '../src/feed-state.js';
 
 const observed = { status:'live', items:[{id:'real-observed-flight',lat:40.7,lon:-74,time:'2026-11-16T15:00:00Z'}], source:'Provider', updatedAt:'2026-11-16T15:00:01Z', center:{lat:40.7,lon:-74} };
+test('a new fetch cannot roll back the underlying provider timestamp for the same source', () => {
+  const prior = {...observed, providerUpdatedAt: '2026-11-16T15:00:00Z'};
+  const older = {...observed, updatedAt:'2026-11-16T15:00:10Z', providerUpdatedAt:'2026-11-16T14:59:30Z'};
+  assert.ok(olderSnapshot(prior,older));
+  assert.equal(mergeFeedResult(prior,older).stale,true);
+  const outage = {...older, status:"unavailable", stale:true, items:[{...observed.items[0],lon:0}]};
+  assert.equal(mergeFeedResult(prior,outage).items,prior.items);
+  assert.equal(olderSnapshot(prior,{...older,source:"Other source"}),false);
+  assert.equal(olderSnapshot(prior,{...older,providerUpdatedAt:undefined}),false);
+  assert.equal(olderSnapshot({updatedAt:1700000023000},{updatedAt:1700000022000}),true);
+  assert.equal(olderSnapshot(undefined,older),false);
+});
 test('same-region outages retain original received positions and timestamps as stale',()=>{
  const next=mergeFeedResult(observed,{status:'unavailable',items:[],updatedAt:'2026-11-16T15:00:08Z',center:{lat:40.7,lon:-74},error:'Source unavailable'});
  assert.equal(next.items,observed.items);assert.equal(next.updatedAt,observed.updatedAt);assert.equal(next.lastAttemptAt,'2026-11-16T15:00:08Z');assert.equal(next.stale,true);assert.equal(next.status,'unavailable');

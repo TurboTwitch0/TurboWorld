@@ -55,6 +55,7 @@ def run():
     expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("1 playing · 1 live")
     native = video.evaluate("v=>!!v.canPlayType('application/vnd.apple.mpegurl')")
     hls = page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('/assets/hls-'))")
+    capabilities["initialTransport"] = video.evaluate("v=>v.currentSrc.startsWith('blob:')?'MSE':'native'")
     if not native:
         assert hls
     snap("playing")
@@ -223,9 +224,14 @@ def run():
     }""")
     for index in range(3):
         expect(tile.nth(index).locator("video")).to_be_in_viewport(ratio=0.6)
+    # A native live window can require two complete playlist observations.
+    # Confirm all three first, then demand simultaneous frame and time
+    # growth while all three labels remain live.
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("3 playing · 3 live",timeout=35000)
     stats = page.wait_for_function("""() => {
         const videos = [...document.querySelectorAll('.tw-camera-tile video')];
-        if (videos.length !== 3 || videos.some(v => v.paused || !v.videoWidth)) {
+        if (videos.length !== 3 || videos.some(v => v.paused || !v.videoWidth) ||
+            document.querySelectorAll('.tw-camera-tile .tw-camera-playback-status.live').length !== 3) {
             window.wallStart = undefined;
             return false;
         }
@@ -264,7 +270,10 @@ with sync_playwright() as p:
     try:
         run()
     except Exception:
-        snap("error")
+        try:
+            snap("error")
+        except Exception as error:
+            print(f"Could not capture failed wall: {error}",flush=True)
         raise
     finally:
         (out/"wall.json").write_text(json.dumps({

@@ -5,7 +5,10 @@ import {readSetting, writeWorkspace, noteLimit, backupLimit, checkWorkspaceEdit,
 import { download } from "./download";
 import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import type { FormEvent } from "react";
+import { isOnline, useOnline } from "./useOnline";
+import ScreenAwake from "./ScreenAwake";
 import CameraPlayer from "./CameraPlayer";
+import { YouTubeWall } from "./YouTubePlayer";
 import type { CameraPlaybackStatus } from "./CameraPlayer";
 import { createId } from "./id";
 import { isContinuousWebcam, isVerifiedLiveCamera } from "./cameras";
@@ -47,9 +50,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { Camera, ExtensionMode, Fence, FeedResult, Observation } from "./types";
+import type { Camera, ExtensionMode, Fence, FeedResult, Observation, PositionReview } from "./types";
 import { parseGeoJSON, toCSV, toGeoJSON, validateFence } from "./workspace.js";
 import "./extensions.css";
+import ObservedHistory from "./ObservedHistory";
 import "./wall-stage.css";
 
 type Props = {
@@ -67,6 +71,7 @@ type Props = {
   saved: Observation[];
   history: () => Observation[];
   onClearHistory: () => void;
+  onInspectHistory: (review: PositionReview) => void;
   onRestored: () => void;
   cameraRecording: boolean;
   onDeleteCamera: (id: string, cameras: Camera[], wallIds: string[]) => void;
@@ -110,7 +115,7 @@ const titles: Record<ExtensionMode, { title: string; description: string }> = {
   history: {
     title: "Observation history",
     description:
-      "Recorded positions and events from the time you spent in TurboWorld.",
+      "Explore aircraft and ISS positions received by this browser. Up to 5,000 reports from the last 24 hours.",
   },
   export: {
     title: "Import and export",
@@ -143,22 +148,10 @@ function safeLink(value?: string) {
     return "";
   }
 }
-function formatTime(value: unknown) {
-  const d = new Date(
-    typeof value === "number" || typeof value === "string" ? value : 0,
-  );
-  return d.getTime()
-    ? d.toLocaleString(undefined, {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "Time unavailable";
-}
 const tileLabels: Record<CameraPlaybackStatus, string> = {
+  offline: "Offline",
   idle: "Ready", connecting: "Starting", live: "Live", clip: "Clip",
-  video: "Video", paused: "Paused", snapshot: "Snapshot",
+  video: "Video", paused: "Paused", snapshot: "Snapshot", staleSnapshot: "Last image",
   unavailable: "Unavailable", external: "Operator",
 };
 
@@ -232,7 +225,7 @@ function CameraTile({
           camera.details?.verifiedPlayback !== true
         }
         onStatus={status => {
-          if (direct) setOfferAlternative(status === "snapshot" || status === "unavailable");
+          if (direct) setOfferAlternative(status === "snapshot" || status === "staleSnapshot" || status === "unavailable");
           onStatus?.(status);
         }}
         onRecordingChange={(value) => {
@@ -351,6 +344,7 @@ const recordingWarning = "Stop and download the current recording before closing
 const pairsWarning = "Stop recording before returning to the two-camera view.";
 
 export default function Extensions(props: Props) {
+  const online = useOnline();
   const {
     items,
     cameras,
@@ -414,7 +408,6 @@ export default function Extensions(props: Props) {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirtyNote]);
-  const [historyRange, setHistoryRange] = useState("24");
   const [notificationStatus, setNotificationStatus] = useState(() =>
     typeof Notification === "undefined"
       ? "unsupported"
@@ -445,7 +438,6 @@ export default function Extensions(props: Props) {
     load("turboworld.quietEnabled", false),
   );
   const [importing, setImporting] = useState(false);
-  const [history, setHistory] = useState<Observation[]>(props.history);
   function canClose() {
     if (isRecording) {
       setFormError(recordingWarning);
@@ -524,7 +516,6 @@ export default function Extensions(props: Props) {
     setPreview(null);
     setWallStatuses({});
     dialog.current?.querySelector(".tw-ext-main")?.scrollTo(0, 0);
-    if (mode === "history") setHistory(props.history());
   }, [mode]);
   const saved = props.saved;
   const cameraById = useMemo(
@@ -619,7 +610,7 @@ export default function Extensions(props: Props) {
           ]
         : wallCameras;
   const visibleStatuses = visibleCameras.map(
-    (camera) => wallStatuses[camera.id],
+    (camera) => online ? wallStatuses[camera.id] : "offline",
   );
   const playingCount = visibleStatuses.filter(
     (status) => status === "live" || status === "clip" || status === "video",
@@ -630,6 +621,15 @@ export default function Extensions(props: Props) {
   const providerPlayerCount = visibleStatuses.filter(
     (status) => status === "external",
   ).length;
+  const snapshots = visibleStatuses.filter(status => status === "snapshot").length;
+  const lastImages = visibleStatuses.filter(status => status === "staleSnapshot").length;
+  const wallSummary = !online ? "Offline" : [
+    (!visibleStatuses.length || snapshots + lastImages < visibleStatuses.length)
+      && `${playingCount} playing · ${liveStreamCount} live`,
+    snapshots && `${snapshots} snapshot${snapshots === 1 ? "" : "s"}`,
+    lastImages && `${lastImages} last known`,
+    providerPlayerCount && `${providerPlayerCount} operator ${providerPlayerCount === 1 ? "player" : "players"}`,
+  ].filter(Boolean).join(" · ");
   const isRecording = Object.values(recordingIds).some(Boolean);
   useEffect(() => {
     if (!isRecording) setFormError(error => error === recordingWarning || error === pairsWarning ? "" : error);
@@ -731,6 +731,7 @@ export default function Extensions(props: Props) {
   useEffect(() => {
     if (
       !rotating ||
+      !online ||
       preview ||
       wallLayout !== "rotate" ||
       wallCameras.length < 2 ||
@@ -738,13 +739,26 @@ export default function Extensions(props: Props) {
       mode !== "cameras"
     )
       return;
-    const timer = window.setInterval(
-      () => { if (!document.hidden) setWallIndex((index) => index + 1); },
-      rotationSeconds * 1000,
-    );
-    return () => window.clearInterval(timer);
+    // Keep the active camera through an outage. Give it a full interval
+    // after returning to the wall, or after a manual Next / Previous.
+    let timer: number | undefined;
+    function schedule() {
+      clearTimeout(timer);
+      if (!document.hidden && isOnline())
+        timer = window.setTimeout(() => {
+          if (!document.hidden && isOnline()) setWallIndex(index => index + 1);
+        }, rotationSeconds * 1000);
+    }
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", schedule);
+    };
   }, [
     rotating,
+    online,
+    wallIndex,
     preview,
     wallLayout,
     wallCameras.length,
@@ -863,21 +877,6 @@ export default function Extensions(props: Props) {
       if (importInput.current) importInput.current.value = "";
     }
   }
-  const observed = history.filter(
-    (
-      row: Observation & {
-        observedAt?: number | string;
-        recordedAt?: number | string;
-      },
-    ) => {
-      const time = row.observedAt ?? row.recordedAt ?? row.time;
-      const millis = typeof time === "number" ? time : Date.parse(String(time));
-      return (
-        Number.isFinite(millis) &&
-        millis >= Date.now() - Number(historyRange) * 3600000
-      );
-    },
-  );
   return (
     <div
       className={`tw-ext-backdrop${inStage ? " tw-wall-stage" : ""}`}
@@ -1161,11 +1160,7 @@ export default function Extensions(props: Props) {
                   <div>
                     <h3>
                       <span>{wallCameras.length} / 16 sources</span>{" "}
-                      <small>
-                        {playingCount} playing · {liveStreamCount} live
-                        {providerPlayerCount > 0 &&
-                          ` · ${providerPlayerCount} operator ${providerPlayerCount === 1 ? "player" : "players"}`}
-                      </small>
+                      <small>{wallSummary}</small>
                     </h3>
                   </div>
                   <div className="tw-wall-actions">
@@ -1402,22 +1397,24 @@ export default function Extensions(props: Props) {
                 )}
                 <div className={`tw-ext-wall wall-${wallLayout}`}
                   data-columns={Math.ceil(Math.sqrt(visibleCameras.length))}>
-                  {visibleCameras.map((camera) => (
-                    <CameraTile
-                      key={camera.id}
-                      camera={camera}
-                      stageStatus={inStage ? wallStatuses[camera.id] ?? "idle" : undefined}
-                      onRemove={() => toggleWall(camera.id)}
-                      onStatus={(status) =>
-                        setWallStatuses((previous) =>
-                          previous[camera.id] === status
-                            ? previous
-                            : { ...previous, [camera.id]: status },
-                        )
-                      }
-                      onRecordingChange={value => updateRecording(camera.id, value)}
-                    />
-                  ))}
+                  <YouTubeWall>
+                    {visibleCameras.map((camera) => (
+                      <CameraTile
+                        key={camera.id}
+                        camera={camera}
+                        stageStatus={inStage ? online ? wallStatuses[camera.id] ?? "idle" : "offline" : undefined}
+                        onRemove={() => toggleWall(camera.id)}
+                        onStatus={(status) =>
+                          setWallStatuses((previous) =>
+                            previous[camera.id] === status
+                              ? previous
+                              : { ...previous, [camera.id]: status },
+                          )
+                        }
+                        onRecordingChange={value => updateRecording(camera.id, value)}
+                      />
+                    ))}
+                  </YouTubeWall>
                 </div>
                 {!wallCameras.length && (
                   <div className="tw-ext-empty">
@@ -1532,143 +1529,10 @@ export default function Extensions(props: Props) {
               </>
             )}
             {mode === "history" && (
-              <>
-                <div className="tw-ext-section-title">
-                  <h3>Observed in this browser</h3>
-                  <select
-                    aria-label="History time range"
-                    value={historyRange}
-                    onChange={(e) => setHistoryRange(e.target.value)}
-                  >
-                    <option value="1">Last hour</option>
-                    <option value="6">Last 6 hours</option>
-                    <option value="24">Last 24 hours</option>
-                  </select>
-                </div>
-                <div className="tw-ext-stats">
-                  <div>
-                    <strong>{observed.length.toLocaleString()}</strong>
-                    <span>POSITIONS</span>
-                  </div>
-                  <div>
-                    <strong>
-                      {new Set(observed.map((i) => i.id)).size.toLocaleString()}
-                    </strong>
-                    <span>UNIQUE ITEMS</span>
-                  </div>
-                  <div>
-                    <strong>24h</strong>
-                    <span>RETENTION</span>
-                  </div>
-                </div>
-                {observed.length ? (
-                  <div className="tw-ext-history-table">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Observation</th>
-                          <th>Position</th>
-                          <th>Observed</th>
-                          <th />
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {observed
-                          .slice()
-                          .reverse()
-                          .slice(0, 200)
-                          .map(
-                            (
-                              row: Observation & {
-                                observedAt?: number | string;
-                                recordedAt?: number | string;
-                              },
-                              idx,
-                            ) => (
-                              <tr key={`${row.id}-${idx}`}>
-                                <td>
-                                  <strong>{row.title}</strong>
-                                  <small>
-                                    {row.kind} · {row.source}
-                                  </small>
-                                </td>
-                                <td className="tw-ext-mono" data-name="Position">
-                                  {Number(row.lat).toFixed(3)},{" "}
-                                  {Number(row.lon).toFixed(3)}
-                                </td>
-                                <td className="tw-ext-mono" data-name="Observed">
-                                  {formatTime(
-                                    row.observedAt ??
-                                      row.recordedAt ??
-                                      row.time,
-                                  )}
-                                </td>
-                                <td>
-                                  <button
-                                    className="tw-ext-icon"
-                                    aria-label={`Locate ${row.title}`}
-                                    onClick={() => locate(row)}
-                                  >
-                                    <MapPin size={15} />
-                                  </button>
-                                </td>
-                              </tr>
-                            ),
-                          )}
-                      </tbody>
-                    </table>
-                    {observed.length > 200 && (
-                      <p className="tw-ext-muted">
-                        Showing the latest 200 positions. Export your browser
-                        history below for the complete record.
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="tw-ext-empty">
-                    <Clock3 size={30} />
-                    <h3>A trail takes a little time</h3>
-                    <p>
-                      Keep the dashboard open to collect live observations.
-                      History starts with your first successful feed update.
-                    </p>
-                  </div>
-                )}
-                <div className="tw-ext-actions">
-                  <button
-                    className="tw-ext-secondary"
-                    disabled={!history.length}
-                    onClick={() =>
-                      download(
-                        "turboworld-observed-history.json",
-                        JSON.stringify(history, null, 2),
-                        "application/json",
-                      )
-                    }
-                  >
-                    <ArrowDownToLine size={15} /> Export history
-                  </button>
-                  <button
-                    className="tw-ext-text-button"
-                    onClick={() => {
-                      try {
-                        props.onClearHistory();
-                        setHistory([]);
-                        onNotify("Local observation history cleared.");
-                      } catch { setFormError("Unable to clear browser history."); }
-                    }}
-                  >
-                    Clear local history
-                  </button>
-                </div>
-                <div className="tw-ext-callout">
-                  <CircleHelp size={19} />
-                  <p>
-                    History contains positions your browser received in the last 24 hours.
-                    Collection pauses when TurboWorld is closed.
-                  </p>
-                </div>
-              </>
+              <ObservedHistory records={props.history()}
+                onInspect={review => { if (canClose()) props.onInspectHistory(review); }}
+                onClear={props.onClearHistory}
+                onNotify={onNotify} />
             )}
             {mode === "workspace" && (
               <>
@@ -2014,6 +1878,7 @@ export default function Extensions(props: Props) {
             )}
             {mode === "settings" && (
               <>
+                <ScreenAwake />
                 <section className="tw-ext-settings-card">
                   <div className="tw-ext-setting-heading">
                     <span className="tw-ext-list-icon">

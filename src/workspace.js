@@ -207,20 +207,68 @@ export function answerQuestion(question, items) {
   return { text: matching.length ? `${prefix}${matching.length} matching loaded observations. Select a result to inspect its source.` : `${prefix}no matching observations are loaded. Try another name, category, or refresh a feed.`, items: matching.slice(0, 8) };
 }
 
-/** Stores actual samples only; observedAt records the local poll time. */
-export function trackHistory(previous, items, now = Date.now()) {
-  if (typeof now !== 'number' || !Number.isFinite(now)) throw new TypeError('History timestamp must be finite.');
-  const retained = (Array.isArray(previous) ? previous : []).filter(entry => entry && Number.isFinite(entry.observedAt) && entry.observedAt >= now - DAY && entry.observedAt <= now);
-  const last = new Map();
-  for (const entry of retained) last.set(entry.id, entry);
-  for (const item of items) {
-    if (!item || !validIdentifier(item.id) || item.details?.modelBased || item.details?.imported) continue;
-    try { coordinates(item.lat, item.lon); } catch { continue; }
-    const prior = last.get(item.id);
-    // Preserve stationary observations as one sample unless the source reports new data.
-    if (prior && prior.lat === item.lat && prior.lon === item.lon && prior.time === item.time) continue;
-    const entry = { ...item, observedAt: now, positionStatus: 'observed' };
-    retained.push(entry); last.set(item.id, entry);
+/** Older version 1 backups used recordedAt for the same browser receipt time. */
+export function receivedTime(row) {
+  return row.observedAt ?? row.recordedAt;
+}
+
+// A 600-aircraft scan fills the whole log in roughly one minute. Retain
+// the points used by the selected trail and some of the watched tracks
+// before dropping older background rows. Always leave at least 4,000
+// slots for the newest reports, even with a very large watchlist.
+function boundHistory(rows, now, { selectedId, watchIds = [] }) {
+  if (rows.length <= MAX_RECORDS) return rows;
+  const saved = new Set(watchIds);
+  const priority = new Set();
+  let selected = 0, station = 0, watched = 0;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i];
+    if (receivedTime(row) < now - 20 * 60_000) break;
+    if (row.kind === 'iss' && station < 240) {
+      station++;
+    } else if (row.kind === 'flights' && row.id === selectedId && selected < 240) {
+      selected++;
+    } else if (row.kind === 'flights' && watched < 520 && saved.has(row.id)) {
+      watched++;
+    } else continue;
+    priority.add(i);
   }
-  return retained.sort((a, b) => a.observedAt - b.observedAt).slice(-MAX_RECORDS);
+  let remove = rows.length - MAX_RECORDS;
+  return rows.filter((_, index) => {
+    if (!remove || priority.has(index)) return true;
+    remove--;
+    return false;
+  });
+}
+
+/** Stores actual samples only; observedAt records the local poll time. */
+export function trackHistory(previous, items, now = Date.now(), focus = {}) {
+  if (typeof now !== 'number' || !Number.isFinite(now)) throw new TypeError('History timestamp must be finite.');
+  const retained = [];
+  let ordered = true;
+  const prior = Array.isArray(previous) ? previous : [];
+  for (const row of prior) {
+    const time = row && receivedTime(row);
+    if (!Number.isFinite(time) || time < now - DAY || time > now) continue;
+    if (ordered && retained.length && time < receivedTime(retained.at(-1))) ordered = false;
+    retained.push(row);
+  }
+  if (!ordered) retained.sort((a,b) => receivedTime(a) - receivedTime(b));
+  const unchanged = ordered && retained.length === prior.length;
+  const last = new Map();
+  const key = item => item.kind + ':' + item.id;
+  for (const entry of retained) last.set(key(entry), entry);
+  for (const item of items) {
+    if (!item || !validIdentifier(item.id) || item.details?.modelBased || item.details?.imported ||
+        (item.positionStatus && item.positionStatus !== 'observed')) continue;
+    try { coordinates(item.lat, item.lon); } catch { continue; }
+    const id = key(item);
+    const latest = last.get(id);
+    // Preserve stationary observations as one sample unless the source reports new data.
+    if (latest && latest.lat === item.lat && latest.lon === item.lon && latest.time === item.time) continue;
+    const entry = { ...item, observedAt: now, positionStatus: 'observed' };
+    retained.push(entry); last.set(id, entry);
+  }
+  if (unchanged && retained.length === prior.length && retained.length <= MAX_RECORDS) return prior;
+  return boundHistory(retained, now, focus);
 }

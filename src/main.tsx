@@ -10,6 +10,7 @@ import "@fontsource/michroma/latin-400.css";
 import "./styles.css";
 import "./flight-map.css";
 import App from "./App";
+import { ScreenSession } from "./ScreenAwake";
 const checking = new URLSearchParams(location.search).get("check") === "device";
 const DeviceCheck = React.lazy(() => import("./DeviceCheck"));
 createRoot(document.getElementById("root")!).render(
@@ -18,6 +19,6 @@ createRoot(document.getElementById("root")!).render(
       <React.Suspense fallback={<p role="status">Opening device checks…</p>}>
         <DeviceCheck />
       </React.Suspense>
-    ) : <App />}
+    ) : <ScreenSession><App /></ScreenSession>}
   </React.StrictMode>,
 );

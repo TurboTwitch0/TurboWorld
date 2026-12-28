@@ -39,7 +39,7 @@ import { RefreshCw } from "lucide-react";
 import { radarFrameTime, radarScanLabel, radarTileMaxZoom } from "./radarFrames.js";
 import { useRadarFrames } from "./useRadarFrames";
 import type { AtlasView } from "./mapViewHandoff.js";
-import { atlasFlightPaths } from "./atlasFlightPaths.js";
+import { atlasFlightPaths, stationHistoryPaths } from "./atlasFlightPaths.js";
 import type { attachDeckFlightTrails } from "./deckFlightTrails";
 import {
   addCatalog,
@@ -120,6 +120,7 @@ type Props = {
   fences: Fence[];
   selectedId?: string;
   selectedLocation?: Observation;
+  historyReports?: Observation[];
   followedId?: string;
   routeView?: { route: FlightRoute; report: Observation };
   onManualPan: () => void;
@@ -392,15 +393,18 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   );
   const deckLoading = useRef<LibreMap | undefined>(undefined);
   const deckFailed = useRef(false);
+  // The archived pin and its trail own this aircraft while reviewing a
+  // report. Other live flights keep moving and the feed keeps updating.
+  const reviewedId = props.historyReports?.[0]?.id;
   const visibleTrailItems = props.showFlightTrails ? props.items : undefined;
   const flightPaths = useMemo(() => {
     if (!props.track?.length) return [];
     const visibleFlights = new Set<string>();
     for (const item of visibleTrailItems ?? []) {
-      if (item.kind === "flights") visibleFlights.add(item.id);
+      if (item.kind === "flights" && item.id !== reviewedId) visibleFlights.add(item.id);
     }
     return atlasFlightPaths(props.track, visibleFlights, props.selectedId);
-  }, [props.track, props.selectedId, visibleTrailItems]);
+  }, [props.track, props.selectedId, visibleTrailItems, reviewedId]);
   const wantsDeck = Boolean(
     props.showFlightTrails && !props.globe && flightPaths.length,
   );
@@ -440,7 +444,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   const flightBatchCanChange = useRef(true);
   const motionTask = useRef(0);
   const reducedMotion = useRef(false);
-  const lastStatusAt = useRef(0);
+  const lastStatusAt = useRef(-Infinity);
   const syncedStyle = useRef(-1);
   const selectedKey = useRef("");
   const aircraftIcon = useRef("");
@@ -597,9 +601,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       el.dataset.selectedAircraft = JSON.stringify({ id, x, y });
     } else delete el.dataset.selectedAircraft;
   }
-  function publishDiagnostics(now: number, force = false) {
-    if (!force && now - lastStatusAt.current < 1000) return;
-    lastStatusAt.current = now;
+  function publishDiagnostics(now: number, force = false, elapsed = performance.now()) {
+    if (!force && elapsed - lastStatusAt.current < 1000) return;
+    lastStatusAt.current = elapsed;
     const d = diagnostics.current,
       el = container.current;
     const m = map.current,
@@ -798,7 +802,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       visibleSample: MapDiagnostics["motionSample"] = null;
     let sampleRank = -1,
       visibleRank = -1;
-    const sampleDiagnostics = full || now - lastStatusAt.current >= 1000;
+    const elapsed = performance.now();
+    const sampleDiagnostics = full || elapsed - lastStatusAt.current >= 1000;
     const width = m.getContainer().clientWidth,
       height = m.getContainer().clientHeight;
     const policy = latest.current.paused || latest.current.staleFlights ? "held"
@@ -947,7 +952,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     }
     // A suspended feed stops the animation loop. Publish its held state now
     // instead of leaving a moving-aircraft count until the next refresh.
-    publishDiagnostics(now, full && policy === "held");
+    publishDiagnostics(now, full && policy === "held", elapsed);
   }
   function selectedStatic() {
     const m = map.current;
@@ -1642,6 +1647,14 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         },
       });
       m.addSource("selected", { type: "geojson", data: emptyPoints() });
+      m.addSource("history-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      m.addLayer({
+        id: "history-route",
+        type: "line",
+        source: "history-route",
+        layout: { visibility: "none" },
+        paint: { "line-color": "#cdb9ff", "line-width": 3, "line-opacity": 0.95 },
+      });
       m.addLayer({
         id: "selected-ring",
         type: "circle",
@@ -1649,10 +1662,17 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         layout: { visibility: "none" },
         paint: {
           "circle-radius": 14,
-          "circle-color": ["case", ["==", ["get", "kind"], "flights"], "#a97d2d60", "transparent"],
-          "circle-stroke-color": ["case", ["==", ["get", "kind"], "flights"], "#ffda86", "#d8fff9"],
+          "circle-color": ["match", ["get", "kind"], "history", "#442f7be6", "flights", "#a97d2d60", "transparent"],
+          "circle-stroke-color": ["match", ["get", "kind"], "history", "#e0d6ff", "flights", "#ffda86", "#d8fff9"],
           "circle-stroke-width": 2,
         },
+      });
+      m.addLayer({
+        id: "history-pin",
+        type: "circle",
+        source: "selected",
+        filter: ["==", ["get", "kind"], "history"],
+        paint: { "circle-radius": 4, "circle-color": "#fff" },
       });
       m.addSource("measure", {
         type: "geojson",
@@ -2074,7 +2094,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   }, []);
   useEffect(() => {
     const valid = props.items.filter(
-      (o) => Number.isFinite(o.lat) && Number.isFinite(o.lon) &&
+      (o) => o.id !== reviewedId && Number.isFinite(o.lat) && Number.isFinite(o.lon) &&
         Math.abs(o.lat) <= 90 && Math.abs(o.lon) <= 180,
     );
     observationsById.current = new Map(valid.map((o) => [o.id, o]));
@@ -2148,7 +2168,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     syncedStyle.current = loaded;
     selectedStatic();
     publishDiagnostics(Date.now(), true);
-  }, [props.items, loaded]);
+  }, [props.items, loaded, reviewedId]);
   useEffect(() => {
     const m = map.current;
     if (!m?.getLayer("observed-track") || !loaded) return;
@@ -2385,6 +2405,24 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       );
     }
   }, [props.radar, radarFrame, radarAttempt, loaded]);
+  useEffect(() => {
+    const m = map.current;
+    const source = m?.getSource<maplibregl.GeoJSONSource>("history-route");
+    if (!m || !source || !m.getLayer("history-route")) return;
+    const rows = props.historyReports;
+    const last = rows?.at(-1);
+    // Reuse live trail gap/altitude/dateline rules, relative to the last
+    // saved report in this series. Never extend to the live aircraft.
+    const paths = !rows || !last ? [] : last.kind === "iss" ? stationHistoryPaths(rows)
+      : atlasFlightPaths(rows, new Set(), last.id, new Date(last.time ?? NaN).getTime());
+    showOverlay(m, ["history-route"], paths.length > 0);
+    source.setData({
+      type: "FeatureCollection",
+      features: paths.map(({ path }) => ({
+        type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: path },
+      })),
+    });
+  }, [props.historyReports, loaded]);
   useEffect(() => {
     const m = map.current;
     const source = m?.getSource<maplibregl.GeoJSONSource>("track");

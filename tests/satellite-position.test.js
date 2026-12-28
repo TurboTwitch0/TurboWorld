@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   acceptsSatellitePosition,
+  satelliteUpdate,
+  orbitUpdate,
   orbitFreshnessMs,
   readSatelliteOrbit,
   readSatellitePosition,
@@ -90,6 +92,18 @@ test("consecutive ISS samples use increasing position times and can switch sourc
   assert.equal(acceptsSatellitePosition(iss, older), false);
   assert.equal(acceptsSatellitePosition(iss, iss), false);
   assert.equal(acceptsSatellitePosition(estimate, older), true);
+});
+
+test("repeat ISS reports confirm reception without advancing the position or accepting older elements", () => {
+  assert.equal(satelliteUpdate(iss, {...iss}), "same");
+  assert.equal(satelliteUpdate(iss, {...iss, time: timestamp-1000}), "rejected");
+  assert.equal(satelliteUpdate(iss, {...iss, lon: iss.lon+1}), "rejected");
+  assert.equal(satelliteUpdate(iss, {...iss, time: timestamp+1000}), "new");
+  const orbit = readSatelliteOrbit({status:"live", items:[orbitItem]});
+  assert.equal(orbitUpdate(orbit,{...orbit}), "same");
+  assert.equal(orbitUpdate(orbit,{...orbit, start:orbit.start-1000}), "rejected");
+  assert.equal(orbitUpdate(orbit,{...orbit, start:orbit.start+1000, epoch:orbit.epoch-1000}), "rejected");
+  assert.equal(orbitUpdate(orbit,{...orbit, start:orbit.start+1000}), "new");
 });
 
 test("the predicted track requires ordered coordinates and a valid orbital epoch", () => {

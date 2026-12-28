@@ -1,0 +1,60 @@
+/* Keep the keyboard from covering the search field or the first result.
+   These styles are scoped to the focused search, including split-screen. */
+.cinema-workspace .cinema-panel[data-keyboard] {
+  top: auto;
+  bottom: var(--search-bottom);
+  max-height: min(430px, var(--search-height));
+  padding: 7px 10px;
+  z-index: 10;
+  background: #071822;
+}
+.cinema-workspace .cinema-panel[data-keyboard="short"]
+  :is(.cinema-flight-results, .cinema-camera-results, .cinema-camera-distance-controls,
+    .cinema-airfield-filters, .cinema-flight-search-tabs, .cinema-camera-filters) {
+  display: none;
+}
+.cinema-workspace .cinema-panel[data-keyboard="short"] :is(.cinema-area-row, .cinema-flight-source, .cinema-panel-heading),
+.cinema-workspace .cinema-panel[data-keyboard="compact"] .cinema-area-row {
+  display: none;
+}
+.cinema-workspace .cinema-search:has(input:focus-visible),
+.app-shell .map-search:has(input:focus-visible) {
+  border-color: #8af1dc;
+  box-shadow: 0 0 0 1px #8af1dc;
+}
+.cinema-workspace .cinema-search input:focus-visible,
+.app-shell .map-search input:focus-visible { outline: none }
+.app-shell .map-area .map-search-wrap[data-keyboard] {
+  top: var(--search-top);
+}
+.app-shell .map-area .map-search-wrap[data-keyboard] .map-search {
+  background: #132937;
+}
+.app-shell .map-search-wrap[data-keyboard] .search-results {
+  max-height: min(440px, var(--search-height));
+  padding-block: 2px;
+  margin-top: 4px;
+  scroll-padding-block: 2px;
+}
+.app-shell .map-search-wrap[data-keyboard="short"] .search-results > .micro-label {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  padding: 0;
+}
+.app-shell .map-search-wrap[data-keyboard="short"] .search-results button {
+  min-height: 44px;
+  padding-block: 6px;
+}
+@media (max-width: 900px), (max-height: 500px) {
+  .app-shell .map-search input,
+  .cinema-workspace .cinema-search input { font-size: 16px }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .cinema-workspace .cinema-panel[aria-label="Flights controls"]:not([data-keyboard]) {
+    padding: 10px;
+    max-height: min(54dvh, calc(100dvh - 225px - var(--cinema-safe-top) - var(--cinema-safe-bottom)));
+  }
+}

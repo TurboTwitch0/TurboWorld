@@ -77,6 +77,13 @@
   color: #acfff0;
   border-radius: 7px;
 }
+.tw-youtube-controls .tw-camera-record-actions > .tw-youtube-alone {
+  flex: 1 0 100%;
+  white-space: normal;
+  line-height: 1.35;
+  color: #b2fff2;
+  border-color: #287675;
+}
 .tw-youtube-idle .tw-youtube-start:hover,
 .tw-youtube-controls .tw-camera-record-actions > button:hover {
   border-color: #63d9c9;

@@ -17,6 +17,8 @@ export default function FlightRoutePanel({ lookup, expanded, onView, viewing, fo
     return (
       <div className="route-message" role="status">
         {status === "failed" ? <>Route service unavailable. <button onClick={lookup.retry}>Retry</button></>
+          : status === "limited" ? "The route provider asked us to wait. Retrying automatically."
+          : status === "offline" ? "Route lookup will resume when connected."
           : status === "loading" ? "Checking callsign reference…"
           : status === "paused" ? "Route lookup paused."
           : "No matching route for this report."}
@@ -25,6 +27,9 @@ export default function FlightRoutePanel({ lookup, expanded, onView, viewing, fo
   }
   const { origin, destination, callsign, distanceKm } = route;
   const label = origin.name + " to " + destination.name;
+  const held = status === "offline" || status === "failed" || status === "limited";
+  const lastCheck = held && lookup.checkedAt
+    ? "VRS reference checked " + new Date(lookup.checkedAt).toUTCString() : undefined;
   return (
     <section className="flight-route" aria-label="Callsign route reference">
       <div className="route-head">
@@ -35,7 +40,9 @@ export default function FlightRoutePanel({ lookup, expanded, onView, viewing, fo
             <b title={destination.name}>{destination.code}</b>
             <span>{Math.round(distanceKm / 1.852).toLocaleString()} nm</span>
           </div>
-          <span className="route-caption">VRS reference · Unconfirmed</span>
+          <span className="route-caption" data-held={held || undefined} title={lastCheck}>
+            {held ? "Cached" : "VRS reference"} · Unconfirmed
+          </span>
         </div>
         {onView && (
           <button className="route-action" type="button" onClick={onView} aria-pressed={viewing}
@@ -49,6 +56,12 @@ export default function FlightRoutePanel({ lookup, expanded, onView, viewing, fo
         <i />Great circle · {direction?.away ? `Track away from ${destination.code}` : "Actual track may differ"}
       </div>}
       {expanded && <>
+        {held && <div role="status" className="route-message">
+          {lastCheck && lastCheck + ". "}
+          {status === "offline" ? "Offline. The reference will refresh when connected."
+            : status === "limited" ? "The provider asked us to wait. Retrying automatically."
+            : <>Refresh failed. <button type="button" onClick={lookup.retry}>Retry</button></>}
+        </div>}
         <p>{origin.name} ({origin.icao}) to {destination.name} ({destination.icao})</p>
         {direction && <p className="route-direction">
           Track {direction.track}° · Bearing to {destination.code} {direction.bearing}°

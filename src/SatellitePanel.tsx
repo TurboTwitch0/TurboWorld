@@ -1,5 +1,6 @@
 import { ArrowUpRight, LocateFixed, RefreshCw, Satellite } from "lucide-react";
 import { satellitePositionTime } from "./satellitePosition.js";
+import { useOnline } from "./useOnline";
 import type { Observation } from "./types";
 import type { SatelliteTracking } from "./useSatelliteTracking";
 import "./satellite-panel.css";
@@ -75,6 +76,7 @@ export default function SatellitePanel({
     orbitSourceUrl,
     orbitState,
   } = tracking;
+  const online = useOnline();
   const modeled = position?.details?.modelBased === true;
   const epoch = position?.details?.elementsEpoch;
   const epochTime = typeof epoch === "string" ? Date.parse(epoch) : NaN;
@@ -134,7 +136,7 @@ export default function SatellitePanel({
         </button>
         <button
           type="button"
-          disabled={!enabled || state === "paused" || refreshing}
+          disabled={!online || !enabled || state === "paused" || refreshing}
           onClick={refresh}
         >
           <RefreshCw size={16} aria-hidden="true" /> Refresh

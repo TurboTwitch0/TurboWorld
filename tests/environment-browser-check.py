@@ -25,6 +25,13 @@ intercept = """() => {
     const entry={kind,lat:u.searchParams.get('lat'),mode,aborted:false};
     state.calls.push(entry);
     if(init.signal) init.signal.addEventListener('abort',()=>entry.aborted=true);
+    if(mode==='older' || mode==='stale'){
+      const result = structuredClone(state.real[kind]);
+      if(mode==='older') result.updatedAt = new Date(Date.parse(result.updatedAt)-1800000).toISOString();
+      else result.stale=true;
+      result.items[0].details = {};
+      return Response.json(result);
+    }
     if(mode==='offline'){
       const error = {status:'unavailable', error:'Test outage', items:[], indicators:[]};
       return new Response(JSON.stringify(error),{status:503,headers:{'Content-Type':'application/json'}});
@@ -134,6 +141,20 @@ def run():
     air.scroll_into_view_if_needed()
     snap("weather-air")
     record("Both AQI scales, pollutant and UV values, local forecast, 24 hourly samples and keyboard scrubbing match the API")
+    switch("older")
+    by_button(card,"Refresh air quality").click()
+    expect(air).to_contain_text("older report")
+    by_button(card,"Refresh local weather").click()
+    expect(card.locator(".local-report")).to_contain_text("older report")
+    assert fingerprint == [air.locator(".env-indices").inner_text(),card.locator(".local-report b").inner_text()]
+    record("A response carrying an older fetch time cannot roll back London weather or air quality")
+    switch("stale")
+    by_button(card,"Refresh air quality").click()
+    expect(air).to_contain_text("stale report")
+    by_button(card,"Refresh local weather").click()
+    expect(card.locator(".local-report")).to_contain_text("stale report")
+    assert fingerprint == [air.locator(".env-indices").inner_text(),card.locator(".local-report b").inner_text()]
+    record("A successful HTTP status cannot relabel cached data as current")
     switch("offline")
     by_button(card,"Refresh air quality").click()
     expect(air).to_contain_text("Last known data.")

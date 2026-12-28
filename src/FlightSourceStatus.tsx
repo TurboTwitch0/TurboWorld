@@ -1,4 +1,5 @@
 import { subscribeVisibleTime } from "./useVisibleTime";
+import { useOnline } from "./useOnline";
 import { useEffect, useMemo, useState } from "react";
 import {
   FLIGHT_REPORT_FRESH_MS,
@@ -30,6 +31,7 @@ export default function FlightSourceStatus({
   variant: "panel" | "header" | "footer";
 }) {
   const [now, setNow] = useState(Date.now);
+  const online = useOnline();
   const newest = useMemo(() => newestFlightReport(feed?.items), [feed?.items]);
   const mayBeLive = !paused && feed?.status === "live" && !feed.stale;
 
@@ -49,11 +51,11 @@ export default function FlightSourceStatus({
 
   const age = newest ? now - newest : Infinity;
   const status = flightSourceState(feed, paused, age);
-  const liveClass = status === "live" ? " is-live" : "";
+  const liveClass = status === "live" && online ? " is-live" : "";
   const content = (
     <>
       <i aria-hidden="true" />
-      {labels[status]}
+      {online || paused ? labels[status] : feed?.items.length ? "Offline · last known" : "Offline"}
     </>
   );
 

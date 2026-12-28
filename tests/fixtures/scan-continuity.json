@@ -1,0 +1,213 @@
+{
+  "provenance": "Original provider responses captured through TurboWorld on 28 December 2026 UTC. The three aircraft scans retain only RPA4537 and essential feed metadata. No report coordinates or times were changed.",
+  "flights": [
+    {
+      "items": [
+        {
+          "kind": "flights",
+          "title": "RPA4537",
+          "lat": 40.848518,
+          "lon": -79.226782,
+          "description": "N419YX · E75L · 34,000 ft · 382 kt",
+          "time": "2026-12-28T01:59:28.000Z",
+          "url": "https://globe.adsb.fi/?icao=a4f7cb",
+          "source": "adsb.fi community ADS-B network",
+          "details": {
+            "registration": "N419YX",
+            "callsign": "RPA4537",
+            "aircraftType": "E75L",
+            "altitude": 34000,
+            "altitudeSource": "barometric",
+            "speed": 382.4,
+            "heading": 279.63,
+            "headingSource": "track",
+            "track": 279.63,
+            "magneticHeading": null,
+            "verticalRate": 64,
+            "verticalRateSource": "barometric",
+            "squawk": "1001",
+            "emergency": null,
+            "category": "A3",
+            "military": false,
+            "seenSeconds": 0,
+            "hex": "a4f7cb",
+            "provider": "adsb-fi",
+            "attribution": "Aircraft data: adsb.fi · https://adsb.fi/"
+          },
+          "id": "a4f7cb",
+          "sourceUrl": "https://adsb.fi/"
+        }
+      ],
+      "source": "adsb.fi community ADS-B network",
+      "sourceUrl": "https://adsb.fi/",
+      "updatedAt": "2026-12-28T01:59:28.379Z",
+      "status": "live",
+      "provider": "adsb-fi",
+      "providerUpdatedAt": "2026-12-28T01:59:28.000Z",
+      "center": {
+        "lat": 40.7,
+        "lon": -74
+      }
+    },
+    {
+      "items": [
+        {
+          "kind": "flights",
+          "title": "RPA4537",
+          "lat": 40.849589,
+          "lon": -79.235084,
+          "description": "N419YX · E75L · 34,000 ft · 382 kt",
+          "time": "2026-12-28T01:59:31.606Z",
+          "url": "https://globe.adsb.fi/?icao=a4f7cb",
+          "source": "adsb.fi community ADS-B network",
+          "details": {
+            "registration": "N419YX",
+            "callsign": "RPA4537",
+            "aircraftType": "E75L",
+            "altitude": 34000,
+            "altitudeSource": "barometric",
+            "speed": 382.2,
+            "heading": 279.49,
+            "headingSource": "track",
+            "track": 279.49,
+            "magneticHeading": null,
+            "verticalRate": 64,
+            "verticalRateSource": "barometric",
+            "squawk": "1001",
+            "emergency": null,
+            "category": "A3",
+            "military": false,
+            "seenSeconds": 0.394,
+            "hex": "a4f7cb",
+            "provider": "adsb-fi",
+            "attribution": "Aircraft data: adsb.fi · https://adsb.fi/"
+          },
+          "id": "a4f7cb",
+          "sourceUrl": "https://adsb.fi/"
+        }
+      ],
+      "source": "adsb.fi community ADS-B network",
+      "sourceUrl": "https://adsb.fi/",
+      "updatedAt": "2026-12-28T01:59:33.365Z",
+      "status": "live",
+      "provider": "adsb-fi",
+      "providerUpdatedAt": "2026-12-28T01:59:32.000Z",
+      "center": {
+        "lat": 40.8,
+        "lon": -79.2
+      }
+    },
+    {
+      "items": [
+        {
+          "kind": "flights",
+          "title": "RPA4537",
+          "lat": 40.851311,
+          "lon": -79.248817,
+          "description": "N419YX · E75L · 34,000 ft · 382 kt",
+          "time": "2026-12-28T01:59:37.592Z",
+          "url": "https://globe.adsb.fi/?icao=a4f7cb",
+          "source": "adsb.fi community ADS-B network",
+          "details": {
+            "registration": "N419YX",
+            "callsign": "RPA4537",
+            "aircraftType": "E75L",
+            "altitude": 34000,
+            "altitudeSource": "barometric",
+            "speed": 382.2,
+            "heading": 279.49,
+            "headingSource": "track",
+            "track": 279.49,
+            "magneticHeading": null,
+            "verticalRate": -64,
+            "verticalRateSource": "barometric",
+            "squawk": "1001",
+            "emergency": null,
+            "category": "A3",
+            "military": false,
+            "seenSeconds": 0.408,
+            "hex": "a4f7cb",
+            "provider": "adsb-fi",
+            "attribution": "Aircraft data: adsb.fi · https://adsb.fi/"
+          },
+          "id": "a4f7cb",
+          "sourceUrl": "https://adsb.fi/"
+        }
+      ],
+      "source": "adsb.fi community ADS-B network",
+      "sourceUrl": "https://adsb.fi/",
+      "updatedAt": "2026-12-28T01:59:39.589Z",
+      "status": "live",
+      "provider": "adsb-fi",
+      "providerUpdatedAt": "2026-12-28T01:59:38.000Z",
+      "center": {
+        "lat": 40.8,
+        "lon": -79.2
+      }
+    }
+  ],
+  "station": [
+    {
+      "items": [
+        {
+          "kind": "iss",
+          "title": "International Space Station",
+          "lat": -31.190388506894,
+          "lon": -93.682772399183,
+          "description": "430 km altitude · 27,546 km/h",
+          "time": "2026-12-28T01:56:13.000Z",
+          "url": "https://www.nasa.gov/international-space-station/",
+          "source": "Where the ISS at?",
+          "details": {
+            "altitude": 429.67032657134,
+            "velocity": 27545.975477506,
+            "visibility": "daylight",
+            "noradId": 25544,
+            "footprint": 4556.3381212305
+          },
+          "id": "iss-25544",
+          "sourceUrl": "https://wheretheiss.at/"
+        }
+      ],
+      "source": "Where the ISS at?",
+      "sourceUrl": "https://wheretheiss.at/",
+      "updatedAt": "2026-12-28T01:56:13.912Z",
+      "status": "live",
+      "coverage": "Current ISS position",
+      "provider": "wheretheissat",
+      "providerUpdatedAt": "2026-12-28T01:56:13.000Z",
+      "fallbackUsed": false
+    },
+    {
+      "items": [
+        {
+          "kind": "iss",
+          "title": "International Space Station",
+          "lat": -30.653918573298,
+          "lon": -93.082765223349,
+          "description": "429 km altitude · 27,546 km/h",
+          "time": "2026-12-28T01:56:25.000Z",
+          "url": "https://www.nasa.gov/international-space-station/",
+          "source": "Where the ISS at?",
+          "details": {
+            "altitude": 429.49665536428,
+            "velocity": 27546.29020454,
+            "visibility": "daylight",
+            "noradId": 25544,
+            "footprint": 4555.4660182413
+          },
+          "id": "iss-25544",
+          "sourceUrl": "https://wheretheiss.at/"
+        }
+      ],
+      "source": "Where the ISS at?",
+      "sourceUrl": "https://wheretheiss.at/",
+      "updatedAt": "2026-12-28T01:56:26.078Z",
+      "status": "live",
+      "coverage": "Current ISS position",
+      "provider": "wheretheissat",
+      "providerUpdatedAt": "2026-12-28T01:56:25.000Z",
+      "fallbackUsed": false
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+.screen-awake {
+  padding: 10px;
+  border: 1px solid #64869e55;
+  border-radius: 8px;
+  background: #0d1f2a;
+}
+.screen-awake button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  color: #e8f6fb;
+  background: #152e3d;
+  border: 1px solid #426375;
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: left;
+}
+.screen-awake button:not(:disabled) { cursor: pointer }
+.screen-awake button[aria-pressed="true"] {
+  color: #9affed;
+  border-color: #50d4bd;
+  background: #113f3c;
+}
+.screen-awake svg { flex-shrink: 0 }
+.tw-ext-main > .screen-awake { margin-bottom: 18px }
+.screen-awake strong { margin-left: auto }
+.screen-awake p {
+  margin: 7px 0 0;
+  color: #bdd1dc;
+  font-size: 13px;
+  line-height: 1.45;
+}

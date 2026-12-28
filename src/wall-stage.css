@@ -97,6 +97,7 @@
 .tw-wall-stage .tw-tile-caption .live { color: #68f3ce }
 .tw-wall-stage .tw-tile-caption :is(.unavailable, .recording) { color: #ffaf99 }
 .tw-wall-stage .tw-tile-caption .snapshot { color: #99d5ff }
+.tw-wall-stage .tw-tile-caption .staleSnapshot { color: #ffd38c }
 .tw-wall-stage .tw-tile-caption .clip { color: #f3d28f }
 .tw-wall-stage .tw-tile-caption[aria-expanded="true"] svg { transform: rotate(180deg) }
 .tw-wall-stage .tw-tile-caption:is(:focus-visible, :hover) {

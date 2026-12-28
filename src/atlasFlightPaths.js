@@ -1,5 +1,7 @@
 import { greatCircleArc, splitAtDateline } from "./greatCircle.js";
 import { observedFlightSegments } from "./observedFlightTrail.js";
+import { satelliteFreshnessMs, satellitePositionTime } from "./satellitePosition.js";
+import { haversineKm } from "./workspace.js";
 
 /** @typedef {import('./types').Observation} Observation */
 /** @typedef {[number, number]} Coordinate */
@@ -19,6 +21,41 @@ function drawingPaths(segment) {
     else points.push(next);
   }
   return splitAtDateline(points);
+}
+
+/** Join adjacent time-stamped ground positions only. A gap in reception,
+ * an estimate or an impossible jump breaks the line. Never draw the
+ * predicted orbit on top of an archived observation.
+ * @param {Observation[]} reports
+ * @returns {AtlasFlightPath[]}
+ */
+export function stationHistoryPaths(reports) {
+  const paths = [];
+  let segment = [];
+  const finish = () => {
+    if (segment.length > 1)
+      for (const path of drawingPaths(segment)) paths.push({ path, selected:true });
+    segment = [];
+  };
+  for (const row of reports) {
+    const time = satellitePositionTime(row);
+    if (row.kind !== "iss" || row.id !== "iss-25544" || row.details?.modelBased || row.details?.imported ||
+        (row.positionStatus && row.positionStatus !== "observed") || !Number.isFinite(time)) {
+      finish();
+      continue;
+    }
+    const previous = segment.at(-1);
+    if (previous) {
+      const elapsed = time - satellitePositionTime(previous);
+      // The station travels about 7.7 km/s. Allow for timestamp rounding.
+      if (elapsed <= 0 || elapsed > satelliteFreshnessMs ||
+          haversineKm(row.lat, row.lon, previous.lat, previous.lon) > 9 * elapsed / 1000)
+        finish();
+    }
+    segment.push(row);
+  }
+  finish();
+  return paths;
 }
 
 /** Build short continuous paths only from genuine reports for visible aircraft.

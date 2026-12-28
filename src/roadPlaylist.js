@@ -1,7 +1,8 @@
-// Native WebKit can expose a growing HLS window as a finite video. Only an
-// active, validated Caltrans source needs this independent playlist check.
+// Native WebKit can expose a growing HLS window as a finite video. Only
+// these known public playlists can supply independent evidence.
 // Never follow redirects, other origins, arbitrary variants, or media URLs.
 const master = /^https:\/\/wzmedia\.dot\.ca\.gov\/D[347]\/[\w.%-]+\.stream\/playlist\.m3u8$/;
+const studio = "https://play.video.serverroom.net/o/wowza4/wlngstudiowebcam/livestream/playlist.m3u8";
 
 async function playlist(url, signal) {
   const response = await fetch(url, { credentials: "omit", redirect: "error", cache: "no-store", signal });
@@ -11,13 +12,27 @@ async function playlist(url, signal) {
     return text;
 }
 
+/** @param {string} url */
+export function roadPlaylistWindow(url) {
+  if (!master.test(url)) return;
+  return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(chunklist_[\w-]+\.m3u8)\r?$/m);
+}
+
+/** @param {string} url */
+export function studioPlaylistWindow(url) {
+  if (url !== studio) return;
+  // The operator supplies a session-specific relative child. Use the same
+  // child for both measurements. No tokens are persisted or logged.
+  return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(main_stream\.m3u8(?:\?s=[\da-f]{16,64})?)\r?$/m);
+}
+
 /**
  * Call only on advancing displayed frames. One master and two media
  * playlists usually suffice. A stale response gets one more interval.
  * @param {string} url
+ * @param {RegExp} variantPattern
  */
-export function roadPlaylistWindow(url) {
-  if (!master.test(url)) return;
+function playlistWindow(url, variantPattern) {
   let media = "";
   let sequence;
   let next = 0;
@@ -30,7 +45,7 @@ export function roadPlaylistWindow(url) {
     try {
       if (!media) {
         const index = await playlist(url, abort.signal);
-        const variant = index?.match(/^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(chunklist_[\w-]+\.m3u8)\r?$/m)?.[1];
+        const variant = index?.match(variantPattern)?.[1];
         if (!variant) return;
         media = new URL(variant, url).href;
       }

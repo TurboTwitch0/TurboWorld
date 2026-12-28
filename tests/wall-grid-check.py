@@ -38,13 +38,47 @@ addEventListener('message', e => {
 </script>"""
 
 
-def assert_single_start(frames):
+def assert_single_start(frames, expected=16):
     # A replaced frame may still be listed by Playwright after Reconnect.
     # Inspect every iframe currently mounted in the wall.
     handles = frames.element_handles()
-    assert len(handles) == 16
+    assert len(handles) == expected
     for element in handles:
         assert element.content_frame().evaluate("window.plays") == 1
+
+
+def check_rotation():
+    page.evaluate("""() => {
+      let online=true, hidden=false;
+      Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>online});
+      Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});
+      window.network = value=>{online=value;window.dispatchEvent(new Event(value?'online':'offline'))};
+      window.hideWall = value=>{hidden=value;document.dispatchEvent(new Event('visibilitychange'))};
+    }""")
+    dialog = extension(page,"Camera wall")
+    by_button(dialog,"One at a time").click()
+    dialog.get_by_label("Camera rotation interval").select_option("10")
+    by_button(dialog,"Start rotation").click()
+    counter = dialog.locator(".tw-wall-rotation > span")
+    expect(counter).to_have_text("1 / 16")
+    page.evaluate("network(false)")
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("Offline")
+    page.wait_for_timeout(10500)
+    expect(counter).to_have_text("1 / 16")
+    page.evaluate("hideWall(true); network(true)")
+    page.wait_for_timeout(10500)
+    expect(counter).to_have_text("1 / 16")
+    page.evaluate("hideWall(false)")
+    page.wait_for_timeout(5500)
+    by_button(dialog,"Next wall camera").click()
+    page.wait_for_timeout(5500)
+    expect(counter).to_have_text("2 / 16")
+    expect(counter).to_have_text("3 / 16", timeout=7500)
+    by_button(dialog,"Pause rotation").click()
+    page.keyboard.press("Escape")
+    assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+    assert not errors, errors
+    print("PASS rotation holds offline and hidden, resumes and gives manual choices a full interval", engine)
 
 
 def test_grid():
@@ -124,6 +158,26 @@ def test_grid():
     by_button(top, "Stop").click()
     expect(frames).to_have_count(15)
     expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("15 playing · 15 live")
+    # A single explicit recovery should release the other YouTube frames
+    # without deleting the wall or sending any automatic retries to them.
+    caption.click()
+    retry_tile = tiles.nth(1)
+    original = retry_tile.locator("iframe").get_attribute("src")
+    frames.first.element_handle().content_frame().evaluate("parent.postMessage({event:'onError',info:5}, '*')")
+    expect(retry_tile.locator(".tw-tile-caption")).to_contain_text("Unavailable")
+    retry_tile.locator(".tw-tile-caption").click()
+    by_button(retry_tile, "Stop other YouTube players and retry").click()
+    expect(frames).to_have_count(1)
+    expect(retry_tile.locator("iframe")).to_have_attribute("src", original)
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("1 playing · 1 live")
+    expect(tiles).to_have_count(16)
+    expect(tiles.locator(".tw-youtube-idle")).to_have_count(15)
+    assert_single_start(frames, expected=1)
+    assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+    by_button(tiles.nth(2),"Play stream").click()
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("2 playing · 2 live")
+    assert_single_start(frames, expected=2)
+    print("PASS explicit single-player recovery, saved sources retained and next start is manual",engine)
     page.keyboard.press("Escape")
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
@@ -133,6 +187,7 @@ def test_grid():
     assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
     assert not errors, errors
     print("PASS 16 requested fixture players, resize, recovery, saved grid, focus and Atlas resume", engine)
+    check_rotation()
 
 
 with sync_playwright() as pw:

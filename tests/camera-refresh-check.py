@@ -6,6 +6,7 @@ selection nor a playing event counts as proof that the camera is moving.
 """
 import json
 import os
+import time
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 from browser_helpers import BASE, OUTPUT, assert_video_advances, launch, new_page
@@ -23,8 +24,8 @@ def note(message):
     results["checks"].append(message)
 
 
-def connect(page,id):
-    page.evaluate("""async id => {
+def connect(page,id,compact=False):
+    page.evaluate("""async ([id,compact]) => {
       const {default: Refresh} = await import('/@react-refresh');
       Refresh.injectIntoGlobalHook(window);
       window.$RefreshReg$ = () => {};
@@ -37,9 +38,9 @@ def connect(page,id):
       const source=featuredCameras.find(c=>c.id===id);
       if(!source) throw Error("Missing real camera "+id);
       const root=(dom.createRoot || dom.default.createRoot)(document.querySelector('main'));
-      root.render(React.createElement(CameraPlayer,{camera:source}));
+      root.render(React.createElement(CameraPlayer,{camera:source,compact}));
       window.twUnmount=()=>root.unmount();
-    }""",id)
+    }""",[id,compact])
     expect(page.locator(".tw-camera-player")).to_have_attribute("data-camera-id",id)
 
 
@@ -77,6 +78,7 @@ def picture(page):
     page.route(pattern,interrupt)
     refresh.check()
     expect(page.locator(".tw-camera-playback-message")).to_contain_text("Refresh failed",timeout=17000)
+    expect(page.locator(".tw-camera-playback-heading")).to_contain_text("LAST IMAGE")
     assert first_picture(page)==successful
     assert page.locator(".tw-camera-freshness").get_by_text("Loaded",exact=False).first.inner_text()==stamp
     page.screenshot(path=out/"last-snapshot.png",scale="css")
@@ -91,11 +93,83 @@ def picture(page):
     page.wait_for_function("old=>document.querySelector('.tw-camera-picture img').src!==old",arg=successful)
     recovered=first_picture(page)
     assert recovered!=original and "_tw_refresh=" in transfers[-1][1]
+    expect(page.locator(".tw-camera-playback-heading")).not_to_contain_text("LAST IMAGE")
     assert len(transfers)==4 and all(method=="GET" for method,url in transfers),transfers
     assert page.evaluate("urls=>urls.every(u=>twReleased.includes(u))",[original,successful])
     expect(page.locator(".tw-camera-playback-message")).to_have_count(0)
     assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('hls.js'))")
     note("NOAA snapshot holds its last good frame and timestamp on pause and HTTP 503, then refreshes on resume without HLS.js")
+
+
+def first_frame(page):
+    attempts=[]
+    def interrupt(route):
+        attempts.append(route.request.url)
+        if len(attempts) == 1:
+            route.fulfill(status=503,body="Transient first image error",headers={"Access-Control-Allow-Origin":"*"})
+        else:
+            route.continue_()
+    page.route("https://weathercam.digitraffic.fi/**",interrupt)
+    connect(page,"fintraffic-C1453301")
+    expect(page.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable")
+    page.evaluate("twVisibility(true)")
+    page.wait_for_timeout(4300)
+    assert len(attempts)==1,attempts
+    page.evaluate("twVisibility(false)")
+    first_picture(page)
+    assert len(attempts)==2 and attempts[0]==attempts[1], attempts
+    note("A transient initial 503 retries once on return to the foreground with an unchanged URL")
+
+
+def outage(page):
+    transfers=[]
+    pattern="https://weathercam.digitraffic.fi/**"
+    page.on("request",lambda req:transfers.append(req.url) if "weathercam.digitraffic.fi" in req.url else None)
+    page.route(pattern,lambda route:route.fulfill(status=503,body="Controlled first image failure",
+        headers={"Access-Control-Allow-Origin":"*","Access-Control-Expose-Headers":"Retry-After","Retry-After":"120"}))
+    connect(page,"fintraffic-C1453301")
+    status=page.locator(".tw-camera-playback-status")
+    expect(status).to_have_text("Feed unavailable",timeout=18000)
+    page.get_by_role("button",name="Retry feed").click()
+    expect(status).to_have_text("Feed unavailable")
+    expect(page.locator(".tw-camera-player")).to_contain_text("asked us to wait")
+    assert len(transfers)==1,transfers
+    page.unroute(pattern)
+    page.evaluate("twNetwork(false);twVisibility(true);twNetwork(true);twVisibility(false)")
+    page.wait_for_timeout(400)
+    assert len(transfers)==1,transfers
+    page.evaluate("""()=>{
+        const now=Date.now;
+        Date.now=()=>now()+1300000;
+        twVisibility(true);twVisibility(false);
+    }""")
+    expect(status).to_have_text("Snapshot",timeout=25000)
+    visible=first_picture(page)
+    assert len(transfers)==2 and "_tw_refresh=" in transfers[-1],transfers
+    page.evaluate("twNetwork(false)")
+    expect(status).to_have_text("Offline")
+    page.evaluate("""()=>{
+        const now=Date.now;
+        try { Date.now=()=>now()+2700000;twVisibility(true);twVisibility(false); }
+        finally { Date.now=now; }
+    }""")
+    page.wait_for_timeout(300)
+    assert len(transfers)==2 and page.locator(".tw-camera-picture img").get_attribute("src")==visible
+    page.evaluate("twVisibility(true);twNetwork(true)")
+    page.wait_for_timeout(400)
+    assert len(transfers)==2
+    page.evaluate("twVisibility(false)")
+    page.wait_for_function("old=>document.querySelector('.tw-camera-picture img').src!==old",arg=visible)
+    assert len(transfers)==3,transfers
+    expect(status).to_have_text("Snapshot")
+    page.get_by_role("checkbox").uncheck()
+    page.evaluate("twNetwork(false)")
+    expect(status).to_have_text("Offline")
+    page.evaluate("twNetwork(true)")
+    expect(status).to_have_text("Snapshot")
+    page.wait_for_timeout(500)
+    assert len(transfers)==3,transfers
+    note("First snapshot failure honours Retry-After, recovers automatically, holds the last image offline and respects a manual pause")
 
 
 def native(page):
@@ -117,7 +191,130 @@ def native(page):
     note("Native browser HLS advances on a real stream with no HLS.js download")
 
 
+def scroll_native(page):
+    # Exercise an actual native decoder and real layout. Emulate the pause
+    # some mobile browsers apply to a muted video outside the scrollport.
+    page.evaluate("""() => {
+      delete window.MediaSource;
+      delete window.ManagedMediaSource;
+      window.wallSeeks = [];
+      window.mediaTransitions = [];
+      for (const name of ["error","loadedmetadata","play","pause","waiting","ended","seeking"])
+        document.addEventListener(name,event=>{
+          const v=event.target;
+          if (v instanceof HTMLVideoElement) mediaTransitions.push([name,v.currentTime,v.readyState,v.error?.code,v.error?.message]);
+        },true);
+      const desc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "currentTime");
+      Object.defineProperty(HTMLMediaElement.prototype, "currentTime", {...desc, set(value) {
+        window.wallSeeks.push([this.currentTime,value]);
+        desc.set.call(this,value);
+      }});
+    }""")
+    connect(page,"live-wlng-studio",compact=True)
+    video=page.locator("video")
+    assert_video_advances(video,timeout=55000)
+    expect(page.locator(".tw-camera-playback-status")).to_have_text("Live HLS")
+    assert video.evaluate("v=>v.currentSrc.startsWith('https:')")
+    for _ in range(3):
+        page.evaluate("document.querySelector('main').style.transform='translateY(120vh)'")
+        expect(video).not_to_be_in_viewport()
+        page.wait_for_timeout(400)
+        video.evaluate("v=>v.pause()")
+        expect(page.locator(".tw-camera-playback-status")).to_have_text("Paused")
+        page.evaluate("document.querySelector('main').style.transform=''")
+        expect(video).to_be_in_viewport()
+        page.wait_for_timeout(300)
+        assert not page.evaluate("wallSeeks"), page.evaluate("wallSeeks")
+        assert_video_advances(video,timeout=35000)
+        expect(page.locator(".tw-camera-playback-status")).to_have_text("Live HLS")
+        assert not page.evaluate("wallSeeks"), page.evaluate("wallSeeks")
+    note("Native wall tile resumes with advancing frames after three offscreen pauses without scripted seeks")
+
+
+def dormant_picture(page):
+    transfers=[]
+    page.on("request",lambda r:transfers.append(r.url) if "weathercam.digitraffic.fi" in r.url else None)
+    connect(page,"fintraffic-C1453301",compact=True)
+    original=first_picture(page)
+    img=page.locator(".tw-camera-picture img")
+    page.evaluate("document.querySelector('main').style.transform='translateY(120vh)'")
+    expect(img).not_to_be_in_viewport()
+    page.wait_for_timeout(500)
+    page.evaluate("""()=>{
+        const now=Date.now;
+        Date.now=()=>now()+3_700_000;
+        twVisibility(true);twVisibility(false);
+        twNetwork(false);twNetwork(true);
+    }""")
+    page.wait_for_timeout(1300)
+    print("Requests after a missed refresh and reconnect out of view",len(transfers)-1)
+    assert len(transfers)==1 and img.get_attribute("src")==original
+    page.evaluate("document.querySelector('main').style.transform=''")
+    expect(img).to_be_in_viewport()
+    page.wait_for_function("old=>document.querySelector('.tw-camera-picture img').src!==old",arg=original)
+    assert len(transfers)==2 and "_tw_refresh=" in transfers[-1]
+    first_picture(page)
+    assert page.evaluate("url=>twReleased.includes(url)",original)
+    note("Offscreen snapshots wait through missed refreshes and update once on return")
+
+
+def dormant_video(page):
+    requests=[]
+    page.on("request",lambda r:requests.append(r.url) if urlsplit(r.url).hostname == "play.video.serverroom.net" or urlsplit(r.url).path.endswith((".m3u8", ".ts", ".m4s")) else None)
+    connect(page,"live-wlng-studio",compact=True)
+    video = page.locator("video")
+    status = page.locator(".tw-camera-playback-status")
+    assert_video_advances(video,timeout=55000)
+    expect(status).to_have_text("Live HLS",timeout=30000)
+    mse=video.evaluate("v=>v.currentSrc.startsWith('blob:')")
+    page.evaluate("document.querySelector('main').style.transform='translateY(120vh)'")
+    expect(video).not_to_be_in_viewport()
+    page.wait_for_timeout(10000)
+    start = len(requests)
+    if mse:
+        assert start >= 2, "The test did not observe the playlist and video requests"
+    at = video.evaluate("v=>v.currentTime")
+    page.wait_for_timeout(8000)
+    elapsed = video.evaluate("v=>v.currentTime") - at
+    count = len(requests)-start
+    print("After ten seconds out of view", "MSE" if mse else "native", "additional playlist/segments", count,
+          "media progress", round(elapsed,2), "paused", video.evaluate("v=>v.paused"))
+    assert abs(elapsed) < 0.2 and video.evaluate("v=>v.paused")
+    expect(status).to_have_text("Paused")
+    if mse:
+        assert count == 0, count
+    page.evaluate("document.querySelector('main').style.transform=''")
+    expect(video).to_be_in_viewport()
+    assert_video_advances(video,timeout=45000)
+    expect(status).to_have_text("Live HLS",timeout=30000)
+    # Manual pause must survive the same long scroll.
+    video.evaluate("v=>v.pause()")
+    expect(status).to_have_text("Paused")
+    page.evaluate("document.querySelector('main').style.transform='translateY(120vh)'")
+    page.wait_for_timeout(9500)
+    page.evaluate("document.querySelector('main').style.transform=''")
+    page.wait_for_timeout(1100)
+    assert video.evaluate("v=>v.paused")
+    expect(status).to_have_text("Paused")
+    video.evaluate("v=>v.play()")
+    assert_video_advances(video,timeout=45000)
+    expect(status).to_have_text("Live HLS",timeout=30000)
+    note("Offscreen wall video rests, resumes on return and keeps a manual pause")
+
+
+def force_mse(page):
+    # Exercise the HLS.js transport. Native HLS remains a separate test
+    # using the browser's real playlist and decoder.
+    page.evaluate("""() => {
+      const original = HTMLMediaElement.prototype.canPlayType;
+      HTMLMediaElement.prototype.canPlayType = function(type) {
+        return /mpegurl/i.test(type) ? "" : original.call(this,type);
+      };
+    }""")
+
+
 def background(page):
+    force_mse(page)
     connect(page,"live-wlng-studio")
     video=page.locator("video")
     assert_video_advances(video,timeout=55000)
@@ -145,14 +342,137 @@ def background(page):
         note("Background stops HLS traffic and "+("preserves user pause" if pause else "restores playing video"))
 
 
+def limited_stream(page, pause=False):
+    # Interrupt one real HLS.js playlist request. Keep the browser online.
+    waiting=False
+    times=[]
+    held=[]
+    def handler(route):
+        if waiting and urlsplit(route.request.url).path.endswith(".m3u8"):
+            times.append(time.monotonic())
+            if not held:
+                held.append(route)
+                return
+        route.continue_()
+    page.route("**/wlngstudiowebcam/**",handler)
+    force_mse(page)
+    connect(page,"live-wlng-studio",True)
+    video=page.locator("video")
+    status=page.locator(".tw-camera-playback-status")
+    assert_video_advances(video,timeout=50000)
+    expect(status).to_have_text("Live HLS",timeout=30000)
+    assert video.evaluate("v=>v.currentSrc.startsWith('blob:')"), "Requires HLS.js"
+    waiting=True
+    for _ in range(300):
+        if held: break
+        page.wait_for_timeout(100)
+    assert held, "No live playlist refresh"
+    if pause:
+        video.evaluate("v=>v.pause()")
+        expect(status).to_have_text("Paused")
+    start=time.monotonic()
+    held[0].fulfill(status=503,headers={"Access-Control-Allow-Origin":"*",
+        "Access-Control-Expose-Headers":"Retry-After","Retry-After":"5" if pause else "16"})
+    if pause:
+        retry=page.get_by_role("button",name="Retry feed")
+        expect(retry).to_be_disabled()
+        expect(retry).to_be_enabled(timeout=12000)
+        page.wait_for_timeout(1300)
+        assert len(times)==1,"Restarted a manually paused stream"
+        expect(status).to_have_text("Feed unavailable")
+        expect(page.get_by_role("button", name="Cancel retry")).to_have_count(0)
+        note("A paused camera does not start automatically after the operator delay")
+        return
+    page.wait_for_timeout(4200)
+    print("After 503",[round(t-times[0],2) for t in times],status.inner_text(),flush=True)
+    assert len(times)==1,"The stream retried before Retry-After expired"
+    expect(status).to_have_text("Feed unavailable")
+    expect(page.locator(".tw-camera-player")).to_contain_text("operator")
+    page.screenshot(path=out/"operator-wait.png",scale="css")
+    page.evaluate("twVisibility(true)")
+    page.wait_for_timeout(13500)
+    assert len(times)==1, "Hidden cameras must not resume"
+    page.evaluate("twVisibility(false)")
+    expect(video).to_be_visible(timeout=15000)
+    assert_video_advances(video,timeout=50000)
+    expect(status).to_have_text("Live HLS",timeout=30000)
+    assert len(times)>1 and times[1]-start>=16
+    results["firstRetrySeconds"]=round(times[1]-start,2)
+    note("Visible playback resumes after a live playlist 503, operator delay and hidden interval")
+
+
+def cooldowns(page):
+    force_mse(page)
+    times=[]
+    def limit(route):
+        path=urlsplit(route.request.url).path
+        if not path.endswith(".m3u8"):
+            return route.continue_()
+        times.append(time.monotonic())
+        return route.fulfill(status=429,headers={"Access-Control-Allow-Origin":"*",
+            "Access-Control-Expose-Headers":"Retry-After","Retry-After":"7" if len(times)==1 else "2"})
+    page.route("**/wlngstudiowebcam/**",limit)
+    connect(page,"live-wlng-studio",True)
+    retry=page.get_by_role("button",name="Retry feed")
+    cancel=page.get_by_role("button",name="Cancel retry")
+    cancel.click(timeout=25000)
+    expect(retry).to_be_disabled()
+    expect(retry).to_be_enabled(timeout=18000)
+    page.wait_for_timeout(850)
+    assert len(times)==1,("Request after cancellation",len(times))
+    retry.click()
+    expect(cancel).to_be_visible()
+    expect(retry).to_be_enabled(timeout=25000)
+    page.wait_for_timeout(2300)
+    gaps=[round(b-a,2) for a,b in zip(times,times[1:])]
+    print("Manifest rate limit",len(times),"requests, gaps",gaps,flush=True)
+    assert len(times)==4 and gaps[0]>=6.9 and min(gaps[1:])>=1.9
+    note("429 deadline survives cancellation and manual retry allows only two automatic retries")
+
+
+def reconnect(page):
+    connect(page,"live-wlng-studio")
+    video=page.locator("video")
+    status=page.locator(".tw-camera-playback-status")
+    assert_video_advances(video,timeout=55000)
+    expect(status).to_have_text("Live HLS")
+    page.evaluate("twNetwork(false)")
+    expect(status).to_have_text("Offline")
+    page.wait_for_function("document.querySelector('video').paused")
+    page.evaluate("twVisibility(true);twNetwork(true)")
+    page.wait_for_timeout(900)
+    assert video.evaluate("v=>v.paused")
+    page.evaluate("twVisibility(false)")
+    assert_video_advances(video,timeout=55000)
+    expect(status).to_have_text("Live HLS")
+    video.evaluate("v=>v.pause()")
+    expect(status).to_have_text("Paused")
+    page.evaluate("twNetwork(false)")
+    expect(status).to_have_text("Offline")
+    page.evaluate("twNetwork(true)")
+    page.wait_for_timeout(1600)
+    assert video.evaluate("v=>v.paused")
+    expect(status).to_have_text("Paused")
+    video.evaluate("v=>v.play()")
+    assert_video_advances(video,timeout=45000)
+    expect(status).to_have_text("Live HLS")
+    note("HLS waits for visible reconnection, proves new frames and preserves a manual pause across an outage")
+
+
 with sync_playwright() as p:
     browser=launch(p,engine)
     try:
-        for step in os.getenv("TW_REFRESH_STEPS","snapshot background" if engine=="webkit" else "snapshot native background").split():
+        steps = "snapshot first outage imageRest native scroll dormant background reconnect"
+        if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
+            steps = "snapshot first outage imageRest dormant background reconnect"
+        steps += " cooldowns limited pausedLimit"
+        for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
             page.on("request",lambda r:results["mediaRequests"].append(urlsplit(r.url).hostname) if not r.url.startswith(BASE) else None)
             page.add_init_script("""(()=>{
-              let hidden=false;
+              let hidden=false,online=true;
+              Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>online});
+              window.twNetwork=value=>{online=value;window.dispatchEvent(new Event(online?'online':'offline'))};
               window.twReleased=[];
               const revoke=URL.revokeObjectURL.bind(URL);
               URL.revokeObjectURL=url=>{twReleased.push(url);revoke(url)};
@@ -163,7 +483,10 @@ with sync_playwright() as p:
             page.route(harness,lambda r:r.fulfill(content_type="text/html",body='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#07151f;color:white}</style><main></main>'))
             page.goto(harness)
             try:
-                {"snapshot":picture,"native":native,"background":background}[step](page)
+                {"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
+                 "imageRest":dormant_picture,"dormant":dormant_video,
+                 "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,
+                 "background":background,"reconnect":reconnect}[step](page)
                 final=first_picture(page) if step=="snapshot" else None
                 page.evaluate("twUnmount()")
                 expect(page.locator(".tw-camera-player")).to_have_count(0)
@@ -171,6 +494,9 @@ with sync_playwright() as p:
                     assert page.evaluate("url=>twReleased.includes(url)",final)
                 assert not results["errors"],results["errors"]
             except Exception:
+                if step=="scroll":
+                    results["scroll"]=page.evaluate("({seeks:wallSeeks, events:mediaTransitions})")
+                    print(results["scroll"],flush=True)
                 page.screenshot(path=out/(step+"-failure.png"),scale="css")
                 raise
             finally:

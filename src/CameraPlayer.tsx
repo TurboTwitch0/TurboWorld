@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { isOnline, useOnline } from "./useOnline";
+import { useStreamRetry } from "./useStreamRetry";
+import { retryDelayMs } from "./feed-state.js";
 import type HlsEngine from "hls.js";
 import {
   Camera as CameraIcon,
@@ -10,10 +13,10 @@ import {
 } from "lucide-react";
 import type { Camera } from "./types";
 import { captureVideo, directVideoCapture, cameraRecordingAvailable } from "./videoCapture";
-import { nativeLiveWindow } from "./nativeHls.js";
+import { nativeHlsFirst, nativeLiveWindow } from "./nativeHls.js";
 import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
-import { roadPlaylistWindow } from "./roadPlaylist.js";
+import { roadPlaylistWindow, studioPlaylistWindow } from "./roadPlaylist.js";
 import { prepareRecordingBlob } from "./webmRecording.js";
 import { download } from "./download";
 import { approvedCameraEmbed } from "./providerCameras";
@@ -35,12 +38,29 @@ function safeLink(value?: string) {
     return "";
   }
 }
+function whenReady(start: () => void) {
+  function cancel() {
+    window.removeEventListener("online", check);
+    document.removeEventListener("visibilitychange", check);
+  }
+  function check() {
+    if (document.hidden || !isOnline()) return;
+    cancel();
+    start();
+  }
+  window.addEventListener("online", check);
+  document.addEventListener("visibilitychange", check);
+  return cancel;
+}
+
 export type CameraPlaybackStatus =
+  | "offline"
   | "idle"
   | "connecting"
   | "live"
   | "clip"
   | "snapshot"
+  | "staleSnapshot"
   | "paused"
   | "unavailable"
   | "external"
@@ -138,11 +158,17 @@ function DirectCameraPlayer({
   playbackOnly = false,
 }: CameraPlayerProps) {
   const [failed, setFailed] = useState(false);
+  const online = useOnline();
+  const snapshotLimit = useRef(0);
+  const retryFirstImage = useRef(false);
+  const [imageFailures, setImageFailures] = useState(0);
   const [fallbackSnapshot, setFallbackSnapshot] = useState(
     Boolean(preferSnapshot && camera.details?.snapshotUrl),
   );
   const [playbackStatus, setPlaybackStatus] =
     useState<CameraPlaybackStatus>("connecting");
+  const shownStatus = !online ? "offline"
+    : playbackStatus === "snapshot" && imageFailures ? "staleSnapshot" : playbackStatus;
   const [providerMediaTime, setProviderMediaTime] = useState<string | null>(
     null,
   );
@@ -172,6 +198,13 @@ function DirectCameraPlayer({
   const [recordingMessage, setRecordingMessage] = useState("");
   const [elapsed, setElapsed] = useState(0);
   const playerRef = useRef<HTMLVideoElement>(null);
+  const pictureRef = useRef<HTMLDivElement>(null);
+  const recovery = useStreamRetry(String(camera.details?.streamUrl || ""), pictureRef, () => {
+    setFailed(false);
+    setPlaybackStatus("connecting");
+    setPlaybackMessage("Reconnecting to the camera…");
+    setRetry(value => value + 1);
+  });
   const stopRef = useRef<HTMLButtonElement>(null);
   const goLive = useRef<(() => void) | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -234,11 +267,13 @@ function DirectCameraPlayer({
     (camera.details?.autoRefresh === true ||
       camera.details?.verifiedSnapshot === true);
   const statusLabels: Record<CameraPlaybackStatus, string> = {
+    offline: "Offline",
     idle: "Ready to start",
     connecting: "Connecting",
     live: "Live HLS",
     clip: "Recent clip",
     snapshot: "Snapshot",
+    staleSnapshot: "Snapshot",
     paused: "Paused",
     unavailable: "Feed unavailable",
     external: "Official source",
@@ -263,7 +298,7 @@ function DirectCameraPlayer({
       : null;
   }
   function updateMediaTime(url = media) {
-    if (!url || mediaType === "hls" || camera.details?.supportsMediaTime === false || mediaTimeRequested.current === url)
+    if (!isOnline() || !url || mediaType === "hls" || camera.details?.supportsMediaTime === false || mediaTimeRequested.current === url)
       return;
     mediaTimeRequested.current = url;
     setProviderMediaTime(null);
@@ -307,6 +342,7 @@ function DirectCameraPlayer({
     reason = "Showing the operator’s snapshot instead of its video stream.",
   ) {
     if (!snapshotFallback) return false;
+    recovery.cancel();
     setFallbackSnapshot(true);
     setFailed(false);
     setReady(false);
@@ -322,6 +358,9 @@ function DirectCameraPlayer({
     if (sourceKeyRef.current === nextKey) return;
     sourceKeyRef.current = nextKey;
     failedStarts.current.clear();
+    snapshotLimit.current = 0;
+    retryFirstImage.current = false;
+    setImageFailures(0);
     setFailed(false);
     setFallbackSnapshot(Boolean(preferSnapshot && snapshotFallback));
     setPlaybackStatus("connecting");
@@ -345,13 +384,13 @@ function DirectCameraPlayer({
   useEffect(() => {
     if (mediaType !== "clip" || recording || starting || failed) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden && !playerRef.current?.paused) setClipTick(Date.now());
+      if (isOnline() && !document.hidden && !playerRef.current?.paused) setClipTick(Date.now());
     }, 60000);
     return () => window.clearInterval(timer);
   }, [mediaType, recording, starting, failed]);
   useEffect(() => {
-    statusCallback.current?.(playbackStatus);
-  }, [playbackStatus]);
+    statusCallback.current?.(shownStatus);
+  }, [shownStatus]);
   useEffect(() => {
     recordingCallback.current?.(starting || recording || finishing);
   }, [starting, recording, finishing]);
@@ -368,6 +407,13 @@ function DirectCameraPlayer({
   // A failed refresh must not erase the image or advance the load timestamp.
   useEffect(() => {
     if (!snapshotUrl || video || failed) return;
+    if (document.hidden || !isOnline()) return whenReady(() => setRetry(n => n + 1));
+    if (snapshotLimit.current > Date.now()) {
+      setFailed(snapshot.base !== mediaBase);
+      setPlaybackStatus(snapshot.base === mediaBase ? "snapshot" : "unavailable");
+      setPlaybackMessage("The camera operator asked us to wait before retrying.");
+      return;
+    }
     const next = new Image();
     const controller = new AbortController();
     // These operators allow cross-origin GETs. Read the file time from
@@ -382,10 +428,13 @@ function DirectCameraPlayer({
       next.onload = next.onerror = null;
       next.removeAttribute("src");
     };
-    const timeout = window.setTimeout(unavailable, 15000);
-    function unavailable() {
+    const timeout = window.setTimeout(() => unavailable(), 15000);
+    function unavailable(transient = true) {
+      if (controller.signal.aborted) return;
       window.clearTimeout(timeout);
       abort();
+      retryFirstImage.current = transient && snapshot.base !== mediaBase && snapshotLimit.current <= Date.now();
+      setImageFailures(count => count + 1);
       if (snapshot.base === mediaBase) {
         setPlaybackMessage("Refresh failed. Showing the last loaded snapshot.");
         return;
@@ -394,9 +443,12 @@ function DirectCameraPlayer({
       setPlaybackStatus("unavailable");
       setPlaybackMessage("The operator’s image could not load. Try again or check its source.");
     }
-    next.onerror = unavailable;
+    next.onerror = () => unavailable();
     next.onload = () => {
       window.clearTimeout(timeout);
+      setImageFailures(0);
+      retryFirstImage.current = false;
+      snapshotLimit.current = 0;
       setSnapshot({base: mediaBase, url: temporaryUrl || snapshotUrl});
       temporaryUrl = "";
       setPlaybackStatus("snapshot");
@@ -405,28 +457,36 @@ function DirectCameraPlayer({
       if (readHeaders) setProviderMediaTime(modified);
       else updateMediaTime(snapshotUrl);
     };
-    if (readHeaders) {
-      void fetch(snapshotUrl, { signal: controller.signal, credentials: "omit" })
-        .then(async response => {
-          if (!response.ok || !response.headers.get("content-type")?.toLowerCase().startsWith("image/")) {
-            void response.body?.cancel();
-            unavailable();
-            return;
-          }
-          const blob = await response.blob();
-          if (controller.signal.aborted) return;
-          modified = response.headers.get("last-modified");
-          temporaryUrl = URL.createObjectURL(blob);
-          next.src = temporaryUrl;
-        })
-        .catch(error => {
-          if (controller.signal.aborted) return;
-          // A viewer's browser may allow displaying a cross-origin image
-          // without exposing it to fetch. Never substitute an unrelated date.
-          if (error instanceof TypeError && snapshot.base !== mediaBase) next.src = snapshotUrl;
-          else unavailable();
-        });
-    } else next.src = snapshotUrl;
+    // A mount cancelled in the same turn (for example, React Strict Mode)
+    // should not consume the operator's image request budget.
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      if (readHeaders) {
+        void fetch(snapshotUrl, { signal: controller.signal, credentials: "omit" })
+          .then(async response => {
+            if (controller.signal.aborted) return;
+            if (response.status === 429 || response.status === 503)
+              snapshotLimit.current = Date.now() + retryDelayMs(response.headers.get("Retry-After"));
+            if (!response.ok || !response.headers.get("content-type")?.toLowerCase().startsWith("image/")) {
+              void response.body?.cancel();
+              unavailable(response.status >= 500 || response.status === 408);
+              return;
+            }
+            const blob = await response.blob();
+            if (controller.signal.aborted) return;
+            modified = response.headers.get("last-modified");
+            temporaryUrl = URL.createObjectURL(blob);
+            next.src = temporaryUrl;
+          })
+          .catch(error => {
+            if (controller.signal.aborted) return;
+            // A viewer's browser may allow displaying a cross-origin image
+            // without exposing it to fetch. Never substitute an unrelated date.
+            if (error instanceof TypeError && snapshot.base !== mediaBase) next.src = snapshotUrl;
+            else unavailable();
+          });
+      } else next.src = snapshotUrl;
+    });
     return () => {
       window.clearTimeout(timeout);
       abort();
@@ -452,28 +512,76 @@ function DirectCameraPlayer({
     };
   }, []);
 
+  // Retry an interrupted initial image once, even on a manually refreshed
+  // camera. Leave signed URLs unchanged and never override an operator delay.
   useEffect(() => {
-    if (!refreshEnabled || video || !media || failed) return;
+    if (!failed || video || !media || imageFailures !== 1 || !retryFirstImage.current ||
+        (defaultSnapshotRefresh && !refreshEnabled)) return;
+    let cancel: (() => void) | undefined;
+    const retryLoad = () => {
+      if (!retryFirstImage.current || snapshotLimit.current > Date.now()) return;
+      retryFirstImage.current = false;
+      setFailed(false);
+      setPlaybackStatus("connecting");
+      setPlaybackMessage("");
+      setRetry(value => value + 1);
+    };
+    const timer = window.setTimeout(() => {
+      if (!isOnline() || document.hidden) cancel = whenReady(retryLoad);
+      else retryLoad();
+    }, 4000);
+    return () => {
+      window.clearTimeout(timer);
+      cancel?.();
+    };
+  }, [imageFailures, failed, media, video, defaultSnapshotRefresh, refreshEnabled]);
+
+  useEffect(() => {
+    if (!refreshEnabled || video || !media) return;
     const period = refreshSeconds * 1000;
-    let due = Date.now() + period;
+    const backoff = Math.min(900_000, 30_000 * 2 ** Math.min(Math.max(imageFailures - 1, 0), 5));
+    let due = Date.now() + Math.max(period, backoff);
+    let interrupted = !isOnline();
     let timer: number;
+    const picture = pictureRef.current;
+    let visible = !compact || !picture || typeof IntersectionObserver === "undefined";
     const schedule = () => {
       clearTimeout(timer);
-      if (document.hidden) return;
+      if (!isOnline()) {
+        interrupted = true;
+        return;
+      }
+      if (document.hidden || !visible) return;
       const now = Date.now();
+      if (interrupted) due = now;
+      interrupted = false;
+      due = Math.max(due, snapshotLimit.current);
       if (now >= due) {
-        setSnapshotTick(now);
+        setFailed(false);
+        setSnapshotTick(last => Math.max(now, last + 1));
         due = now + period;
       }
       timer = window.setTimeout(schedule, Math.max(1, due - now));
     };
+    // Keep the loaded image. An entire interval (or many of them) can
+    // pass while editing another part of a wall. Catch up just once.
+    const observer = visible ? undefined : new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      schedule();
+    });
+    if (picture) observer?.observe(picture);
     schedule();
     document.addEventListener("visibilitychange", schedule);
+    window.addEventListener("offline", schedule);
+    window.addEventListener("online", schedule);
     return () => {
       window.clearTimeout(timer);
+      observer?.disconnect();
       document.removeEventListener("visibilitychange", schedule);
+      window.removeEventListener("offline", schedule);
+      window.removeEventListener("online", schedule);
     };
-  }, [refreshEnabled, video, media, failed, refreshSeconds]);
+  }, [refreshEnabled, video, media, imageFailures, refreshSeconds, compact]);
 
   useEffect(() => {
     if (!recording || compact) return;
@@ -517,6 +625,13 @@ function DirectCameraPlayer({
   useEffect(() => {
     const element = playerRef.current;
     if (!video || !media || !element || failed) return;
+    if (!isOnline() || document.hidden) return whenReady(() => setRetry(n => n + 1));
+    if (isHls && recovery.blocked()) {
+      setFailed(true);
+      setPlaybackStatus("unavailable");
+      setPlaybackMessage("The camera could not load.");
+      return;
+    }
     const player = element;
 
     const canPlayNative = Boolean(
@@ -526,13 +641,10 @@ function DirectCameraPlayer({
     // Do not download the MSE engine for snapshots, direct files or a
     // working native Safari session. Check the actual codec on import.
     const canUseHls = isHls && ("MediaSource" in window || "ManagedMediaSource" in window);
-    const preferNative =
-      canPlayNative &&
-      (!canUseHls || /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
-        (/Safari\//.test(navigator.userAgent) &&
-          !/Chrome|Chromium|Edg|OPR/.test(navigator.userAgent)) ||
-        "ManagedMediaSource" in window);
+    const preferNative = canPlayNative && nativeHlsFirst({
+      compact, mse: "MediaSource" in window, managed: "ManagedMediaSource" in window,
+      platform: navigator.platform, userAgent: navigator.userAgent, touchPoints: navigator.maxTouchPoints,
+    });
     type Transport = "native" | "hls" | "uncaptured";
     const transports: Transport[] = [];
     if (!isHls || preferNative) transports.push("native");
@@ -550,6 +662,8 @@ function DirectCameraPlayer({
     let stableSince = 0;
     let suspended = false;
     let resumePlayback = false;
+    let interrupted = false;
+    let loadOnPlay = false;
     let suspendTimer: number | undefined;
     let resumeTimer: number | undefined;
     let autoplayBlocked = false;
@@ -560,15 +674,22 @@ function DirectCameraPlayer({
     let inView = true;
     let pausedOffscreen = false;
     const hasNativeLiveWindow = nativeLiveWindow(verifiedContinuous);
-    const road = transport && transport !== "hls" && roadStream ? roadPlaylistWindow(media) : undefined;
+    const evidence = !transport || transport === "hls" ? undefined
+      : roadStream ? roadPlaylistWindow(media)
+      : verifiedContinuous ? studioPlaylistWindow(media) : undefined;
 
-    function fail(message: string, decodeFailure = false) {
+    function fail(message: string, decodeFailure = false, refused = false) {
       if (finished) return;
+      if ((!isOnline() || suspended) && recorderRef.current?.state !== "recording") {
+        interrupted = true;
+        suspend();
+        return;
+      }
       finished = true;
       setReady(false);
       if (recorderRef.current?.state === "recording") {
         stopRecording();
-      } else if (isHls && hasPlayed && !resumedLiveAttempt.current) {
+      } else if (!refused && isHls && hasPlayed && !resumedLiveAttempt.current) {
         resumedLiveAttempt.current = true;
         setPlaybackStatus("connecting");
         setPlaybackMessage("Reconnecting to the live camera…");
@@ -586,7 +707,7 @@ function DirectCameraPlayer({
         setPlaybackMessage("Waiting for a decodable video segment…");
         resumeTimer = window.setTimeout(() => setRetry(value => value + 1), 900);
         return;
-      } else if (transport && attempt + 1 < transports.length) {
+      } else if (!refused && transport && attempt + 1 < transports.length) {
         setPlaybackStatus("connecting");
         setPlaybackMessage("Trying another playback method…");
         setAttempt(attempt + 1);
@@ -600,7 +721,7 @@ function DirectCameraPlayer({
     }
 
     function showPlaying() {
-      if (finished || player.paused || player.readyState < 2 || !player.videoWidth) return;
+      if (finished || suspended || player.paused || player.readyState < 2 || !player.videoWidth) return;
       // A playing event can arrive with just one frame. Wait for progress
       // before calling the picture live, including after a stall.
       const method = counter.method;
@@ -623,12 +744,13 @@ function DirectCameraPlayer({
       hasPlayed = true;
       autoplayBlocked = false;
       if (frames !== undefined && isHls && transport !== "hls" && !liveManifest) {
-        if (hasNativeLiveWindow(player) || (!document.hidden && inView && road?.advancing())) {
+        if (hasNativeLiveWindow(player) || (!document.hidden && inView && evidence?.advancing())) {
           liveManifest = true;
-          road?.dispose();
+          evidence?.dispose();
         }
       }
       setReady(true);
+      if (liveManifest && frames !== undefined) recovery.live(Date.now() - stableSince > 30000);
       setHasLiveWindow(liveManifest === true && player.seekable.length > 0);
       setPlaybackMessage("");
       setPlaybackStatus(
@@ -641,6 +763,7 @@ function DirectCameraPlayer({
     }
 
     function play() {
+      if (suspended || finished || !isOnline() || document.hidden) return;
       void player.play().catch((error) => {
         if (finished || error?.name !== "NotAllowedError") return;
         autoplayBlocked = true;
@@ -656,6 +779,7 @@ function DirectCameraPlayer({
       updateMediaTime();
     }
     function onPause() {
+      if (suspended) return;
       if (!inView && !document.hidden && (!player.ended || liveManifest === true)) pausedOffscreen = true;
       if (!finished && hasPlayed) {
         setPlaybackStatus("paused");
@@ -663,7 +787,7 @@ function DirectCameraPlayer({
       }
     }
     function onWaiting() {
-      if (!finished && !player.paused) setPlaybackStatus("connecting");
+      if (!finished && !suspended && !player.paused) setPlaybackStatus("connecting");
     }
     function onEnded() {
       if (finished) return;
@@ -693,12 +817,14 @@ function DirectCameraPlayer({
     player.addEventListener("loadeddata", onLoaded);
     player.addEventListener("timeupdate", showPlaying);
     player.addEventListener("pause", onPause);
+    player.addEventListener("play", onPlay);
     player.addEventListener("waiting", onWaiting);
     player.addEventListener("ended", onEnded);
 
     if (transport === "hls") {
       void import("hls.js").then(({ default: Hls }) => {
         if (finished) return;
+        if (suspended || !isOnline()) { interrupted = true; suspend(); return; }
         if (!Hls.isSupported()) {
           fail("This browser cannot decode this stream.");
           return;
@@ -727,6 +853,10 @@ function DirectCameraPlayer({
                 maxNumRetry: 1,
                 retryDelayMs: 1000,
                 maxRetryDelayMs: 2000,
+                // Let the application inspect an operator's delay before
+                // the manifest loader can schedule another request.
+                shouldRetry: (_config, _count, _timeout, response, retry) =>
+                  response?.code !== 429 && response?.code !== 503 && retry,
               },
             },
           },
@@ -757,7 +887,32 @@ function DirectCameraPlayer({
         });
         hls.on(Hls.Events.MANIFEST_PARSED, play);
         hls.on(Hls.Events.ERROR, (_event, data) => {
-          if (!data.fatal || finished) return;
+          if (finished) return;
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR &&
+              recovery.interrupt(data, !autoplayBlocked && !recorderRef.current &&
+                (!hasPlayed || !player.paused || pausedOffscreen || (suspended && resumePlayback)))) {
+            finished = true;
+            if (recorderRef.current?.state === "recording") stopRecording();
+            hls?.stopLoad();
+            setReady(false);
+            setPlaybackStatus("unavailable");
+            setPlaybackMessage("The camera stream was interrupted.");
+            setFailed(true);
+            return;
+          }
+          if (!data.fatal) return;
+          if (data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR &&
+              [400, 401, 403, 404, 410, 451].includes(data.response?.code ?? 0)) {
+            // A denied or removed master playlist will not be restored by
+            // changing decoder. Keep the same-location snapshot available.
+            fail("The camera operator is not serving this stream.", false, true);
+            return;
+          }
+          if ((suspended || !isOnline()) && recorderRef.current?.state !== "recording") {
+            interrupted = true;
+            suspend();
+            return;
+          }
           if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRecoveryUsed &&
               (hasPlayed || data.details !== Hls.ErrorDetails.BUFFER_APPEND_ERROR)) {
             mediaRecoveryUsed = true;
@@ -780,7 +935,7 @@ function DirectCameraPlayer({
     }
 
     goLive.current = () => {
-      if (finished || liveManifest !== true || !player.seekable.length) return;
+      if (finished || suspended || player.seeking || liveManifest !== true || !player.seekable.length) return;
       const lastRange = player.seekable.length - 1;
       const start = player.seekable.start(lastRange);
       const end = player.seekable.end(lastRange);
@@ -792,51 +947,103 @@ function DirectCameraPlayer({
       play();
     };
 
+    function suspend() {
+      if (suspended || finished || recorderRef.current?.state === "recording") return;
+      // A browser pause and an intentional pause have different resume rules.
+      resumePlayback = !player.paused || ((pausedOffscreen || !hasPlayed) && !autoplayBlocked);
+      pausedOffscreen = false;
+      suspended = true;
+      if (!player.paused) player.pause();
+      hls?.stopLoad();
+      setPlaybackStatus("paused");
+    }
+    function onPlay() {
+      if (finished || suspended || !loadOnPlay) return;
+      loadOnPlay = false;
+      lastProgressAt = Date.now();
+      hls?.startLoad(-1);
+    }
+    function resumeVisible() {
+      // Native HLS can briefly report currentTime 0 while resuming an
+      // offscreen tile. A seek into the old range at that point can freeze
+      // the decoder. Let the native player resume at its own live edge.
+      // HLS.js handles stream latency and resynchronisation on startLoad.
+      lastTime = lastFrame = undefined;
+      lastProgressAt = Date.now();
+      setPlaybackStatus("connecting");
+      play();
+    }
+    function shouldRest() {
+      const safari = player as HTMLVideoElement & {
+        webkitPresentationMode?: string; webkitCurrentPlaybackTargetIsWireless?: boolean;
+      };
+      if (document.pictureInPictureElement === player || player.remote?.state === "connected" ||
+          safari.webkitPresentationMode === "picture-in-picture" || safari.webkitCurrentPlaybackTargetIsWireless)
+        return false;
+      return document.hidden || (compact && !inView && player.muted && !recorderRef.current);
+    }
     function visibilityChanged() {
       window.clearTimeout(suspendTimer);
-      if (document.hidden) {
-        suspendTimer = window.setTimeout(() => {
-          if (!document.hidden || finished || recorderRef.current?.state === "recording") return;
-          if (suspended) return;
-          // Pausing <video> alone does not stop live playlist downloads.
-          // Remember user intent before suspending the streaming engine.
-          resumePlayback = !player.paused;
-          suspended = true;
-          if (resumePlayback) player.pause();
-          hls?.stopLoad();
+      suspendTimer = undefined;
+      if (finished) return;
+      if (!isOnline()) {
+        interrupted = true;
+        suspend();
+      } else if (shouldRest()) {
+        if (!suspended) suspendTimer = window.setTimeout(() => {
+          suspendTimer = undefined;
+          if (shouldRest()) suspend();
         }, 8000);
-      } else if (suspended && !finished) {
+      } else if (suspended) {
         suspended = false;
         lastProgressAt = Date.now();
-        hls?.startLoad(-1);
-        if (resumePlayback) {
-          play();
-          goLive.current?.();
+        lastTime = lastFrame = undefined;
+        if (!resumePlayback) {
+          loadOnPlay = true;
+          interrupted = false;
+          return;
         }
+        setPlaybackStatus("connecting");
+        if (interrupted) {
+          // A disconnected MediaSource may have lost its playlist. Restart
+          // only an active stream, then require frame progression again.
+          finished = true;
+          setRetry(value => value + 1);
+          return;
+        }
+        hls?.startLoad(-1);
+        resumeVisible();
       }
     }
     document.addEventListener("visibilitychange", visibilityChanged);
+    window.addEventListener("offline", visibilityChanged);
+    window.addEventListener("online", visibilityChanged);
+    const outputEvents = ["volumechange", "enterpictureinpicture", "leavepictureinpicture",
+      "webkitpresentationmodechanged", "webkitcurrentplaybacktargetiswirelesschanged"];
+    for (const event of outputEvents) player.addEventListener(event, visibilityChanged);
     if (document.hidden) visibilityChanged();
     // WebKit can suspend an offscreen video inside a scrollable wall. Allow
     // decoding to resume when that tile is revealed instead of timing out.
     const visibility = compact && typeof IntersectionObserver !== "undefined"
       ? new IntersectionObserver(([entry]) => {
-          if (finished) return;
-          const wasVisible = inView;
+          if (finished || inView === entry.isIntersecting) return;
+          const resting = suspended;
           inView = entry.isIntersecting;
-          if (inView && !wasVisible) {
+          visibilityChanged();
+          if (inView && !resting && !suspended) {
             lastProgressAt = Date.now();
             if (!document.hidden && !autoplayBlocked && (pausedOffscreen || !hasPlayed)) {
               pausedOffscreen = false;
-              play();
-              goLive.current?.();
+              resumeVisible();
             }
           }
         }) : undefined;
     visibility?.observe(player);
     // Some streams stop supplying data without firing a media error.
     const watchdog = window.setInterval(() => {
-          if (finished) return;
+          if (finished || suspended) return;
+          // A recording can finish with its tile still outside the wall.
+          if (!inView && suspendTimer === undefined && shouldRest()) visibilityChanged();
           const now = Date.now();
           if (
             document.hidden ||
@@ -867,16 +1074,20 @@ function DirectCameraPlayer({
       finished = true;
       goLive.current = null;
       counter.dispose();
-      road?.dispose();
+      evidence?.dispose();
       visibility?.disconnect();
       window.clearInterval(watchdog);
       window.clearTimeout(suspendTimer);
       window.clearTimeout(resumeTimer);
       document.removeEventListener("visibilitychange", visibilityChanged);
+      window.removeEventListener("offline", visibilityChanged);
+      window.removeEventListener("online", visibilityChanged);
+      for (const event of outputEvents) player.removeEventListener(event, visibilityChanged);
       player.removeEventListener("error", onError);
       player.removeEventListener("loadeddata", onLoaded);
       player.removeEventListener("timeupdate", showPlaying);
       player.removeEventListener("pause", onPause);
+      player.removeEventListener("play", onPlay);
       player.removeEventListener("waiting", onWaiting);
       player.removeEventListener("ended", onEnded);
       hls?.destroy();
@@ -887,6 +1098,11 @@ function DirectCameraPlayer({
   }, [media, video, isHls, verifiedContinuous, roadStream, retry, attempt, failed, compact]);
 
   function reconnect() {
+    if (isHls) recovery.reset();
+    if (!video && snapshotLimit.current > Date.now()) {
+      setPlaybackMessage("The camera operator asked us to wait before retrying.");
+      return;
+    }
     setFailed(false);
     setPlaybackStatus("connecting");
     setPlaybackMessage("");
@@ -1018,6 +1234,13 @@ function DirectCameraPlayer({
     recorder.stop();
   }
 
+  const wait = video ? recovery.wait : undefined;
+  const retryAt = wait ? new Date(wait.until).toISOString().slice(11, 19) + " UTC" : "";
+  const waitMessage = wait && (
+    wait.auto
+      ? `${wait.operator ? "The operator asked us to wait." : "Stream interrupted."} Retrying after ${retryAt} while visible.`
+      : `The operator asked us to wait until ${retryAt}. Retry manually after that.`
+  );
   return (
     <div
       className={`tw-camera-player ${compact ? "compact" : ""}`}
@@ -1025,23 +1248,26 @@ function DirectCameraPlayer({
     >
       <div className="tw-camera-playback-heading">
         <span
-          className={`tw-camera-playback-status ${playbackStatus}`}
+          className={`tw-camera-playback-status ${shownStatus}`}
           role="status"
         >
           <i />
-          {statusLabels[playbackStatus]}
+          {statusLabels[shownStatus]}
         </span>
         <span>
           {mediaType === "clip"
             ? "PERIODIC CLIP"
             : mediaType === "hls"
               ? "STREAM"
+              : shownStatus === "staleSnapshot"
+                ? "LAST IMAGE"
               : mediaType === "snapshot"
                 ? "IMAGE"
                 : "VIDEO"}
         </span>
       </div>
       <div
+        ref={pictureRef}
         className={`tw-camera-picture ${media && !failed ? "" : "tw-camera-picture-unavailable"}`}
       >
         {media && !failed ? (
@@ -1066,11 +1292,11 @@ function DirectCameraPlayer({
           <div className="tw-camera-source">
             <CameraIcon size={25} />
             <span>
-              {failed ? "Feed unavailable" : "Open the official camera"}
+              {wait?.auto ? "Retry scheduled" : failed ? "Feed unavailable" : "Open the official camera"}
             </span>
             <p>
               {failed
-                ? playbackMessage || "The camera could not load."
+                ? waitMessage || playbackMessage || "The camera could not load."
                 : "This provider publishes its camera on an external page."}
             </p>
             {link && (
@@ -1088,9 +1314,14 @@ function DirectCameraPlayer({
                 <CameraIcon size={12} /> Use snapshot instead
               </button>
             )}
-            {media && failed && (
+            {wait?.auto ? (
+              <button className="tw-camera-retry" type="button" onClick={recovery.cancel}>
+                Cancel retry
+              </button>
+            ) : media && failed && (
               <button
                 className="tw-camera-retry"
+                disabled={!online || wait?.operator}
                 onClick={reconnect}
               >
                 <RefreshCw size={11} /> Retry feed
@@ -1127,6 +1358,7 @@ function DirectCameraPlayer({
               <button
                 className="tw-camera-record-start"
                 disabled={
+                  !online ||
                   !recordingSupported ||
                   !ready ||
                   !useCors ||
@@ -1145,6 +1377,7 @@ function DirectCameraPlayer({
                 className="tw-camera-reconnect"
                 type="button"
                 disabled={
+                  !online ||
                   recording ||
                   starting ||
                   finishing ||
@@ -1158,7 +1391,7 @@ function DirectCameraPlayer({
             {isHls && !failed && (
               <button
                 className="tw-camera-reconnect"
-                disabled={recording || starting || finishing}
+                disabled={!online || recording || starting || finishing}
                 onClick={reconnect}
               >
                 <RefreshCw size={13} /> Reconnect
@@ -1181,9 +1414,10 @@ function DirectCameraPlayer({
       {snapshotFallback && (
         <div className="tw-camera-source-switch">
           <button
-            disabled={recording || starting || finishing}
+            disabled={recording || starting || finishing || (fallbackSnapshot && recovery.wait?.operator)}
             onClick={() => {
               if (fallbackSnapshot) {
+                recovery.reset();
                 setFallbackSnapshot(false);
                 reconnect();
               } else showSnapshotFallback();
@@ -1222,7 +1456,11 @@ function DirectCameraPlayer({
               ? `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${mediaTimeLabel(sourceTime)}`
               : "Provider frame time unavailable."}
         </span>
-        {!failed && playbackMessage && (
+        {!online && <span className="tw-camera-playback-message">
+          {video ? "Waiting for a connection." : snapshot.base === mediaBase
+            ? "Showing the last loaded snapshot." : "Waiting for a connection."}
+        </span>}
+        {online && !failed && playbackMessage && (
           <span className="tw-camera-playback-message">{playbackMessage}</span>
         )}
         {catalogTime && mediaTimeLabel(catalogTime) && (
@@ -1236,7 +1474,7 @@ function DirectCameraPlayer({
           </small>
         )}
       </div>
-      {media && !video && !failed && (
+      {media && !video && (!failed || refreshEnabled) && (
         <div className="tw-camera-controls">
           <label className="tw-camera-refresh">
             <input
@@ -1244,7 +1482,10 @@ function DirectCameraPlayer({
               checked={refreshEnabled}
               onChange={(event) => {
                 setRefreshEnabled(event.target.checked);
-                if (event.target.checked) setSnapshotTick(Date.now());
+                if (event.target.checked && snapshotLimit.current <= Date.now()) {
+                  setFailed(false);
+                  setSnapshotTick(last => Math.max(Date.now(), last + 1));
+                }
               }}
             />
             <RefreshCw size={12} />

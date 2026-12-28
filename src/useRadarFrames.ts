@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { isOnline, useOnline } from "./useOnline";
 import { fetchRadarFrames, radarRefreshMs, type RadarFrame } from "./radarFrames.js";
 
 export function useRadarFrames(enabled: boolean, attempt = 0, paused = false) {
+  const connected = useOnline();
   const [frames, setFrames] = useState<RadarFrame[]>([]);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -12,7 +14,7 @@ export function useRadarFrames(enabled: boolean, attempt = 0, paused = false) {
     wake.current();
   }, [paused]);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !connected) return;
     let controller: AbortController | undefined;
     let timer: number | undefined;
     let due = 0;
@@ -22,7 +24,7 @@ export function useRadarFrames(enabled: boolean, attempt = 0, paused = false) {
     // updates are paused. A hidden page waits until visible for either.
     function schedule() {
       window.clearTimeout(timer);
-      if (!active || controller || document.hidden || (stopped.current && due)) return;
+      if (!active || controller || document.hidden || !isOnline() || (stopped.current && due)) return;
       const delay = due - Date.now();
       if (delay > 0) timer = window.setTimeout(schedule, delay);
       else void load();
@@ -56,27 +58,21 @@ export function useRadarFrames(enabled: boolean, attempt = 0, paused = false) {
         }
       }
     }
-    function online() {
-      if (failures && !stopped.current) due = Date.now();
-      schedule();
-    }
     wake.current = schedule;
     schedule();
     document.addEventListener("visibilitychange", schedule);
-    window.addEventListener("online", online);
     return () => {
       active = false;
       wake.current = () => {};
       controller?.abort();
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", schedule);
-      window.removeEventListener("online", online);
     };
-  }, [enabled, attempt]);
+  }, [enabled, attempt, connected]);
 
   return {
     frames,
-    loading: enabled && loading,
-    unavailable: enabled && unavailable,
+    loading: enabled && connected && loading,
+    unavailable: enabled && (!connected || unavailable),
   };
 }

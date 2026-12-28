@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FeedResult } from "./types";
 import { requestFeed } from "./feedRequest.js";
-import { retryDelayMs } from "./feed-state.js";
+import { olderSnapshot, retryDelayMs } from "./feed-state.js";
+import { isOnline, useOnline } from "./useOnline";
 
 export type Report<T = FeedResult> = {
   data?: T;
@@ -19,10 +20,12 @@ export function useReport<T = FeedResult>(
   { paused = false, interval = 300_000 }: { paused?: boolean; interval?: number } = {},
 ): Report<T> {
   const [state, setState] = useState<State<T>>();
+  const online = useOnline();
+  const lastGood = useRef<{ key: string; result: T } | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const cooldowns = useRef(new Map<string, number>());
   const refresh = useCallback(() => {
-    if (!address || (cooldowns.current.get(address) || 0) > Date.now()) return;
+    if (!address || !isOnline() || (cooldowns.current.get(address) || 0) > Date.now()) return;
     setAttempt(count => count + 1);
   }, [address]);
   const pausedRef = useRef(paused);
@@ -34,6 +37,7 @@ export function useReport<T = FeedResult>(
     if (!paused) resumeRef.current?.();
   }, [paused]);
   useEffect(() => {
+    if (lastGood.current?.key !== address) lastGood.current = undefined;
     if (!address) {
       setState(undefined);
       return;
@@ -56,7 +60,7 @@ export function useReport<T = FeedResult>(
     let failures = 0;
     let initial = true;
     async function load() {
-      if (disposed || active || document.hidden || (!initial && pausedRef.current)) return;
+      if (disposed || active || document.hidden || !isOnline() || (!initial && pausedRef.current)) return;
       if (Date.now() < due) {
         clearTimeout(timer);
         timer = window.setTimeout(load, Math.max(1, due - Date.now()));
@@ -74,7 +78,7 @@ export function useReport<T = FeedResult>(
       try {
         const { result, response } = await requestFeed(key, { signal: request.signal });
         if (disposed || request.signal.aborted) return;
-        if (!response.ok || result.status === "unavailable" ||
+        if (!response.ok || result.status === "unavailable" || result.stale ||
             (Array.isArray(result.items) && !result.items.length)) {
           retryAfter = retryDelayMs(response.headers.get("Retry-After"));
           if (retryAfter) {
@@ -82,8 +86,11 @@ export function useReport<T = FeedResult>(
             cooldowns.current.set(key, until);
             releaseLimit(until);
           }
-          throw new Error(result.error || "No report is available.");
+          throw new Error(result.error || (result.stale ? "The provider returned a stale report." : "No report is available."));
         }
+        if (olderSnapshot(lastGood.current?.result, result))
+          throw new Error("The provider returned an older report. Waiting for a newer update.");
+        lastGood.current = { key, result };
         failures = 0;
         cooldowns.current.delete(key);
         if (result.partial || result.warnings?.length) delay = Math.min(interval, 60_000);
@@ -98,6 +105,7 @@ export function useReport<T = FeedResult>(
           retryAt: cooldowns.current.get(key),
         }));
       } finally {
+        if (active !== request) return;
         active = undefined;
         if (!disposed) {
           due = Date.now() + delay;
@@ -106,10 +114,21 @@ export function useReport<T = FeedResult>(
       }
     }
     function resume() {
-      if (!document.hidden && Date.now() >= due) void load();
+      clearTimeout(timer);
+      if (document.hidden || !isOnline()) {
+        if (active) {
+          active.abort();
+          active = undefined;
+        }
+        setState(old => old?.address === key ? {
+          ...old, loading: false, error: isOnline() ? old.error : "Offline. Waiting for a connection.",
+        } : old);
+        return;
+      }
+      void load();
     }
-    function online() {
-      if (failures) due = cooldowns.current.get(key) ?? 0;
+    function reconnect() {
+      due = cooldowns.current.get(key) ?? 0;
       resume();
     }
     resumeRef.current = resume;
@@ -117,9 +136,11 @@ export function useReport<T = FeedResult>(
       releaseLimit(due);
       setState({ address: key, loading: false, error: "Provider rate limit.", retryAt: due });
       timer = window.setTimeout(load, due - Date.now());
-    } else void load();
+    } else queueMicrotask(() => { if (!disposed) void load(); });
     document.addEventListener("visibilitychange", resume);
-    window.addEventListener("online", online);
+    window.addEventListener("offline", resume);
+    window.addEventListener("online", reconnect);
+    window.addEventListener("pageshow", resume);
     return () => {
       disposed = true;
       resumeRef.current = undefined;
@@ -127,9 +148,15 @@ export function useReport<T = FeedResult>(
       clearTimeout(timer);
       clearTimeout(release);
       document.removeEventListener("visibilitychange", resume);
-      window.removeEventListener("online", online);
+      window.removeEventListener("offline", resume);
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("pageshow", resume);
     };
   }, [address, attempt, interval]);
+  if (address && !online) return {
+    loading: false, refresh, data: state?.address === address ? state.data : undefined,
+    error: "Offline. Waiting for a connection.",
+  };
   if (!state || state.address !== address) return { loading: !!address, refresh };
   const error = state.retryAt
     ? `${state.error} Retry available at ${new Date(state.retryAt).toLocaleTimeString()}.` : state.error;

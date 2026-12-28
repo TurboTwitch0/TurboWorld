@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from "react";
+import { isOnline, useOnline } from "./useOnline";
+import { nextFeedAttempt, retryDelayMs } from "./feed-state.js";
 import { requestFeed } from "./feedRequest.js";
 import {
-  acceptsSatellitePosition,
+  satelliteItem,
+  orbitUpdate,
   orbitFreshnessMs,
   readSatelliteOrbit,
-  readSatellitePosition,
   satelliteFreshnessMs,
   satelliteOrbitIsFresh,
   satellitePositionState,
   satellitePositionTime,
   type OrbitPoint,
+  type OrbitReport,
 } from "./satellitePosition.js";
 import type { FeedResult, Observation } from "./types";
 
-const refreshEveryMs = 8000;
 const refreshOrbitEveryMs = 60_000;
-type PositionReport = { position: Observation; sourceUrl?: string };
 type TrackingState =
   | ReturnType<typeof satellitePositionState>
   | "idle"
@@ -43,131 +44,113 @@ export type SatelliteTracking = {
     | "unavailable";
 };
 
-function readPositionReport(result: FeedResult): PositionReport | undefined {
-  const position = readSatellitePosition(result);
-  return position && { position, sourceUrl: result.sourceUrl };
-}
-
-const acceptsPositionReport = (
-  prior: PositionReport | undefined,
-  report: PositionReport,
-) => acceptsSatellitePosition(prior?.position, report.position);
-
-function useSpaceFeed<T>(
-  active: boolean,
-  kind: "iss" | "issOrbit",
-  intervalMs: number,
-  read: (result: FeedResult) => T | undefined,
-  accept?: (prior: T | undefined, report: T) => boolean,
-) {
-  const [record, setRecord] = useState<T>();
+// Only the orbital forecast is exclusive to the globe. Keep its model
+// points separate from the shared station observations and their history.
+function useOrbitFeed(active: boolean) {
+  const [record, setRecord] = useState<OrbitReport>();
   const [failed, setFailed] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(Date.now);
-  const retry = useRef<() => void>(() => {});
   const retryAfter = useRef(0);
 
+  const online = useOnline();
+  const previous = useRef<OrbitReport | undefined>(undefined);
   useEffect(() => {
-    if (!active) return;
+    if (!active || !online) return;
     let controller: AbortController | undefined;
-    async function load() {
-      if (controller || document.hidden || Date.now() < retryAfter.current)
+    let timer: number | undefined;
+    let due = 0;
+    let failures = 0;
+    function schedule() {
+      clearTimeout(timer);
+      if (document.hidden || !isOnline()) {
+        controller?.abort();
+        controller = undefined;
         return;
+      }
+      if (controller) return;
+      const delay = Math.max(due, retryAfter.current) - Date.now();
+      if (delay > 0) timer = window.setTimeout(schedule, delay);
+      else void load();
+    }
+    async function load() {
+      const started = Date.now();
       const pending = new AbortController();
       controller = pending;
-      setRefreshing(true);
       try {
         const { response, result } = await requestFeed(
-          `/api/feed?kind=${kind}`,
-          {
-            signal: pending.signal,
-            timeoutMs: 10000,
-            cache: "no-store",
-          },
+          "/api/feed?kind=issOrbit",
+          { signal: pending.signal, timeoutMs: 10000, cache: "no-store" },
         );
         if (pending.signal.aborted) return;
-        const retryHeader = response.headers.get("Retry-After");
-        if (
-          retryHeader &&
-          (response.status === 429 || response.status === 503)
-        ) {
-          const seconds = Number(retryHeader);
-          const target = Number.isFinite(seconds)
-            ? Date.now() + seconds * 1000
-            : Date.parse(retryHeader);
-          if (Number.isFinite(target))
-            retryAfter.current = Math.min(target, Date.now() + 3_600_000);
+        if (response.status === 429 || response.status === 503)
+          retryAfter.current = Date.now() + retryDelayMs(response.headers.get("Retry-After"));
+        const report = response.ok && !result.stale && result.status !== "unavailable"
+          ? readSatelliteOrbit(result as FeedResult) : undefined;
+        if (!report) throw new Error("No current orbital forecast.");
+        const change = orbitUpdate(previous.current, report);
+        if (change === "rejected") throw new Error("Older orbital forecast.");
+        if (change === "new") {
+          previous.current = report;
+          setRecord(report);
         }
-        const report = read(result as FeedResult);
-        if (!report) {
-          setFailed(true);
-          return;
-        }
-        setRecord((prior) =>
-          !accept || accept(prior, report) ? report : prior,
-        );
+        failures = 0;
         setFailed(false);
       } catch {
-        if (!pending.signal.aborted) setFailed(true);
-      } finally {
-        controller = undefined;
         if (!pending.signal.aborted) {
-          setNow(Date.now());
-          setRefreshing(false);
+          failures++;
+          setFailed(true);
+        }
+      } finally {
+        if (!pending.signal.aborted) {
+          controller = undefined;
+          const finished = Date.now();
+          setNow(finished);
+          due = nextFeedAttempt({ started, finished, interval: refreshOrbitEveryMs, failures, retryAfter: retryAfter.current });
+          schedule();
         }
       }
     }
-
-    function refresh() {
-      void load();
+    function resume() {
+      if (!document.hidden) setNow(Date.now());
+      schedule();
     }
-    retry.current = refresh;
-    refresh();
-    const interval = window.setInterval(refresh, intervalMs);
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("online", refresh);
+    let stopped = false;
+    queueMicrotask(() => { if (!stopped) resume(); });
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", resume);
     return () => {
+      stopped = true;
       controller?.abort();
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("online", refresh);
-      retry.current = () => {};
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("pageshow", resume);
     };
-  }, [accept, active, intervalMs, kind, read]);
+  }, [active, online]);
 
   return {
     record,
-    failed,
+    failed: failed || !online,
     now,
-    refreshing: active && refreshing,
-    refresh: () => retry.current(),
   };
 }
 
 export function useSatelliteTracking(
   available: boolean,
   paused: boolean,
+  station: FeedResult | undefined,
+  refreshStation: () => Promise<unknown>,
 ): SatelliteTracking {
   const [enabled, setEnabled] = useState(true);
   const [orbitEnabled, setOrbitEnabled] = useState(false);
   const [expiryTime, setExpiryTime] = useState(0);
   const showPosition = available && enabled;
   const showOrbit = showPosition && orbitEnabled;
-  const active = showPosition && !paused;
-  const position = useSpaceFeed(
-    active,
-    "iss",
-    refreshEveryMs,
-    readPositionReport,
-    acceptsPositionReport,
-  );
-  const orbit = useSpaceFeed(
-    showOrbit && !paused,
-    "issOrbit",
-    refreshOrbitEveryMs,
-    readSatelliteOrbit,
-  );
-  const timestamp = satellitePositionTime(position.record?.position);
+  const online = useOnline();
+  const [refreshing, setRefreshing] = useState(false);
+  const position = satelliteItem(station);
+  const failed = !online || !!station && (station.stale || station.status !== "live" || !position);
+  const orbit = useOrbitFeed(showOrbit && !paused);
+  const timestamp = satellitePositionTime(position);
   const orbitStart = orbit.record?.start;
   const orbitExpiry =
     showOrbit && orbitStart !== undefined
@@ -191,7 +174,7 @@ export function useSatelliteTracking(
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [orbitExpiry, showPosition, timestamp]);
 
-  const now = Math.max(position.now, orbit.now, expiryTime);
+  const now = Math.max(Date.now(), orbit.now, expiryTime);
   const orbitCurrent = showOrbit && satelliteOrbitIsFresh(orbit.record, now);
   const orbitState = !showOrbit
     ? "idle"
@@ -206,8 +189,8 @@ export function useSatelliteTracking(
           : "loading";
 
   return {
-    position: showPosition ? position.record?.position : undefined,
-    sourceUrl: position.record?.sourceUrl,
+    position: showPosition ? position : undefined,
+    sourceUrl: station?.sourceUrl,
     enabled,
     setEnabled,
     state:
@@ -215,13 +198,13 @@ export function useSatelliteTracking(
         ? "idle"
         : paused
           ? "paused"
-          : satellitePositionState(
-              position.record?.position,
-              position.failed,
-              now,
-            ),
-    refreshing: position.refreshing,
-    refresh: position.refresh,
+          : satellitePositionState(position, failed, now),
+    refreshing: showPosition && !paused && online && (refreshing || !station),
+    refresh: async () => {
+      if (!showPosition || paused || !online || refreshing) return;
+      setRefreshing(true);
+      try { await refreshStation(); } finally { setRefreshing(false); }
+    },
     orbitEnabled,
     setOrbitEnabled,
     orbitPath: orbitCurrent ? orbit.record?.path : undefined,

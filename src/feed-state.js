@@ -26,6 +26,16 @@ export function missedRefresh(feed, period, now) {
   return Number.isFinite(stamp) && now - stamp > 2 * period + 10_000;
 }
 
+/** Do not let an older cached snapshot replace a newer result for the same address.
+ * The source clock can lag the fetch clock, so compare only matching clocks. */
+export function olderSnapshot(previous, incoming) {
+  if (!previous || !incoming) return false;
+  const stamp = value => typeof value === 'number' ? value : Date.parse(value);
+  if (stamp(incoming.updatedAt) < stamp(previous.updatedAt)) return true;
+  return previous.provider === incoming.provider && previous.source === incoming.source &&
+    stamp(incoming.providerUpdatedAt) < stamp(previous.providerUpdatedAt);
+}
+
 /** Preserve last-good data only when it belongs to the same requested region. */
 export function mergeFeedResult(previous, incoming) {
   if (!previous?.items?.length) return incoming;
@@ -34,7 +44,7 @@ export function mergeFeedResult(previous, incoming) {
   const priorTime = Date.parse(previous.updatedAt);
   const cachedTime = Date.parse(incoming.updatedAt);
   if (incoming.status !== 'unavailable') {
-    if (!(cachedTime < priorTime)) return incoming;
+    if (!olderSnapshot(previous, incoming)) return incoming;
     return {
       ...previous, status: 'unavailable', stale: true,
       error: 'The provider returned an older snapshot. Waiting for a newer update.',
@@ -42,6 +52,7 @@ export function mergeFeedResult(previous, incoming) {
     };
   }
   const current = incoming.stale === true && incoming.items?.length &&
+    !olderSnapshot(previous, incoming) &&
     Number.isFinite(cachedTime) && (!Number.isFinite(priorTime) || cachedTime > priorTime)
     ? incoming : previous;
   return {

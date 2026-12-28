@@ -865,12 +865,13 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           canvas.removeEventListener("pointerleave", dismissHover);
           canvas.removeEventListener("pointerdown", startPointer);
         };
-        let lastCameraEmit = 0;
+        let lastCameraEmit = -Infinity;
         viewer.camera.changed.addEventListener(() => {
           cameraMarkersDirty = true;
           if (!hoverLabel.current?.hidden) dismissHover();
-          if (Date.now() - lastCameraEmit < 500) return;
-          lastCameraEmit = Date.now();
+          const elapsed = performance.now();
+          if (elapsed - lastCameraEmit < 500) return;
+          lastCameraEmit = elapsed;
           latest.current.onViewChange?.(viewOf(viewer));
         });
         stopMoveStart = viewer.camera.moveStart.addEventListener(() => {
@@ -937,7 +938,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         const selectedLabel = new Cesium.ConstantProperty("");
         if (selectedModel.current.entity.label)
           selectedModel.current.entity.label.text = selectedLabel;
-        let lastTickDiagnostic = 0;
+        let lastTickDiagnostic = -Infinity;
         let lastModelSelection = -Infinity;
         let mesh: Cesium.Model | undefined;
         let nextMeshCheck = 0;
@@ -1097,7 +1098,10 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         updateMotion = () => {
           if (document.hidden || viewer.isDestroyed()) return;
           navigation.current?.tick();
+          // Reports use UTC. Renderer intervals must keep advancing across
+          // device clock corrections and while reviewing a fixed timestamp.
           const now = Date.now();
+          const elapsed = performance.now();
           // In a near-vertical regional view the entire atmosphere shell is
           // occluded. Skip its 256 × 256 mesh until the horizon can appear.
           const sky = viewer.scene.skyAtmosphere;
@@ -1107,7 +1111,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           }
           const { selectedId, mode } = latest.current;
           if (reduceTerrain && monitorTerrain(
-            performance.now(),
+            elapsed,
             (latest.current.quality ?? "auto") === "auto" &&
               !usesWholeEarth(latest.current.referenceRoute),
             cameraMoving || mode !== "orbit",
@@ -1151,7 +1155,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             }
           }
           const updateLayout = selectionChanged || modeChanged ||
-            now - lastDensityUpdate >= (cameraMoving ? 150 : 250);
+            elapsed - lastDensityUpdate >= (cameraMoving ? 150 : 250);
           for (const [id, marker] of aircraftMarkers.current) {
             if (!updateLayout && id !== selectedId && !visibleAircraft.has(id)) continue;
             const track = tracks.current.get(id);
@@ -1190,7 +1194,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             }
           }
           if (updateLayout) {
-            lastDensityUpdate = now;
+            lastDensityUpdate = elapsed;
             if (cameraMarkersDirty || cameraMoving || selectionChanged || modeChanged) {
               cameraMarkersDirty = false;
               if (updateCameraClusters(selectedId)) changed = true;
@@ -1212,9 +1216,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           }
           if (
             !adaptiveModel &&
-            (selectionChanged || now - lastModelSelection >= 1000)
+            (selectionChanged || elapsed - lastModelSelection >= 1000)
           ) {
-            lastModelSelection = now;
+            lastModelSelection = elapsed;
             const candidates: { id: string; distance: number }[] = [];
             for (const [id, marker] of aircraftMarkers.current) {
               if (id === selectedId || !visibleAircraft.has(id) || !marker.sample?.height ||
@@ -1258,9 +1262,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           const changingType = Boolean(selectedModel.current?.rotorcraft) !== isRotorcraft(selected?.observation);
           if (mesh?.isDestroyed() || changingType) mesh = undefined;
           if (!adaptiveModel && mode === "follow" && !changingType && !mesh &&
-              selectedModel.current && now >= nextMeshCheck) {
+              selectedModel.current && elapsed >= nextMeshCheck) {
             mesh = aircraftMesh(viewer.scene.primitives, selectedModel.current.entity);
-            nextMeshCheck = now + 200;
+            nextMeshCheck = elapsed + 200;
           }
           const showSelectedIcon = mode === "orbit" ||
             (mode === "follow" && (!mesh?.ready || !mesh.show ||
@@ -1355,8 +1359,8 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           }
           sizeChanged = false;
           if (changed || renderModelChanges) viewer.scene.requestRender();
-          if (host.current && now - lastTickDiagnostic >= 500) {
-            lastTickDiagnostic = now;
+          if (host.current && elapsed - lastTickDiagnostic >= 500) {
+            lastTickDiagnostic = elapsed;
             const { dataset } = host.current;
             dataset.renderCount = String(renderCount);
             dataset.view = JSON.stringify(viewOf(viewer));

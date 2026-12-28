@@ -33,7 +33,10 @@ _script = """(data => {
       options.signal.addEventListener('abort', () => {window.cancelled = true;});
       await new Promise(resolve => {window.releaseReference = resolve;});
     }
+    if (window.failReference === "limited") return Response.json({items: [], status: 'unavailable'},
+      {status:429, headers:{"Retry-After":"90"}});
     if (window.failReference) return Response.json({items: [], status: 'unavailable'}, {status: 503});
+    if (window.noReference) return Response.json({...data.routes[q],route:null});
     return Response.json(data.routes[q]);
   };
 })(%s)"""

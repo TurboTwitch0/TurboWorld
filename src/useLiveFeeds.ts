@@ -1,9 +1,20 @@
 import { pollInterval } from "../lib/feedTiming.js";
+import { isOnline, useOnline } from "./useOnline";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FeedResult } from "./types";
 import { requestFeed } from "./feedRequest.js";
+import { stationResult } from "./satellitePosition.js";
+import { confirmsFollowScan, followScan } from "./automaticFlightScan.js";
 import { mergeFeedResult, nextFeedAttempt, sameFeedCenter, retryDelayMs, missedRefresh } from "./feed-state.js";
 type Center = { lat: number; lon: number };
+type View = {
+  atlasVisible: boolean;
+  showVessels: boolean;
+  globeCameras: boolean;
+  globeStation: boolean;
+  followedId: () => string | null | undefined;
+  moveScan: (area: Center & { name:string }) => void;
+};
 type Task = { key: string; kind: string; region?: string };
 const FLIGHTS: Task = { key: "flights", kind: "flights" };
 const SHIPS: Task = { key: "ships", kind: "ships" };
@@ -21,6 +32,7 @@ const CATALOG: Task[] = [{ key: "events", kind: "events" }, ...CAMERA_CATALOGS];
 const ALL = [...FAST, ...REGIONAL_AND_WORLD, ...CATALOG];
 const GLOBE = [FLIGHTS];
 const GLOBE_CAMERAS = [FLIGHTS, ...CAMERA_CATALOGS];
+const GLOBE_SPACE_CAMERAS = [...FAST, ...CAMERA_CATALOGS];
 const WITH_MARINE = [...ALL, SHIPS];
 function interval(task: Task) {
   return pollInterval(task.kind);
@@ -38,12 +50,13 @@ function addressFor(task: Task, area: Center) {
 export function useLiveFeeds(
   center: Center,
   paused: boolean,
-  atlasVisible = true,
-  showVessels = false,
-  globeCameras = false,
+  { atlasVisible, showVessels, globeCameras, globeStation, followedId, moveScan }: View,
 ) {
+  const online = useOnline();
   const enabledTasks = showVessels && atlasVisible ? WITH_MARINE : ALL;
-  const scheduledTasks = atlasVisible ? enabledTasks : globeCameras ? GLOBE_CAMERAS : GLOBE;
+  const globeTasks = globeStation ? (globeCameras ? GLOBE_SPACE_CAMERAS : FAST)
+    : (globeCameras ? GLOBE_CAMERAS : GLOBE);
+  const scheduledTasks = atlasVisible ? enabledTasks : globeTasks;
   const [received, setFeeds] = useState<Record<string, FeedResult>>({});
   const [resumed, setResumed] = useState(0);
   // Filter before the next effect or network response can run. All consumers
@@ -57,23 +70,23 @@ export function useLiveFeeds(
       if (hideRegion) delete scoped.flights;
       if (hideShips) delete scoped.ships;
     }
-    if (!paused) {
+    if (!paused || !online) {
       const now = Date.now();
       for (const task of enabledTasks) {
         const feed = scoped[task.key];
-        if (feed && missedRefresh(feed, interval(task), now)) {
+        if (feed && !feed.stale && (!online || missedRefresh(feed, interval(task), now))) {
           if (scoped === received) scoped = { ...received };
           scoped[task.key] = { ...feed, stale: true };
         }
       }
     }
     return scoped;
-  }, [received, center.lat, center.lon, enabledTasks, atlasVisible, paused, resumed]);
+  }, [received, center.lat, center.lon, enabledTasks, atlasVisible, paused, resumed, online]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const manualRefreshCount = useRef(0);
-  const latest = useRef({ center, paused });
-  latest.current = { center, paused };
+  const latest = useRef({ center, paused, followedId, moveScan, flights:feeds.flights });
+  latest.current = { center, paused, followedId, moveScan, flights:feeds.flights };
   const requests = useRef(
     new Map<
       string,
@@ -96,7 +109,9 @@ export function useLiveFeeds(
       setFeeds((previous) => {
         const next = { ...previous };
         for (const [name, incoming] of Object.entries(values)) {
-          next[name] = mergeFeedResult(previous[name], incoming);
+          const checked = name === "iss" ? stationResult(previous[name], incoming) : incoming;
+          const merged = mergeFeedResult(previous[name], checked);
+          next[name] = isOnline() ? merged : { ...merged, stale: true };
         }
         return next;
       });
@@ -104,10 +119,13 @@ export function useLiveFeeds(
     }, 24);
   }, []);
   const pull = useCallback(
-    async (task: Task, area: Center) => {
-      const address = addressFor(task, area);
+    async (task: Task, area: Center, target?: ReturnType<typeof followScan>) => {
+      if (!isOnline() || document.hidden) return;
+      const requested = target?.area ?? area;
+      const address = addressFor(task, requested);
+      const signature = target ? address + "|" + target.id : address;
       const existing = requests.current.get(task.key);
-      if (existing?.signature === address && !existing.controller.signal.aborted) return existing.promise;
+      if (existing?.signature === signature && !existing.controller.signal.aborted) return existing.promise;
       existing?.controller.abort();
       const started = Date.now();
       for (const [key, until] of cooldowns.current) {
@@ -122,18 +140,42 @@ export function useLiveFeeds(
         return;
       }
       function finish(value: FeedResult) {
+        // A scheduled Follow scan replaces a regular poll. Do not clear the
+        // old region while it loads or move the map after the user leaves.
+        let activeAddress = address;
+        if (target) {
+          const current = latest.current;
+          if (!sameFeedCenter(current.center, area) || current.paused) return;
+          if (current.followedId() !== target.id) {
+            schedule.current.set(task.key, { address:addressFor(task, area), failures:0,
+              due:nextFeedAttempt({started, finished:Date.now(), interval:interval(task), failures:0}) });
+            return;
+          }
+          if (confirmsFollowScan(target, value)) {
+            // Commit the feed and coverage together. Avoid a transient empty
+            // layer or delayed batch from the former region.
+            delete pending.current.flights;
+            current.moveScan(target.area);
+            setFeeds(previous => ({ ...previous, flights:value }));
+          } else {
+            activeAddress = addressFor(task, area);
+            value = { source:"Aircraft", status:"unavailable", items:[], center:area,
+              updatedAt:new Date().toISOString(),
+              error:value.error || "The next area could not confirm this aircraft. Keeping the previous scan." };
+          }
+        }
         const previous = schedule.current.get(task.key);
         const failures = value.status === "unavailable"
-          ? (previous?.address === address ? previous.failures : 0) + 1 : 0;
+          ? (previous?.address === activeAddress ? previous.failures : 0) + 1 : 0;
         const period = value.partial ? Math.min(60_000, interval(task)) : interval(task);
         const due = nextFeedAttempt({started, finished:Date.now(), interval:period, failures,
           retryAfter:cooldowns.current.get(address)});
-        schedule.current.set(task.key, {address, failures, due});
-        publish(task.key, value);
+        schedule.current.set(task.key, {address:activeAddress, failures, due});
+        if (!target || activeAddress !== address) publish(task.key, value);
       }
       const controller = new AbortController();
       const job = {
-        signature: address,
+        signature,
         controller,
         promise: Promise.resolve(),
       };
@@ -146,6 +188,7 @@ export function useLiveFeeds(
                 ? "no-store"
                 : "default",
           });
+          if (controller.signal.aborted || !mounted.current) return;
           const retryAfter = response.headers.get("Retry-After");
           if (
             retryAfter &&
@@ -154,10 +197,9 @@ export function useLiveFeeds(
             const delay = retryDelayMs(retryAfter);
             if (delay > 0) cooldowns.current.set(address, Date.now() + delay);
           } else if (response.ok) cooldowns.current.delete(address);
-          if (controller.signal.aborted || !mounted.current) return;
           finish(
             task.kind === "flights"
-              ? { ...result, center: result.center || area }
+              ? { ...result, center: result.center || requested }
               : result,
           );
         } catch (error) {
@@ -220,14 +262,24 @@ export function useLiveFeeds(
   }, []);
   useEffect(() => {
     for (const [key, job] of requests.current) {
-      if (!paused && scheduledTasks.some(task => task.key === key)) continue;
+      if (online && !paused && scheduledTasks.some(task => task.key === key)) continue;
       requests.current.delete(key);
       job.controller.abort();
     }
-  }, [paused, scheduledTasks]);
+  }, [paused, scheduledTasks, online]);
 
   useEffect(() => {
-    if (paused) return;
+    if (online) return;
+    // Returning to the network is not proof of a successful refresh. Keep
+    // the last known data held until its own source confirms a new result.
+    setFeeds(old => Object.fromEntries(Object.entries(old).map(([key, feed]) =>
+      [key, feed.stale ? feed : { ...feed, stale: true }])));
+    // Preserve provider Retry-After, including across a brief connection flap.
+    for (const entry of schedule.current.values()) entry.due = 0;
+  }, [online]);
+
+  useEffect(() => {
+    if (paused || !online) return;
     const tasks = scheduledTasks;
     let stopped = false;
     const timers = new Map<string, number>();
@@ -236,14 +288,19 @@ export function useLiveFeeds(
     async function cycle(task: Task) {
       clearTimeout(timers.get(task.key));
       timers.delete(task.key);
-      if (stopped || document.hidden) return;
+      if (stopped || document.hidden || !isOnline()) return;
       const area = latest.current.center;
       const address = addressFor(task, area);
       const previous = schedule.current.get(task.key);
       const due = Math.max(previous?.address === address ? previous.due : 0,
         cooldowns.current.get(address) ?? 0);
-      if (Date.now() >= due) await pull(task, area);
-      if (stopped || document.hidden) return;
+      if (Date.now() >= due) {
+        const target = task === FLIGHTS
+          ? followScan(area, latest.current.flights, latest.current.followedId()) : undefined;
+        const waiting = target && (cooldowns.current.get(addressFor(task, target.area)) ?? 0) > Date.now();
+        await pull(task, area, waiting ? undefined : target);
+      }
+      if (stopped || document.hidden || !isOnline()) return;
       const current = addressFor(task, latest.current.center);
       if (current !== address) return;
       const next = schedule.current.get(task.key);
@@ -253,28 +310,30 @@ export function useLiveFeeds(
       timers.set(task.key, window.setTimeout(() => void cycle(task), delay));
     }
     function resume(event?: Event) {
-      if (event && !document.hidden) setResumed(value => value + 1);
+      if (document.hidden || !isOnline()) {
+        for (const timer of timers.values()) clearTimeout(timer);
+        timers.clear();
+        for (const request of requests.current.values()) request.controller.abort();
+        return;
+      }
+      if (event) setResumed(value => value + 1);
       for (const task of tasks) void cycle(task);
     }
-    function online() {
-      for (const task of tasks) {
-        const state = schedule.current.get(task.key);
-        if (state?.failures) state.due = 0;
-      }
-      resume();
-    }
-    resume();
+    // Defer the first request until the effect survives setup. Short-lived
+    // mounts (including Strict Mode's cleanup pass) never contact a provider.
+    queueMicrotask(() => { if (!stopped) resume(); });
     document.addEventListener("visibilitychange", resume);
-    window.addEventListener("online", online);
+    window.addEventListener("pageshow", resume);
     return () => {
       stopped = true;
       for (const timer of timers.values()) clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
-      window.removeEventListener("online", online);
+      window.removeEventListener("pageshow", resume);
     };
-  }, [scheduledTasks, paused, pull, center.lat, center.lon]);
+  }, [scheduledTasks, paused, pull, center.lat, center.lon, online]);
   const loadCameraCatalogs = useCallback(() => run(CAMERA_CATALOGS), [run]);
   return {
+    online,
     feeds,
     loading,
     refreshing,

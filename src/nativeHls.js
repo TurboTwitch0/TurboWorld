@@ -1,4 +1,18 @@
 /**
+ * Apple devices keep native HLS first. The Linux WebKit GStreamer player
+ * can stall the whole page when a playing tile repeatedly leaves and enters
+ * a scrollport. Prefer MediaSource there when available.
+ * @param {{compact:boolean, mse:boolean, managed:boolean, platform:string, userAgent:string, touchPoints:number}} options
+ */
+export function nativeHlsFirst({compact, mse, managed, platform, userAgent, touchPoints}) {
+  if (!mse && !managed) return true;
+  if (/iPad|iPhone|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1 && /^Mac/.test(platform)))
+    return true;
+  if (compact && /^Linux\b/.test(platform) && !/Android|CrOS/.test(userAgent)) return false;
+  return managed || (/Safari\//.test(userAgent) && !/Chrome|Chromium|Edg|OPR/.test(userAgent));
+}
+
+/**
  * Call only after both playback time and decoded frames have advanced.
  * Keep one detector per source and playback attempt.
  * @param {boolean} verifiedContinuous

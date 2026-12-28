@@ -137,6 +137,10 @@ function telemetry(value: unknown, unit: string) {
 export default function ImmersiveWorkspace({
   flights,
   flightHistory,
+  onSelectedFlight,
+  station,
+  onStationLayerChange,
+  onRefreshStation,
   cameras,
   cameraCatalogs,
   onLoadCameraCatalogs,
@@ -160,6 +164,10 @@ export default function ImmersiveWorkspace({
 }: {
   flights: Observation[];
   flightHistory: Observation[];
+  onSelectedFlight: (id?: string, following?: boolean) => void;
+  station?: FeedResult;
+  onStationLayerChange: (active: boolean) => void;
+  onRefreshStation: () => Promise<unknown>;
   cameras: CameraSource[];
   cameraCatalogs: (FeedResult | undefined)[];
   onLoadCameraCatalogs: () => Promise<unknown>;
@@ -220,6 +228,10 @@ export default function ImmersiveWorkspace({
   const [selectedSnapshot, setSelectedSnapshot] = useState<Observation>();
   const [reportNow, setReportNow] = useState(Date.now);
   const [mode, setMode] = useState<"orbit" | "follow" | "cockpit">("orbit");
+  useLayoutEffect(() => {
+    onSelectedFlight(selectedId, mode === "follow" || mode === "cockpit");
+    return () => onSelectedFlight(undefined);
+  }, [selectedId, mode, onSelectedFlight]);
   const [routePreview, setRoutePreview] = useState<{
     id: string; route: FlightRoute; mode: typeof mode; view?: GlobeView; panelOpen: boolean;
   }>();
@@ -249,7 +261,11 @@ export default function ImmersiveWorkspace({
   const [weatherVisible, setWeatherVisible] = useState(false);
   const [weatherVisited, setWeatherVisited] = useState(false);
   const [spaceVisited, setSpaceVisited] = useState(false);
-  const satellite = useSatelliteTracking(spaceVisited, paused);
+  const satellite = useSatelliteTracking(spaceVisited, paused, station, onRefreshStation);
+  useEffect(() => {
+    onStationLayerChange(spaceVisited && satellite.enabled);
+    return () => onStationLayerChange(false);
+  }, [spaceVisited, satellite.enabled, onStationLayerChange]);
   const [radarTime, setRadarTime] = useState<number>();
   const [radarOpacity, setRadarOpacity] = useState(0.62);
   const [radarAttempt, setRadarAttempt] = useState(0);

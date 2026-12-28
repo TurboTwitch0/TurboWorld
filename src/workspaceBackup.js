@@ -1,5 +1,6 @@
 import { validateFence, validIdentifier } from "./workspace.js";
 import { normalizeDirectorScenes } from "./directorScenes.js";
+import { decodeHistory, encodeHistory } from "./historyStorage.js";
 
 export const backupLimit = 10_000_000;
 export const noteLimit = 50_000;
@@ -129,10 +130,14 @@ function validate(key, value) {
 function decode(key, raw) {
   // The original notebook and wall layout were saved as unquoted strings.
   if (key === "note" || (key === "wallLayout" && rules.wallLayout(raw))) return raw;
-  try { return JSON.parse(raw); }
+  try {
+    const value = JSON.parse(raw);
+    return key === "history" ? decodeHistory(value) : value;
+  }
   catch { throw new Error(`Unable to read stored ${key}. No data was replaced.`); }
 }
 function encode(key, value) {
+  if (key === "history") return encodeHistory(value);
   return key === "note" ? value : JSON.stringify(value);
 }
 
@@ -157,31 +162,52 @@ export function openHistoryStore(getStorage = () => globalThis.localStorage) {
   const key = prefix + "history";
   /** @type {string | null | undefined} */
   let saved;
+  let damagedRaw;
   return {
     load() {
+      damagedRaw = undefined;
       try {
         const raw = getStorage().getItem(key);
+        damagedRaw = raw;
         const items = raw === null ? [] : validate("history", decode("history", raw));
         saved = raw;
+        damagedRaw = undefined;
         return items;
       } catch {
         saved = undefined;
         return [];
       }
     },
-    flush(items) {
+    check() {
+      if (saved === undefined) return "damaged";
+      try {
+        return getStorage().getItem(key) === saved ? "current" : "changed";
+      } catch { return "unavailable"; }
+    },
+    /** @param {unknown[]} items @param {string} [prepared] */
+    flush(items, prepared) {
       if (saved === undefined) return "damaged";
       try {
         const storage = getStorage();
+        const next = prepared ?? encodeHistory(items);
+        // A second tab can edit its workspace while compression is running.
         if (storage.getItem(key) !== saved) return "changed";
-        const next = JSON.stringify(items);
         if (saved !== next) storage.setItem(key, next);
         saved = next;
         return "saved";
       } catch { return "unavailable"; }
     },
     clear() {
-      getStorage().removeItem(key);
+      const storage = getStorage();
+      const current = storage.getItem(key);
+      const expected = saved === undefined ? damagedRaw : saved;
+      // Allow clearing a damaged value only if it is still the one we read.
+      // An already empty log has no reports left to overwrite.
+      if (current !== expected && current !== null && current !== "[]") {
+        throw new WorkspaceChanged("History changed in another tab. Reload before clearing it.");
+      }
+      storage.removeItem(key);
+      damagedRaw = undefined;
       saved = null;
     },
   };

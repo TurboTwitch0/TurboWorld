@@ -10,6 +10,10 @@ export type Observation = {
   source: string;
   details?: Record<string, unknown>;
 };
+export type PositionReview = {
+  reports: Observation[];
+  index: number;
+};
 export type Fence = {
   id: string;
   name: string;

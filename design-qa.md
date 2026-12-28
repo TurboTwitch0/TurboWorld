@@ -6,6 +6,17 @@ The December 2026 audit checks the free TurboWorld application on a local produc
 
 ## Device and playback checks
 
+### Extended viewing
+
+1. Keep a flight selected through multiple full scans. Open its Atlas **Details**, review recorded positions and step back through the track. A new report must leave the selected pin in place. Compare the CSV with source timestamps and local receipt times, including a report near the date line.
+2. In **Observed history**, hold a short time window, search for a registration and leave the tab open past the filter boundary. The held reports should remain until **Show latest**. Clear the log in one tab and verify an older tab cannot silently write its copy back.
+3. Turn on **Keep screen awake**, switch maps and background the tab. Verify release on hide, recovery on return and reset on reload. A browser can decline or end a lock at any time.
+4. Disconnect while reading the map or a camera wall. Verify last-known labels, an unchanged snapshot timestamp, no rotation and no new requests for paused media. Restore connectivity and wait for each source to confirm its own status.
+5. Keep a muted wall video outside the scroll area for at least ten seconds. Check requests and frames before and after scrolling back. Repeat after manually pausing the video. Test **Cancel retry** during a camera operator delay and check that a manual retry cannot jump the queue.
+6. Run `python3 tests/track-endurance-check.py --minutes 25` and `python3 tests/wall-endurance-check.py --minutes 125` against a local production preview. They use real reports and operator images. The wall test simulates a two-minute connection loss and disables other feeds to limit traffic. The separate `python3 scripts/browser_suite.py all --endurance` run exercises repeated view changes.
+
+### Playback verification
+
 See [the playback and rendering results](docs/qa/2026-12-28/README.md). Use `python3 scripts/browser_suite.py device` for the local check. Run `TW_ENGINE=webkit TW_FRAME_CALLBACK=1 WEBKIT_GST_ENABLE_HLS_SUPPORT=1 python3 tests/device-check.py` directly to exercise the compositor callback without playback quality statistics. The share tests intercept the browser API locally. Check the native share sheet separately on an actual phone.
 
 The `youtube`, `direct` and `wall` groups contact public operators and run separately from `all`. The first checks official YouTube embeds. The second tests direct feeds in pairs. The third requires all 16 direct streams to advance during a common interval. Compare each of these with the controlled `wall-grid-check` in the `cameras` group, which uses player messages and contains no real YouTube video. Check the tile controls, retained recordings, Escape, focus, narrow portrait scrolling and the saved wall after returning.

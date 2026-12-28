@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nativeLiveWindow } from "../src/nativeHls.js";
+import { nativeHlsFirst, nativeLiveWindow } from "../src/nativeHls.js";
+
+test("scrolling Linux WebKit tiles prefer MSE without changing Safari or native-only playback", () => {
+  const webkit = {userAgent:"Macintosh Version/26.5 Safari/605.1.15", platform:"Linux x86_64",
+    managed:true, mse:true, compact:true, touchPoints:0};
+  assert.equal(nativeHlsFirst(webkit),false);
+  assert.equal(nativeHlsFirst({...webkit, compact:false}),true);
+  assert.equal(nativeHlsFirst({...webkit, managed:false, mse:false}),true);
+  assert.equal(nativeHlsFirst({...webkit, platform:"MacIntel", managed:false}),true);
+  assert.equal(nativeHlsFirst({...webkit, platform:"MacIntel", touchPoints:5}),true);
+  assert.equal(nativeHlsFirst({...webkit, platform:"iPhone", userAgent:"iPhone"}),true);
+  assert.equal(nativeHlsFirst({...webkit, userAgent:"Android Chrome/150 Safari/537.36", managed:false}),false);
+});
 
 function sample(currentTime, duration, end = currentTime, start = 0) {
   return { currentTime, duration, seekable: { length: 1, start: () => start, end: () => end } };

@@ -1,4 +1,6 @@
 import { useVisibleTime } from "./useVisibleTime";
+import { useOnline } from "./useOnline";
+import ScreenAwake from "./ScreenAwake";
 import { useMemo } from "react";
 import { Activity, ArrowUpRight, Camera, Plane, RefreshCw } from "lucide-react";
 import { flightSourceState, newestFlightReport } from "./flightSourceState.js";
@@ -106,6 +108,7 @@ export default function ImmersiveSourceHealth({
   onLoadCameraCatalogs?: () => void;
 }) {
   const now = useVisibleTime();
+  const online = useOnline();
 
   const newestReport = useMemo(() => newestFlightReport(feed?.items), [feed?.items]);
   const sourceStatus = flightStatuses[
@@ -128,7 +131,7 @@ export default function ImmersiveSourceHealth({
           <h3>
             <Plane size={16} aria-hidden="true" /> Aircraft
           </h3>
-          <StatusBadge {...sourceStatus} />
+          <StatusBadge {...sourceStatus} {...(!online && { label: "Offline", tone: "problem" as const })} />
         </div>
         <p className="cinema-health-area">{center} · 250 nm radius</p>
         {feed && (
@@ -165,7 +168,7 @@ export default function ImmersiveSourceHealth({
         <button
           type="button"
           className="cinema-health-refresh"
-          disabled={refreshing}
+          disabled={!online || refreshing}
           onClick={onRefresh}
         >
           <RefreshCw size={15} aria-hidden="true" />{" "}
@@ -209,7 +212,7 @@ export default function ImmersiveSourceHealth({
           <button
             type="button"
             className="cinema-health-refresh"
-            disabled={cameraCatalogLoading}
+            disabled={cameraCatalogLoading || !online}
             onClick={onLoadCameraCatalogs}
           >
             <RefreshCw size={15} aria-hidden="true" />{" "}
@@ -221,6 +224,7 @@ export default function ImmersiveSourceHealth({
           </button>
         )}
       </section>
+      <ScreenAwake />
     </div>
   );
 }

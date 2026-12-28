@@ -1,5 +1,7 @@
 """Test workspace integrity through the UI, using fresh browser contexts only."""
+import base64
 import json
+import zlib
 import os
 import re
 from playwright.sync_api import sync_playwright, expect
@@ -19,7 +21,13 @@ def record(message):
 
 
 def value(page, key):
-    return page.evaluate("key => JSON.parse(localStorage.getItem('turboworld.'+key))", key)
+    result = page.evaluate("key => JSON.parse(localStorage.getItem('turboworld.'+key))", key)
+    if key == "history" and isinstance(result, dict):
+        assert result["format"] == "TurboWorld positions v1"
+        raw = zlib.decompress(base64.b64decode(result["deflate"], validate=True))
+        assert len(raw) == result["bytes"] <= 10_000_000
+        result = json.loads(raw)
+    return result
 
 
 def snapshot(page, name):

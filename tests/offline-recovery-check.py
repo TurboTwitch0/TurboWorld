@@ -1,0 +1,133 @@
+"""Controlled network, visibility and Retry-After sequences on captured ADS-B data.
+No provider calls. The test deliberately lets a cancelled response finish late.
+"""
+import json
+import os
+from datetime import timedelta
+
+from playwright.sync_api import expect, sync_playwright
+from browser_helpers import BASE, OUTPUT, by_button, launch, new_page
+from flight_replay import replay, when
+
+engine = os.getenv("TW_ENGINE","chromium")
+out = OUTPUT / ("network-" + engine)
+out.mkdir(parents=True, exist_ok=True)
+errors = []
+script = replay + """;(() => {
+  const p = window.netProbe = { online:true, hidden:false, log:[], lag:false, block:false, pending:[], throttle:false };
+  Object.defineProperty(navigator,"onLine",{get:()=>p.online, configurable:true});
+  Object.defineProperty(document,"hidden",{get:()=>p.hidden, configurable:true});
+  Object.defineProperty(document,"visibilityState",{get:()=>p.hidden?"hidden":"visible",configurable:true});
+  p.connect = value => {
+    p.online=value;
+    window.dispatchEvent(new Event(value?"online":"offline"));
+  };
+  p.background = value => {
+    p.hidden=value;
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  const fetch = window.fetch;
+  window.fetch = async function(input,options) {
+    const url = new URL(input instanceof Request ? input.url : input,location.href);
+    if (!url.pathname.startsWith("/api/")) return fetch.apply(this,arguments);
+    const kind = url.searchParams.get('kind') || url.pathname;
+    const entry = { kind, at:Date.now(), offline:!p.online, hidden:p.hidden };
+    p.log.push(entry);
+    if (kind==="flights" || kind==="flightRoute") {
+      options?.signal?.addEventListener("abort",()=>{entry.aborted=true;},{once:true});
+      if (kind==="flights" && p.lag) {
+        await new Promise(resolve=>p.pending.push(resolve));
+        if (p.block) return Response.json({status:"live",updatedAt:new Date().toISOString(),
+          items:[], source:"Stale empty reply",center:{lat:40.7,lon:-74}});
+      }
+      if (kind==="flights" && p.throttle) return Response.json(
+        {status:"unavailable",items:[],updatedAt:new Date().toISOString(),source:"Test",error:"Provider is busy."},
+        {status:429,headers:{"Retry-After":"60"}});
+      return fetch.apply(this,arguments);
+    }
+    return Response.json({status:"available", source:"Empty in local replay",items:[],updatedAt:new Date().toISOString()});
+  };
+})()"""
+
+
+def run():
+    page.clock.set_fixed_time(when + timedelta(seconds=2))
+    page.add_init_script(script)
+    page.goto(BASE, wait_until="domcontentloaded")
+    page.wait_for_function("document.querySelector('.world-map')?.dataset.trackedAircraft==='3'")
+    source = page.locator(".source-button")
+    refresh = by_button(page, "Refresh flight source")
+    expect(source).to_contain_text("8 feeds connected")
+    page.locator(".flight-row").filter(has_text="THY1").first.click()
+    card = page.locator(".flight-detail")
+    expect(card.locator(".route-airports")).to_contain_text("IST")
+    page.evaluate("netProbe.lag=true")
+    refresh.click()
+    page.wait_for_function("netProbe.pending.length===1")
+    page.evaluate("netProbe.connect(false)")
+    expect(source).to_have_text("Offline")
+    expect(refresh).to_be_disabled()
+    expect(page.locator(".flight-feed-status").first).to_contain_text("Last known")
+    expect(card).to_contain_text("Last known")
+    expect(card).not_to_contain_text("Motion estimated")
+    expect(by_button(card,"Follow aircraft on the map")).to_be_disabled()
+    expect(card).to_contain_text("THY1")
+    page.wait_for_function("netProbe.log.some(r=>r.kind==='flights'&&r.aborted)")
+    page.screenshot(path=out/"offline.png")
+    count = page.evaluate("netProbe.log.length")
+    page.evaluate("netProbe.block=true; netProbe.pending.shift()()")
+    page.wait_for_timeout(200)
+    expect(card).to_contain_text("THY1")
+    expect(page.locator(".world-map")).to_have_attribute("data-tracked-aircraft","3")
+    page.evaluate("netProbe.block=false; netProbe.background(true); netProbe.connect(true)")
+    page.wait_for_timeout(300)
+    assert page.evaluate("netProbe.log.length") == count
+    page.evaluate("netProbe.background(false); window.dispatchEvent(new Event('pageshow')); netProbe.background(false)")
+    page.wait_for_function("netProbe.pending.length===1")
+    expect(card).to_contain_text("Last known")
+    page.evaluate("netProbe.lag=false; netProbe.pending.shift()()")
+    expect(source).to_contain_text("8 feeds connected")
+    expect(card).not_to_contain_text("Last known")
+    assert page.evaluate("netProbe.log.filter(r=>r.kind==='flights').length") == 3
+    print("PASS retained selection, cancelled requests, stale completion, hidden reconnection and no duplicate pulls",flush=True)
+    page.evaluate("netProbe.throttle=true")
+    refresh.click()
+    expect(card).to_contain_text("Last known")
+    before = page.evaluate("netProbe.log.filter(r=>r.kind==='flights').length")
+    page.evaluate("netProbe.connect(false)")
+    expect(source).to_have_text("Offline")
+    page.evaluate("netProbe.throttle=false;netProbe.connect(true)")
+    expect(refresh).to_be_enabled()
+    refresh.click()
+    page.clock.set_fixed_time(when + timedelta(seconds=48))
+    page.evaluate("netProbe.background(false)")
+    page.wait_for_timeout(300)
+    assert page.evaluate("netProbe.log.filter(r=>r.kind==='flights').length") == before
+    page.clock.set_fixed_time(when + timedelta(seconds=65))
+    page.evaluate("netProbe.background(false)")
+    page.wait_for_function("n=>netProbe.log.filter(r=>r.kind==='flights').length===n+1",arg=before)
+    expect(page.locator(".flight-feed-status").first).not_to_contain_text("moving")
+    print("PASS manual refresh, reconnect and visibility all respect the provider cooldown",flush=True)
+    page.evaluate("netProbe.connect(false)")
+    expect(source).to_have_text("Offline")
+    region = page.get_by_role("combobox", name="Live flight region")
+    region.select_option("london")
+    expect(page.locator(".world-map")).to_have_attribute("data-tracked-aircraft","0")
+    expect(page.locator(".live-flight-panel")).not_to_contain_text("THY1")
+    entries = page.evaluate("netProbe.log")
+    assert all(not item["offline"] and not item["hidden"] for item in entries), entries
+    assert not errors, errors
+    print("PASS offline scan change clears reports from the previous region",flush=True)
+
+
+with sync_playwright() as pw:
+    browser = launch(pw,engine)
+    page = new_page(browser,1280,860,"atlas",errors)
+    try:
+        run()
+    except Exception:
+        page.screenshot(path=out/"failure.png")
+        raise
+    finally:
+        (out/"network.json").write_text(json.dumps({"engine":engine,"log":page.evaluate("window.netProbe?.log"),"errors":errors},indent=2))
+        browser.close()
