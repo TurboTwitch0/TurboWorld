@@ -10,13 +10,15 @@ from wall_helpers import youtube_ids
 engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("wall-loading-" + engine)
 out.mkdir(exist_ok=True, parents=True)
-errors, requests = [], []
+errors, requests, unexpected = [], [], []
 draft = "Unsaved notes during an interrupted camera download"
 ids = youtube_ids()
 
 
 def inspect(request):
     path = urlsplit(request.url).path
+    if "retry-trap" in request.url:
+        unexpected.append(request.url)
     if path.startswith("/assets/") and path.endswith(".js"):
         requests.append(path.split("/")[-1])
 
@@ -55,11 +57,22 @@ def run():
 
     page.unroute(blocked)
     page.reload(wait_until="domcontentloaded")
+    # Even damaged session state may never turn a retry into an arbitrary fetch.
+    page.evaluate("""() => {
+        const key = 'turboworld.interruptedPlayers';
+        const files = JSON.parse(sessionStorage.getItem(key) || '[]');
+        files.push('/api/retry-trap', '/assets/WallPlayers-../retry-trap.js',
+                   'https://retry-trap.invalid/assets/CameraPlayer-12345678.js', null);
+        sessionStorage.setItem(key, JSON.stringify(files));
+    }""")
     dialog = extension(page, "Camera wall")
     expect(dialog.locator(".tw-youtube-player")).to_have_count(16, timeout=20000)
     expect(dialog.locator("iframe")).to_have_count(0)
     assert not any(path.startswith("hls-") for path in requests), requests
     assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+    assert not unexpected, unexpected
+    assert not page.evaluate("""() => JSON.parse(sessionStorage.getItem('turboworld.interruptedPlayers') ||
+        '[]').some(value => typeof value === 'string' && /^\\/assets\\/WallPlayers-[\\w-]{8,32}\\.js$/.test(value))""")
     assert not errors, errors
     print("PASS all saved tiles return without starting any YouTube embeds or HLS engine")
 

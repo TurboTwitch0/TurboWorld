@@ -42,6 +42,15 @@ replay = """(data => {
       const index = areas.length;
       areas.push([lat,lon]);
       const scan = data.flights[Math.min(index,2)];
+      // A successful poll can contain no positions or repeat an older point.
+      // Only change the poll timestamp, never a measured position or its time.
+      if (window.impaired === 'empty' || window.impaired === 'repeat')
+        return Response.json({...scan, updatedAt:new Date().toISOString(),
+          items:window.impaired === 'empty' ? [] : scan.items});
+      if (window.impaired === 'failed') return Response.json({
+        status:'unavailable', source:scan.source, items:[], updatedAt:new Date().toISOString(),
+        error:'Controlled regional interruption', center:scan.center
+      }, {status:503});
       if (index === 1 && data.delay) await new Promise(resolve=>{window.releaseScan=resolve});
       if (scan.center.lat === lat && scan.center.lon === lon) return Response.json(scan);
     }
@@ -207,11 +216,59 @@ def station():
     page.close()
 
 
+def follow_gap():
+    open_at("flights", "atlas")
+    page.locator(".flight-row").filter(has_text="RPA4537").first.click()
+    by_button(page,"Follow aircraft on the map").click()
+    stop = by_button(page,"Stop following aircraft")
+    expect(stop).to_be_visible()
+    resume(9)
+    expect(page.get_by_label("Live flight region")).to_have_value("custom")
+    health = page.locator(".flight-report-health")
+    chip = page.locator(".following-chip")
+    page.evaluate("window.impaired='failed'")
+    resume(18)
+    expect(health).to_contain_text("Refresh failed.")
+    expect(stop).to_have_attribute("aria-pressed","true")
+    expect(chip).to_contain_text("Waiting")
+    expect(health).not_to_contain_text("Motion estimated")
+    assert_saved("flights", 2)
+    page.screenshot(path=out/"follow-interrupted.png",scale="css")
+    page.evaluate("window.impaired=null")
+    resume(29)
+    expect(chip).to_contain_text("Following")
+    expect(stop).to_have_attribute("aria-pressed","true")
+    page.wait_for_function("""time=>JSON.parse(document.querySelector('.world-map')
+        .dataset.motionSample || '{}').sourceTime === Date.parse(time)""",
+        arg=data["flights"][2]["items"][0]["time"])
+    assert_saved("flights", 3)
+    assert page.evaluate("areas") == [[40.7,-74]] + [[40.8,-79.2]] * 3
+    page.screenshot(path=out/"follow-returned.png",scale="css")
+    page.evaluate("window.impaired='empty'")
+    resume(38)
+    expect(health).to_contain_text("Not in this scan.")
+    expect(chip).to_contain_text("Waiting")
+    # A successful but empty scan is not permission to recenter forever.
+    resume(74)
+    expect(chip).to_have_count(0)
+    expect(by_button(page,"Find aircraft")).to_be_visible()
+    page.evaluate("window.impaired='repeat'")
+    resume(84)
+    page.wait_for_function("areas.length>=7")
+    expect(health).to_contain_text("Stale report")
+    expect(by_button(page,"Follow aircraft on the map")).to_be_disabled()
+    expect(chip).to_have_count(0)
+    assert_saved("flights", 3)
+    page.close()
+    print("PASS brief failures keep Follow without a synthetic fix, a long gap releases it",flush=True)
+
+
 with sync_playwright() as pw:
     browser = launch(pw, engine)
     try:
         flight("atlas")
         flight("atlas", True)
+        follow_gap()
         flight("3d")
         station()
         assert not errors, errors

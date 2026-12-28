@@ -13,6 +13,7 @@ import { useReducedMotion } from "./useReducedMotion";
 import { useOnline } from "./useOnline";
 import type { RouteLookup } from "./useFlightRoute";
 import { useVisibleTime } from "./useVisibleTime";
+import { followGraceMs } from "./automaticFlightScan.js";
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -223,11 +224,23 @@ export default function DetailCard(p: Props) {
   const folded = canFold && fold;
   const compactFlight = Boolean(layout !== "regular" && flight && !folded && !p.viewingRoute);
   const shortFlight = compactFlight && layout === "short";
+  const reportTime = o.time == null ? NaN : new Date(o.time).getTime();
+  const hasReportTime = Number.isFinite(reportTime);
+  const clockAhead = hasReportTime && reportTime > now + 5000;
+  const reportSeconds = Math.max(0, Math.floor((now - reportTime) / 1000));
+  const reportState =
+    !hasReportTime || clockAhead
+      ? "unknown"
+      : now - reportTime > followGraceMs
+        ? "stale"
+        : now - reportTime >= 15000 || p.flightHold
+          ? "held"
+          : "recent";
   const followControl = flight && (
     <button
       className={`follow-aircraft ${p.following ? "following" : ""}`}
       onClick={p.onFollow}
-      disabled={!p.following && !!p.flightHold}
+      disabled={!p.following && (!!p.flightHold || reportState === "unknown" || reportState === "stale")}
       aria-pressed={p.following}
       aria-label={
         p.following
@@ -248,18 +261,6 @@ export default function DetailCard(p: Props) {
     time?: string[]; temperature_2m_max?: number[]; temperature_2m_min?: number[];
     precipitation_probability_max?: number[]; weather_code?: number[];
   } | undefined;
-  const reportTime = o.time == null ? NaN : new Date(o.time).getTime();
-  const hasReportTime = Number.isFinite(reportTime);
-  const clockAhead = hasReportTime && reportTime > now + 5000;
-  const reportSeconds = Math.max(0, Math.floor((now - reportTime) / 1000));
-  const reportState =
-    !hasReportTime || clockAhead
-      ? "unknown"
-      : now - reportTime > 60000
-        ? "stale"
-        : now - reportTime >= 15000 || p.flightHold
-          ? "held"
-          : "recent";
   const estimate = reportState === "recent" && !reducedMotion && flight && supportsEstimate(d);
   const finite = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { confirmsFollowScan, followScan } from "../src/automaticFlightScan.js";
+import { confirmsFollowScan, followScan, followContinuity } from "../src/automaticFlightScan.js";
 import { stationResult, satelliteItem } from "../src/satellitePosition.js";
 import { mergeFeedResult } from "../src/feed-state.js";
 import { stationHistoryPaths } from "../src/atlasFlightPaths.js";
@@ -12,6 +12,20 @@ const { flights:[first, next], station:[earlier, later] } = JSON.parse(
 const aircraft = first.items[0];
 const now = Date.parse(first.updatedAt) + 8000;
 const target = followScan(first.center, first, aircraft.id, now);
+
+test("one missed scan cannot drop Follow or prolong it beyond the measured fix", () => {
+  const later = next.items[0];
+  const limit = Date.parse(aircraft.time) + 60_000;
+  assert.equal(followContinuity(aircraft, undefined, limit), "wait");
+  assert.equal(followContinuity(aircraft, undefined, limit + 1), "release");
+  assert.equal(followContinuity(aircraft, later, now), "track");
+  assert.equal(followContinuity(later, aircraft, now), "wait");
+  assert.equal(followContinuity(aircraft, {...later, time:now + 5001}, now), "wait");
+  for (const override of [{id:"different"}, {lat:0}, {positionStatus:"estimated"},
+      {details:{callsign:"CHANGED"}}, {details:{imported:true}}]) {
+    assert.equal(followContinuity(aircraft, {...later,...override}, now), "release");
+  }
+});
 
 test("an active flight near the edge requests a rounded scan at a genuine report once", () => {
   assert.deepEqual(target.area, { ...next.center, name:"RPA4537 area" });

@@ -6,6 +6,18 @@ type Board = typeof import("./atlasTools");
 // WebKit can keep a failed modulepreload response across location.reload().
 // Remember only our own compiled assets, never a provider or user URL.
 const interruptedAssets = new Set<string>();
+const mediaRetryKey = "turboworld.interruptedPlayers";
+const mediaAsset = /^\/assets\/(?:WallPlayers|CameraPlayer|webmRecording|YouTubePlayer|extensions)-[\w-]{8,32}\.(?:js|css)$/;
+
+function interruptedPlayers(): string[] {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(mediaRetryKey) || "[]");
+    return Array.isArray(value)
+      ? value.filter(path => typeof path === "string" && mediaAsset.test(path)).slice(-8)
+      : [];
+  } catch { return []; }
+}
+
 window.addEventListener("error", event => {
   const target = event.target;
   if (!(target instanceof HTMLLinkElement) ||
@@ -13,9 +25,39 @@ window.addEventListener("error", event => {
   const file = new URL(target.href, document.baseURI);
   if (file.origin === location.origin && /^\/assets\/[\w.-]+\.(js|css)$/.test(file.pathname)) {
     interruptedAssets.add(file.href);
+    if (mediaAsset.test(file.pathname)) {
+      try {
+        const paths = new Set([...interruptedPlayers(), file.pathname]);
+        sessionStorage.setItem(mediaRetryKey, JSON.stringify([...paths].slice(-8)));
+      } catch { /* A blocked session store must never block playback. */ }
+    }
   }
 }, true);
 
+async function revalidate(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { cache: "reload", signal, mode: "same-origin" });
+  if (!response.ok) return false;
+  await response.arrayBuffer();
+  return true;
+}
+
+// The wall is optional. Only revalidate on demand, including after the user
+// saves their work and reloads. Always let the static import pick this build.
+export async function revalidatePlayers(request: AbortController) {
+  const paths = interruptedPlayers();
+  if (!paths.length || !navigator.onLine) return;
+  const timer = window.setTimeout(() => request.abort(), 4000);
+  try {
+    await Promise.allSettled(paths.map(async path => {
+      if (!await revalidate(path, request.signal)) return;
+      const remaining = interruptedPlayers().filter(item => item !== path);
+      if (remaining.length) sessionStorage.setItem(mediaRetryKey, JSON.stringify(remaining));
+      else sessionStorage.removeItem(mediaRetryKey);
+    }));
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
 
 export function useAtlasTools(active: boolean) {
   const [board, setBoard] = useState<Board>();
@@ -64,10 +106,7 @@ export function WorkspaceRecovery({ view, switchView }: Recovery) {
       // Revalidate the failed entry before navigating. A newer deployment
       // may have removed it, so always give the new index a chance to load.
       const timer = window.setTimeout(() => request.abort(), 4000);
-      await Promise.allSettled([...interruptedAssets].map(async url => {
-        const response = await fetch(url, { cache: "reload", signal: request.signal, mode: "same-origin" });
-        if (response.ok) await response.arrayBuffer();
-      }));
+      await Promise.allSettled([...interruptedAssets].map(url => revalidate(url, request.signal)));
       window.clearTimeout(timer);
     }
     if (reload.current === request) window.location.reload();

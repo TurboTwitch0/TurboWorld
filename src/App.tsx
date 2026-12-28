@@ -1,6 +1,7 @@
 import { LayerCoverage, useReferenceLayer } from "./RegionalLayers";
 import { newestSelection, partialFeedNote } from "./feed-state.js";
-import { useVisibleTime } from "./useVisibleTime";
+import { subscribeVisibleTime, useVisibleTime } from "./useVisibleTime";
+import { followContinuity } from "./automaticFlightScan.js";
 import { useSearchViewport } from "./useSearchViewport";
 import { useObservationHistory } from "./useObservationHistory";
 import { aircraftInScan } from "./observationHistory.js";
@@ -336,6 +337,7 @@ export default function App() {
   const [autoScan, setAutoScan] = useState(atlasOptions.autoScan ?? true);
   const [flightFilter, setFlightFilter] = useState(atlasOptions.flightFilter ?? "airborne");
   const [followId, setFollowId] = useState<string | null>(null);
+  const lastFollowed = useRef<Observation | null>(null);
   const [styleMenu, setStyleMenu] = useState(false);
   const [measure, setMeasure] = useState(false);
   const [distanceKm, setDistanceKm] = useState<number | undefined | null>();
@@ -889,22 +891,33 @@ export default function App() {
   useEffect(() => {
     if (latestReport) setSelected(previous => newestSelection(previous, latestReport));
   }, [latestReport, selected?.id]);
+  const followedReport = followId && online && !paused && !staleFlights &&
+    currentFlightFeed?.status === "live" && (selected?.id !== followId || selectionAvailable)
+    ? currentFlightFeed.items.find(item => item.id === followId) : undefined;
   useEffect(() => {
-    if (!followId || !currentFlightFeed) return;
-    const current = currentFlightFeed.items.find((o) => o.id === followId);
-    if (current && currentFlightFeed.stale && currentFlightFeed.status !== "unavailable") return;
-    if (!current || currentFlightFeed.status === "unavailable" || currentFlightFeed.stale) {
-      setFollowId(null);
-    } else if (selected?.id !== followId || selectionAvailable) {
-      map.current?.trackTo(
-        current.lon,
-        current.lat,
-        selected?.id === followId
-          ? atlasFocusOffset(mapArea.current)
-          : undefined,
-      );
+    if (!followId) {
+      lastFollowed.current = null;
+      return;
     }
-  }, [currentFlightFeed, followId, selected?.id, selectionAvailable]);
+    const last = lastFollowed.current?.id === followId ? lastFollowed.current : followedReport;
+    const action = last ? followContinuity(last, followedReport) : "release";
+    if (!last || action === "release") {
+      setFollowId(null);
+      return;
+    }
+    if (action === "track" && followedReport) {
+      lastFollowed.current = followedReport;
+      map.current?.trackTo(followedReport.lon, followedReport.lat,
+        selected?.id === followId ? atlasFocusOffset(mapArea.current) : undefined);
+    }
+    // Also expire when the network is offline or still returning one old fix.
+    // Use the existing visible clock, without repainting the app each second.
+    const anchor = lastFollowed.current || last;
+    return subscribeVisibleTime(now => {
+      if (followContinuity(anchor, undefined, now) === "release")
+        setFollowId(id => id === followId ? null : id);
+    });
+  }, [followedReport, followId, selected?.id]);
   useEffect(() => {
     if (!focusTarget || !mapReady || immersive) return;
     const { item, zoom } = focusTarget;
@@ -2474,9 +2487,8 @@ export default function App() {
                 onClick={() => setFollowId(null)}
               >
                 <Target size={12} />
-                Following{" "}
-                {feeds.flights?.items.find((o) => o.id === followId)?.title ||
-                  followId}
+                {followedReport ? "Following " : "Waiting · "}
+                {followedReport?.title || (selected?.id === followId ? selected.title : followId)}
                 <X size={12} />
               </button>
             )}

@@ -1,6 +1,7 @@
 import ImportedPoints from "./ImportedPoints";
 import AtlasSourceHealth from "./AtlasSourceHealth";
 import WorkspaceBackup from "./WorkspaceBackup";
+import { revalidatePlayers } from "./WorkspaceLoader";
 import {readSetting, writeWorkspace, noteLimit, backupLimit, checkWorkspaceEdit, WorkspaceChanged} from "./workspaceBackup.js";
 import { download } from "./download";
 import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
@@ -414,12 +415,23 @@ export default function Extensions(props: Props) {
   useEffect(() => {
     if (!needsPlayers || players) return;
     let active = true;
+    const request = new AbortController();
     setPlayerFailure(false);
-    void import("./WallPlayers").then(
-      module => { if (active) setPlayers(module); },
-      () => { if (active) setPlayerFailure(true); },
-    );
-    return () => { active = false; };
+    async function openPlayers() {
+      try {
+        await revalidatePlayers(request);
+        if (!active) return;
+        const module = await import("./WallPlayers");
+        if (active) setPlayers(module);
+      } catch {
+        if (active) setPlayerFailure(true);
+      }
+    }
+    void openPlayers();
+    return () => {
+      active = false;
+      request.abort();
+    };
   }, [needsPlayers, players, online]);
   const playerNotice = playerFailure
     ? <p role="alert">Camera tools could not load. Check your connection and reopen the wall. If needed, save your work and reload.</p>

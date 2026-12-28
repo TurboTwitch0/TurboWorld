@@ -6,6 +6,7 @@ import { sourceReportTime } from "./flightReportHistory.js";
 export const automaticScanIntervalMs = 8000;
 const maximumCameraHeight = 2000000;
 const minimumMoveKm = 200;
+export const followGraceMs = 60_000;
 
 /** @typedef {{ lat: number; lon: number }} Coordinates */
 
@@ -22,6 +23,29 @@ function validPoint(point) {
 
 /** @typedef {import("./types").FeedResult} Feed */
 /** @typedef {import("./types").Observation} Observation */
+/**
+ * Keep the user's Follow choice through a missed regional poll. A gap is
+ * measured from the report itself. A failed retry cannot extend it. Neither
+ * stale nor out-of-order coordinates can be used to move the map.
+ * @param {Observation} last
+ * @param {Observation | undefined} next Only pass a successful, live report.
+ */
+export function followContinuity(last, next, now = Date.now()) {
+  const previous = sourceReportTime(last.time);
+  if (!previous || now - previous > followGraceMs || previous > now + 5000) return "release";
+  if (!next) return "wait";
+  const time = sourceReportTime(next.time);
+  if (!time || time < previous || time > now + 5000) return "wait";
+  if (next.kind !== "flights" || next.id !== last.id || !validPoint(next) ||
+      (next.positionStatus && next.positionStatus !== "observed") ||
+      next.details?.modelBased || next.details?.imported) return "release";
+  const before = String(last.details?.callsign || "").trim().toUpperCase();
+  const after = String(next.details?.callsign || "").trim().toUpperCase();
+  if ((before && after && before !== after) ||
+      haversineKm(last.lat, last.lon, next.lat, next.lon) > 100) return "release";
+  return "track";
+}
+
 /** @param {Feed | undefined} feed @param {string} id @param {number} now */
 function confirmedAircraft(feed, id, now) {
   if (feed?.status !== "live" || feed.stale) return;

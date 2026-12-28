@@ -15,6 +15,22 @@ out.mkdir(exist_ok=True, parents=True)
 name = "Sag Harbor · WLNG studio webcam"
 report = {"clips":{}, "errors":[], "passed":[]}
 
+# Measure the actual capture window, excluding time spent encoding after
+# pause. Counting frames alone missed clips that lost their final second.
+capture_clock = """(() => {
+  const methods = MediaRecorder.prototype;
+  for (const method of ['start', 'pause', 'stop']) {
+    const original = methods[method];
+    methods[method] = function(...args) {
+      const at = performance.now();
+      const result = original.apply(this, args);
+      if (method === 'start') window.captureTiming = {start:at};
+      else if (window.captureTiming) window.captureTiming[method] = at;
+      return result;
+    };
+  }
+})();"""
+
 
 def passed(message):
     print("PASS",message,flush=True)
@@ -65,6 +81,12 @@ def finish(panel, stop, view):
     info = json.loads(decoded.stdout)["streams"][0]
     assert int(info["nb_read_frames"]) > 15 and info["width"] and info["height"], info
     compat = assert_recording_compatible(clip, view + " camera recording")
+    timing = page.evaluate("window.captureTiming")
+    elapsed = (timing.get("pause", timing["stop"]) - timing["start"]) / 1000
+    last_frame = compat["videoDuration"]
+    info.update(captureSeconds=round(elapsed, 3), lastFrame=last_frame,
+                finishingMs=round(timing["stop"] - timing.get("pause", timing["stop"])))
+    assert elapsed * .75 <= last_frame <= elapsed + .25, (view, info, timing)
     info["alpha_mode"] = compat["alphaMode"] if compat else None
     info["playback"] = {}
     for playback_engine in ("chromium", "webkit"):
@@ -139,6 +161,7 @@ def check_globe():
 with sync_playwright() as p:
     browser = launch(p)
     page = new_page(browser,width,height,"atlas",report["errors"])
+    page.add_init_script(capture_clock)
     try:
         check_atlas()
         check_globe()

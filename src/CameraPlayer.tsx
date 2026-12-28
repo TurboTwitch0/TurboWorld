@@ -13,7 +13,7 @@ import {
   Square,
 } from "lucide-react";
 import type { Camera } from "./types";
-import { captureVideo, directVideoCapture, cameraRecordingAvailable } from "./videoCapture";
+import { captureVideo, directVideoCapture, cameraRecordingAvailable, finishVideoCapture } from "./videoCapture";
 import { atNativeLiveEnd, nativeHlsFirst, nativeLiveWindow } from "./nativeHls.js";
 import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
@@ -380,7 +380,7 @@ function DirectCameraPlayer({
     setClipTick(0);
     mediaTimeRequested.current = "";
     saveRequested.current = false;
-    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
     stopCapturedTracks();
     setRecording(false);
     setFinishing(false);
@@ -1291,10 +1291,10 @@ function DirectCameraPlayer({
 
   function stopRecording() {
     const recorder = recorderRef.current;
-    if (!recorder || recorder.state === "inactive") return;
+    if (!recorder || recorder.state !== "recording") return;
     saveRequested.current = true;
     setFinishing(true);
-    recorder.stop();
+    finishVideoCapture(recorder);
   }
 
   const wait = recovery.wait;
