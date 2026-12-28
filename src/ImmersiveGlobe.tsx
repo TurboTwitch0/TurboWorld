@@ -417,6 +417,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
     useEffect(() => {
       if (!host.current) return;
       let viewer: Cesium.Viewer;
+      let aircraftLighting: Cesium.CustomShader | undefined;
       let disposed = false;
       let updateMotion: (() => void) | undefined;
       const clock = new Cesium.Clock();
@@ -639,6 +640,17 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         flightTrail.current = viewer.scene.primitives.add(
           new Cesium.PolylineCollection(),
         );
+        // A night-side aircraft can disappear against ocean or terrain.
+        // Fill from its own vertex paint so the windows and livery retain
+        // contrast. Only the tracked model needs the extra lighting.
+        if (!adaptiveModel && Cesium.CustomShader) {
+          aircraftLighting = new Cesium.CustomShader({
+            fragmentShaderText: `
+              void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
+                material.emissive += vec3(0.42, 0.47, 0.50) * material.diffuse;
+              }`,
+          });
+        }
         selectedModel.current = addAircraftModel(viewer, {
           id: "turboworld-selected-aircraft",
           show: false,
@@ -649,7 +661,8 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             maximumScale: 12,
             color: Cesium.Color.fromCssColorString("#effaff"),
             colorBlendMode: Cesium.ColorBlendMode.MIX,
-            colorBlendAmount: 0.28,
+            colorBlendAmount: aircraftLighting ? 0.03 : 0.28,
+            customShader: aircraftLighting,
             silhouetteColor: Cesium.Color.fromCssColorString("#0b192a"),
             silhouetteSize: 1.5,
             scale: 1,
@@ -1477,6 +1490,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             if (!gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
           }
         }
+        if (aircraftLighting && !aircraftLighting.isDestroyed()) aircraftLighting.destroy();
         viewerRef.current = null;
         clockViewModel.destroy();
       };
