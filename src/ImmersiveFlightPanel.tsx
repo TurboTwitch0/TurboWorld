@@ -26,7 +26,7 @@ import "./immersive-flight-panel.css";
 
 const pageSize = 30;
 const preferenceKey = "turboworld.flightListOptions";
-const NearbyAirfields = lazy(() => import("./NearbyAirfields"));
+const NearbyAirfields = lazy(() => import("./NearbyAirfieldsPanel"));
 const searchTypes = [
   { mode: "aircraft", label: "Aircraft" },
   { mode: "places", label: "Places" },
