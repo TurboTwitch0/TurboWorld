@@ -140,6 +140,9 @@ def run():
             wait_for_globe(page)
             photo("compare-"+str(w))
     page.set_viewport_size({"width":390,"height":844})
+    # A landscape screenshot intentionally centres the handle. Put it
+    # back at the edge before starting a pan through the centre.
+    slider.fill("95")
     wait_for_globe(page)
     globe=page.locator(".immersive-globe")
     before=json.loads(globe.get_attribute("data-view"))

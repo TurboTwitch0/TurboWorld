@@ -1,6 +1,6 @@
 # TurboWorld
 
-[Open TurboWorld](https://turboworld.vercel.app/) · [Flight map checks](docs/qa/2026-12-26-flight-map/README.md) · [Release status](docs/deployment.md) · [Browser captures](docs/qa-2026-12-21/screens/) · [Design QA](design-qa.md) · [Data sources](docs/catalog-sources.md) · [Map performance](docs/map-performance.md)
+[Open TurboWorld](https://turboworld.vercel.app/) · [Long-session tests and screenshots](docs/qa/2026-12-28-endurance/README.md) · [Release status](docs/deployment.md) · [Design QA](design-qa.md) · [Data sources](docs/catalog-sources.md) · [Map performance](docs/map-performance.md)
 
 TurboWorld is a free global observation workspace. Follow a reported aircraft, explore a region in 3D, compare satellite images, watch public cameras, or use Atlas to investigate a place. The application has no sign-in, premium tiers, paid API keys or hosted account storage. This README describes the working tree. See [deployment status](docs/deployment.md) for what has reached the public site.
 
@@ -39,9 +39,29 @@ Development and build generate the local place and airport lookup index from the
 
 On a phone, use the bottom tools on the globe. In Atlas, use **Layers** and **Activity** to open drawers. The aircraft summary can fold to give the selected marker more room. In desktop Atlas, use **Ctrl / Cmd + K** for search, **/** for layer search, the arrow keys and **Enter** to choose results, and **Escape** to close the active panel.
 
+### Compare imagery on the globe
+
+Open **Imagery → NASA archive**, choose the left date and enable **Compare dates**. Set the right date. With the globe free of a selected flight, choose **View on map** to hide the panel. Drag the circular handle to move the divider. Drag beside the handle to pan the globe. The arrow keys adjust the focused divider and Escape returns focus to Imagery.
+
+**Archive gaps** means NASA could not serve some tiles. Gaps stay dark to prevent the ordinary basemap from appearing under an archive date. Open **Imagery → Retry archive** to reload the affected side. Swapping the two dates reuses their loaded imagery.
+
+### Find a point
+
+In Atlas search or **3D → Flights → Places**, paste decimal latitude and longitude, such as `40.7128, -74.006` or `33.86882° S / 151.2093° E`. You can also paste the Atlas centre readout. The pair is parsed on the device, including offline. Press Enter or tap the result to move. Selection can request imagery and local data for the destination. Use 3D for the polar caps beyond the Atlas projection.
+
+When multiple places have the same name and subtitle, their search results show coordinates from the source. Only the labels are rounded. With the geocoder unavailable, the local catalogue still works if the required index files are reachable or already loaded.
+
 ## Track a flight
 
-Choose **Flights** and a scan region. Select a plane or use the searchable aircraft list. In Atlas, hover for a quick reading or open **Details** for the original fields, units, source and timestamp. The climb or descent arrow reflects reported vertical speed. A missing bearing appears as a dot. Aircraft that report the ADS-B rotorcraft category (A7) use a helicopter symbol and a matching model in 3D Follow. The models are generic. The reported aircraft type appears separately. 3D Follow uses a rear-quarter view to reveal the wing shape. Cockpit looks forward along the displayed bearing. Hide the list to widen the map or collapse the card to keep the selection.
+Zooming into a quiet area can leave the map empty even when the region has traffic. **Show nearest flight** displays the distance from the map centre in nautical miles. It uses a recent airborne report that matches the filter. Tap to move to that aircraft within the same regional scan, then choose **Follow** if needed. The button disappears when the data expires or the browser goes offline.
+
+Choose **Flights** and a scan region. Select a plane or use the searchable aircraft list. In Atlas, hover for a quick reading or open **Details** for the original fields, units, source and timestamp. The climb or descent arrow reflects reported vertical speed. A missing bearing appears as a dot. Hide the list to widen the map or collapse the card to keep the selection.
+
+Tap the callsign on the globe to fold the flight card. Follow, Cockpit, the callsign and report age stay visible. Tap again to restore the readings. In Atlas use the chevron on the card or swipe its title down. A held aircraft keeps its last reported orientation and a muted symbol.
+
+3D Follow uses a rear-quarter view. Cockpit looks along the displayed bearing. Both maps use representative aircraft shapes. Recognized ICAO types can show rear-mounted engines, four jets, twin turboprops, a high wing or a single propeller. The ADS-B rotorcraft category A7 selects the helicopter. Other reports use a generic jet. The aircraft type field always comes from the provider.
+
+When available, the report separates ground speed, true and indicated airspeed, Mach number, heading, track and bank. The 3D aircraft banks with the reported roll angle. A negative roll means a left bank under the [readsb JSON convention](https://github.com/wiedehopf/readsb/blob/dev/README-json.md). Missing roll keeps the model level and leaves the reading unreported.
 
 The default **Moving aircraft** filter skips slow and parked aircraft. When it hides every matching result, choose **Show matching aircraft** to keep the current Atlas search, or **Show all aircraft** in an empty list. A ground report opens in 3D Free view. Zoom buttons keep that marker visible above the report, including after a screen rotation.
 
@@ -53,9 +73,15 @@ In 3D Free view, focus the globe and use the arrow keys to pan. **+** and **−*
 
 When you follow a plane near the edge of a scan, the next scheduled request checks the area around its last reported position. The scan moves only if it confirms the same aircraft and callsign. This works in Atlas **Follow** and 3D **Follow** and **Cockpit**. Moving the map yourself, switching regions or stopping Follow can cancel a handoff. Sharp turns, missing callsigns and gaps in coverage can still interrupt tracking.
 
+Atlas remembers **Follow** through a brief gap. It waits up to one minute from the last report, even if several refreshes fail. During the wait, the map holds the last known point. Panning or turning off Follow cancels the wait. A different callsign or an implausible jump releases Follow.
+
+After a coverage gap, **Find aircraft** can check for a held selection outside the scan. It sends the reported callsign on request. **View aircraft** appears only for a newer, recent report matching the transponder and callsign. Conflicting registrations disqualify the result. A search alone leaves the map and recorded history unchanged.
+
 ### Review a track
 
 After a flight has at least two stored positions, open its Atlas **Details**. **Review track** freezes those reports on the map. Altitude and ground speed charts use the last ten minutes of source readings. A blank interval means the source skipped a reading or more than a minute separated reports.
+
+In a busy scan, TurboWorld protects recent reports for your selection, saved aircraft and the ISS. After 20 minutes, it can keep one actual report per two-minute interval in the remaining reserved space. After an hour it uses ten-minute intervals. These older points are for reviewing a trip. The map leaves gaps in the observed trail, and no intermediate positions are saved. Switching selections can change which reports are retained.
 
 Use the arrows or drag the time slider to inspect individual positions. The purple pin stays on the chosen report as new scans arrive. Other aircraft keep moving. **Return to aircraft** is available when the same flight is still in the current scan. Following resumes only when you choose **Follow**.
 
@@ -87,7 +113,13 @@ For different locations streamed by their operators, choose **Try direct cameras
 
 If a Caltrans video in the direct preview falls back to a snapshot, **Try video stream** retries the same location. **Try another camera** shows the name and distance of the closest unused stream in the current operator feed. Selecting it changes only that preview tile. You can also choose another location if the snapshot fails. Returning to your saved wall clears these temporary choices.
 
+Unverified Caltrans streams in a saved wall can open as snapshots to limit bandwidth. Choose **Try video stream** to play one. **Use snapshot instead** switches back to the same location. **Snapshot fallback** means an attempted stream failed.
+
 ### Longer viewing sessions
+
+Record an operator video with **Start recording**, then **Stop & download**. The clip stays on your device. Give the browser a few seconds to finish encoding before closing the tab. When the device has limited processing power or is dropping frames, TurboWorld can limit the captured copy of an HD stream to 20 or 24 frames per second. This keeps the original dimensions and available audio on direct captures. The canvas fallback records video only.
+
+If the saved video is materially shorter than the time you recorded, look for **Partial clip downloaded** above the controls. TurboWorld can check the video duration when it adds timing to a WebM file. The warning only applies to formats it can measure. Closing other active videos may help. YouTube embeds do not offer recording.
 
 For an extended watch, open **Sources** on the globe or **Preferences** in Atlas and turn on **Keep screen awake**. The setting follows you between views in that tab. It uses the browser’s screen wake lock, releases it in the background and resets on reload. If your device releases or refuses the lock, the control shows what happened and lets you try again. Keeping the display on uses more battery.
 
@@ -100,6 +132,10 @@ An offline browser pauses automatic requests and treats displayed readings as la
 If a snapshot refresh fails, the last complete image keeps its original timestamp. The wall marks the tile **Last image** and counts it separately from successfully refreshed snapshots. A camera can retry a transient failure before the first image arrives. A paused stream stays paused through a network interruption. Automatic wall rotation waits while the browser is offline or the page is hidden. Returning to the wall or choosing a different camera starts a full viewing interval.
 
 If the HLS.js player receives a rate limit or an operator asks it to wait, the camera shows the next retry time in UTC. **Cancel retry** stops automatic playback. You can retry manually once the wait ends. A previously live stream can also recover from a temporary network error after 15 seconds and again after a minute. The tile must be visible and online. Native players and YouTube handle their own network requests.
+
+When a live HLS.js stream runs out of playable video, the player gives the operator time to send another segment before trying a fresh connection. If it receives footage it just played, the label reads **Video playback** until a new segment advances. A manual pause stops live playlist requests after eight seconds. On Play, the player checks the refreshed playlist. If the paused footage has expired, playback rejoins the available stream. This automatic seek is disabled during recording. Apple devices use the browser’s own HLS player first.
+
+If an optional tool or video player fails to download, retry it in place or return to the map. The map stays mounted, so a failed attempt to open the workspace during a recording leaves the camera running.
 
 ## Protect local work
 
@@ -137,7 +173,12 @@ Public providers receive requests for relevant locations or media. Browser-local
 
 ## Verify the application
 
+Use Python 3.11 or newer. Install FFmpeg with ffprobe and libx264, then run these commands from a test environment. The [Linux setup](design-qa.md#reproduce) covers system dependencies and a headless WebKit option for runners without root access.
+
 ```sh
+python3 -m pip install -r tests/requirements.txt
+python3 -m playwright install chromium webkit
+python3 scripts/check_browser_runtime.py --https
 node scripts/verify_catalog.js --lookup public
 python3 scripts/verify_live.py
 python3 scripts/browser_suite.py --list
@@ -148,17 +189,27 @@ python3 scripts/browser_suite.py youtube
 python3 scripts/browser_suite.py direct
 python3 scripts/browser_suite.py wall
 python3 tests/track-endurance-check.py --minutes 25
+python3 tests/track-endurance-check.py --westbound --minutes 75
 python3 tests/wall-endurance-check.py --minutes 65
+python3 tests/wall-video-endurance.py --tiles 4 --minutes 6
+python3 tests/wall-video-endurance.py --engine webkit --segments 3 --tiles 3 --minutes 4
+python3 tests/stream-endurance-check.py --minutes 10
 ```
 
 The [flight map verification](docs/qa/2026-12-26-flight-map/README.md) includes paired layout measurements, WebKit checks and screenshots. Use `--webkit --list` for the focused cases. That selection includes exports created in Chromium and played in WebKit. The provider-dependent groups `youtube` (YouTube grid), `direct` (direct cameras in pairs) and `wall` (simultaneous HLS feeds) run separately from `all`. Each accepts `--webkit`. The `cameras` group includes controlled outage and layout checks. See [the recovery checks](docs/qa/2026-12-27/camera-recovery.md) for the distinction between a fallback and a verified stream.
 
-The optional Chromium track test follows one actual aircraft without changing the feed. It checks saved points against the responses, samples heap and worker counts, and verifies the storage limit. A flight can land or leave coverage. The separate `--endurance` switch lengthens the 3D and Atlas switching test to twelve round trips.
+The optional Chromium track test follows one actual aircraft without changing the feed. It checks saved points against the responses, samples heap and worker counts, and verifies the storage limit. `--westbound` selects a high-altitude westbound aircraft at the start. A flight can land or leave coverage. The separate `--endurance` switch lengthens the 3D and Atlas switching test to twelve round trips.
 
-The optional Chromium wall test opens actual Fintraffic images at the operator’s ten-minute cadence. It disables unrelated feeds in the test page, compares the loaded image bytes, and checks that replaced images are released. Runs of at least 25 minutes take the browser offline across one refresh. Both standalone checks read `TURBOWORLD_TEST_URL` (default `http://127.0.0.1:4173`) and `TURBOWORLD_TEST_OUTPUT`.
+The stream check consumes live video bandwidth. It opens one saved road camera, selects video and checks the advancing frame count and clock every 30 seconds. A missing interval or fallback still fails this check. The default is `caltrans-3-209`. A second operator can be checked with `--camera live-wlng-studio`. Use `TW_ENGINE=webkit` for WebKit. With `--native`, the test disables MediaSource in the test page, requires native playback throughout and checks that HLS.js stays unloaded.
+
+The optional Chromium wall test opens actual Fintraffic images at the operator’s ten-minute cadence. It disables unrelated feeds in the test page, compares the loaded image bytes, and checks that replaced images are released. Runs of at least 25 minutes take the browser offline across one refresh.
+
+Use `wall-video-endurance.py` for a longer run without provider traffic. It creates numbered H.264 test cards with FFmpeg, pauses one tile across a network interruption and reads the segment number from the decoded pixels. It checks the active playlist window, buffered seconds, media requests and cleanup. Use `--engine webkit` for WebKit. The standalone checks read `TURBOWORLD_TEST_URL` (default `http://127.0.0.1:4173`) and `TURBOWORLD_TEST_OUTPUT`.
+
+The three-segment option checks whether a player starts on the segment about to expire. It also covers recovery when several tiles restart together. Use both browser engines for this check.
 
 The [22 December checks](docs/qa/2026-12-22/README.md) cover the public release and an earlier local build. Catalogue validation found 323,540 records, 486,321 aliases and 2,039 buckets. The [21 December audit](docs/qa/2026-12-21-audit/README.md) preserves the earlier results.
 
-Use Python 3.11 or newer with Playwright, Pillow, Chromium and Playwright WebKit. Install FFmpeg for recorded-file inspection. The browser runner accepts `--preview`, `--dev` and `--out`. Keep both local servers running. Screenshots, logs and structured results go in dedicated directories under `playwright-results`. See the [QA notes](design-qa.md) for browser setup, failure injection, live-provider checks and the separate 16-player YouTube audit. [WebM recording compatibility](docs/recording-compatibility.md) explains how downloads are repaired for WebKit/GStreamer and which tests verify playback.
+The browser runner accepts `--preview`, `--dev` and `--out`. Keep both local servers running. Screenshots, logs and structured results go in dedicated directories under `playwright-results`. See the [QA notes](design-qa.md) for failure injection, live-provider checks and the separate 16-player YouTube audit. [WebM recording compatibility](docs/recording-compatibility.md) explains how downloads are repaired for WebKit/GStreamer and which tests verify playback.
 
 Respect the terms and attribution of all providers. Basemaps credit Esri and contributors, dated imagery credits NASA, and radar credits RainViewer. Inter, IBM Plex Mono and Michroma are bundled locally. The project takes functional inspiration from public Argos Atlas descriptions and uses an independent implementation.

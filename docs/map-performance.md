@@ -1,6 +1,6 @@
 # Map performance and catalogue validation
 
-[Flight map checks](qa/2026-12-26-flight-map/README.md) · [Previous verification](qa/2026-12-22/README.md) · [Earlier comparison](qa/2026-12-21-audit/README.md) · [Data and licensing](catalog-sources.md)
+[Long sessions and recovery](qa/2026-12-28-endurance/README.md) · [Flight map checks](qa/2026-12-26-flight-map/README.md) · [Previous verification](qa/2026-12-22/README.md) · [Earlier comparison](qa/2026-12-21-audit/README.md) · [Data and licensing](catalog-sources.md)
 
 The optional [device check](qa/2026-12-26-playback/README.md) runs the actual Cesium and MapLibre components in isolation. It counts rendered changes in camera position over a fixed move. The rate is the number of intervals divided by the time between the first and last samples. The 95th percentile uses the nearest rank. Instant jumps, incomplete moves and samples shorter than one second are rejected. Traffic, other live layers and the Analyst Desk are absent, so compare only runs of the same check at the same viewport, display scale and power settings. The reported rate measures rendered map changes. It does not measure physical display refresh or GPU execution time.
 
@@ -9,6 +9,28 @@ Both renderers recognize software backends such as SwiftShader and llvmpipe. Gen
 The PMTiles archive contains **323,540 unique records**, including 237,174 GeoNames populated places and 86,366 OurAirports records. Zooms 0–5 use aggregates and zoom 6 stores the individual features. Original coordinates remain in properties. Run `node scripts/verify_catalog.js --lookup dist` after building to verify the checksum, decoded totals and generated aliases. Search fetches a routing table and the appropriate name bucket, retaining up to five recent buckets. The full index stays off the startup path.
 
 Aircraft icons use observed positions, true heading when available and ground track otherwise. Short forward estimates use reported track and speed and stop after 15 seconds of source age. History and alerts use the observations. Flights and ISS target eight-second polls with five-second server caches. Inactive tabs suspend automatic work. Lighting, terrain and resolution depend on the renderer. Adaptive reduces geometry work on software renderers. Detail and 4K remain selectable.
+
+## Keeping the map responsive during a long session
+
+Atlas checks for visible position changes at intervals of at least 80 ms. A short timer now waits until just before the next check, then requests a browser frame. The renderer still uses the report clock for interpolation and expiry. A new report wakes the map. After the last position settles, only the one-second status clock runs. Hiding the page or opening a full-screen workspace dialog stops the flight animation.
+
+The [browser measurements](qa/2026-12-28-endurance/README.md) separate animation callbacks, map updates and presented video frames. In one 4.5-second replay the most frequent callback ran 266 times before this change and 67 times after in Chromium. WebKit went from 157 to 56. The aircraft layer received six incremental updates in each run. These were development comparisons on software graphics. Run `tests/atlas-rest-check.py` to repeat the moving, empty and stale cases.
+
+### Observed history
+
+A busy aircraft scan can fill the 5,000-row archive in a little over a minute. When it fills, up to 240 reports each for the selected aircraft and the ISS, plus 520 across watched flights, get priority. At least 4,000 places remain available for recent observations. Within each priority budget, the most recent 20 minutes come first. Older reports use two-minute UTC intervals up to an hour and ten-minute intervals after that. Each retained sample keeps its actual timestamp and coordinates. Trails break across gaps.
+
+Large local archives use lossless compression when it saves space. A worker receives batches of at most 100 rows so input can run between messages. A changed selection, clear, restore or incoming report cannot cause an old worker to overwrite a newer archive. Export reads the current in-memory observations even while a save is in progress. Small logs, workspace backup files and CSV exports keep their existing formats.
+
+| Measurement on two real flight sessions | Single worker message | Batched messages |
+| --- | ---: | ---: |
+| Time following an aircraft | 25 min | 35 min |
+| Messages measured | 69 | 4,262 |
+| Median main-thread time per message | 44.1 ms | 0.5 ms |
+| 95th percentile | 100.6 ms | 5.6 ms |
+| Longest measured message | 420 ms | 126.6 ms |
+
+The batched timing includes preparing the JSON. The two runs tracked different aircraft with different traffic and machine load. The smaller messages reduce individual interruptions. A full save can take longer overall. On the 35-minute run the last 5,000 records occupied 735,097 characters in storage, down from 3,884,678 in the equivalent JSON. Storage quotas and synchronous writes still apply.
 
 ## Adaptive terrain during initial loading on 28 December
 

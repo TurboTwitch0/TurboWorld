@@ -20,6 +20,8 @@ The direct preview offers **Open all 16 feeds** on desktop when the catalogue ha
 
 ## Reproduce playback checks
 
+The [extended checks](qa/2026-12-28-endurance/README.md) separate official YouTube results, native playback and HLS.js recovery. After a live stream reconnects, TurboWorld compares the playing segment with up to 16 recently played segments on that player. It uses program time when present, otherwise the discontinuity and media sequence numbers. Repeated segments can play as **Video playback**. The wall excludes them from its live count. This check applies to HLS.js. YouTube supplies its own player state.
+
 Run the servers described in [the README](../README.md). The checks distinguish player events, decoded video and a working connection to other operators.
 
 - `python3 scripts/browser_suite.py media` includes `tests/youtube-player-check.py` on a local development server. It verifies unique source IDs, matching public and embedded links and exclusion from the playback-verified filter. It sends controlled cross-origin iframe events to exercise the status logic, origin checks, invalid identifiers, stalls, recovery and unmount. This fixture contains no video.

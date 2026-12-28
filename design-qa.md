@@ -1,12 +1,27 @@
 # TurboWorld design and browser QA
 
-[Flight map checks](docs/qa/2026-12-26-flight-map/README.md) · [22 December results](docs/qa/2026-12-22/README.md) · [Previous audit](docs/verification-2026-12-21.md) · [Performance](docs/map-performance.md) · [Provider coverage](docs/catalog-sources.md) · [Release status](docs/deployment.md)
+[Endurance checks](docs/qa/2026-12-28-endurance/README.md) · [Flight map checks](docs/qa/2026-12-26-flight-map/README.md) · [22 December results](docs/qa/2026-12-22/README.md) · [Previous audit](docs/verification-2026-12-21.md) · [Performance](docs/map-performance.md) · [Provider coverage](docs/catalog-sources.md) · [Release status](docs/deployment.md)
 
 The December 2026 audit checks the free TurboWorld application on a local production build. The public Argos Atlas references informed the map-first hierarchy and information density. Its private workspace was outside the comparison. The screenshots and measurements in the current record come from TurboWorld.
 
 ## Device and playback checks
 
 ### Extended viewing
+
+Tap the selected callsign on the globe. Confirm that the folded card leaves the report age visible and keeps Follow active. Rotate to a short landscape view, expand the card and reach **Reports & aircraft info** with a single tap. Restore the portrait view. A parked aircraft in Free view should sit in the middle of the uncovered area after a rotation.
+
+The controlled stream test serves a locally generated moving pattern. It freezes a playlist, sends the same segments after the reconnect, then advances the source. Check that repeated footage stays out of the live count. Pause for more than eight seconds and confirm that requests stop until Play. Verify public video separately using the stream endurance test described in the [README](README.md).
+
+While recording, interrupt the request for the workspace tools module. Closing the failure dialog must leave the original video and stop control connected. Check the saved duration against the interval from Start to Pause or Stop. Verify that a seek works, that the clip has no audio beyond the last video frame and that the browser did not capture extra footage while preparing the download.
+
+The recording pressure check uses a local HD test pattern with audio. It checks both a normal recording and a real encoder pause before the device stops. Confirm the partial clip warning is in view. On a phone with Safari, also run the device check on a direct stream. A Linux WebKit pass alone cannot establish iPhone behavior.
+
+Check these transitions on both maps with a narrow viewport.
+
+- Search for `Lisbon` with the geocoder down. Identically named US places should have distinct location labels. Try `33.86882° S / 151.2093° E` offline. The target should remain selectable without a geocoder. After reconnection, verify that Atlas leaves the destination visible between the search field and the forecast.
+- In Atlas, zoom past the last visible plane. Check the distance on **Show nearest flight**, select it and verify that Follow remains optional. Disconnect, wait for the report to expire and check that the button stays hidden.
+- On an empty regional refresh, check the held aircraft with its previous heading and age. Rotate while a callsign lookup is pending. A new report should offer **View aircraft** without switching the scan. Verify the muted silhouette, including the area inside the ring, with zero regional aircraft.
+- Open Space and export the first ISS report. Clear history, then receive an identical cached response. The report must stay deleted. A new source timestamp can add another point.
 
 1. Keep a flight selected through multiple full scans. Open its Atlas **Details**, review recorded positions and step back through the track. A new report must leave the selected pin in place. Compare the CSV with source timestamps and local receipt times, including a report near the date line.
 2. In **Observed history**, hold a short time window, search for a registration and leave the tab open past the filter boundary. The held reports should remain until **Show latest**. Clear the log in one tab and verify an older tab cannot silently write its copy back.
@@ -72,6 +87,10 @@ The December 21 counts excluded unverified sources. The [December 22 report](doc
 
 The viewport matrix covers **320×568, 360×800, 390×844, 430×932, 844×390, 768×1024, 1280×860 and 1920×1080** CSS pixels. Inspect both views before and after selection. Look for clipped labels, content under the navigation bar, unwanted horizontal scroll, missing attribution and a control covered at its centre. Allow scroll inside long lists. Body text, compact measurement labels and inline legal links have different sizing needs. Primary phone actions target approximately 44 CSS pixels.
 
+## Dated imagery
+
+Run `python3 tests/imagery-divider-check.py` in Chromium and with `TW_ENGINE=webkit`. The default test uses local red and blue diagnostic tiles. Verify the actual pixels after a swipe, keyboard edits, a pan beside the handle and a swap. Fail one side and confirm the globe stays dark there until retry. Use `TW_REAL_GIBS=1` for a separate portrait and landscape pass against the public archive.
+
 ## Reproduce
 
 Run the development server on port 4175 and the built preview on port 4173 as described in [README.md](README.md). Avoid rebuilding while a suite is using hashed preview assets. In a separate shell, create an isolated Python environment and install the browser dependencies.
@@ -79,8 +98,9 @@ Run the development server on port 4175 and the built preview on port 4173 as de
 ```sh
 python3 -m venv /tmp/turboworld-qa
 . /tmp/turboworld-qa/bin/activate
-python -m pip install playwright==1.62.0 Pillow
+python -m pip install -r tests/requirements.txt
 python -m playwright install chromium webkit
+python scripts/check_browser_runtime.py --https
 python scripts/browser_suite.py --list
 python scripts/browser_suite.py core compat
 python scripts/browser_suite.py atlas globe recovery
@@ -92,7 +112,29 @@ python scripts/browser_suite.py youtube
 
 On Linux, install the Playwright system dependencies, including the TLS backend, fonts and GStreamer codecs. Install FFmpeg for ffprobe verification of recorded files. The 22 December run used Debian 13, Chromium 156 and Playwright WebKit 26.5 with GStreamer 1.26.2. HTTPS verification stayed enabled. Linux WebKit leaves Safari on Apple hardware untested.
 
+The [browser preflight](scripts/check_browser_runtime.py) needs no app server. It draws and reads a green WebGL 2 pixel, generates three seconds of test video in a temporary directory, checks all 45 H.264 frames with ffprobe, then requires both displayed frames and media time to advance. `--https` also loads the production favicon with normal certificate validation. Use `--engine webkit` or `--engine chromium` to isolate a failure. Renderer strings can be masked. WebKit on this Linux host reported “Apple GPU” even though no physical GPU was available. A MIME support string does not establish working HLS playback.
+
 For a headless Linux runner with no X server, use the WPE MiniBrowser included with Playwright WebKit. Check shared libraries for the actual executable and its bundled WebKit library. Verify EGL, GLESv2 and Mesa software rendering, GIO TLS, and the GStreamer HLS demuxer and codec plugins. The [runner setup](docs/qa/2026-12-22/README.md#linux-browser-setup) includes the environment variables used here.
+
+On a managed machine that allows package installation, use `python -m playwright install --with-deps chromium webkit` and install FFmpeg with libx264. On a restricted Debian runner, the stock WPE launcher can discard additional library paths. The shared test helper accepts an extracted library directory and supplies it only to the WebKit process. A custom `TURBOWORLD_WEBKIT_EXECUTABLE` takes precedence. The following example assumes Debian 13 amd64 with the normal CA certificates, glib-networking, Mesa, FFmpeg and GStreamer base, good and bad plugins already installed. Use the matching distribution's signed package repositories and adjust the package list to the missing libraries reported by the preflight.
+
+```sh
+libs=$(mktemp -d)
+(
+  set -e
+  cd "$libs"
+  apt-get download libgles2 libgraphene-1.0-0 libgtk-4-1 libharfbuzz-icu0 \
+    libhyphen0 libmanette-0.2-0 libhidapi-hidraw0 libwoff1 liblzo2-2 \
+    libcairo-script-interpreter2 gstreamer1.0-libav gstreamer1.0-tools
+  for package in ./*.deb
+  do
+    dpkg-deb -x "$package" local
+  done
+)
+export TURBOWORLD_WEBKIT_LIB_DIR="$libs/local/usr/lib/x86_64-linux-gnu"
+export TURBOWORLD_CHROMIUM_GL=mesa WEBKIT_GST_ENABLE_HLS_SUPPORT=1
+python scripts/check_browser_runtime.py --https
+```
 
 The live provider audit enables native HLS in Linux WebKit by default. To test the alternative path, set `WEBKIT_GST_ENABLE_HLS_SUPPORT=0` explicitly. An iframe owned by a provider may require native HLS even if TurboWorld can use HLS.js elsewhere. The audit saves per-source results and returns an error for an unverified source or a still image delivered in place of video. Review frame counts, media times and image sizes separately from the controlled player recovery tests.
 

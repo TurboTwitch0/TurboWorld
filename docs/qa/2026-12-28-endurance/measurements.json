@@ -1,0 +1,2034 @@
+{
+  "source": {
+    "entry": "index-CDqM0V2C.js",
+    "application": "e5e54ac44b53ea508ef9b26a8907f02bbd174c00",
+    "gitTree": "0460cbd1852559733bf414d4e3eac0871bef2d5b",
+    "compare": "355b948794b0d530bf0ea92acd427cb7202fcc16"
+  },
+  "runtime": {
+    "pillow": "13.0.0",
+    "fixtureFrames": 45,
+    "chromium": {
+      "version": "156.0.8078.79",
+      "webgl2": {
+        "green": true,
+        "reportedRenderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)"
+      },
+      "transport": {
+        "hls": "maybe",
+        "mediaSource": true
+      },
+      "displayedFrames": 19,
+      "https": 200
+    },
+    "webkit": {
+      "version": "26.5",
+      "webgl2": {
+        "green": true,
+        "reportedRenderer": "Apple GPU"
+      },
+      "transport": {
+        "hls": "maybe",
+        "mediaSource": true
+      },
+      "displayedFrames": 15,
+      "https": 200
+    }
+  },
+  "providers": {
+    "testedAt": "2026-12-28T05:41:16.106051+00:00",
+    "checks": {
+      "flights": {
+        "ok": true,
+        "source": "adsb.lol community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:02.128Z",
+        "providerUpdatedAt": "2026-12-28T05:41:01.500Z",
+        "fallbackUsed": true,
+        "count": 156,
+        "headings": {
+          "track": 86,
+          "true": 43,
+          "missing": 27
+        },
+        "durationMs": 784
+      },
+      "iss": {
+        "ok": true,
+        "source": "Where the ISS at?",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:03.256Z",
+        "providerUpdatedAt": "2026-12-28T05:41:03.000Z",
+        "fallbackUsed": false,
+        "count": 1,
+        "modelBased": false,
+        "durationMs": 1122
+      },
+      "issOrbit": {
+        "ok": true,
+        "source": "CelesTrak · predicted ground track",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:03.674Z",
+        "providerUpdatedAt": "2026-12-27T15:16:57.428Z",
+        "count": 1,
+        "points": 46,
+        "epoch": "2026-12-27T15:16:57.428Z",
+        "durationMs": 421
+      },
+      "ships": {
+        "ok": true,
+        "source": "Fintraffic / Digitraffic",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:04.031Z",
+        "providerUpdatedAt": "2026-12-28T05:40:05.000Z",
+        "partial": false,
+        "count": 587,
+        "durationMs": 365
+      },
+      "lookup": {
+        "ok": true,
+        "source": "adsb.lol community ADS-B network",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:04.644Z",
+        "providerUpdatedAt": "2026-12-28T05:41:04.501Z",
+        "fallbackUsed": true,
+        "count": 1,
+        "headings": {
+          "track": 1
+        },
+        "durationMs": 601
+      },
+      "weather": {
+        "ok": true,
+        "source": "Open-Meteo",
+        "status": "available",
+        "updatedAt": "2026-12-28T05:41:04.833Z",
+        "providerUpdatedAt": "2026-12-28T05:30:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 6,
+        "days": 5,
+        "durationMs": 189
+      },
+      "openMeteoForecast": {
+        "ok": true,
+        "fields": 10,
+        "hours": 6,
+        "days": 5,
+        "durationMs": 131
+      },
+      "airQuality": {
+        "ok": true,
+        "source": "Open-Meteo · CAMS",
+        "status": "available",
+        "updatedAt": "2026-12-28T05:41:05.490Z",
+        "providerUpdatedAt": "2026-12-28T05:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "forecastHours": 24,
+        "categories": [
+          "Moderate",
+          "Moderate"
+        ],
+        "durationMs": 526
+      },
+      "spaceWeather": {
+        "ok": true,
+        "source": "NOAA Space Weather Prediction Center",
+        "status": "available",
+        "updatedAt": "2026-12-28T05:41:05.874Z",
+        "providerUpdatedAt": "2026-12-28T00:00:00.000Z",
+        "partial": false,
+        "count": 1,
+        "current": {
+          "time": "2026-12-28T00:00:00.000Z",
+          "kp": 1,
+          "type": "observed",
+          "scale": null,
+          "stations": 8
+        },
+        "predictedIntervals": 17,
+        "peak": {
+          "time": "2026-12-31T00:00:00.000Z",
+          "kp": 2.33,
+          "type": "predicted",
+          "scale": null
+        },
+        "durationMs": 384
+      },
+      "earthquakes": {
+        "ok": true,
+        "source": "USGS Earthquake Hazards Program",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:05.998Z",
+        "providerUpdatedAt": "2026-12-28T05:40:48.000Z",
+        "count": 242,
+        "durationMs": 128
+      },
+      "events": {
+        "ok": true,
+        "source": "NASA EONET",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:06.481Z",
+        "count": 100,
+        "durationMs": 479
+      },
+      "news": {
+        "ok": true,
+        "source": "BBC World News",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:06.613Z",
+        "count": 24,
+        "durationMs": 131
+      },
+      "markets": {
+        "ok": true,
+        "source": "Coinbase Exchange",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:06.615Z",
+        "partial": false,
+        "count": 3,
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "durationMs": 174
+      },
+      "search": {
+        "ok": true,
+        "source": "Open-Meteo Geocoding · GeoNames",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:07.356Z",
+        "count": 8,
+        "durationMs": 573
+      },
+      "country": {
+        "ok": true,
+        "status": "available",
+        "updatedAt": "2026-12-28T05:41:07.364Z",
+        "years": {
+          "SP.POP.TOTL": 2025,
+          "NY.GDP.MKTP.CD": 2025,
+          "NY.GDP.PCAP.CD": 2025,
+          "SP.DYN.LE00.IN": 2024,
+          "IT.NET.USER.ZS": 2024,
+          "FP.CPI.TOTL.ZG": 2024
+        },
+        "partial": false,
+        "durationMs": 272
+      },
+      "london": {
+        "ok": true,
+        "source": "Transport for London JamCams",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:08.120Z",
+        "partial": false,
+        "count": 889,
+        "types": {
+          "clip": 889
+        },
+        "durationMs": 528
+      },
+      "california": {
+        "ok": true,
+        "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:11.514Z",
+        "partial": false,
+        "count": 1666,
+        "types": {
+          "hls": 954,
+          "snapshot": 712
+        },
+        "durationMs": 3455
+      },
+      "storms": {
+        "ok": true,
+        "source": "NOAA National Hurricane Center",
+        "status": "live",
+        "updatedAt": "2026-12-28T05:41:11.618Z",
+        "storms": 0,
+        "features": 0,
+        "durationMs": 431
+      },
+      "archive": {
+        "ok": true,
+        "source": "NOAA NHC · IDB Hurricane Melissa GIS Data © 2025",
+        "status": "available",
+        "updatedAt": "2026-12-28T05:41:12.049Z",
+        "storms": 1,
+        "features": 65,
+        "durationMs": 406
+      },
+      "flightRoute": {
+        "ok": true,
+        "source": "VRS standing data via adsb.lol",
+        "callsign": "CPA840",
+        "airports": "VHHH-KJFK",
+        "durationMs": 456
+      },
+      "radar": {
+        "ok": true,
+        "time": "2026-12-28T05:40:00+00:00",
+        "pngBytes": 21808,
+        "durationMs": 1141
+      },
+      "openMeteo": {
+        "ok": true,
+        "fields": 9,
+        "hours": 24,
+        "durationMs": 179
+      },
+      "noaa": {
+        "ok": true,
+        "observations": 7,
+        "forecasts": 17,
+        "durationMs": 715
+      },
+      "worldBank": {
+        "ok": true,
+        "series": 6,
+        "durationMs": 1160
+      }
+    }
+  },
+  "stationHistory": {
+    "reports": [
+      [
+        "Where the ISS at?",
+        "2026-12-28T05:41:16.000Z",
+        false
+      ],
+      [
+        "Where the ISS at?",
+        "2026-12-28T05:41:24.000Z",
+        false
+      ]
+    ],
+    "observed": 2,
+    "inHistory": 2,
+    "allRows": 446,
+    "orbitRequests": 1,
+    "errors": []
+  },
+  "network": {
+    "chromium": {
+      "before": {
+        "online": true,
+        "header": "8 feeds connected",
+        "flight": "407 moving\naircraft on live ADS-B over 80 kt in the last 15 seconds",
+        "tracked": "408",
+        "offline": 0,
+        "flightCalls": 1
+      },
+      "lost": {
+        "online": false,
+        "header": "Offline",
+        "flight": "Last known",
+        "tracked": "408",
+        "offline": 0,
+        "flightCalls": 1
+      },
+      "offline": {
+        "online": false,
+        "header": "Offline",
+        "flight": "Last known",
+        "tracked": "408",
+        "offline": 0,
+        "flightCalls": 1
+      },
+      "restored": {
+        "online": true,
+        "header": "8 feeds connected",
+        "flight": "401 moving\naircraft on live ADS-B over 80 kt in the last 15 seconds",
+        "tracked": "406",
+        "offline": 0,
+        "flightCalls": 2
+      }
+    },
+    "webkit": {
+      "before": {
+        "online": true,
+        "header": "8 feeds connected",
+        "flight": "407 moving aircraft on live ADS-B over 80 kt in the last 15 seconds",
+        "tracked": "408",
+        "offline": 0,
+        "flightCalls": 1
+      },
+      "lost": {
+        "online": false,
+        "header": "Offline",
+        "flight": "Last known",
+        "tracked": "408",
+        "offline": 0,
+        "flightCalls": 1
+      },
+      "offline": {
+        "online": false,
+        "header": "Offline",
+        "flight": "Last known",
+        "tracked": "408",
+        "offline": 0,
+        "flightCalls": 1
+      },
+      "restored": {
+        "online": true,
+        "header": "8 feeds connected",
+        "flight": "402 moving aircraft on live ADS-B over 80 kt in the last 15 seconds",
+        "tracked": "406",
+        "offline": 0,
+        "flightCalls": 2
+      }
+    }
+  },
+  "grid": {
+    "chromium": {
+      "engine": "chromium",
+      "best": 16,
+      "counts": [
+        0,
+        8,
+        15,
+        16
+      ],
+      "moving": [
+        "live-jeju-witseoreum",
+        "live-douarnenez-beach",
+        "live-penestin-beach",
+        "live-tybee-beach",
+        "live-holwerd-waterfront",
+        "live-earnewald-waterfront",
+        "live-wlng-studio",
+        "live-jeju-wanggwalleung",
+        "live-jeju-eoseungsaengak",
+        "live-jeju-road1100",
+        "caltrans-3-1",
+        "caltrans-7-1",
+        "caltrans-3-209",
+        "caltrans-7-268",
+        "caltrans-4-410",
+        "caltrans-3-72"
+      ],
+      "errors": 0,
+      "failedRequests": 0,
+      "recordedBytes": 325468,
+      "advances": {
+        "live-jeju-witseoreum": {
+          "seconds": 2.61,
+          "frames": 48,
+          "label": "Live HLS"
+        },
+        "live-douarnenez-beach": {
+          "seconds": 2.44,
+          "frames": 26,
+          "label": "Live HLS"
+        },
+        "live-penestin-beach": {
+          "seconds": 2.44,
+          "frames": 37,
+          "label": "Live HLS"
+        },
+        "live-tybee-beach": {
+          "seconds": 2.44,
+          "frames": 37,
+          "label": "Live HLS"
+        },
+        "live-holwerd-waterfront": {
+          "seconds": 2.44,
+          "frames": 34,
+          "label": "Live HLS"
+        },
+        "live-earnewald-waterfront": {
+          "seconds": 2.44,
+          "frames": 36,
+          "label": "Live HLS"
+        },
+        "live-wlng-studio": {
+          "seconds": 2.36,
+          "frames": 38,
+          "label": "Live HLS"
+        },
+        "live-jeju-wanggwalleung": {
+          "seconds": 2.44,
+          "frames": 38,
+          "label": "Live HLS"
+        },
+        "live-jeju-eoseungsaengak": {
+          "seconds": 2.44,
+          "frames": 38,
+          "label": "Live HLS"
+        },
+        "live-jeju-road1100": {
+          "seconds": 2.44,
+          "frames": 38,
+          "label": "Live HLS"
+        },
+        "caltrans-3-1": {
+          "seconds": 2.44,
+          "frames": 29,
+          "label": "Live HLS"
+        },
+        "caltrans-7-1": {
+          "seconds": 2.44,
+          "frames": 29,
+          "label": "Live HLS"
+        },
+        "caltrans-3-209": {
+          "seconds": 2.44,
+          "frames": 21,
+          "label": "Live HLS"
+        },
+        "caltrans-7-268": {
+          "seconds": 2.44,
+          "frames": 31,
+          "label": "Live HLS"
+        },
+        "caltrans-4-410": {
+          "seconds": 2.44,
+          "frames": 38,
+          "label": "Live HLS"
+        },
+        "caltrans-3-72": {
+          "seconds": 2.44,
+          "frames": 38,
+          "label": "Live HLS"
+        }
+      }
+    },
+    "webkit": {
+      "engine": "webkit",
+      "best": 16,
+      "counts": [
+        0,
+        7,
+        12,
+        15,
+        15,
+        15,
+        15,
+        14,
+        15,
+        15,
+        15,
+        15,
+        15,
+        13,
+        15,
+        16
+      ],
+      "moving": [
+        "live-jeju-witseoreum",
+        "live-douarnenez-beach",
+        "live-penestin-beach",
+        "live-tybee-beach",
+        "live-holwerd-waterfront",
+        "live-earnewald-waterfront",
+        "live-wlng-studio",
+        "live-jeju-wanggwalleung",
+        "live-jeju-eoseungsaengak",
+        "live-jeju-road1100",
+        "caltrans-3-1",
+        "caltrans-7-1",
+        "caltrans-3-209",
+        "caltrans-7-268",
+        "caltrans-4-410",
+        "caltrans-3-72"
+      ],
+      "errors": 0,
+      "failedRequests": 0,
+      "advances": {
+        "live-jeju-witseoreum": {
+          "seconds": 2.46,
+          "frames": 74,
+          "label": "Live HLS"
+        },
+        "live-douarnenez-beach": {
+          "seconds": 2.46,
+          "frames": 40,
+          "label": "Live HLS"
+        },
+        "live-penestin-beach": {
+          "seconds": 2.46,
+          "frames": 44,
+          "label": "Live HLS"
+        },
+        "live-tybee-beach": {
+          "seconds": 2.46,
+          "frames": 72,
+          "label": "Live HLS"
+        },
+        "live-holwerd-waterfront": {
+          "seconds": 2.46,
+          "frames": 61,
+          "label": "Live HLS"
+        },
+        "live-earnewald-waterfront": {
+          "seconds": 2.45,
+          "frames": 61,
+          "label": "Live HLS"
+        },
+        "live-wlng-studio": {
+          "seconds": 2.46,
+          "frames": 72,
+          "label": "Live HLS"
+        },
+        "live-jeju-wanggwalleung": {
+          "seconds": 2.46,
+          "frames": 74,
+          "label": "Live HLS"
+        },
+        "live-jeju-eoseungsaengak": {
+          "seconds": 2.46,
+          "frames": 74,
+          "label": "Live HLS"
+        },
+        "live-jeju-road1100": {
+          "seconds": 2.46,
+          "frames": 71,
+          "label": "Live HLS"
+        },
+        "caltrans-3-1": {
+          "seconds": 2.46,
+          "frames": 37,
+          "label": "Live HLS"
+        },
+        "caltrans-7-1": {
+          "seconds": 2.46,
+          "frames": 37,
+          "label": "Live HLS"
+        },
+        "caltrans-3-209": {
+          "seconds": 2.46,
+          "frames": 24,
+          "label": "Live HLS"
+        },
+        "caltrans-7-268": {
+          "seconds": 2.46,
+          "frames": 18,
+          "label": "Live HLS"
+        },
+        "caltrans-4-410": {
+          "seconds": 2.46,
+          "frames": 73,
+          "label": "Live HLS"
+        },
+        "caltrans-3-72": {
+          "seconds": 2.46,
+          "frames": 71,
+          "label": "Live HLS"
+        }
+      }
+    }
+  },
+  "previewPairs": {
+    "chromium": {
+      "engine": "chromium",
+      "advancing": [
+        "caltrans-3-1",
+        "caltrans-3-209",
+        "caltrans-3-72",
+        "caltrans-4-410",
+        "caltrans-7-1",
+        "caltrans-7-268",
+        "live-douarnenez-beach",
+        "live-earnewald-waterfront",
+        "live-holwerd-waterfront",
+        "live-jeju-eoseungsaengak",
+        "live-jeju-road1100",
+        "live-jeju-wanggwalleung",
+        "live-jeju-witseoreum",
+        "live-penestin-beach",
+        "live-tybee-beach",
+        "live-wlng-studio"
+      ],
+      "savedWallUnchanged": true,
+      "errors": 0,
+      "failedRequests": 0,
+      "checked": {
+        "live-douarnenez-beach": {
+          "status": "Live HLS",
+          "width": 1920,
+          "height": 1080,
+          "method": "MediaSource"
+        },
+        "live-jeju-witseoreum": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-penestin-beach": {
+          "status": "Live HLS",
+          "width": 2688,
+          "height": 1512,
+          "method": "MediaSource"
+        },
+        "live-tybee-beach": {
+          "status": "Live HLS",
+          "width": 1920,
+          "height": 1080,
+          "method": "MediaSource"
+        },
+        "live-holwerd-waterfront": {
+          "status": "Live HLS",
+          "width": 1284,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-earnewald-waterfront": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-wlng-studio": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-jeju-wanggwalleung": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-jeju-road1100": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-jeju-eoseungsaengak": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "caltrans-3-1": {
+          "status": "Live HLS",
+          "width": 853,
+          "height": 480,
+          "method": "MediaSource"
+        },
+        "caltrans-7-1": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "caltrans-7-268": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "caltrans-3-209": {
+          "status": "Live HLS",
+          "width": 853,
+          "height": 480,
+          "method": "MediaSource"
+        },
+        "caltrans-3-72": {
+          "status": "Live HLS",
+          "width": 853,
+          "height": 480,
+          "method": "MediaSource"
+        },
+        "caltrans-4-410": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        }
+      },
+      "providerResponses": {}
+    },
+    "webkit": {
+      "engine": "webkit",
+      "advancing": [
+        "caltrans-3-1",
+        "caltrans-3-209",
+        "caltrans-3-72",
+        "caltrans-4-410",
+        "caltrans-7-1",
+        "caltrans-7-268",
+        "live-douarnenez-beach",
+        "live-earnewald-waterfront",
+        "live-holwerd-waterfront",
+        "live-jeju-eoseungsaengak",
+        "live-jeju-road1100",
+        "live-jeju-wanggwalleung",
+        "live-jeju-witseoreum",
+        "live-penestin-beach",
+        "live-tybee-beach",
+        "live-wlng-studio"
+      ],
+      "savedWallUnchanged": true,
+      "errors": 1,
+      "failedRequests": 0,
+      "checked": {
+        "live-douarnenez-beach": {
+          "status": "Live HLS",
+          "width": 1920,
+          "height": 1080,
+          "method": "MediaSource"
+        },
+        "live-jeju-witseoreum": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-penestin-beach": {
+          "status": "Live HLS",
+          "width": 2688,
+          "height": 1512,
+          "method": "MediaSource"
+        },
+        "live-tybee-beach": {
+          "status": "Live HLS",
+          "width": 1920,
+          "height": 1080,
+          "method": "MediaSource"
+        },
+        "live-holwerd-waterfront": {
+          "status": "Live HLS",
+          "width": 1284,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-earnewald-waterfront": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-jeju-wanggwalleung": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-wlng-studio": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-jeju-road1100": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "live-jeju-eoseungsaengak": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "caltrans-7-1": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "caltrans-3-1": {
+          "status": "Live HLS",
+          "width": 640,
+          "height": 360,
+          "method": "MediaSource"
+        },
+        "caltrans-3-209": {
+          "status": "Live HLS",
+          "width": 640,
+          "height": 360,
+          "method": "MediaSource"
+        },
+        "caltrans-7-268": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        },
+        "caltrans-3-72": {
+          "status": "Live HLS",
+          "width": 720,
+          "height": 405,
+          "method": "MediaSource"
+        },
+        "caltrans-4-410": {
+          "status": "Live HLS",
+          "width": 1280,
+          "height": 720,
+          "method": "MediaSource"
+        }
+      },
+      "providerResponses": {}
+    }
+  },
+  "generatedThreeSegments": {
+    "chromium": {
+      "engine": "chromium",
+      "source": "Local 6 fps test cards",
+      "minutes": 4,
+      "tiles": 4,
+      "started": "2026-12-28T05:40:23.692668+00:00",
+      "playlistLength": 3,
+      "samples": 26,
+      "lastAt": 241.2,
+      "active": 84,
+      "all": 104,
+      "states": {
+        "Live": 84,
+        "Paused": 8,
+        "Offline": 12
+      },
+      "activeAgeMs": {
+        "count": 84,
+        "p50": 63.5,
+        "p95": 204,
+        "max": 207
+      },
+      "bufferedSeconds": {
+        "count": 104,
+        "p50": 20.0,
+        "p95": 20,
+        "max": 24
+      },
+      "interruptions": [],
+      "errors": 0,
+      "requestsAfterGrace": [
+        {
+          "master": 1,
+          "index": 40,
+          "segments": 41,
+          "firstListed": 0,
+          "firstRequested": 1
+        },
+        {
+          "master": 2,
+          "index": 54,
+          "segments": 56,
+          "firstListed": 0,
+          "firstRequested": 1
+        },
+        {
+          "master": 2,
+          "index": 54,
+          "segments": 56,
+          "firstListed": 0,
+          "firstRequested": 1
+        },
+        {
+          "master": 2,
+          "index": 54,
+          "segments": 56,
+          "firstListed": 0,
+          "firstRequested": 1
+        }
+      ],
+      "closedWithoutRequests": true,
+      "heapMiB": {
+        "count": 26,
+        "p50": 14.25,
+        "p95": 14.71,
+        "max": 14.85,
+        "postCollection": [
+          12.34
+        ]
+      },
+      "documentCount": {
+        "count": 26,
+        "p50": 8.0,
+        "p95": 8,
+        "max": 8
+      },
+      "nodes": {
+        "count": 26,
+        "p50": 2706.0,
+        "p95": 2762,
+        "max": 2770
+      },
+      "transitions": [
+        {
+          "seconds": 1.2,
+          "firstListed": 1,
+          "heldTile": {
+            "state": "Live",
+            "frames": 18,
+            "segment": 2,
+            "playhead": 8.9,
+            "buffered": 12
+          },
+          "otherPictures": [
+            2,
+            2,
+            2
+          ]
+        },
+        {
+          "seconds": 50.0,
+          "firstListed": 13,
+          "heldTile": {
+            "state": "Live",
+            "frames": 309,
+            "segment": 14,
+            "playhead": 57.7,
+            "buffered": 20
+          },
+          "otherPictures": [
+            14,
+            14,
+            14
+          ]
+        },
+        {
+          "seconds": 61.2,
+          "firstListed": 16,
+          "heldTile": {
+            "state": "Paused",
+            "frames": 368,
+            "segment": 16,
+            "playhead": 67.7,
+            "buffered": 24
+          },
+          "otherPictures": [
+            17,
+            17,
+            17
+          ]
+        },
+        {
+          "seconds": 70.0,
+          "firstListed": 18,
+          "heldTile": {
+            "state": "Paused",
+            "frames": 369,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            19,
+            19,
+            19
+          ]
+        },
+        {
+          "seconds": 110.0,
+          "firstListed": 28,
+          "heldTile": {
+            "state": "Paused",
+            "frames": 369,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            29,
+            29,
+            29
+          ]
+        },
+        {
+          "seconds": 121.2,
+          "firstListed": 31,
+          "heldTile": {
+            "state": "Offline",
+            "frames": 369,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            31,
+            31,
+            31
+          ]
+        },
+        {
+          "seconds": 130.0,
+          "firstListed": 33,
+          "heldTile": {
+            "state": "Offline",
+            "frames": 369,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            31,
+            31,
+            31
+          ]
+        },
+        {
+          "seconds": 140.0,
+          "firstListed": 35,
+          "heldTile": {
+            "state": "Offline",
+            "frames": 369,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            31,
+            31,
+            31
+          ]
+        },
+        {
+          "seconds": 151.3,
+          "firstListed": 38,
+          "heldTile": {
+            "state": "Paused",
+            "frames": 369,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            39,
+            39,
+            39
+          ]
+        },
+        {
+          "seconds": 161.3,
+          "firstListed": 41,
+          "heldTile": {
+            "state": "Live",
+            "frames": 377,
+            "segment": 41,
+            "playhead": 165.3,
+            "buffered": 8
+          },
+          "otherPictures": [
+            41,
+            41,
+            41
+          ]
+        },
+        {
+          "seconds": 170.0,
+          "firstListed": 43,
+          "heldTile": {
+            "state": "Live",
+            "frames": 429,
+            "segment": 43,
+            "playhead": 174,
+            "buffered": 16
+          },
+          "otherPictures": [
+            43,
+            43,
+            43
+          ]
+        },
+        {
+          "seconds": 241.2,
+          "firstListed": 61,
+          "heldTile": {
+            "state": "Live",
+            "frames": 857,
+            "segment": 61,
+            "playhead": 245.2,
+            "buffered": 20
+          },
+          "otherPictures": [
+            61,
+            61,
+            61
+          ]
+        }
+      ]
+    },
+    "webkit": {
+      "engine": "webkit",
+      "source": "Local 6 fps test cards",
+      "minutes": 4,
+      "tiles": 4,
+      "started": "2026-12-28T05:40:24.322539+00:00",
+      "playlistLength": 3,
+      "samples": 26,
+      "lastAt": 241.4,
+      "active": 84,
+      "all": 104,
+      "states": {
+        "Live": 84,
+        "Paused": 8,
+        "Offline": 12
+      },
+      "activeAgeMs": {
+        "count": 84,
+        "p50": 74.5,
+        "p95": 172,
+        "max": 194
+      },
+      "bufferedSeconds": {
+        "count": 104,
+        "p50": 20.0,
+        "p95": 24,
+        "max": 24
+      },
+      "interruptions": [],
+      "errors": 0,
+      "requestsAfterGrace": [
+        {
+          "master": 1,
+          "index": 40,
+          "segments": 41,
+          "firstListed": 0,
+          "firstRequested": 1
+        },
+        {
+          "master": 2,
+          "index": 54,
+          "segments": 56,
+          "firstListed": 0,
+          "firstRequested": 1
+        },
+        {
+          "master": 2,
+          "index": 54,
+          "segments": 56,
+          "firstListed": 0,
+          "firstRequested": 1
+        },
+        {
+          "master": 2,
+          "index": 54,
+          "segments": 56,
+          "firstListed": 0,
+          "firstRequested": 1
+        }
+      ],
+      "closedWithoutRequests": true,
+      "transitions": [
+        {
+          "seconds": 1.4,
+          "firstListed": 1,
+          "heldTile": {
+            "state": "Live",
+            "frames": 19,
+            "segment": 1,
+            "playhead": 7.6,
+            "buffered": 12
+          },
+          "otherPictures": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "seconds": 50.0,
+          "firstListed": 13,
+          "heldTile": {
+            "state": "Live",
+            "frames": 308,
+            "segment": 14,
+            "playhead": 56.3,
+            "buffered": 20
+          },
+          "otherPictures": [
+            14,
+            14,
+            14
+          ]
+        },
+        {
+          "seconds": 61.4,
+          "firstListed": 16,
+          "heldTile": {
+            "state": "Paused",
+            "frames": 369,
+            "segment": 16,
+            "playhead": 66.3,
+            "buffered": 24
+          },
+          "otherPictures": [
+            16,
+            16,
+            16
+          ]
+        },
+        {
+          "seconds": 70.0,
+          "firstListed": 18,
+          "heldTile": {
+            "state": "Paused",
+            "frames": 370,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            19,
+            19,
+            19
+          ]
+        },
+        {
+          "seconds": 110.0,
+          "firstListed": 28,
+          "heldTile": {
+            "state": "Paused",
+            "frames": 370,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            29,
+            29,
+            29
+          ]
+        },
+        {
+          "seconds": 121.4,
+          "firstListed": 31,
+          "heldTile": {
+            "state": "Offline",
+            "frames": 370,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            31,
+            31,
+            31
+          ]
+        },
+        {
+          "seconds": 130.0,
+          "firstListed": 33,
+          "heldTile": {
+            "state": "Offline",
+            "frames": 370,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            31,
+            31,
+            31
+          ]
+        },
+        {
+          "seconds": 140.0,
+          "firstListed": 35,
+          "heldTile": {
+            "state": "Offline",
+            "frames": 370,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            31,
+            31,
+            31
+          ]
+        },
+        {
+          "seconds": 151.3,
+          "firstListed": 38,
+          "heldTile": {
+            "state": "Paused",
+            "frames": 370,
+            "segment": 18,
+            "playhead": 72,
+            "buffered": 20
+          },
+          "otherPictures": [
+            39,
+            39,
+            39
+          ]
+        },
+        {
+          "seconds": 161.4,
+          "firstListed": 41,
+          "heldTile": {
+            "state": "Live",
+            "frames": 378,
+            "segment": 41,
+            "playhead": 165.3,
+            "buffered": 8
+          },
+          "otherPictures": [
+            41,
+            41,
+            41
+          ]
+        },
+        {
+          "seconds": 170.0,
+          "firstListed": 43,
+          "heldTile": {
+            "state": "Live",
+            "frames": 430,
+            "segment": 43,
+            "playhead": 173.9,
+            "buffered": 16
+          },
+          "otherPictures": [
+            43,
+            43,
+            43
+          ]
+        },
+        {
+          "seconds": 241.4,
+          "firstListed": 61,
+          "heldTile": {
+            "state": "Live",
+            "frames": 859,
+            "segment": 61,
+            "playhead": 245.4,
+            "buffered": 20
+          },
+          "otherPictures": [
+            61,
+            61,
+            61
+          ]
+        }
+      ]
+    }
+  },
+  "partialBrowserRun": {
+    "count": 21,
+    "passed": 20,
+    "failed": [
+      "atlas-label-zoom-check:webkit"
+    ],
+    "started": "2026-12-28T05:49:49.874266+00:00",
+    "cases": [
+      {
+        "case": "immersive-workspace-check",
+        "seconds": 72.0,
+        "exit": 0
+      },
+      {
+        "case": "4k-rendering-check",
+        "seconds": 209.5,
+        "exit": 0
+      },
+      {
+        "case": "globe-atlas-handoff-check",
+        "seconds": 29.5,
+        "exit": 0
+      },
+      {
+        "case": "browser-smoke",
+        "seconds": 29.5,
+        "exit": 0
+      },
+      {
+        "case": "expanded-browser-smoke",
+        "seconds": 47.3,
+        "exit": 0
+      },
+      {
+        "case": "feed-compatibility-check",
+        "seconds": 12.8,
+        "exit": 0
+      },
+      {
+        "case": "polish-recovery-check",
+        "seconds": 20.0,
+        "exit": 0
+      },
+      {
+        "case": "product-polish-check",
+        "seconds": 25.2,
+        "exit": 0
+      },
+      {
+        "case": "unified-site-check",
+        "seconds": 29.7,
+        "exit": 0
+      },
+      {
+        "case": "live-camera-smoke",
+        "seconds": 48.4,
+        "exit": 0
+      },
+      {
+        "case": "live-flight-ui-check",
+        "seconds": 58.4,
+        "exit": 0
+      },
+      {
+        "case": "safari-flight-check",
+        "seconds": 35.8,
+        "exit": 0
+      },
+      {
+        "case": "globe-texture-reuse-check",
+        "seconds": 8.7,
+        "exit": 0
+      },
+      {
+        "case": "globe-imagery-recovery-check",
+        "seconds": 15.5,
+        "exit": 0
+      },
+      {
+        "case": "safari-hosted-fallback-check",
+        "seconds": 7.3,
+        "exit": 0
+      },
+      {
+        "case": "atlas-tiles-check",
+        "seconds": 16.8,
+        "exit": 0
+      },
+      {
+        "case": "atlas-tiles-check:webkit",
+        "seconds": 14.5,
+        "exit": 0
+      },
+      {
+        "case": "atlas-label-zoom-check:webkit",
+        "seconds": 13.5,
+        "exit": 1
+      },
+      {
+        "case": "flight-navigation-check",
+        "seconds": 64.3,
+        "exit": 0
+      },
+      {
+        "case": "flight-navigation-check:webkit",
+        "seconds": 61.5,
+        "exit": 0
+      },
+      {
+        "case": "route-refresh-check",
+        "seconds": 36.0,
+        "exit": 0
+      }
+    ],
+    "scope": "Stopped before completion. Results are for the cases recorded here only."
+  },
+  "retakePreviewWebkit": {
+    "advancing": [
+      "caltrans-3-1",
+      "caltrans-3-209",
+      "caltrans-3-72",
+      "caltrans-4-410",
+      "caltrans-7-1",
+      "caltrans-7-268",
+      "live-douarnenez-beach",
+      "live-earnewald-waterfront",
+      "live-holwerd-waterfront",
+      "live-jeju-eoseungsaengak",
+      "live-jeju-road1100",
+      "live-jeju-wanggwalleung",
+      "live-jeju-witseoreum",
+      "live-penestin-beach",
+      "live-tybee-beach",
+      "live-wlng-studio"
+    ],
+    "errors": [],
+    "failures": [],
+    "savedWallUnchanged": true
+  },
+  "imagery": {
+    "archive-prior": {
+      "engine": "chromium",
+      "stages": {
+        "base": {
+          "requests": {},
+          "left": [
+            66,
+            83,
+            38
+          ],
+          "right": [
+            48,
+            95,
+            87
+          ],
+          "footer": "Flight source unavailable\nData attribution"
+        },
+        "pair": {
+          "requests": {
+            "2026-12-27": 18,
+            "2025-10-30": 162,
+            "2026-12-19": 2,
+            "2025-10-29": 128
+          },
+          "left": [
+            240,
+            20,
+            10
+          ],
+          "right": [
+            12,
+            20,
+            236
+          ],
+          "footer": "3D SATELLITE GLOBE\nData attribution"
+        },
+        "swapped": {
+          "requests": {
+            "2026-12-27": 18,
+            "2025-10-30": 290,
+            "2026-12-19": 2,
+            "2025-10-29": 256
+          },
+          "left": [
+            12,
+            20,
+            236
+          ],
+          "right": [
+            240,
+            20,
+            10
+          ],
+          "footer": "3D SATELLITE GLOBE\nData attribution"
+        },
+        "interrupted": {
+          "requests": {
+            "2026-12-27": 18,
+            "2025-10-30": 290,
+            "2026-12-19": 2,
+            "2025-10-29": 384,
+            "2025-10-28": 175
+          },
+          "left": [
+            12,
+            20,
+            236
+          ],
+          "right": [
+            48,
+            95,
+            87
+          ],
+          "footer": "3D SATELLITE GLOBE\nData attribution"
+        },
+        "restored": {
+          "requests": {
+            "2026-12-27": 18,
+            "2025-10-30": 290,
+            "2026-12-19": 2,
+            "2025-10-29": 384,
+            "2025-10-28": 175
+          },
+          "left": [
+            66,
+            83,
+            38
+          ],
+          "right": [
+            48,
+            95,
+            87
+          ],
+          "footer": "3D SATELLITE GLOBE\nData attribution"
+        }
+      },
+      "errors": []
+    },
+    "archive-calendar": {
+      "engine": "chromium",
+      "stages": {
+        "base": {
+          "requests": {},
+          "left": [
+            66,
+            83,
+            38
+          ],
+          "right": [
+            48,
+            95,
+            87
+          ],
+          "footer": "Flight source unavailable\nData attribution"
+        },
+        "pair": {
+          "requests": {
+            "2026-12-27": 31,
+            "2025-10-30": 128,
+            "2025-10-29": 128
+          },
+          "left": [
+            240,
+            20,
+            10
+          ],
+          "right": [
+            12,
+            20,
+            236
+          ],
+          "footer": "3D SATELLITE GLOBE\nData attribution"
+        },
+        "swapped": {
+          "requests": {
+            "2026-12-27": 31,
+            "2025-10-30": 128,
+            "2025-10-29": 128
+          },
+          "left": [
+            12,
+            20,
+            236
+          ],
+          "right": [
+            240,
+            20,
+            10
+          ],
+          "footer": "3D SATELLITE GLOBE\nData attribution"
+        },
+        "interrupted": {
+          "requests": {
+            "2026-12-27": 31,
+            "2025-10-30": 128,
+            "2025-10-29": 128,
+            "2025-10-28": 175
+          },
+          "left": [
+            12,
+            20,
+            236
+          ],
+          "right": [
+            16,
+            33,
+            44
+          ],
+          "footer": "Archive gaps\nData attribution"
+        },
+        "recovered": {
+          "requests": {
+            "2026-12-27": 31,
+            "2025-10-30": 128,
+            "2025-10-29": 128,
+            "2025-10-28": 303
+          },
+          "left": [
+            12,
+            20,
+            236
+          ],
+          "right": [
+            12,
+            20,
+            236
+          ],
+          "footer": "3D SATELLITE GLOBE\nData attribution"
+        },
+        "restored": {
+          "requests": {
+            "2026-12-27": 31,
+            "2025-10-30": 128,
+            "2025-10-29": 128,
+            "2025-10-28": 303
+          },
+          "left": [
+            66,
+            83,
+            38
+          ],
+          "right": [
+            48,
+            95,
+            87
+          ],
+          "footer": "3D SATELLITE GLOBE\nData attribution"
+        }
+      },
+      "errors": []
+    }
+  },
+  "labelTrace": {
+    "engine": "webkit",
+    "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+    "errors": [],
+    "regional": {
+      "lettering": 3618,
+      "aircraft": 352
+    },
+    "pendingAtZoom": 0,
+    "zoomed": {
+      "lettering": 0,
+      "aircraft": 1089
+    },
+    "firstReferenceMs": 3727,
+    "pending": 1,
+    "loading": {
+      "lettering": 0,
+      "aircraft": 1089
+    },
+    "settled": {
+      "lettering": 1638,
+      "aircraft": 1089
+    },
+    "late": {
+      "lettering": 1638,
+      "aircraft": 1089
+    },
+    "final": {
+      "lettering": 1638,
+      "aircraft": 1089
+    },
+    "completed": 178,
+    "passed": true
+  },
+  "applicationFinal": "bb94fa2e4db5c9850cebbcf599c37cda5a239e40",
+  "calendar-ch": {
+    "engine": "chromium",
+    "source": "Local colour tiles",
+    "tiles": {
+      "2025-10-30": 288,
+      "2025-10-29": 288,
+      "2025-10-28": 128
+    },
+    "errors": [],
+    "controls": {
+      "320": {
+        "min": [
+          25,
+          433
+        ],
+        "max": [
+          295,
+          433
+        ]
+      },
+      "360": {
+        "min": [
+          25,
+          665
+        ],
+        "max": [
+          335,
+          665
+        ]
+      },
+      "390": {
+        "min": [
+          25,
+          709
+        ],
+        "max": [
+          365,
+          709
+        ]
+      },
+      "430": {
+        "min": [
+          25,
+          797
+        ],
+        "max": [
+          405,
+          797
+        ]
+      },
+      "844": {
+        "min": [
+          42.1875,
+          311
+        ],
+        "max": [
+          801.78125,
+          311
+        ]
+      },
+      "768": {
+        "min": [
+          38.390625,
+          945
+        ],
+        "max": [
+          729.578125,
+          945
+        ]
+      },
+      "1024": {
+        "min": [
+          51.1875,
+          521
+        ],
+        "max": [
+          972.78125,
+          521
+        ]
+      },
+      "1280": {
+        "min": [
+          64,
+          781
+        ],
+        "max": [
+          1216,
+          781
+        ]
+      },
+      "1920": {
+        "min": [
+          96,
+          1001
+        ],
+        "max": [
+          1824,
+          1001
+        ]
+      }
+    },
+    "captures": {
+      "panel": {
+        "red": 0.0,
+        "blue": 0.272,
+        "dark": 0.822
+      },
+      "right": {
+        "red": 0.0,
+        "blue": 1.0,
+        "dark": 0.0
+      },
+      "left": {
+        "red": 1.0,
+        "blue": 0.0,
+        "dark": 0.0
+      },
+      "compare-320": {
+        "red": 0.5,
+        "blue": 0.5,
+        "dark": 0.0
+      },
+      "compare-844": {
+        "red": 0.5,
+        "blue": 0.5,
+        "dark": 0.0
+      },
+      "compare-1280": {
+        "red": 0.5,
+        "blue": 0.5,
+        "dark": 0.0
+      },
+      "swapped": {
+        "red": 0.0,
+        "blue": 1.0,
+        "dark": 0.0
+      },
+      "unavailable": {
+        "red": 0.0,
+        "blue": 0.0,
+        "dark": 1.0
+      },
+      "notice": {
+        "red": 0.406,
+        "blue": 0.417,
+        "dark": 0.795
+      },
+      "recovered": {
+        "red": 0.0,
+        "blue": 1.0,
+        "dark": 0.0
+      }
+    },
+    "requestsOnSwap": 0
+  },
+  "calendar-wk2": {
+    "engine": "webkit",
+    "source": "NASA GIBS",
+    "tiles": {
+      "2025-10-30": 176,
+      "2025-10-29": 176
+    },
+    "errors": [],
+    "controls": {
+      "390": {
+        "min": [
+          25,
+          709
+        ],
+        "max": [
+          365,
+          709
+        ]
+      },
+      "844": {
+        "min": [
+          42.1875,
+          311
+        ],
+        "max": [
+          801.78125,
+          311
+        ]
+      }
+    },
+    "captures": {
+      "panel": {
+        "red": 0.0,
+        "blue": 0.273,
+        "dark": 0.822
+      },
+      "right": {
+        "red": 0.0,
+        "blue": 0.0,
+        "dark": 0.003
+      },
+      "left": {
+        "red": 0.0,
+        "blue": 0.0,
+        "dark": 0.003
+      },
+      "compare-844": {
+        "red": 0.0,
+        "blue": 0.0,
+        "dark": 0.0
+      },
+      "swapped": {
+        "red": 0.0,
+        "blue": 0.026,
+        "dark": 0.034
+      }
+    },
+    "requestsOnSwap": 0
+  },
+  "packaged-label": {
+    "engine": "webkit",
+    "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+    "errors": [],
+    "regional": {
+      "lettering": 3618,
+      "aircraft": 352
+    },
+    "pendingAtZoom": 0,
+    "zoomed": {
+      "lettering": 0,
+      "aircraft": 1089
+    },
+    "firstReferenceMs": 2873,
+    "pending": 5,
+    "loading": {
+      "lettering": 0,
+      "aircraft": 1089
+    },
+    "settled": {
+      "lettering": 1638,
+      "aircraft": 1089
+    },
+    "completed": 178,
+    "passed": true
+  }
+}

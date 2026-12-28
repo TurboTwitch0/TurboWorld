@@ -1,0 +1,7427 @@
+{
+  "environment": {
+    "pillow": "13.0.0",
+    "fixtureFrames": 45,
+    "chromium": {
+      "version": "156.0.8078.79",
+      "webgl2": {
+        "green": true,
+        "reportedRenderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)"
+      },
+      "transport": {
+        "hls": "maybe",
+        "mediaSource": true
+      },
+      "displayedFrames": 18,
+      "https": 200
+    },
+    "webkit": {
+      "version": "26.5",
+      "webgl2": {
+        "green": true,
+        "reportedRenderer": "Apple GPU"
+      },
+      "transport": {
+        "hls": "maybe",
+        "mediaSource": true
+      },
+      "displayedFrames": 13,
+      "https": 200
+    }
+  },
+  "publicCheck": {
+    "checked": "2026-12-28T03:12:14.126946+00:00",
+    "html": 200,
+    "entry": "/assets/index-D3WtwVVJ.js",
+    "js": {
+      "http": 200,
+      "bytes": 395497,
+      "hasDeviceCheck": false
+    },
+    "flights": {
+      "http": 200,
+      "bytes": 265440,
+      "source": "adsb.fi community ADS-B network",
+      "status": "live",
+      "partial": null,
+      "count": 361,
+      "updatedAt": "2026-12-28T03:12:15.504Z"
+    },
+    "california": {
+      "http": 200,
+      "bytes": 1738387,
+      "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+      "status": "live",
+      "partial": false,
+      "count": 1666,
+      "updatedAt": "2026-12-28T03:12:17.898Z"
+    }
+  },
+  "baseline355b948": {
+    "session": {
+      "cycles": 12,
+      "dwell": 24.0,
+      "elapsed": 739.1,
+      "errors": 0,
+      "console": 0,
+      "http": 0,
+      "api": 177,
+      "3d": {
+        "at2and12": {
+          "MiB": [
+            46.2,
+            44.0
+          ],
+          "jsEventListeners": [
+            512,
+            512
+          ],
+          "documents": [
+            2,
+            2
+          ],
+          "nodes": [
+            3206,
+            3206
+          ],
+          "currentNodes": [
+            677,
+            677
+          ]
+        },
+        "firstRenderS": {
+          "count": 11,
+          "p50": 3.27,
+          "p95": 5.28,
+          "max": 5.28
+        },
+        "maxDetachedActive": 0,
+        "maxHlsChunks": 0
+      },
+      "atlas": {
+        "at2and12": {
+          "MiB": [
+            45.0,
+            44.5
+          ],
+          "jsEventListeners": [
+            624,
+            632
+          ],
+          "documents": [
+            2,
+            2
+          ],
+          "nodes": [
+            4618,
+            4610
+          ],
+          "currentNodes": [
+            1548,
+            1540
+          ]
+        },
+        "firstRenderS": {
+          "count": 11,
+          "p50": 2.01,
+          "p95": 2.66,
+          "max": 2.66
+        },
+        "maxDetachedActive": 0,
+        "maxHlsChunks": 0
+      }
+    },
+    "offline": {
+      "before": {
+        "online": true,
+        "header": "8 feeds connected",
+        "flight": "430 moving\naircraft on live ADS-B over 80 kt in the last 15 seconds",
+        "tracked": "437",
+        "offline": 0,
+        "flightCalls": 1
+      },
+      "lost": {
+        "online": false,
+        "header": "8 feeds connected",
+        "flight": "430 moving\naircraft on live ADS-B over 80 kt in the last 15 seconds",
+        "tracked": "437",
+        "offline": 0,
+        "flightCalls": 1
+      },
+      "offline": {
+        "online": false,
+        "header": "6 feeds connected\n· 2 retrying",
+        "flight": "Last known",
+        "tracked": "437",
+        "offline": 2,
+        "flightCalls": 2
+      },
+      "restored": {
+        "online": true,
+        "header": "8 feeds connected",
+        "flight": "431 moving\naircraft on live ADS-B over 80 kt in the last 15 seconds",
+        "tracked": "435",
+        "offline": 2,
+        "flightCalls": 3
+      }
+    }
+  },
+  "development": {
+    "archiveSinglePost": {
+      "started": "2026-12-28T01:43:43.590532+00:00",
+      "minutes": 25,
+      "errors": [],
+      "aircraft": "a44a1b",
+      "callsign": "CNS1212",
+      "source": "adsb.fi community ADS-B network",
+      "initialCount": 518,
+      "last": {
+        "scans": 189,
+        "created": 69,
+        "stopped": 69,
+        "writes": 64,
+        "longestWriteMs": 54.59999999962747,
+        "unreadable": null,
+        "following": true,
+        "feed": "8 feeds connected",
+        "state": "Recent report · 9s ago",
+        "elapsed": 1500.4,
+        "heapMiB": 25.5,
+        "documents": 1,
+        "nodes": 1539,
+        "jsEventListeners": 388,
+        "chars": 725889,
+        "plainChars": 3892137,
+        "rows": 5000,
+        "received": 190,
+        "stored": 150,
+        "span": 1194.9
+      },
+      "writeMs": {
+        "n": 64,
+        "median": 13.1,
+        "p95": 33,
+        "max": 54.6
+      },
+      "postMs": {
+        "n": 69,
+        "median": 44.1,
+        "p95": 100.6,
+        "max": 420
+      },
+      "heapMiB": {
+        "count": 25,
+        "p50": 25.0,
+        "p95": 26.1,
+        "max": 26.6
+      },
+      "storedPercent": 18.65,
+      "firstLast": {
+        "heapMiB": [
+          19.3,
+          25.5
+        ],
+        "documents": [
+          1,
+          1
+        ],
+        "nodes": [
+          1537,
+          1539
+        ],
+        "jsEventListeners": [
+          381,
+          388
+        ]
+      },
+      "samples": 25
+    },
+    "archiveSliced": {
+      "started": "2026-12-28T02:15:02.857765+00:00",
+      "minutes": 35,
+      "errors": [],
+      "aircraft": "4cc57b",
+      "callsign": "ICE820",
+      "source": "adsb.fi community ADS-B network",
+      "initialCount": 434,
+      "last": {
+        "scans": 264,
+        "created": 86,
+        "stopped": 86,
+        "writes": 88,
+        "longestWriteMs": 224.30000000074506,
+        "unreadable": null,
+        "following": true,
+        "feed": "8 feeds connected",
+        "state": "Recent report · 3s ago",
+        "elapsed": 2100.4,
+        "heapMiB": 31.6,
+        "documents": 1,
+        "nodes": 1562,
+        "jsEventListeners": 387,
+        "chars": 735097,
+        "plainChars": 3884678,
+        "rows": 5000,
+        "received": 264,
+        "stored": 150,
+        "span": 1195.6
+      },
+      "writeMs": {
+        "n": 88,
+        "median": 13.1,
+        "p95": 23.5,
+        "max": 224.3
+      },
+      "postMs": {
+        "n": 4262,
+        "median": 0.2,
+        "p95": 5.1,
+        "max": 126
+      },
+      "blockMs": {
+        "n": 4262,
+        "median": 0.5,
+        "p95": 5.6,
+        "max": 126.6
+      },
+      "sendWorkMs": {
+        "n": 86,
+        "median": 70.3,
+        "p95": 185.9,
+        "max": 293.2
+      },
+      "heapMiB": {
+        "count": 35,
+        "p50": 25.3,
+        "p95": 28.4,
+        "max": 31.6
+      },
+      "storedPercent": 18.92,
+      "firstLast": {
+        "heapMiB": [
+          19.2,
+          31.6
+        ],
+        "documents": [
+          1,
+          1
+        ],
+        "nodes": [
+          1560,
+          1562
+        ],
+        "jsEventListeners": [
+          382,
+          387
+        ]
+      },
+      "samples": 35
+    },
+    "wall125min": {
+      "started": "2026-12-28T01:29:29.002269+00:00",
+      "minutes": 125,
+      "errors": [],
+      "distinctImages": {
+        "fintraffic-C1453301": 13,
+        "fintraffic-C1453501": 13,
+        "fintraffic-C1452601": 13,
+        "fintraffic-C1250901": 13,
+        "fintraffic-C0355801": 13,
+        "fintraffic-C0151301": 13,
+        "fintraffic-C0252900": 13
+      },
+      "afterClose": {
+        "created": 91,
+        "released": 91
+      },
+      "unrelatedFeeds": "disabled in test",
+      "httpStatuses": {
+        "200": 91
+      },
+      "firstLast": {
+        "heapMiB": [
+          10.4,
+          11.8
+        ],
+        "documents": [
+          1,
+          1
+        ],
+        "nodes": [
+          2151,
+          2655
+        ],
+        "jsEventListeners": [
+          437,
+          437
+        ]
+      },
+      "beforeClose": {
+        "created": 91,
+        "released": 84,
+        "held": 7,
+        "elapsed": 7500.5
+      },
+      "statusChanges": {
+        "0": {
+          "Snapshot": 7
+        },
+        "19": {
+          "Offline": 7
+        },
+        "21": {
+          "Snapshot": 7
+        }
+      }
+    },
+    "regionalTransition": {
+      "chromium": {
+        "flight": "EDV4918\nCRJ9 · 34,000 ft",
+        "engine": "chromium",
+        "models": [
+          [
+            "turboworld-aircraft.glb",
+            200
+          ]
+        ],
+        "errors": 0,
+        "scans": 17,
+        "confirmed": [
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 571,
+            "report": [
+              "2026-12-28T02:04:37.815Z",
+              38.979073,
+              -78.860229
+            ]
+          },
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 572,
+            "report": [
+              "2026-12-28T02:04:45.720Z",
+              38.972626,
+              -78.876044
+            ]
+          },
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 571,
+            "report": [
+              "2026-12-28T02:04:53.805Z",
+              38.966178,
+              -78.891907
+            ]
+          },
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 572,
+            "report": [
+              "2026-12-28T02:05:01.643Z",
+              38.95994,
+              -78.907043
+            ]
+          },
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 557,
+            "report": [
+              "2026-12-28T02:05:09.637Z",
+              38.953563,
+              -78.922607
+            ]
+          },
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 555,
+            "report": [
+              "2026-12-28T02:05:17.955Z",
+              38.946945,
+              -78.938738
+            ]
+          },
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 567,
+            "report": [
+              "2026-12-28T02:05:25.842Z",
+              38.940621,
+              -78.954102
+            ]
+          },
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 572,
+            "report": [
+              "2026-12-28T02:05:33.842Z",
+              38.93429,
+              -78.969604
+            ]
+          },
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 574,
+            "report": [
+              "2026-12-28T02:05:41.809Z",
+              38.927948,
+              -78.984952
+            ]
+          },
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 577,
+            "report": [
+              "2026-12-28T02:05:49.835Z",
+              38.921535,
+              -79.000671
+            ]
+          },
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 554,
+            "report": [
+              "2026-12-28T02:05:57.849Z",
+              38.915268,
+              -79.016
+            ]
+          },
+          {
+            "lat": 39,
+            "lon": -78.8,
+            "count": 575,
+            "report": [
+              "2026-12-28T02:06:06.000Z",
+              38.908722,
+              -79.031883
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "elapsed": 2.08,
+            "cameraMode": "follow",
+            "selectedVisual": "model",
+            "mode": "estimated",
+            "sourceTime": 1798423477815,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 12.19,
+            "cameraMode": "follow",
+            "selectedVisual": "model",
+            "mode": "estimated",
+            "sourceTime": 1798423485720,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 16.01,
+            "cameraMode": "follow",
+            "selectedVisual": "model",
+            "mode": "estimated",
+            "sourceTime": 1798423485720,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 30.05,
+            "cameraMode": "follow",
+            "selectedVisual": "model",
+            "mode": "estimated",
+            "sourceTime": 1798423501643,
+            "tilesLoaded": "true"
+          },
+          {
+            "elapsed": 45.04,
+            "cameraMode": "follow",
+            "selectedVisual": "model",
+            "mode": "estimated",
+            "sourceTime": 1798423517955,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 2.01,
+            "cameraMode": "cockpit",
+            "selectedVisual": "none",
+            "mode": "estimated",
+            "sourceTime": 1798423525842,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 8.0,
+            "cameraMode": "cockpit",
+            "selectedVisual": "none",
+            "mode": "interpolated",
+            "sourceTime": 1798423533842,
+            "tilesLoaded": "true"
+          },
+          {
+            "elapsed": 16.01,
+            "cameraMode": "cockpit",
+            "selectedVisual": "none",
+            "mode": "interpolated",
+            "sourceTime": 1798423541809,
+            "tilesLoaded": "true"
+          },
+          {
+            "elapsed": 30.0,
+            "cameraMode": "cockpit",
+            "selectedVisual": "none",
+            "mode": "estimated",
+            "sourceTime": 1798423549835,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 45.03,
+            "cameraMode": "cockpit",
+            "selectedVisual": "none",
+            "mode": "estimated",
+            "sourceTime": 1798423566000,
+            "tilesLoaded": "true"
+          }
+        ]
+      },
+      "webkit": {
+        "flight": "EDV4974\nCRJ9 · 32,000 ft",
+        "engine": "webkit",
+        "models": [
+          [
+            "turboworld-aircraft.glb",
+            200
+          ]
+        ],
+        "errors": 0,
+        "scans": 16,
+        "confirmed": [
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 564,
+            "report": [
+              "2026-12-28T02:09:36.000Z",
+              41.139633,
+              -79.424988
+            ]
+          },
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 564,
+            "report": [
+              "2026-12-28T02:09:43.887Z",
+              41.142654,
+              -79.445435
+            ]
+          },
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 561,
+            "report": [
+              "2026-12-28T02:09:51.513Z",
+              41.145707,
+              -79.465609
+            ]
+          },
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 559,
+            "report": [
+              "2026-12-28T02:09:59.786Z",
+              41.148873,
+              -79.487145
+            ]
+          },
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 561,
+            "report": [
+              "2026-12-28T02:10:09.483Z",
+              41.152679,
+              -79.512634
+            ]
+          },
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 562,
+            "report": [
+              "2026-12-28T02:10:17.997Z",
+              41.155996,
+              -79.535023
+            ]
+          },
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 557,
+            "report": [
+              "2026-12-28T02:10:26.000Z",
+              41.159134,
+              -79.556519
+            ]
+          },
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 555,
+            "report": [
+              "2026-12-28T02:10:35.810Z",
+              41.162932,
+              -79.582277
+            ]
+          },
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 554,
+            "report": [
+              "2026-12-28T02:10:43.596Z",
+              41.166004,
+              -79.603063
+            ]
+          },
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 555,
+            "report": [
+              "2026-12-28T02:10:51.837Z",
+              41.16925,
+              -79.625183
+            ]
+          },
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 551,
+            "report": [
+              "2026-12-28T02:11:00.000Z",
+              41.172522,
+              -79.646884
+            ]
+          },
+          {
+            "lat": 41.1,
+            "lon": -79.4,
+            "count": 551,
+            "report": [
+              "2026-12-28T02:11:08.000Z",
+              41.175687,
+              -79.668295
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "elapsed": 2.01,
+            "cameraMode": "follow",
+            "selectedVisual": "symbol",
+            "mode": "estimated",
+            "sourceTime": 1798423767842,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 8.02,
+            "cameraMode": "follow",
+            "selectedVisual": "model",
+            "mode": "estimated",
+            "sourceTime": 1798423776000,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 16.06,
+            "cameraMode": "follow",
+            "selectedVisual": "model",
+            "mode": "estimated",
+            "sourceTime": 1798423783887,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 30.01,
+            "cameraMode": "follow",
+            "selectedVisual": "model",
+            "mode": "estimated",
+            "sourceTime": 1798423799786,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 45.01,
+            "cameraMode": "follow",
+            "selectedVisual": "model",
+            "mode": "estimated",
+            "sourceTime": 1798423817997,
+            "tilesLoaded": "true"
+          },
+          {
+            "elapsed": 2.0,
+            "cameraMode": "cockpit",
+            "selectedVisual": "none",
+            "mode": "estimated",
+            "sourceTime": 1798423826000,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 8.02,
+            "cameraMode": "cockpit",
+            "selectedVisual": "none",
+            "mode": "estimated",
+            "sourceTime": 1798423826000,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 16.0,
+            "cameraMode": "cockpit",
+            "selectedVisual": "none",
+            "mode": "estimated",
+            "sourceTime": 1798423835810,
+            "tilesLoaded": "false"
+          },
+          {
+            "elapsed": 30.01,
+            "cameraMode": "cockpit",
+            "selectedVisual": "none",
+            "mode": "estimated",
+            "sourceTime": 1798423851837,
+            "tilesLoaded": "true"
+          },
+          {
+            "elapsed": 45.0,
+            "cameraMode": "cockpit",
+            "selectedVisual": "none",
+            "mode": "estimated",
+            "sourceTime": 1798423868000,
+            "tilesLoaded": "false"
+          }
+        ]
+      }
+    },
+    "youtube": {
+      "chromium": {
+        "engine": "chromium",
+        "version": "156.0.8078.79",
+        "attempted": 16,
+        "claimedLive": 0,
+        "elapsed": 23.9,
+        "verified": 0,
+        "simultaneous": 0,
+        "playerMetadata": 16,
+        "errors": 0,
+        "failures": 30,
+        "build": "a9775da"
+      },
+      "webkit": {
+        "engine": "webkit",
+        "version": "26.5",
+        "attempted": 16,
+        "claimedLive": 0,
+        "elapsed": 23.8,
+        "verified": 0,
+        "simultaneous": 0,
+        "playerMetadata": 16,
+        "errors": 109,
+        "failures": 29,
+        "build": "bfee0df"
+      }
+    },
+    "controlledRetention": {
+      "before": {
+        "updates": 5626,
+        "snapshots": [
+          {
+            "minutes": 0,
+            "kept": 1,
+            "fresh": 1,
+            "spanMinutes": 0
+          },
+          {
+            "minutes": 10,
+            "kept": 76,
+            "fresh": 76,
+            "spanMinutes": 10
+          },
+          {
+            "minutes": 20,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 60,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 120,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 180,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 240,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 300,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 360,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 420,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 480,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 540,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 600,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 660,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 720,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 750,
+            "kept": 0,
+            "fresh": 0,
+            "spanMinutes": 0,
+            "retainedAfterGap": 0
+          }
+        ]
+      },
+      "after": {
+        "updates": 5626,
+        "snapshots": [
+          {
+            "minutes": 0,
+            "kept": 1,
+            "fresh": 1,
+            "spanMinutes": 0
+          },
+          {
+            "minutes": 10,
+            "kept": 76,
+            "fresh": 76,
+            "spanMinutes": 10
+          },
+          {
+            "minutes": 20,
+            "kept": 151,
+            "fresh": 151,
+            "spanMinutes": 20
+          },
+          {
+            "minutes": 60,
+            "kept": 172,
+            "fresh": 151,
+            "spanMinutes": 59.6
+          },
+          {
+            "minutes": 120,
+            "kept": 178,
+            "fresh": 151,
+            "spanMinutes": 113.6
+          },
+          {
+            "minutes": 180,
+            "kept": 184,
+            "fresh": 151,
+            "spanMinutes": 173.6
+          },
+          {
+            "minutes": 240,
+            "kept": 190,
+            "fresh": 151,
+            "spanMinutes": 233.6
+          },
+          {
+            "minutes": 300,
+            "kept": 196,
+            "fresh": 151,
+            "spanMinutes": 293.6
+          },
+          {
+            "minutes": 360,
+            "kept": 202,
+            "fresh": 151,
+            "spanMinutes": 353.6
+          },
+          {
+            "minutes": 420,
+            "kept": 208,
+            "fresh": 151,
+            "spanMinutes": 413.6
+          },
+          {
+            "minutes": 480,
+            "kept": 214,
+            "fresh": 151,
+            "spanMinutes": 473.6
+          },
+          {
+            "minutes": 540,
+            "kept": 220,
+            "fresh": 151,
+            "spanMinutes": 533.6
+          },
+          {
+            "minutes": 600,
+            "kept": 226,
+            "fresh": 151,
+            "spanMinutes": 593.6
+          },
+          {
+            "minutes": 660,
+            "kept": 232,
+            "fresh": 151,
+            "spanMinutes": 653.6
+          },
+          {
+            "minutes": 720,
+            "kept": 238,
+            "fresh": 151,
+            "spanMinutes": 713.6
+          },
+          {
+            "minutes": 750,
+            "kept": 85,
+            "fresh": 0,
+            "spanMinutes": 713.6,
+            "retainedAfterGap": 85
+          }
+        ]
+      }
+    },
+    "drawingBufferReset": {
+      "chromium": {
+        "earlier": [
+          {
+            "width": 640,
+            "height": 440,
+            "drawn": false
+          },
+          {
+            "width": 1280,
+            "height": 880,
+            "drawn": false
+          },
+          {
+            "width": 640,
+            "height": 440,
+            "drawn": true
+          },
+          {
+            "width": 1280,
+            "height": 880,
+            "drawn": false
+          }
+        ],
+        "revised": [
+          {
+            "width": 640,
+            "height": 440,
+            "drawn": true
+          },
+          {
+            "width": 1280,
+            "height": 880,
+            "drawn": true
+          },
+          {
+            "width": 640,
+            "height": 440,
+            "drawn": true
+          },
+          {
+            "width": 1280,
+            "height": 880,
+            "drawn": true
+          }
+        ]
+      },
+      "webkit": {
+        "earlier": [
+          {
+            "width": 640,
+            "height": 440,
+            "drawn": false
+          },
+          {
+            "width": 1280,
+            "height": 880,
+            "drawn": false
+          },
+          {
+            "width": 640,
+            "height": 440,
+            "drawn": true
+          },
+          {
+            "width": 1280,
+            "height": 880,
+            "drawn": false
+          }
+        ],
+        "revised": [
+          {
+            "width": 640,
+            "height": 440,
+            "drawn": true
+          },
+          {
+            "width": 1280,
+            "height": 880,
+            "drawn": true
+          },
+          {
+            "width": 640,
+            "height": 440,
+            "drawn": true
+          },
+          {
+            "width": 1280,
+            "height": 880,
+            "drawn": true
+          },
+          {
+            "width": 640,
+            "height": 440,
+            "drawn": true
+          },
+          {
+            "width": 1280,
+            "height": 880,
+            "drawn": true
+          }
+        ]
+      }
+    },
+    "caltransWebkit12min": {
+      "camera": "caltrans-3-1",
+      "minutes": 12,
+      "started": "2026-12-28T03:39:03.694705+00:00",
+      "engine": "webkit",
+      "errors": [],
+      "responses": {
+        "wzmedia.dot.ca.gov 200": 149,
+        "cwwp2.dot.ca.gov 200": 1
+      },
+      "requestsAtClose": 150,
+      "transitions": [
+        [
+          "loadstart",
+          7.7
+        ],
+        [
+          "waiting",
+          8.2
+        ],
+        [
+          "playing",
+          9.7
+        ]
+      ],
+      "intervals": 24,
+      "samples": [
+        {
+          "seconds": 0.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 1.722438912,
+          "displayed": 10,
+          "dropped": 15,
+          "bufferSeconds": 19,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 30.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 31.623163017,
+          "displayed": 440,
+          "dropped": 17,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 60.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 61.655202391,
+          "displayed": 890,
+          "dropped": 17,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 90.4,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 91.906457016,
+          "displayed": 1313,
+          "dropped": 21,
+          "bufferSeconds": 40.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 120.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 121.712306971,
+          "displayed": 1746,
+          "dropped": 22,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 150.3,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 151.762710572,
+          "displayed": 2168,
+          "dropped": 25,
+          "bufferSeconds": 41,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 180.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 181.66619775,
+          "displayed": 2615,
+          "dropped": 25,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 210.6,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 211.90236782,
+          "displayed": 3065,
+          "dropped": 26,
+          "bufferSeconds": 51,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 240.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 241.657011484,
+          "displayed": 3466,
+          "dropped": 30,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 270.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 271.660208017,
+          "displayed": 3905,
+          "dropped": 31,
+          "bufferSeconds": 50.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 300.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 301.564872898,
+          "displayed": 4351,
+          "dropped": 31,
+          "bufferSeconds": 50.1,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 330.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 331.637590713,
+          "displayed": 4782,
+          "dropped": 33,
+          "bufferSeconds": 51.1,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 360.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 361.629765267,
+          "displayed": 5223,
+          "dropped": 34,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 390.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 391.566389485,
+          "displayed": 5626,
+          "dropped": 38,
+          "bufferSeconds": 41,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 420.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 421.657941709,
+          "displayed": 6059,
+          "dropped": 39,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 450.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 451.621180227,
+          "displayed": 6501,
+          "dropped": 40,
+          "bufferSeconds": 51,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 480.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 481.636446876,
+          "displayed": 6943,
+          "dropped": 41,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 510.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 511.622802545,
+          "displayed": 7366,
+          "dropped": 44,
+          "bufferSeconds": 51,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 540.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 541.635806211,
+          "displayed": 7800,
+          "dropped": 46,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 570.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 571.649912156,
+          "displayed": 8172,
+          "dropped": 53,
+          "bufferSeconds": 51,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 600.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 601.748484291,
+          "displayed": 8589,
+          "dropped": 57,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 630.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 631.632467672,
+          "displayed": 8981,
+          "dropped": 62,
+          "bufferSeconds": 49.1,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 660.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 661.607059839,
+          "displayed": 9388,
+          "dropped": 67,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 690.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 691.618306017,
+          "displayed": 9812,
+          "dropped": 70,
+          "bufferSeconds": 51,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 720.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 721.623941442,
+          "displayed": 10253,
+          "dropped": 70,
+          "bufferSeconds": 42.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        }
+      ],
+      "callbacks": [
+        {
+          "count": 5,
+          "distinct": 5,
+          "qualityResets": 0,
+          "longestGapMs": 103,
+          "ageMs": 104,
+          "mediaTime": 1.599999
+        },
+        {
+          "count": 403,
+          "distinct": 403,
+          "qualityResets": 0,
+          "longestGapMs": 615,
+          "ageMs": 12,
+          "mediaTime": 31.599999
+        },
+        {
+          "count": 839,
+          "distinct": 839,
+          "qualityResets": 0,
+          "longestGapMs": 615,
+          "ageMs": 44,
+          "mediaTime": 61.600999
+        },
+        {
+          "count": 1238,
+          "distinct": 1238,
+          "qualityResets": 0,
+          "longestGapMs": 615,
+          "ageMs": 585,
+          "mediaTime": 91.300999
+        },
+        {
+          "count": 1653,
+          "distinct": 1653,
+          "qualityResets": 0,
+          "longestGapMs": 675,
+          "ageMs": 63,
+          "mediaTime": 121.633999
+        },
+        {
+          "count": 2046,
+          "distinct": 2046,
+          "qualityResets": 0,
+          "longestGapMs": 675,
+          "ageMs": 125,
+          "mediaTime": 151.534999
+        },
+        {
+          "count": 2478,
+          "distinct": 2478,
+          "qualityResets": 0,
+          "longestGapMs": 675,
+          "ageMs": 44,
+          "mediaTime": 181.601999
+        },
+        {
+          "count": 2897,
+          "distinct": 2897,
+          "qualityResets": 0,
+          "longestGapMs": 675,
+          "ageMs": 306,
+          "mediaTime": 211.801999
+        },
+        {
+          "count": 3276,
+          "distinct": 3276,
+          "qualityResets": 0,
+          "longestGapMs": 675,
+          "ageMs": 30,
+          "mediaTime": 241.601999
+        },
+        {
+          "count": 3700,
+          "distinct": 3700,
+          "qualityResets": 0,
+          "longestGapMs": 675,
+          "ageMs": 49,
+          "mediaTime": 271.601999
+        },
+        {
+          "count": 4124,
+          "distinct": 4124,
+          "qualityResets": 0,
+          "longestGapMs": 675,
+          "ageMs": 60,
+          "mediaTime": 301.501999
+        },
+        {
+          "count": 4530,
+          "distinct": 4530,
+          "qualityResets": 0,
+          "longestGapMs": 675,
+          "ageMs": 41,
+          "mediaTime": 331.568999
+        },
+        {
+          "count": 4961,
+          "distinct": 4961,
+          "qualityResets": 0,
+          "longestGapMs": 675,
+          "ageMs": 225,
+          "mediaTime": 361.369999
+        },
+        {
+          "count": 5338,
+          "distinct": 5338,
+          "qualityResets": 0,
+          "longestGapMs": 725,
+          "ageMs": 48,
+          "mediaTime": 391.502999
+        },
+        {
+          "count": 5736,
+          "distinct": 5736,
+          "qualityResets": 0,
+          "longestGapMs": 725,
+          "ageMs": 135,
+          "mediaTime": 421.502999
+        },
+        {
+          "count": 6153,
+          "distinct": 6153,
+          "qualityResets": 0,
+          "longestGapMs": 725,
+          "ageMs": 6,
+          "mediaTime": 451.603999
+        },
+        {
+          "count": 6580,
+          "distinct": 6580,
+          "qualityResets": 0,
+          "longestGapMs": 725,
+          "ageMs": 2,
+          "mediaTime": 481.603999
+        },
+        {
+          "count": 6992,
+          "distinct": 6992,
+          "qualityResets": 0,
+          "longestGapMs": 725,
+          "ageMs": 112,
+          "mediaTime": 511.503999
+        },
+        {
+          "count": 7420,
+          "distinct": 7420,
+          "qualityResets": 0,
+          "longestGapMs": 725,
+          "ageMs": 1,
+          "mediaTime": 541.570999
+        },
+        {
+          "count": 7751,
+          "distinct": 7751,
+          "qualityResets": 0,
+          "longestGapMs": 1270,
+          "ageMs": 37,
+          "mediaTime": 571.603999
+        },
+        {
+          "count": 8153,
+          "distinct": 8153,
+          "qualityResets": 0,
+          "longestGapMs": 1270,
+          "ageMs": 124,
+          "mediaTime": 601.604999
+        },
+        {
+          "count": 8530,
+          "distinct": 8530,
+          "qualityResets": 0,
+          "longestGapMs": 1270,
+          "ageMs": 27,
+          "mediaTime": 631.571999
+        },
+        {
+          "count": 8924,
+          "distinct": 8924,
+          "qualityResets": 0,
+          "longestGapMs": 1270,
+          "ageMs": 16,
+          "mediaTime": 661.571999
+        },
+        {
+          "count": 9329,
+          "distinct": 9329,
+          "qualityResets": 0,
+          "longestGapMs": 1270,
+          "ageMs": 53,
+          "mediaTime": 691.538999
+        },
+        {
+          "count": 9755,
+          "distinct": 9755,
+          "qualityResets": 0,
+          "longestGapMs": 1270,
+          "ageMs": 5,
+          "mediaTime": 721.605999
+        }
+      ]
+    },
+    "caltransWebkitInterruption": {
+      "camera": "caltrans-3-209",
+      "minutes": 15,
+      "started": "2026-12-28T03:55:15.012769+00:00",
+      "engine": "webkit",
+      "errors": [],
+      "responses": {
+        "cwwp2.dot.ca.gov 200": 2,
+        "wzmedia.dot.ca.gov 200": 185,
+        "wzmedia.dot.ca.gov 404": 1
+      },
+      "requestsAtClose": 188,
+      "transitions": [
+        [
+          "loadstart",
+          9.9
+        ],
+        [
+          "waiting",
+          10.1
+        ],
+        [
+          "playing",
+          12.7
+        ],
+        [
+          "waiting",
+          446.1
+        ],
+        [
+          "playing",
+          446.1
+        ],
+        [
+          "loadstart",
+          757.2
+        ],
+        [
+          "waiting",
+          767.1
+        ],
+        [
+          "playing",
+          767.8
+        ]
+      ],
+      "intervals": 30,
+      "samples": [
+        {
+          "seconds": 0.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 3.574195936,
+          "displayed": 5,
+          "dropped": 30,
+          "bufferSeconds": 17.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 30.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 33.519939303,
+          "displayed": 306,
+          "dropped": 30,
+          "bufferSeconds": 50.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 60.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 63.466277354,
+          "displayed": 597,
+          "dropped": 31,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 90.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 93.553047009,
+          "displayed": 897,
+          "dropped": 31,
+          "bufferSeconds": 50.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 120.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 123.653108858,
+          "displayed": 1198,
+          "dropped": 31,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 150.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 153.470927725,
+          "displayed": 1471,
+          "dropped": 34,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 180.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 183.516034147,
+          "displayed": 1772,
+          "dropped": 34,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 210.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 213.475409721,
+          "displayed": 2071,
+          "dropped": 34,
+          "bufferSeconds": 50.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 240.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 243.466166769,
+          "displayed": 2371,
+          "dropped": 34,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 270.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 273.516677218,
+          "displayed": 2671,
+          "dropped": 34,
+          "bufferSeconds": 50.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 300.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 303.455398482,
+          "displayed": 2969,
+          "dropped": 34,
+          "bufferSeconds": 44.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 330.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 333.491965148,
+          "displayed": 3266,
+          "dropped": 35,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 360.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 363.480851048,
+          "displayed": 3566,
+          "dropped": 35,
+          "bufferSeconds": 44.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 390.5,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 393.88630595,
+          "displayed": 3868,
+          "dropped": 35,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 420.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 423.468683456,
+          "displayed": 4160,
+          "dropped": 63,
+          "bufferSeconds": 32.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 450.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 466.307185211,
+          "displayed": 80,
+          "dropped": 59,
+          "bufferSeconds": 25.1,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 480.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 496.301575161,
+          "displayed": 364,
+          "dropped": 61,
+          "bufferSeconds": 35.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 510.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 526.311671883,
+          "displayed": 663,
+          "dropped": 61,
+          "bufferSeconds": 33,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 540.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 556.366089714,
+          "displayed": 952,
+          "dropped": 62,
+          "bufferSeconds": 35.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 570.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 586.356723965,
+          "displayed": 1252,
+          "dropped": 62,
+          "bufferSeconds": 33,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 600.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 616.33873454,
+          "displayed": 1550,
+          "dropped": 62,
+          "bufferSeconds": 35.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 630.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 646.354143792,
+          "displayed": 1848,
+          "dropped": 62,
+          "bufferSeconds": 33,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 660.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 676.372188122,
+          "displayed": 2145,
+          "dropped": 63,
+          "bufferSeconds": 35.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 690.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 706.321029605,
+          "displayed": 2444,
+          "dropped": 63,
+          "bufferSeconds": 33,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 720.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 736.328005803,
+          "displayed": 2745,
+          "dropped": 63,
+          "bufferSeconds": 20.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 750.5,
+          "label": "Connecting",
+          "playing": false,
+          "t": 0,
+          "displayed": 0,
+          "dropped": 0,
+          "bufferSeconds": 0,
+          "width": 0,
+          "height": 0,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 780.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 23.532999,
+          "displayed": 29,
+          "dropped": 31,
+          "bufferSeconds": 21,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 810.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 53.931999,
+          "displayed": 54,
+          "dropped": 34,
+          "bufferSeconds": 24,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 840.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 83.631999,
+          "displayed": 82,
+          "dropped": 37,
+          "bufferSeconds": 23.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 870.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 113.630999,
+          "displayed": 91,
+          "dropped": 41,
+          "bufferSeconds": 24,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 900.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 143.430999,
+          "displayed": 112,
+          "dropped": 44,
+          "bufferSeconds": 23.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        }
+      ],
+      "callbacks": [
+        {
+          "count": 2,
+          "distinct": 2,
+          "qualityResets": 0,
+          "longestGapMs": 219,
+          "ageMs": 109,
+          "mediaTime": 3.399999
+        },
+        {
+          "count": 287,
+          "distinct": 287,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 17,
+          "mediaTime": 33.498999
+        },
+        {
+          "count": 569,
+          "distinct": 569,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 20,
+          "mediaTime": 63.398999
+        },
+        {
+          "count": 862,
+          "distinct": 862,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 80,
+          "mediaTime": 93.464999
+        },
+        {
+          "count": 1161,
+          "distinct": 1161,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 77,
+          "mediaTime": 123.564999
+        },
+        {
+          "count": 1420,
+          "distinct": 1420,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 70,
+          "mediaTime": 153.397999
+        },
+        {
+          "count": 1716,
+          "distinct": 1716,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 38,
+          "mediaTime": 183.430999
+        },
+        {
+          "count": 1996,
+          "distinct": 1996,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 10,
+          "mediaTime": 213.463999
+        },
+        {
+          "count": 2284,
+          "distinct": 2284,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 99,
+          "mediaTime": 243.362999
+        },
+        {
+          "count": 2572,
+          "distinct": 2572,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 41,
+          "mediaTime": 273.429999
+        },
+        {
+          "count": 2862,
+          "distinct": 2862,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 8,
+          "mediaTime": 303.428999
+        },
+        {
+          "count": 3148,
+          "distinct": 3148,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 89,
+          "mediaTime": 333.395999
+        },
+        {
+          "count": 3443,
+          "distinct": 3443,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 78,
+          "mediaTime": 363.394999
+        },
+        {
+          "count": 3729,
+          "distinct": 3729,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 22,
+          "mediaTime": 393.827999
+        },
+        {
+          "count": 4018,
+          "distinct": 4018,
+          "qualityResets": 0,
+          "longestGapMs": 1243,
+          "ageMs": 35,
+          "mediaTime": 423.427999
+        },
+        {
+          "count": 4216,
+          "distinct": 4216,
+          "qualityResets": 2,
+          "longestGapMs": 5023,
+          "ageMs": 42,
+          "mediaTime": 466.251999
+        },
+        {
+          "count": 4488,
+          "distinct": 4488,
+          "qualityResets": 2,
+          "longestGapMs": 5023,
+          "ageMs": 70,
+          "mediaTime": 496.217999
+        },
+        {
+          "count": 4777,
+          "distinct": 4777,
+          "qualityResets": 2,
+          "longestGapMs": 5023,
+          "ageMs": 88,
+          "mediaTime": 526.217999
+        },
+        {
+          "count": 5043,
+          "distinct": 5043,
+          "qualityResets": 2,
+          "longestGapMs": 5023,
+          "ageMs": 56,
+          "mediaTime": 556.283999
+        },
+        {
+          "count": 5339,
+          "distinct": 5339,
+          "qualityResets": 2,
+          "longestGapMs": 5023,
+          "ageMs": 47,
+          "mediaTime": 586.283999
+        },
+        {
+          "count": 5618,
+          "distinct": 5618,
+          "qualityResets": 2,
+          "longestGapMs": 5023,
+          "ageMs": 18,
+          "mediaTime": 616.282999
+        },
+        {
+          "count": 5909,
+          "distinct": 5909,
+          "qualityResets": 2,
+          "longestGapMs": 5023,
+          "ageMs": 42,
+          "mediaTime": 646.282999
+        },
+        {
+          "count": 6186,
+          "distinct": 6186,
+          "qualityResets": 2,
+          "longestGapMs": 5023,
+          "ageMs": 11,
+          "mediaTime": 676.348999
+        },
+        {
+          "count": 6477,
+          "distinct": 6477,
+          "qualityResets": 2,
+          "longestGapMs": 5023,
+          "ageMs": 62,
+          "mediaTime": 706.248999
+        },
+        {
+          "count": 6778,
+          "distinct": 6778,
+          "qualityResets": 2,
+          "longestGapMs": 5023,
+          "ageMs": 29,
+          "mediaTime": 736.281999
+        },
+        {
+          "count": 6810,
+          "distinct": 6810,
+          "qualityResets": 2,
+          "longestGapMs": 5023,
+          "ageMs": 27278,
+          "mediaTime": 739.481999
+        },
+        {
+          "count": 6837,
+          "distinct": 6837,
+          "qualityResets": 3,
+          "longestGapMs": 31695,
+          "ageMs": 4755,
+          "mediaTime": 23.432999
+        },
+        {
+          "count": 6865,
+          "distinct": 6865,
+          "qualityResets": 3,
+          "longestGapMs": 31695,
+          "ageMs": 4439,
+          "mediaTime": 53.831999
+        },
+        {
+          "count": 6896,
+          "distinct": 6896,
+          "qualityResets": 3,
+          "longestGapMs": 31695,
+          "ageMs": 4353,
+          "mediaTime": 83.531999
+        },
+        {
+          "count": 6909,
+          "distinct": 6909,
+          "qualityResets": 3,
+          "longestGapMs": 31695,
+          "ageMs": 4389,
+          "mediaTime": 113.530999
+        },
+        {
+          "count": 6933,
+          "distinct": 6933,
+          "qualityResets": 3,
+          "longestGapMs": 31695,
+          "ageMs": 4793,
+          "mediaTime": 143.330999
+        }
+      ]
+    },
+    "studioNative": {
+      "camera": "live-wlng-studio",
+      "minutes": 5,
+      "started": "2026-12-28T04:12:45.861317+00:00",
+      "engine": "webkit",
+      "nativeOnly": true,
+      "hlsChunks": 0,
+      "errors": [],
+      "responses": {
+        "play.video.serverroom.net 0": 1,
+        "play.video.serverroom.net 200": 151
+      },
+      "requestsAtClose": 152,
+      "transitions": [
+        [
+          "waiting",
+          7
+        ],
+        [
+          "loadstart",
+          7.1
+        ],
+        [
+          "playing",
+          9.9
+        ]
+      ],
+      "intervals": 10,
+      "samples": [
+        {
+          "seconds": 0.5,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 11.100844765,
+          "displayed": 68,
+          "dropped": 0,
+          "bufferSeconds": 0,
+          "width": 1280,
+          "height": 720,
+          "transport": "native"
+        },
+        {
+          "seconds": 30.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 40.775492362,
+          "displayed": 881,
+          "dropped": 2,
+          "bufferSeconds": 0,
+          "width": 1280,
+          "height": 720,
+          "transport": "native"
+        },
+        {
+          "seconds": 60.4,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 71.022281226,
+          "displayed": 1746,
+          "dropped": 3,
+          "bufferSeconds": 0,
+          "width": 1280,
+          "height": 720,
+          "transport": "native"
+        },
+        {
+          "seconds": 90.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 100.869835631,
+          "displayed": 2564,
+          "dropped": 7,
+          "bufferSeconds": 0,
+          "width": 1280,
+          "height": 720,
+          "transport": "native"
+        },
+        {
+          "seconds": 120.3,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 130.94686992,
+          "displayed": 3404,
+          "dropped": 11,
+          "bufferSeconds": 0,
+          "width": 1280,
+          "height": 720,
+          "transport": "native"
+        },
+        {
+          "seconds": 150.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 160.770837377,
+          "displayed": 3976,
+          "dropped": 23,
+          "bufferSeconds": 0,
+          "width": 1280,
+          "height": 720,
+          "transport": "native"
+        },
+        {
+          "seconds": 180.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 190.792495746,
+          "displayed": 4643,
+          "dropped": 31,
+          "bufferSeconds": 0,
+          "width": 1280,
+          "height": 720,
+          "transport": "native"
+        },
+        {
+          "seconds": 210.5,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 221.192774404,
+          "displayed": 5356,
+          "dropped": 40,
+          "bufferSeconds": 0,
+          "width": 1280,
+          "height": 720,
+          "transport": "native"
+        },
+        {
+          "seconds": 240.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 250.852038309,
+          "displayed": 6093,
+          "dropped": 48,
+          "bufferSeconds": 0,
+          "width": 1280,
+          "height": 720,
+          "transport": "native"
+        },
+        {
+          "seconds": 270.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 280.786363517,
+          "displayed": 6941,
+          "dropped": 50,
+          "bufferSeconds": 0,
+          "width": 1280,
+          "height": 720,
+          "transport": "native"
+        },
+        {
+          "seconds": 300.5,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 311.163508971,
+          "displayed": 7689,
+          "dropped": 57,
+          "bufferSeconds": 0,
+          "width": 1280,
+          "height": 720,
+          "transport": "native"
+        }
+      ],
+      "callbacks": [
+        {
+          "count": 19,
+          "distinct": 19,
+          "qualityResets": 0,
+          "longestGapMs": 475,
+          "ageMs": 549,
+          "mediaTime": 10.533
+        },
+        {
+          "count": 564,
+          "distinct": 564,
+          "qualityResets": 0,
+          "longestGapMs": 1327,
+          "ageMs": 4,
+          "mediaTime": 40.766
+        },
+        {
+          "count": 1196,
+          "distinct": 1196,
+          "qualityResets": 0,
+          "longestGapMs": 1327,
+          "ageMs": 12,
+          "mediaTime": 71
+        },
+        {
+          "count": 1780,
+          "distinct": 1780,
+          "qualityResets": 0,
+          "longestGapMs": 1327,
+          "ageMs": 70,
+          "mediaTime": 100.8
+        },
+        {
+          "count": 2405,
+          "distinct": 2405,
+          "qualityResets": 0,
+          "longestGapMs": 1327,
+          "ageMs": 255,
+          "mediaTime": 130.667
+        },
+        {
+          "count": 2809,
+          "distinct": 2809,
+          "qualityResets": 0,
+          "longestGapMs": 1361,
+          "ageMs": 250,
+          "mediaTime": 160.033
+        },
+        {
+          "count": 3342,
+          "distinct": 3342,
+          "qualityResets": 0,
+          "longestGapMs": 1361,
+          "ageMs": 10,
+          "mediaTime": 190.767
+        },
+        {
+          "count": 3925,
+          "distinct": 3925,
+          "qualityResets": 0,
+          "longestGapMs": 1361,
+          "ageMs": 1573,
+          "mediaTime": 219.534
+        },
+        {
+          "count": 4520,
+          "distinct": 4520,
+          "qualityResets": 0,
+          "longestGapMs": 1627,
+          "ageMs": 203,
+          "mediaTime": 250.367
+        },
+        {
+          "count": 5208,
+          "distinct": 5208,
+          "qualityResets": 0,
+          "longestGapMs": 1627,
+          "ageMs": 20,
+          "mediaTime": 280.733
+        },
+        {
+          "count": 5802,
+          "distinct": 5802,
+          "qualityResets": 0,
+          "longestGapMs": 1627,
+          "ageMs": 142,
+          "mediaTime": 310.933
+        }
+      ]
+    },
+    "globeClockBefore": [
+      [
+        1427,
+        "Receiving ADS-B",
+        null,
+        null
+      ],
+      [
+        27065,
+        "Waiting for fresh reports",
+        "Mon, 28 Dec 2026 00:35:55 GMT",
+        "Recent source report · 2s ago"
+      ],
+      [
+        29872,
+        "Receiving ADS-B",
+        "Mon, 28 Dec 2026 00:35:55 GMT",
+        "Recent source report · 2s ago"
+      ],
+      [
+        33906,
+        "Waiting for fresh reports",
+        "Mon, 28 Dec 2026 00:36:03 GMT",
+        "Recent source report · 3s ago"
+      ],
+      [
+        34227,
+        "Receiving ADS-B",
+        "Mon, 28 Dec 2026 00:36:03 GMT",
+        "Recent source report · 3s ago"
+      ]
+    ],
+    "stalledStream": {
+      "beforeEb3618e": {
+        "chromium": {
+          "errors": 0,
+          "masterRequests": 2,
+          "lastFrameToReloadMs": 20213,
+          "prematureLiveCount": 2,
+          "labelsAfterReconnect": [
+            [
+              404,
+              "Live HLS"
+            ],
+            [
+              1455,
+              "Connecting"
+            ],
+            [
+              1977,
+              "Live HLS"
+            ],
+            [
+              5974,
+              "Connecting"
+            ],
+            [
+              6084,
+              "Live HLS"
+            ]
+          ],
+          "composedFrames": 127
+        },
+        "webkit": {
+          "errors": 0,
+          "masterRequests": 2,
+          "lastFrameToReloadMs": 20915,
+          "prematureLiveCount": 1,
+          "labelsAfterReconnect": [
+            [
+              447,
+              "Live HLS"
+            ]
+          ],
+          "composedFrames": 110
+        }
+      },
+      "after0f842f6": {
+        "chromium": {
+          "errors": 0,
+          "masterRequests": 2,
+          "lastFrameToReloadMs": 8584,
+          "prematureLiveCount": 0,
+          "labelsAfterReconnect": [
+            [
+              422,
+              "Video playback"
+            ],
+            [
+              700,
+              "Connecting"
+            ],
+            [
+              992,
+              "Video playback"
+            ],
+            [
+              6008,
+              "Connecting"
+            ],
+            [
+              6043,
+              "Video playback"
+            ],
+            [
+              6302,
+              "Live HLS"
+            ],
+            [
+              6653,
+              "Paused"
+            ],
+            [
+              22527,
+              "Live HLS"
+            ]
+          ],
+          "composedFrames": 181
+        },
+        "webkit": {
+          "errors": 0,
+          "masterRequests": 2,
+          "lastFrameToReloadMs": 9034,
+          "prematureLiveCount": 0,
+          "labelsAfterReconnect": [
+            [
+              562,
+              "Video playback"
+            ],
+            [
+              4175,
+              "Live HLS"
+            ],
+            [
+              4859,
+              "Paused"
+            ],
+            [
+              21057,
+              "Live HLS"
+            ]
+          ],
+          "composedFrames": 120
+        }
+      }
+    },
+    "cameraChecks": [
+      {
+        "case": "stream-stall-check",
+        "seconds": 61.1,
+        "exit": 0
+      },
+      {
+        "case": "stream-stall-check:webkit",
+        "seconds": 51.5,
+        "exit": 0
+      },
+      {
+        "case": "direct-camera-recovery-check",
+        "seconds": 42.7,
+        "exit": 0
+      },
+      {
+        "case": "direct-camera-recovery-check:webkit",
+        "seconds": 32.5,
+        "exit": 0
+      }
+    ],
+    "callbackCountsBefore19daddb": {
+      "chromium": {
+        "elapsedMs": 4501,
+        "most": 266,
+        "updates": 6,
+        "mapVisibleAircraft": 1
+      },
+      "webkit": {
+        "elapsedMs": 4504,
+        "most": 157,
+        "updates": 6,
+        "mapVisibleAircraft": 1
+      }
+    },
+    "callbackCountsDevelopment": {
+      "chromium": {
+        "empty": {
+          "most": 0,
+          "calls": 0,
+          "renders": 0,
+          "updates": 0
+        },
+        "stale": {
+          "most": 0,
+          "calls": 0,
+          "renders": 0,
+          "updates": 0
+        },
+        "moving": {
+          "elapsedMs": 4500,
+          "most": 67,
+          "updates": 6,
+          "mapVisibleAircraft": 1
+        }
+      },
+      "webkit": {
+        "empty": {
+          "most": 1,
+          "calls": 5,
+          "renders": 8,
+          "updates": 0
+        },
+        "stale": {
+          "most": 0,
+          "calls": 0,
+          "renders": 0,
+          "updates": 0
+        },
+        "moving": {
+          "elapsedMs": 4501,
+          "most": 56,
+          "updates": 6,
+          "mapVisibleAircraft": 1
+        }
+      }
+    },
+    "keyboardAfter": {
+      "chromium": [
+        {
+          "panel": "flight",
+          "width": 320,
+          "input": {
+            "x": 146.5,
+            "y": 123,
+            "width": 173,
+            "height": 44,
+            "top": 101,
+            "bottom": 145,
+            "origin": 0,
+            "end": 272,
+            "exposed": true,
+            "clipped": false
+          },
+          "first": {
+            "x": 136,
+            "y": 230.5,
+            "width": 226,
+            "height": 55,
+            "top": 203,
+            "bottom": 258,
+            "origin": 0,
+            "end": 272,
+            "exposed": true,
+            "clipped": false
+          }
+        }
+      ],
+      "webkit": [
+        {
+          "panel": "flight",
+          "width": 320,
+          "input": {
+            "x": 146.5,
+            "y": 123,
+            "width": 173,
+            "height": 44,
+            "top": 101,
+            "bottom": 145,
+            "origin": 0,
+            "end": 272,
+            "exposed": true,
+            "clipped": false
+          },
+          "first": {
+            "x": 136,
+            "y": 230.5,
+            "width": 226,
+            "height": 55,
+            "top": 203,
+            "bottom": 258,
+            "origin": 0,
+            "end": 272,
+            "exposed": true,
+            "clipped": false
+          }
+        }
+      ]
+    },
+    "youtubeSinglePlayer19daddb": {
+      "engine": "chromium",
+      "version": "156.0.8078.79",
+      "sources": {
+        "live-sydney-harbour": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.3
+        },
+        "live-airlie-beach": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.4
+        },
+        "live-auckland-viaduct": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.3
+        },
+        "live-knysna-yacht-club": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.6
+        },
+        "live-naledi-dam": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.7
+        },
+        "live-natal-panorama": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.0
+        },
+        "live-buenos-aires-obelisco": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.6
+        },
+        "live-koh-samui-bang-po": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.3
+        },
+        "live-vancouver-english-bay": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.7
+        },
+        "live-toronto-skyline": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.4
+        },
+        "live-nazare-coast": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.2
+        },
+        "live-ol-donyo-waterhole": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.1
+        },
+        "live-kalahari-desert": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.4
+        },
+        "live-shibuya-crossing": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.2
+        },
+        "live-funchal-marina": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.2
+        },
+        "live-fort-myers-beach": {
+          "advanced": false,
+          "attempted": true,
+          "label": "Stream unavailable",
+          "live": false,
+          "playerError": null,
+          "elapsed": 28.2
+        }
+      },
+      "pageErrors": 0,
+      "mediaNetworkEvents": {
+        "ERR_TUNNEL_CONNECTION_FAILED": 96
+      }
+    },
+    "camera15min0f842f6": {
+      "camera": "caltrans-3-209",
+      "minutes": 15,
+      "started": "2026-12-28T04:25:02.858679+00:00",
+      "engine": "webkit",
+      "nativeOnly": false,
+      "hlsChunks": 1,
+      "interruptions": [],
+      "errors": [],
+      "responses": {
+        "cwwp2.dot.ca.gov 200": 2,
+        "wzmedia.dot.ca.gov 200": 186
+      },
+      "requestsAtClose": 188,
+      "transitions": [
+        [
+          "loadstart",
+          8.8
+        ],
+        [
+          "waiting",
+          9.3
+        ],
+        [
+          "playing",
+          11.4
+        ]
+      ],
+      "intervals": 30,
+      "samples": [
+        {
+          "seconds": 0.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 4.01186758,
+          "displayed": 10,
+          "dropped": 30,
+          "bufferSeconds": 18,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 30.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 33.958313599,
+          "displayed": 310,
+          "dropped": 30,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 60.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 63.891054824,
+          "displayed": 609,
+          "dropped": 30,
+          "bufferSeconds": 50.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 90.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 93.907485461,
+          "displayed": 900,
+          "dropped": 31,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 120.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 123.866492928,
+          "displayed": 1200,
+          "dropped": 31,
+          "bufferSeconds": 50.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 150.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 153.894185043,
+          "displayed": 1499,
+          "dropped": 31,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 180.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 183.923330465,
+          "displayed": 1774,
+          "dropped": 34,
+          "bufferSeconds": 50.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 210.6,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 214.426820171,
+          "displayed": 2078,
+          "dropped": 34,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 240.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 243.989116639,
+          "displayed": 2369,
+          "dropped": 34,
+          "bufferSeconds": 50.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 270.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 273.877769322,
+          "displayed": 2616,
+          "dropped": 39,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 300.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 303.915183097,
+          "displayed": 2892,
+          "dropped": 42,
+          "bufferSeconds": 50.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 330.5,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 334.275552251,
+          "displayed": 3194,
+          "dropped": 42,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 360.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 363.88640198,
+          "displayed": 3485,
+          "dropped": 43,
+          "bufferSeconds": 53.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 390.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 393.839931167,
+          "displayed": 3770,
+          "dropped": 58,
+          "bufferSeconds": 40.2,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 420.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 425.420691249,
+          "displayed": 12,
+          "dropped": 74,
+          "bufferSeconds": 44.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 450.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 455.403423049,
+          "displayed": 313,
+          "dropped": 74,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 480.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 485.394898002,
+          "displayed": 611,
+          "dropped": 58,
+          "bufferSeconds": 44.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 510.5,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 515.813523256,
+          "displayed": 884,
+          "dropped": 63,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 540.3,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 545.591019593,
+          "displayed": 1181,
+          "dropped": 63,
+          "bufferSeconds": 44.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 570.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 575.464674293,
+          "displayed": 1444,
+          "dropped": 68,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 600.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 605.428656018,
+          "displayed": 1743,
+          "dropped": 68,
+          "bufferSeconds": 44.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 630.3,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 635.559300578,
+          "displayed": 2028,
+          "dropped": 70,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 660.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 665.453237548,
+          "displayed": 2287,
+          "dropped": 75,
+          "bufferSeconds": 44.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 690.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 695.397369267,
+          "displayed": 2588,
+          "dropped": 75,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 720.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 725.422421394,
+          "displayed": 2870,
+          "dropped": 77,
+          "bufferSeconds": 47.8,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 750.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 755.391910483,
+          "displayed": 3124,
+          "dropped": 83,
+          "bufferSeconds": 47.8,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 780.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 785.370204122,
+          "displayed": 3419,
+          "dropped": 83,
+          "bufferSeconds": 44.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 810.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 815.399714723,
+          "displayed": 3696,
+          "dropped": 87,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 840.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 845.4322899,
+          "displayed": 3988,
+          "dropped": 88,
+          "bufferSeconds": 44.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 870.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 875.351477819,
+          "displayed": 4250,
+          "dropped": 92,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 900.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 905.382105281,
+          "displayed": 4512,
+          "dropped": 97,
+          "bufferSeconds": 44.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        }
+      ],
+      "callbacks": [
+        {
+          "count": 6,
+          "distinct": 6,
+          "qualityResets": 0,
+          "longestGapMs": 121,
+          "ageMs": 201,
+          "mediaTime": 3.799999
+        },
+        {
+          "count": 287,
+          "distinct": 287,
+          "qualityResets": 0,
+          "longestGapMs": 695,
+          "ageMs": 54,
+          "mediaTime": 33.832999
+        },
+        {
+          "count": 582,
+          "distinct": 582,
+          "qualityResets": 0,
+          "longestGapMs": 695,
+          "ageMs": 42,
+          "mediaTime": 63.832999
+        },
+        {
+          "count": 858,
+          "distinct": 858,
+          "qualityResets": 0,
+          "longestGapMs": 695,
+          "ageMs": 31,
+          "mediaTime": 93.865999
+        },
+        {
+          "count": 1151,
+          "distinct": 1151,
+          "qualityResets": 0,
+          "longestGapMs": 695,
+          "ageMs": 86,
+          "mediaTime": 123.764999
+        },
+        {
+          "count": 1446,
+          "distinct": 1446,
+          "qualityResets": 0,
+          "longestGapMs": 695,
+          "ageMs": 75,
+          "mediaTime": 153.797999
+        },
+        {
+          "count": 1708,
+          "distinct": 1708,
+          "qualityResets": 0,
+          "longestGapMs": 1010,
+          "ageMs": 43,
+          "mediaTime": 183.830999
+        },
+        {
+          "count": 1985,
+          "distinct": 1985,
+          "qualityResets": 0,
+          "longestGapMs": 1010,
+          "ageMs": 42,
+          "mediaTime": 214.330999
+        },
+        {
+          "count": 2252,
+          "distinct": 2252,
+          "qualityResets": 0,
+          "longestGapMs": 1010,
+          "ageMs": 155,
+          "mediaTime": 243.829999
+        },
+        {
+          "count": 2482,
+          "distinct": 2482,
+          "qualityResets": 0,
+          "longestGapMs": 1818,
+          "ageMs": 76,
+          "mediaTime": 273.796999
+        },
+        {
+          "count": 2733,
+          "distinct": 2733,
+          "qualityResets": 0,
+          "longestGapMs": 1818,
+          "ageMs": 10,
+          "mediaTime": 303.895999
+        },
+        {
+          "count": 3022,
+          "distinct": 3022,
+          "qualityResets": 0,
+          "longestGapMs": 1818,
+          "ageMs": 80,
+          "mediaTime": 334.128999
+        },
+        {
+          "count": 3303,
+          "distinct": 3303,
+          "qualityResets": 0,
+          "longestGapMs": 1818,
+          "ageMs": 38,
+          "mediaTime": 363.828999
+        },
+        {
+          "count": 3576,
+          "distinct": 3576,
+          "qualityResets": 0,
+          "longestGapMs": 1818,
+          "ageMs": 73,
+          "mediaTime": 393.761999
+        },
+        {
+          "count": 3847,
+          "distinct": 3847,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 26,
+          "mediaTime": 425.360999
+        },
+        {
+          "count": 4143,
+          "distinct": 4143,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 8,
+          "mediaTime": 455.393999
+        },
+        {
+          "count": 4408,
+          "distinct": 4408,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 98,
+          "mediaTime": 485.293999
+        },
+        {
+          "count": 4673,
+          "distinct": 4673,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 332,
+          "mediaTime": 515.393999
+        },
+        {
+          "count": 4956,
+          "distinct": 4956,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 57,
+          "mediaTime": 545.492999
+        },
+        {
+          "count": 5202,
+          "distinct": 5202,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 8,
+          "mediaTime": 575.425999
+        },
+        {
+          "count": 5468,
+          "distinct": 5468,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 47,
+          "mediaTime": 605.325999
+        },
+        {
+          "count": 5702,
+          "distinct": 5702,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 81,
+          "mediaTime": 635.458999
+        },
+        {
+          "count": 5933,
+          "distinct": 5933,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 92,
+          "mediaTime": 665.357999
+        },
+        {
+          "count": 6218,
+          "distinct": 6218,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 4,
+          "mediaTime": 695.390999
+        },
+        {
+          "count": 6489,
+          "distinct": 6489,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 16,
+          "mediaTime": 725.390999
+        },
+        {
+          "count": 6732,
+          "distinct": 6732,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 85,
+          "mediaTime": 755.290999
+        },
+        {
+          "count": 7015,
+          "distinct": 7015,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 75,
+          "mediaTime": 785.289999
+        },
+        {
+          "count": 7285,
+          "distinct": 7285,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 31,
+          "mediaTime": 815.356999
+        },
+        {
+          "count": 7559,
+          "distinct": 7559,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 65,
+          "mediaTime": 845.355999
+        },
+        {
+          "count": 7812,
+          "distinct": 7812,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 54,
+          "mediaTime": 875.288999
+        },
+        {
+          "count": 8073,
+          "distinct": 8073,
+          "qualityResets": 1,
+          "longestGapMs": 1818,
+          "ageMs": 74,
+          "mediaTime": 905.288999
+        }
+      ]
+    },
+    "keyboardOriginalFailure": {
+      "engine": "webkit",
+      "viewport": [
+        320,
+        568
+      ],
+      "visibleHeight": 272,
+      "panelBottom": 266,
+      "firstRow": [
+        216,
+        271
+      ],
+      "exposed": false
+    },
+    "laterChecks": {
+      "tap-again": {
+        "count": 2,
+        "passed": 2,
+        "failed": [],
+        "cases": [
+          {
+            "case": "search-viewport-check:webkit",
+            "seconds": 76.2,
+            "exit": 0
+          },
+          {
+            "case": "search-viewport-check",
+            "seconds": 76.1,
+            "exit": 0
+          }
+        ]
+      },
+      "rate-after": {
+        "count": 3,
+        "passed": 3,
+        "failed": [],
+        "cases": [
+          {
+            "case": "atlas-rest-check:webkit",
+            "seconds": 28.9,
+            "exit": 0
+          },
+          {
+            "case": "atlas-rest-check",
+            "seconds": 29.5,
+            "exit": 0
+          },
+          {
+            "case": "screen-awake-check:webkit",
+            "seconds": 56.0,
+            "exit": 0
+          }
+        ]
+      },
+      "paging": {
+        "count": 3,
+        "passed": 3,
+        "failed": [],
+        "cases": [
+          {
+            "case": "observation-history-check:webkit",
+            "seconds": 50.7,
+            "exit": 0
+          },
+          {
+            "case": "observation-history-check",
+            "seconds": 64.4,
+            "exit": 0
+          },
+          {
+            "case": "screen-awake-check:webkit",
+            "seconds": 50.2,
+            "exit": 0
+          }
+        ]
+      },
+      "clock-suite": {
+        "count": 2,
+        "passed": 2,
+        "failed": [],
+        "cases": [
+          {
+            "case": "observation-history-check",
+            "seconds": 78.7,
+            "exit": 0
+          },
+          {
+            "case": "observation-history-check:webkit",
+            "seconds": 51.0,
+            "exit": 0
+          }
+        ]
+      },
+      "fresh-canvas": {
+        "count": 6,
+        "passed": 6,
+        "failed": [],
+        "cases": [
+          {
+            "case": "globe-resize-check",
+            "seconds": 39.4,
+            "exit": 0
+          },
+          {
+            "case": "globe-resize-check:webkit",
+            "seconds": 33.0,
+            "exit": 0
+          },
+          {
+            "case": "report-resume-check",
+            "seconds": 10.8,
+            "exit": 0
+          },
+          {
+            "case": "report-resume-check:webkit",
+            "seconds": 13.3,
+            "exit": 0
+          },
+          {
+            "case": "parked-aircraft-check",
+            "seconds": 118.8,
+            "exit": 0
+          },
+          {
+            "case": "air-data-check",
+            "seconds": 99.8,
+            "exit": 0
+          }
+        ]
+      },
+      "fold-both": {
+        "count": 2,
+        "passed": 2,
+        "failed": [],
+        "cases": [
+          {
+            "case": "mobile-workflows-check:webkit",
+            "seconds": 191.7,
+            "exit": 0
+          },
+          {
+            "case": "mobile-workflows-check",
+            "seconds": 181.0,
+            "exit": 0
+          }
+        ]
+      }
+    },
+    "oneCpuRecording": {
+      "WLNGbe21429": [
+        {
+          "captureMs": 2590,
+          "displayed": 52,
+          "playerSeconds": 2.574,
+          "encodedFrames": 17,
+          "firstVideoPTS": 0.039,
+          "lastVideoPTS": 1.118,
+          "largestInterval": 0.187,
+          "coveragePercent": 43.2,
+          "rawMatchesSaved": true,
+          "atStop": "stop",
+          "totalMs": 2624
+        },
+        {
+          "captureMs": 4640,
+          "displayed": 111,
+          "playerSeconds": 4.553,
+          "encodedFrames": 55,
+          "firstVideoPTS": 0.024,
+          "lastVideoPTS": 3.729,
+          "largestInterval": 0.29,
+          "coveragePercent": 80.4,
+          "rawMatchesSaved": true,
+          "atStop": "stop",
+          "totalMs": 4673
+        },
+        {
+          "captureMs": 2635,
+          "displayed": 53,
+          "playerSeconds": 2.55,
+          "encodedFrames": 21,
+          "firstVideoPTS": 0.035,
+          "lastVideoPTS": 1.215,
+          "largestInterval": 0.2,
+          "coveragePercent": 46.1,
+          "rawMatchesSaved": true,
+          "atStop": "stop",
+          "totalMs": 2698
+        },
+        {
+          "captureMs": 4545,
+          "displayed": 110,
+          "playerSeconds": 4.395,
+          "encodedFrames": 50,
+          "firstVideoPTS": 0.029,
+          "lastVideoPTS": 3.297,
+          "largestInterval": 0.363,
+          "coveragePercent": 72.5,
+          "rawMatchesSaved": true,
+          "atStop": "stop",
+          "totalMs": 4571
+        }
+      ],
+      "WLNGe2b0113": [
+        {
+          "captureMs": 2639,
+          "displayed": 59,
+          "playerSeconds": 2.617,
+          "encodedFrames": 30,
+          "firstVideoPTS": 0.038,
+          "lastVideoPTS": 2.482,
+          "largestInterval": 0.337,
+          "coveragePercent": 94.1,
+          "rawMatchesSaved": true,
+          "atStop": "pause",
+          "totalMs": 3855
+        },
+        {
+          "captureMs": 4787,
+          "displayed": 117,
+          "playerSeconds": 4.613,
+          "encodedFrames": 69,
+          "firstVideoPTS": 0.038,
+          "lastVideoPTS": 4.802,
+          "largestInterval": 0.379,
+          "coveragePercent": 100.3,
+          "rawMatchesSaved": true,
+          "atStop": "pause",
+          "totalMs": 6063
+        },
+        {
+          "captureMs": 2097,
+          "displayed": 55,
+          "playerSeconds": 2.09,
+          "encodedFrames": 39,
+          "firstVideoPTS": 0.017,
+          "lastVideoPTS": 2.085,
+          "largestInterval": 0.136,
+          "coveragePercent": 99.4,
+          "rawMatchesSaved": true,
+          "atStop": "pause",
+          "totalMs": 3308
+        },
+        {
+          "captureMs": 4617,
+          "displayed": 119,
+          "playerSeconds": 4.574,
+          "encodedFrames": 68,
+          "firstVideoPTS": 0.032,
+          "lastVideoPTS": 4.51,
+          "largestInterval": 0.463,
+          "coveragePercent": 97.7,
+          "rawMatchesSaved": true,
+          "atStop": "pause",
+          "totalMs": 5834
+        }
+      ]
+    },
+    "webkitTapBefore": [
+      [
+        [
+          "pointerdown",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "touchstart",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "pointerup",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "touchend",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "mousedown",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "focusin",
+          "BUTTON",
+          0,
+          347,
+          391,
+          false
+        ],
+        [
+          "mouseup",
+          "TR",
+          369,
+          372,
+          416,
+          true
+        ],
+        [
+          "click",
+          "TR",
+          369,
+          372,
+          416,
+          true
+        ]
+      ],
+      [
+        [
+          "pointerdown",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "touchstart",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "pointerup",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "touchend",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "mousedown",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "focusin",
+          "BUTTON",
+          0,
+          347,
+          391,
+          false
+        ],
+        [
+          "mouseup",
+          "TR",
+          369,
+          372,
+          416,
+          true
+        ],
+        [
+          "click",
+          "TR",
+          369,
+          372,
+          416,
+          true
+        ]
+      ],
+      [
+        [
+          "pointerdown",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "touchstart",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "pointerup",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "touchend",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "mousedown",
+          "svg",
+          369,
+          347,
+          391,
+          false
+        ],
+        [
+          "focusin",
+          "BUTTON",
+          0,
+          347,
+          391,
+          false
+        ],
+        [
+          "mouseup",
+          "TR",
+          369,
+          372,
+          416,
+          true
+        ],
+        [
+          "click",
+          "TR",
+          369,
+          372,
+          416,
+          true
+        ]
+      ]
+    ],
+    "toolsUnavailable": {
+      "before": {
+        "map": 0,
+        "recordingControl": 0
+      }
+    },
+    "wall35min": {
+      "started": "2026-12-28T04:21:47.308700+00:00",
+      "minutes": 35,
+      "errors": [],
+      "distinctImages": {
+        "fintraffic-C1453301": 4,
+        "fintraffic-C1453501": 4,
+        "fintraffic-C1452601": 4,
+        "fintraffic-C1250901": 4,
+        "fintraffic-C0355801": 4,
+        "fintraffic-C0151301": 4,
+        "fintraffic-C0252900": 4
+      },
+      "afterClose": {
+        "created": 28,
+        "released": 28
+      },
+      "unrelatedFeeds": "disabled in test",
+      "httpStatuses": {
+        "200": 28
+      },
+      "firstLast": {
+        "heapMiB": [
+          10.7,
+          11.7
+        ],
+        "documents": [
+          1,
+          1
+        ],
+        "nodes": [
+          2160,
+          2276
+        ],
+        "jsEventListeners": [
+          437,
+          461
+        ]
+      },
+      "beforeClose": {
+        "created": 28,
+        "released": 21,
+        "held": 7,
+        "elapsed": 2100.7
+      },
+      "statusChanges": {
+        "0": {
+          "Snapshot": 7
+        },
+        "19": {
+          "Offline": 7
+        },
+        "21": {
+          "Snapshot": 7
+        }
+      }
+    },
+    "playerFileFailure": {
+      "count": 3,
+      "passed": 3,
+      "failed": [],
+      "cases": [
+        {
+          "case": "wall-loading-check:webkit",
+          "seconds": 13.3,
+          "exit": 0
+        },
+        {
+          "case": "wall-loading-check",
+          "seconds": 15.7,
+          "exit": 0
+        },
+        {
+          "case": "startup-recovery-check",
+          "seconds": 47.0,
+          "exit": 0
+        }
+      ]
+    },
+    "resultsBeforeHistoryFix": {
+      "count": 5,
+      "passed": 3,
+      "failed": [
+        "scan-continuity-check:webkit",
+        "scan-continuity-check"
+      ],
+      "cases": [
+        {
+          "case": "scan-continuity-check:webkit",
+          "seconds": 46.5,
+          "exit": 1
+        },
+        {
+          "case": "scan-continuity-check",
+          "seconds": 84.5,
+          "exit": 1
+        },
+        {
+          "case": "flight-navigation-check:webkit",
+          "seconds": 86.8,
+          "exit": 0
+        },
+        {
+          "case": "flight-state-check:webkit",
+          "seconds": 33.0,
+          "exit": 0
+        },
+        {
+          "case": "flight-state-check",
+          "seconds": 52.0,
+          "exit": 0
+        }
+      ]
+    }
+  },
+  "steadyBfee0df": {
+    "atlasIdleBefore": {
+      "chromium": {
+        "empty": {
+          "most": 264,
+          "calls": 264,
+          "renders": 0,
+          "updates": 0
+        },
+        "stale": {
+          "most": 262,
+          "calls": 262,
+          "renders": 0,
+          "updates": 0
+        }
+      },
+      "webkit": {
+        "empty": {
+          "most": 254,
+          "calls": 254,
+          "renders": 0,
+          "updates": 0
+        },
+        "stale": {
+          "most": 247,
+          "calls": 247,
+          "renders": 0,
+          "updates": 0
+        }
+      }
+    },
+    "trip75min": {
+      "started": "2026-12-28T03:06:02.019603+00:00",
+      "minutes": 75,
+      "errors": [],
+      "aircraft": "a008c5",
+      "callsign": "DAL2896",
+      "source": "adsb.fi community ADS-B network",
+      "initialCount": 363,
+      "westbound": true,
+      "areas": [
+        {
+          "lat": 40.7,
+          "lon": -74,
+          "scan": 1,
+          "confirmed": true
+        },
+        {
+          "lat": 43,
+          "lon": -77.9,
+          "scan": 3,
+          "confirmed": true
+        },
+        {
+          "lat": 42.5,
+          "lon": -82.8,
+          "scan": 264,
+          "confirmed": true
+        }
+      ],
+      "last": {
+        "scans": 563,
+        "created": 195,
+        "stopped": 195,
+        "writes": 189,
+        "longestWriteMs": 122.90000000223517,
+        "unreadable": null,
+        "following": false,
+        "feed": "8 feeds connected",
+        "state": "Last known · 19m 28s ago",
+        "elapsed": 4500.5,
+        "heapMiB": 34.0,
+        "documents": 1,
+        "nodes": 1574,
+        "jsEventListeners": 389,
+        "chars": 749557,
+        "plainChars": 3910039,
+        "rows": 5000,
+        "received": 400,
+        "stored": 1,
+        "span": 0.0
+      },
+      "writeMs": {
+        "n": 189,
+        "median": 14,
+        "p95": 37.5,
+        "max": 122.9
+      },
+      "postMs": {
+        "n": 9561,
+        "median": 0.2,
+        "p95": 5,
+        "max": 157.4
+      },
+      "blockMs": {
+        "n": 9561,
+        "median": 0.5,
+        "p95": 5.7,
+        "max": 382.6
+      },
+      "sendWorkMs": {
+        "n": 190,
+        "median": 77.3,
+        "p95": 156.1,
+        "max": 597.8
+      },
+      "heapMiB": {
+        "count": 75,
+        "p50": 26.1,
+        "p95": 30.6,
+        "max": 34.0
+      },
+      "storedPercent": 19.17,
+      "firstLast": {
+        "heapMiB": [
+          18.3,
+          34.0
+        ],
+        "documents": [
+          1,
+          1
+        ],
+        "nodes": [
+          1561,
+          1574
+        ],
+        "jsEventListeners": [
+          367,
+          389
+        ]
+      },
+      "samples": 75
+    }
+  },
+  "voyageFdf0654": {
+    "offline": {
+      "chromium": {
+        "before": {
+          "online": true,
+          "header": "8 feeds connected",
+          "flight": "286 moving\naircraft on live ADS-B over 80 kt in the last 15 seconds",
+          "tracked": "292",
+          "offline": 0,
+          "flightCalls": 1
+        },
+        "lost": {
+          "online": false,
+          "header": "Offline",
+          "flight": "Last known",
+          "tracked": "288",
+          "offline": 0,
+          "flightCalls": 2
+        },
+        "offline": {
+          "online": false,
+          "header": "Offline",
+          "flight": "Last known",
+          "tracked": "288",
+          "offline": 0,
+          "flightCalls": 2
+        },
+        "restored": {
+          "online": true,
+          "header": "8 feeds connected",
+          "flight": "281 moving\naircraft on live ADS-B over 80 kt in the last 15 seconds",
+          "tracked": "287",
+          "offline": 0,
+          "flightCalls": 3
+        }
+      },
+      "webkit": {
+        "before": {
+          "online": true,
+          "header": "8 feeds connected",
+          "flight": "281 moving aircraft on live ADS-B over 80 kt in the last 15 seconds",
+          "tracked": "286",
+          "offline": 0,
+          "flightCalls": 1
+        },
+        "lost": {
+          "online": false,
+          "header": "Offline",
+          "flight": "Last known",
+          "tracked": "286",
+          "offline": 0,
+          "flightCalls": 1
+        },
+        "offline": {
+          "online": false,
+          "header": "Offline",
+          "flight": "Last known",
+          "tracked": "286",
+          "offline": 0,
+          "flightCalls": 1
+        },
+        "restored": {
+          "online": true,
+          "header": "8 feeds connected",
+          "flight": "282 moving aircraft on live ADS-B over 80 kt in the last 15 seconds",
+          "tracked": "286",
+          "offline": 0,
+          "flightCalls": 2
+        }
+      }
+    },
+    "providers": {
+      "testedAt": "2026-12-28T03:11:34.879606+00:00",
+      "checks": {
+        "flights": {
+          "ok": true,
+          "source": "adsb.fi community ADS-B network",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:22.863Z",
+          "providerUpdatedAt": "2026-12-28T03:11:22.000Z",
+          "fallbackUsed": false,
+          "count": 358,
+          "headings": {
+            "track": 288,
+            "true": 63,
+            "missing": 7
+          },
+          "durationMs": 455
+        },
+        "iss": {
+          "ok": true,
+          "source": "Where the ISS at?",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:23.542Z",
+          "providerUpdatedAt": "2026-12-28T03:11:23.000Z",
+          "fallbackUsed": false,
+          "count": 1,
+          "modelBased": false,
+          "durationMs": 685
+        },
+        "issOrbit": {
+          "ok": true,
+          "source": "CelesTrak · predicted ground track",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:24.830Z",
+          "providerUpdatedAt": "2026-12-27T13:44:07.012Z",
+          "count": 1,
+          "points": 46,
+          "epoch": "2026-12-27T13:44:07.012Z",
+          "durationMs": 1267
+        },
+        "ships": {
+          "ok": true,
+          "source": "Fintraffic / Digitraffic",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:25.385Z",
+          "providerUpdatedAt": "2026-12-28T03:10:34.000Z",
+          "partial": false,
+          "count": 543,
+          "durationMs": 567
+        },
+        "lookup": {
+          "ok": true,
+          "source": "adsb.fi community ADS-B network",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:25.578Z",
+          "providerUpdatedAt": "2026-12-28T03:11:24.000Z",
+          "fallbackUsed": false,
+          "count": 1,
+          "headings": {
+            "track": 1
+          },
+          "durationMs": 181
+        },
+        "weather": {
+          "ok": true,
+          "source": "Open-Meteo",
+          "status": "available",
+          "updatedAt": "2026-12-28T03:11:25.912Z",
+          "providerUpdatedAt": "2026-12-28T03:00:00.000Z",
+          "partial": false,
+          "count": 1,
+          "forecastHours": 6,
+          "days": 5,
+          "durationMs": 341
+        },
+        "openMeteoForecast": {
+          "ok": true,
+          "fields": 10,
+          "hours": 6,
+          "days": 5,
+          "durationMs": 105
+        },
+        "airQuality": {
+          "ok": true,
+          "source": "Open-Meteo · CAMS",
+          "status": "available",
+          "updatedAt": "2026-12-28T03:11:26.575Z",
+          "providerUpdatedAt": "2026-12-28T03:00:00.000Z",
+          "partial": false,
+          "count": 1,
+          "forecastHours": 24,
+          "categories": [
+            "Moderate",
+            "Moderate"
+          ],
+          "durationMs": 555
+        },
+        "spaceWeather": {
+          "ok": true,
+          "source": "NOAA Space Weather Prediction Center",
+          "status": "available",
+          "updatedAt": "2026-12-28T03:11:26.924Z",
+          "providerUpdatedAt": "2026-12-28T00:00:00.000Z",
+          "partial": false,
+          "count": 1,
+          "current": {
+            "time": "2026-12-28T00:00:00.000Z",
+            "kp": 1,
+            "type": "observed",
+            "scale": null,
+            "stations": 8
+          },
+          "predictedIntervals": 17,
+          "peak": {
+            "time": "2026-12-31T00:00:00.000Z",
+            "kp": 2.33,
+            "type": "predicted",
+            "scale": null
+          },
+          "durationMs": 350
+        },
+        "earthquakes": {
+          "ok": true,
+          "source": "USGS Earthquake Hazards Program",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:27.129Z",
+          "providerUpdatedAt": "2026-12-28T03:10:48.000Z",
+          "count": 250,
+          "durationMs": 208
+        },
+        "events": {
+          "ok": true,
+          "source": "NASA EONET",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:28.930Z",
+          "count": 100,
+          "durationMs": 1794
+        },
+        "news": {
+          "ok": true,
+          "source": "BBC World News",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:29.194Z",
+          "count": 24,
+          "durationMs": 266
+        },
+        "markets": {
+          "ok": true,
+          "source": "Coinbase Exchange",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:29.200Z",
+          "partial": false,
+          "count": 3,
+          "symbols": [
+            "BTC",
+            "ETH",
+            "SOL"
+          ],
+          "durationMs": 130
+        },
+        "search": {
+          "ok": true,
+          "source": "Open-Meteo Geocoding · GeoNames",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:29.826Z",
+          "count": 8,
+          "durationMs": 500
+        },
+        "country": {
+          "ok": true,
+          "status": "available",
+          "updatedAt": "2026-12-28T03:11:29.830Z",
+          "years": {
+            "SP.POP.TOTL": 2025,
+            "NY.GDP.MKTP.CD": 2025,
+            "NY.GDP.PCAP.CD": 2025,
+            "SP.DYN.LE00.IN": 2024,
+            "IT.NET.USER.ZS": 2024,
+            "FP.CPI.TOTL.ZG": 2024
+          },
+          "partial": false,
+          "durationMs": 255
+        },
+        "london": {
+          "ok": true,
+          "source": "Transport for London JamCams",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:30.453Z",
+          "partial": false,
+          "count": 889,
+          "types": {
+            "clip": 889
+          },
+          "durationMs": 430
+        },
+        "california": {
+          "ok": true,
+          "source": "Caltrans QuickMap · Districts 3, 4, and 7",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:28.692Z",
+          "partial": false,
+          "cached": true,
+          "count": 1666,
+          "types": {
+            "hls": 954,
+            "snapshot": 712
+          },
+          "durationMs": 70
+        },
+        "storms": {
+          "ok": true,
+          "source": "NOAA National Hurricane Center",
+          "status": "live",
+          "updatedAt": "2026-12-28T03:11:30.587Z",
+          "storms": 0,
+          "features": 0,
+          "durationMs": 319
+        },
+        "archive": {
+          "ok": true,
+          "source": "NOAA NHC · IDB Hurricane Melissa GIS Data © 2025",
+          "status": "available",
+          "updatedAt": "2026-12-28T03:11:30.905Z",
+          "storms": 1,
+          "features": 65,
+          "durationMs": 423
+        },
+        "flightRoute": {
+          "ok": true,
+          "source": "VRS standing data via adsb.lol",
+          "callsign": "CPA840",
+          "airports": "VHHH-KJFK",
+          "durationMs": 381
+        },
+        "radar": {
+          "ok": true,
+          "time": "2026-12-28T03:10:00+00:00",
+          "pngBytes": 22756,
+          "durationMs": 1239
+        },
+        "openMeteo": {
+          "ok": true,
+          "fields": 9,
+          "hours": 24,
+          "durationMs": 210
+        },
+        "noaa": {
+          "ok": true,
+          "observations": 7,
+          "forecasts": 17,
+          "durationMs": 624
+        },
+        "worldBank": {
+          "ok": true,
+          "series": 6,
+          "durationMs": 1098
+        }
+      }
+    },
+    "directPairs": {
+      "chromium": {
+        "engine": "chromium",
+        "advancing": [
+          "caltrans-3-1",
+          "caltrans-3-209",
+          "caltrans-3-72",
+          "caltrans-4-410",
+          "caltrans-7-1",
+          "caltrans-7-268",
+          "live-douarnenez-beach",
+          "live-earnewald-waterfront",
+          "live-holwerd-waterfront",
+          "live-jeju-eoseungsaengak",
+          "live-jeju-road1100",
+          "live-jeju-wanggwalleung",
+          "live-jeju-witseoreum",
+          "live-penestin-beach",
+          "live-tybee-beach",
+          "live-wlng-studio"
+        ],
+        "savedWallUnchanged": true,
+        "errors": 0,
+        "failedRequests": 1
+      },
+      "webkit": {
+        "engine": "webkit",
+        "advancing": [
+          "caltrans-3-1",
+          "caltrans-3-209",
+          "caltrans-3-72",
+          "caltrans-4-410",
+          "caltrans-7-1",
+          "caltrans-7-268",
+          "live-douarnenez-beach",
+          "live-earnewald-waterfront",
+          "live-holwerd-waterfront",
+          "live-jeju-eoseungsaengak",
+          "live-jeju-road1100",
+          "live-jeju-wanggwalleung",
+          "live-jeju-witseoreum",
+          "live-penestin-beach",
+          "live-tybee-beach",
+          "live-wlng-studio"
+        ],
+        "savedWallUnchanged": true,
+        "errors": 0,
+        "failedRequests": 0
+      }
+    },
+    "directConcurrent": {
+      "chromium": {
+        "engine": "chromium",
+        "best": 16,
+        "counts": [
+          0,
+          1,
+          7,
+          13,
+          15,
+          16
+        ],
+        "moving": [
+          "live-jeju-witseoreum",
+          "live-douarnenez-beach",
+          "live-penestin-beach",
+          "live-tybee-beach",
+          "live-holwerd-waterfront",
+          "live-earnewald-waterfront",
+          "live-wlng-studio",
+          "live-jeju-wanggwalleung",
+          "live-jeju-eoseungsaengak",
+          "live-jeju-road1100",
+          "caltrans-3-1",
+          "caltrans-7-1",
+          "caltrans-3-209",
+          "caltrans-7-268",
+          "caltrans-4-410",
+          "caltrans-3-72"
+        ],
+        "errors": 0,
+        "failedRequests": 0
+      },
+      "webkit": {
+        "engine": "webkit",
+        "best": 13,
+        "counts": [
+          0,
+          3,
+          8,
+          11,
+          11,
+          12,
+          12,
+          12,
+          11,
+          12,
+          13,
+          13,
+          12,
+          12,
+          13
+        ],
+        "moving": [
+          "live-jeju-witseoreum",
+          "live-douarnenez-beach",
+          "live-penestin-beach",
+          "live-tybee-beach",
+          "live-holwerd-waterfront",
+          "live-earnewald-waterfront",
+          "live-wlng-studio",
+          "live-jeju-wanggwalleung",
+          "caltrans-3-1",
+          "caltrans-7-1",
+          "caltrans-7-268",
+          "caltrans-4-410",
+          "caltrans-3-72"
+        ],
+        "errors": 0,
+        "failedRequests": 0
+      }
+    },
+    "video": {
+      "camera": "caltrans-3-209",
+      "minutes": 10,
+      "started": "2026-12-28T03:11:22.913318+00:00",
+      "engine": "chromium",
+      "errors": [],
+      "responses": {
+        "cwwp2.dot.ca.gov 200": 2,
+        "wzmedia.dot.ca.gov 200": 125,
+        "wzmedia.dot.ca.gov 404": 1
+      },
+      "requestsAtClose": 128,
+      "transitions": [
+        [
+          "loadstart",
+          10.9
+        ],
+        [
+          "waiting",
+          10.9
+        ],
+        [
+          "playing",
+          12.4
+        ],
+        [
+          "waiting",
+          153.6
+        ],
+        [
+          "playing",
+          153.6
+        ],
+        [
+          "waiting",
+          354.4
+        ],
+        [
+          "playing",
+          354.4
+        ],
+        [
+          "waiting",
+          383.7
+        ],
+        [
+          "waiting",
+          383.7
+        ],
+        [
+          "playing",
+          388.7
+        ],
+        [
+          "waiting",
+          528.8
+        ],
+        [
+          "playing",
+          528.9
+        ]
+      ],
+      "intervals": 20,
+      "samples": [
+        {
+          "seconds": 0.3,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 1.3138,
+          "displayed": 16,
+          "dropped": 0,
+          "heapMiB": 13.2,
+          "bufferSeconds": 20.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 30.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 31.092,
+          "displayed": 311,
+          "dropped": 5,
+          "heapMiB": 13.7,
+          "bufferSeconds": 51,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 60.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 61.0483,
+          "displayed": 604,
+          "dropped": 12,
+          "heapMiB": 14.1,
+          "bufferSeconds": 41.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 90.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 91.051,
+          "displayed": 894,
+          "dropped": 21,
+          "heapMiB": 14.3,
+          "bufferSeconds": 51,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 120.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 121.1149,
+          "displayed": 1184,
+          "dropped": 33,
+          "heapMiB": 14.4,
+          "bufferSeconds": 41.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 150.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 151.1104,
+          "displayed": 1468,
+          "dropped": 51,
+          "heapMiB": 14.3,
+          "bufferSeconds": 51,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 180.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 181.1064,
+          "displayed": 1751,
+          "dropped": 69,
+          "heapMiB": 14.4,
+          "bufferSeconds": 41.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 210.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 211.1026,
+          "displayed": 2023,
+          "dropped": 98,
+          "heapMiB": 14.4,
+          "bufferSeconds": 51,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 240.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 241.0464,
+          "displayed": 2309,
+          "dropped": 111,
+          "heapMiB": 14.4,
+          "bufferSeconds": 41.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 270.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 271.0571,
+          "displayed": 2601,
+          "dropped": 120,
+          "heapMiB": 13.8,
+          "bufferSeconds": 51,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 300.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 301.1115,
+          "displayed": 2880,
+          "dropped": 140,
+          "heapMiB": 15.1,
+          "bufferSeconds": 41.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 330.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 331.0633,
+          "displayed": 3166,
+          "dropped": 156,
+          "heapMiB": 15.1,
+          "bufferSeconds": 51,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 360.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 360.9391,
+          "displayed": 3442,
+          "dropped": 179,
+          "heapMiB": 15.1,
+          "bufferSeconds": 23.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 390.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 407.0976,
+          "displayed": 3715,
+          "dropped": 185,
+          "heapMiB": 15.1,
+          "bufferSeconds": 27,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 420.5,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 437.5535,
+          "displayed": 4010,
+          "dropped": 195,
+          "heapMiB": 15.1,
+          "bufferSeconds": 29.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 450.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 467.0764,
+          "displayed": 4295,
+          "dropped": 206,
+          "heapMiB": 15.2,
+          "bufferSeconds": 29.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 480.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 497.1145,
+          "displayed": 4588,
+          "dropped": 215,
+          "heapMiB": 15.2,
+          "bufferSeconds": 29.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 510.9,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 527.8678,
+          "displayed": 4878,
+          "dropped": 233,
+          "heapMiB": 15.3,
+          "bufferSeconds": 30,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 540.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 557.086,
+          "displayed": 5161,
+          "dropped": 244,
+          "heapMiB": 15.2,
+          "bufferSeconds": 29.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 570.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 587.0456,
+          "displayed": 5460,
+          "dropped": 245,
+          "heapMiB": 15.3,
+          "bufferSeconds": 30,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 600.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 617.0873,
+          "displayed": 5752,
+          "dropped": 253,
+          "heapMiB": 15.3,
+          "bufferSeconds": 32.9,
+          "width": 853,
+          "height": 480,
+          "transport": "MediaSource"
+        }
+      ]
+    },
+    "webkitCounterReset": {
+      "camera": "caltrans-3-1",
+      "minutes": 10,
+      "started": "2026-12-28T03:27:52.652544+00:00",
+      "engine": "webkit",
+      "errors": [],
+      "responses": {
+        "cwwp2.dot.ca.gov 200": 2,
+        "wzmedia.dot.ca.gov 200": 127
+      },
+      "requestsAtClose": 129,
+      "transitions": [
+        [
+          "loadstart",
+          9.9
+        ],
+        [
+          "waiting",
+          10.1
+        ],
+        [
+          "playing",
+          12
+        ]
+      ],
+      "intervals": 20,
+      "samples": [
+        {
+          "seconds": 0.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 1.907044383,
+          "displayed": 13,
+          "dropped": 15,
+          "bufferSeconds": 19,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 30.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 31.886706838,
+          "displayed": 423,
+          "dropped": 18,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 60.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 61.848191393,
+          "displayed": 864,
+          "dropped": 18,
+          "bufferSeconds": 51.1,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 90.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 91.8610287,
+          "displayed": 1314,
+          "dropped": 18,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 120.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 121.9386824,
+          "displayed": 1764,
+          "dropped": 18,
+          "bufferSeconds": 41,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 150.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 151.898141079,
+          "displayed": 2195,
+          "dropped": 19,
+          "bufferSeconds": 51.1,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 180.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 182.900665666,
+          "displayed": 55,
+          "dropped": 30,
+          "bufferSeconds": 51.1,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 210.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 212.884202153,
+          "displayed": 491,
+          "dropped": 31,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 240.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 242.85838273,
+          "displayed": 896,
+          "dropped": 34,
+          "bufferSeconds": 41,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 270.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 272.860685784,
+          "displayed": 1290,
+          "dropped": 39,
+          "bufferSeconds": 41,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 300.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 302.893321526,
+          "displayed": 1736,
+          "dropped": 39,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 330.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 332.916041378,
+          "displayed": 2174,
+          "dropped": 41,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 360.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 362.900849211,
+          "displayed": 2622,
+          "dropped": 41,
+          "bufferSeconds": 42.2,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 390.2,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 393.92630055,
+          "displayed": 59,
+          "dropped": 56,
+          "bufferSeconds": 50.1,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 420.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 423.839895548,
+          "displayed": 427,
+          "dropped": 50,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 450.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 453.855187232,
+          "displayed": 842,
+          "dropped": 54,
+          "bufferSeconds": 41.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 480.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 483.859016112,
+          "displayed": 1257,
+          "dropped": 56,
+          "bufferSeconds": 51,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 510.4,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 514.152358332,
+          "displayed": 1704,
+          "dropped": 57,
+          "bufferSeconds": 42.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 540.0,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 543.813301596,
+          "displayed": 2096,
+          "dropped": 62,
+          "bufferSeconds": 42,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 570.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 573.813626806,
+          "displayed": 2474,
+          "dropped": 68,
+          "bufferSeconds": 42.9,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        },
+        {
+          "seconds": 600.1,
+          "label": "Live HLS",
+          "playing": true,
+          "t": 603.863516621,
+          "displayed": 2913,
+          "dropped": 68,
+          "bufferSeconds": 51,
+          "width": 640,
+          "height": 360,
+          "transport": "MediaSource"
+        }
+      ]
+    },
+    "matrix": {
+      "count": 108,
+      "passed": 89,
+      "failed": [
+        "live-flight-ui-check",
+        "flight-navigation-check",
+        "flight-navigation-check:webkit",
+        "flight-state-check",
+        "flight-state-check:webkit",
+        "scan-continuity-check:webkit",
+        "air-data-check",
+        "parked-aircraft-check",
+        "tracking-visual-check",
+        "feed-lifecycle-check",
+        "offline-recovery-check",
+        "offline-recovery-check:webkit",
+        "search-viewport-check:webkit",
+        "accessibility-browser-check:phone",
+        "accessibility-browser-check:landscape",
+        "accessibility-browser-check",
+        "camera-recording-check:phone",
+        "atlas-rest-check",
+        "atlas-rest-check:webkit"
+      ],
+      "started": "2026-12-28T03:11:23.303291+00:00",
+      "cases": [
+        {
+          "case": "immersive-workspace-check",
+          "seconds": 91.2,
+          "exit": 0
+        },
+        {
+          "case": "4k-rendering-check",
+          "seconds": 226.2,
+          "exit": 0
+        },
+        {
+          "case": "globe-atlas-handoff-check",
+          "seconds": 32.2,
+          "exit": 0
+        },
+        {
+          "case": "browser-smoke",
+          "seconds": 32.9,
+          "exit": 0
+        },
+        {
+          "case": "expanded-browser-smoke",
+          "seconds": 49.1,
+          "exit": 0
+        },
+        {
+          "case": "feed-compatibility-check",
+          "seconds": 12.9,
+          "exit": 0
+        },
+        {
+          "case": "polish-recovery-check",
+          "seconds": 25.7,
+          "exit": 0
+        },
+        {
+          "case": "product-polish-check",
+          "seconds": 28.3,
+          "exit": 0
+        },
+        {
+          "case": "unified-site-check",
+          "seconds": 44.0,
+          "exit": 0
+        },
+        {
+          "case": "live-camera-smoke",
+          "seconds": 48.4,
+          "exit": 0
+        },
+        {
+          "case": "live-flight-ui-check",
+          "seconds": 58.5,
+          "exit": 1
+        },
+        {
+          "case": "safari-flight-check",
+          "seconds": 38.9,
+          "exit": 0
+        },
+        {
+          "case": "globe-texture-reuse-check",
+          "seconds": 10.2,
+          "exit": 0
+        },
+        {
+          "case": "globe-imagery-recovery-check",
+          "seconds": 17.2,
+          "exit": 0
+        },
+        {
+          "case": "safari-hosted-fallback-check",
+          "seconds": 8.6,
+          "exit": 0
+        },
+        {
+          "case": "atlas-tiles-check",
+          "seconds": 16.9,
+          "exit": 0
+        },
+        {
+          "case": "atlas-tiles-check:webkit",
+          "seconds": 18.5,
+          "exit": 0
+        },
+        {
+          "case": "atlas-label-zoom-check:webkit",
+          "seconds": 19.1,
+          "exit": 0
+        },
+        {
+          "case": "flight-navigation-check",
+          "seconds": 96.6,
+          "exit": 1
+        },
+        {
+          "case": "flight-navigation-check:webkit",
+          "seconds": 23.3,
+          "exit": 1
+        },
+        {
+          "case": "route-refresh-check",
+          "seconds": 49.0,
+          "exit": 0
+        },
+        {
+          "case": "route-refresh-check:webkit",
+          "seconds": 31.6,
+          "exit": 0
+        },
+        {
+          "case": "flight-state-check",
+          "seconds": 25.6,
+          "exit": 1
+        },
+        {
+          "case": "flight-state-check:webkit",
+          "seconds": 14.1,
+          "exit": 1
+        },
+        {
+          "case": "scan-continuity-check",
+          "seconds": 40.3,
+          "exit": 0
+        },
+        {
+          "case": "scan-continuity-check:webkit",
+          "seconds": 20.7,
+          "exit": 1
+        },
+        {
+          "case": "recover-aircraft-check",
+          "seconds": 60.9,
+          "exit": 0
+        },
+        {
+          "case": "recover-aircraft-check:webkit",
+          "seconds": 50.0,
+          "exit": 0
+        },
+        {
+          "case": "workspace-actions-check",
+          "seconds": 27.5,
+          "exit": 0
+        },
+        {
+          "case": "workspace-actions-check:webkit",
+          "seconds": 20.8,
+          "exit": 0
+        },
+        {
+          "case": "observation-history-check",
+          "seconds": 27.9,
+          "exit": 0
+        },
+        {
+          "case": "observation-history-check:webkit",
+          "seconds": 22.8,
+          "exit": 0
+        },
+        {
+          "case": "history-storage-check",
+          "seconds": 27.2,
+          "exit": 0
+        },
+        {
+          "case": "history-storage-check:webkit",
+          "seconds": 34.2,
+          "exit": 0
+        },
+        {
+          "case": "atlas-interactions-check",
+          "seconds": 161.6,
+          "exit": 0
+        },
+        {
+          "case": "environment-browser-check",
+          "seconds": 42.1,
+          "exit": 0
+        },
+        {
+          "case": "environment-browser-check:webkit",
+          "seconds": 28.4,
+          "exit": 0
+        },
+        {
+          "case": "atlas-recovery-check",
+          "seconds": 24.2,
+          "exit": 0
+        },
+        {
+          "case": "reference-search-check",
+          "seconds": 33.0,
+          "exit": 0
+        },
+        {
+          "case": "regional-layers-check",
+          "seconds": 45.5,
+          "exit": 0
+        },
+        {
+          "case": "imported-points-check",
+          "seconds": 18.9,
+          "exit": 0
+        },
+        {
+          "case": "workspace-restore-check",
+          "seconds": 53.4,
+          "exit": 0
+        },
+        {
+          "case": "workspace-restore-check:webkit",
+          "seconds": 45.9,
+          "exit": 0
+        },
+        {
+          "case": "aircraft-density-check",
+          "seconds": 101.5,
+          "exit": 0
+        },
+        {
+          "case": "aircraft-density-check:webkit",
+          "seconds": 166.4,
+          "exit": 0
+        },
+        {
+          "case": "globe-tools-check",
+          "seconds": 202.3,
+          "exit": 0
+        },
+        {
+          "case": "globe-route-check",
+          "seconds": 77.4,
+          "exit": 0
+        },
+        {
+          "case": "globe-route-check:webkit",
+          "seconds": 55.4,
+          "exit": 0
+        },
+        {
+          "case": "rotorcraft-check",
+          "seconds": 52.6,
+          "exit": 0
+        },
+        {
+          "case": "rotorcraft-check:webkit",
+          "seconds": 36.6,
+          "exit": 0
+        },
+        {
+          "case": "airframes-check",
+          "seconds": 54.3,
+          "exit": 0
+        },
+        {
+          "case": "airframes-check:webkit",
+          "seconds": 53.1,
+          "exit": 0
+        },
+        {
+          "case": "air-data-check",
+          "seconds": 101.3,
+          "exit": 1
+        },
+        {
+          "case": "air-data-check:webkit",
+          "seconds": 67.1,
+          "exit": 0
+        },
+        {
+          "case": "parked-aircraft-check",
+          "seconds": 40.6,
+          "exit": 1
+        },
+        {
+          "case": "parked-aircraft-check:webkit",
+          "seconds": 82.6,
+          "exit": 0
+        },
+        {
+          "case": "globe-navigation-check",
+          "seconds": 71.9,
+          "exit": 0
+        },
+        {
+          "case": "globe-navigation-check:webkit",
+          "seconds": 123.2,
+          "exit": 0
+        },
+        {
+          "case": "tracking-visual-check",
+          "seconds": 71.5,
+          "exit": 1
+        },
+        {
+          "case": "director-edit-record-check",
+          "seconds": 68.7,
+          "exit": 0
+        },
+        {
+          "case": "graphics-recovery-check",
+          "seconds": 47.0,
+          "exit": 0
+        },
+        {
+          "case": "startup-recovery-check",
+          "seconds": 43.6,
+          "exit": 0
+        },
+        {
+          "case": "visibility-polling-check",
+          "seconds": 55.2,
+          "exit": 0
+        },
+        {
+          "case": "flight-cadence-check",
+          "seconds": 14.5,
+          "exit": 0
+        },
+        {
+          "case": "feed-lifecycle-check",
+          "seconds": 85.5,
+          "exit": 1
+        },
+        {
+          "case": "feed-lifecycle-3d-check",
+          "seconds": 86.2,
+          "exit": 0
+        },
+        {
+          "case": "offline-recovery-check",
+          "seconds": 12.3,
+          "exit": 1
+        },
+        {
+          "case": "offline-recovery-check:webkit",
+          "seconds": 8.4,
+          "exit": 1
+        },
+        {
+          "case": "screen-awake-check",
+          "seconds": 33.3,
+          "exit": 0
+        },
+        {
+          "case": "screen-awake-check:webkit",
+          "seconds": 30.4,
+          "exit": 0
+        },
+        {
+          "case": "mobile-workflows-check",
+          "seconds": 171.0,
+          "exit": 0
+        },
+        {
+          "case": "mobile-workflows-check:webkit",
+          "seconds": 160.1,
+          "exit": 0
+        },
+        {
+          "case": "responsive-layout-check",
+          "seconds": 241.8,
+          "exit": 0
+        },
+        {
+          "case": "responsive-layout-check:webkit",
+          "seconds": 410.8,
+          "exit": 0
+        },
+        {
+          "case": "search-viewport-check",
+          "seconds": 63.3,
+          "exit": 0
+        },
+        {
+          "case": "search-viewport-check:webkit",
+          "seconds": 19.2,
+          "exit": 1
+        },
+        {
+          "case": "mobile-controls-check",
+          "seconds": 88.7,
+          "exit": 0
+        },
+        {
+          "case": "accessibility-browser-check:phone",
+          "seconds": 56.8,
+          "exit": 1
+        },
+        {
+          "case": "accessibility-browser-check:landscape",
+          "seconds": 69.3,
+          "exit": 1
+        },
+        {
+          "case": "accessibility-browser-check",
+          "seconds": 134.6,
+          "exit": 1
+        },
+        {
+          "case": "wall-grid-check",
+          "seconds": 96.9,
+          "exit": 0
+        },
+        {
+          "case": "wall-grid-check:webkit",
+          "seconds": 66.3,
+          "exit": 0
+        },
+        {
+          "case": "wall-snapshot-check",
+          "seconds": 24.0,
+          "exit": 0
+        },
+        {
+          "case": "wall-snapshot-check:webkit",
+          "seconds": 15.9,
+          "exit": 0
+        },
+        {
+          "case": "wall-catalogue-check",
+          "seconds": 22.6,
+          "exit": 0
+        },
+        {
+          "case": "wall-catalogue-check:webkit",
+          "seconds": 10.1,
+          "exit": 0
+        },
+        {
+          "case": "direct-camera-recovery-check",
+          "seconds": 35.1,
+          "exit": 0
+        },
+        {
+          "case": "direct-camera-recovery-check:webkit",
+          "seconds": 37.7,
+          "exit": 0
+        },
+        {
+          "case": "camera-wall-check",
+          "seconds": 78.7,
+          "exit": 0
+        },
+        {
+          "case": "camera-wall-check:webkit",
+          "seconds": 61.2,
+          "exit": 0
+        },
+        {
+          "case": "camera-wall-check:canvas",
+          "seconds": 105.6,
+          "exit": 0
+        },
+        {
+          "case": "camera-recording-check",
+          "seconds": 101.2,
+          "exit": 0
+        },
+        {
+          "case": "camera-recording-check:phone",
+          "seconds": 63.9,
+          "exit": 1
+        },
+        {
+          "case": "camera-playback-recovery-check",
+          "seconds": 15.3,
+          "exit": 0
+        },
+        {
+          "case": "youtube-player-check",
+          "seconds": 13.0,
+          "exit": 0
+        },
+        {
+          "case": "youtube-player-check:webkit",
+          "seconds": 11.2,
+          "exit": 0
+        },
+        {
+          "case": "camera-refresh-check",
+          "seconds": 183.7,
+          "exit": 0
+        },
+        {
+          "case": "camera-refresh-check:webkit",
+          "seconds": 201.9,
+          "exit": 0
+        },
+        {
+          "case": "camera-provider-audit",
+          "seconds": 98.3,
+          "exit": 0
+        },
+        {
+          "case": "camera-provider-audit:webkit",
+          "seconds": 89.1,
+          "exit": 0
+        },
+        {
+          "case": "atlas-rest-check",
+          "seconds": 20.1,
+          "exit": 1
+        },
+        {
+          "case": "atlas-rest-check:webkit",
+          "seconds": 15.1,
+          "exit": 1
+        },
+        {
+          "case": "map-motion-proof",
+          "seconds": 32.0,
+          "exit": 0
+        },
+        {
+          "case": "map-performance",
+          "seconds": 54.1,
+          "exit": 0
+        },
+        {
+          "case": "terrain-performance",
+          "seconds": 63.4,
+          "exit": 0
+        },
+        {
+          "case": "session-check",
+          "seconds": 828.5,
+          "exit": 0
+        },
+        {
+          "case": "device-check",
+          "seconds": 34.2,
+          "exit": 0
+        },
+        {
+          "case": "device-check:webkit",
+          "seconds": 25.6,
+          "exit": 0
+        }
+      ]
+    },
+    "session": {
+      "cycles": 12,
+      "dwell": 24.0,
+      "elapsed": 825.89,
+      "errors": 0,
+      "console": 0,
+      "http": 0,
+      "api": 187,
+      "3d": {
+        "at2and12": {
+          "MiB": [
+            39.1,
+            38.9
+          ],
+          "jsEventListeners": [
+            522,
+            522
+          ],
+          "documents": [
+            2,
+            2
+          ],
+          "nodes": [
+            3205,
+            3205
+          ],
+          "currentNodes": [
+            676,
+            676
+          ]
+        },
+        "firstRenderS": {
+          "count": 11,
+          "p50": 6.15,
+          "p95": 12.97,
+          "max": 12.97
+        },
+        "maxDetachedActive": 0,
+        "maxHlsChunks": 0
+      },
+      "atlas": {
+        "at2and12": {
+          "MiB": [
+            39.1,
+            39.2
+          ],
+          "jsEventListeners": [
+            617,
+            640
+          ],
+          "documents": [
+            2,
+            2
+          ],
+          "nodes": [
+            4612,
+            4597
+          ],
+          "currentNodes": [
+            1531,
+            1523
+          ]
+        },
+        "firstRenderS": {
+          "count": 11,
+          "p50": 2.98,
+          "p95": 3.62,
+          "max": 3.62
+        },
+        "maxDetachedActive": 0,
+        "maxHlsChunks": 0
+      }
+    }
+  },
+  "laterTrials": {
+    "interruptedPlayer": {
+      "before": [
+        [
+          152.7,
+          "Paused",
+          76.8,
+          32
+        ],
+        [
+          162.5,
+          "Live",
+          79.1,
+          124
+        ],
+        [
+          170.0,
+          "Live",
+          86.7,
+          124
+        ],
+        [
+          180.0,
+          "Starting",
+          95.9,
+          124
+        ],
+        [
+          190.0,
+          "Live",
+          204.9,
+          24
+        ],
+        [
+          200.0,
+          "Live",
+          214.8,
+          24
+        ]
+      ],
+      "ce9a2fd": [
+        [
+          151.4,
+          "Paused",
+          75.8,
+          36
+        ],
+        [
+          161.4,
+          "Live",
+          177.3,
+          12
+        ],
+        [
+          170.0,
+          "Live",
+          185.9,
+          20
+        ],
+        [
+          180.0,
+          "Live",
+          195.9,
+          24
+        ],
+        [
+          190.0,
+          "Live",
+          205.9,
+          24
+        ],
+        [
+          200.2,
+          "Live",
+          216.1,
+          20
+        ]
+      ]
+    },
+    "firstLiveWindow": {
+      "before": {
+        "chromium": {
+          "gapMs": 8094,
+          "timeAtFirstLive": 27.3935,
+          "earliest": 38
+        },
+        "webkit": {
+          "gapMs": 8638,
+          "timeAtFirstLive": 27.273934004,
+          "earliest": 36
+        }
+      },
+      "ce9a2fd": {
+        "chromium": {
+          "gapMs": 8605,
+          "timeAtFirstLive": 40.009,
+          "earliest": 36
+        },
+        "webkit": {
+          "gapMs": 8818,
+          "timeAtFirstLive": 37.926422932,
+          "earliest": 34
+        }
+      }
+    },
+    "generatedCardsCe9a2fd": [
+      {
+        "engine": "chromium",
+        "source": "Local 6 fps test cards",
+        "minutes": 4,
+        "tiles": 4,
+        "started": "2026-12-28T05:16:31.916868+00:00",
+        "playlistLength": 6,
+        "samples": 26,
+        "lastAt": 241.7,
+        "active": 84,
+        "all": 104,
+        "states": {
+          "Live": 84,
+          "Paused": 8,
+          "Offline": 12
+        },
+        "activeAgeMs": {
+          "count": 84,
+          "p50": 130.5,
+          "p95": 242,
+          "max": 268
+        },
+        "bufferedSeconds": {
+          "count": 104,
+          "p50": 24.0,
+          "p95": 36,
+          "max": 36
+        },
+        "interruptions": [],
+        "errors": 0,
+        "requestsAfterGrace": [
+          {
+            "master": 1,
+            "index": 42,
+            "segments": 44
+          },
+          {
+            "master": 2,
+            "index": 56,
+            "segments": 60
+          },
+          {
+            "master": 2,
+            "index": 56,
+            "segments": 60
+          },
+          {
+            "master": 2,
+            "index": 56,
+            "segments": 60
+          }
+        ],
+        "closedWithoutRequests": true,
+        "heapMiB": {
+          "count": 26,
+          "p50": 14.14,
+          "p95": 14.57,
+          "max": 14.58,
+          "postCollection": [
+            12.65
+          ]
+        },
+        "documentCount": {
+          "count": 26,
+          "p50": 8.0,
+          "p95": 8,
+          "max": 8
+        },
+        "nodes": {
+          "count": 26,
+          "p50": 2702.0,
+          "p95": 2727,
+          "max": 2735
+        },
+        "transitions": [
+          {
+            "seconds": 1.4,
+            "firstListed": 1,
+            "heldTile": {
+              "state": "Live",
+              "frames": 18,
+              "segment": 4,
+              "playhead": 16.2,
+              "buffered": 16
+            },
+            "otherPictures": [
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "seconds": 50.0,
+            "firstListed": 13,
+            "heldTile": {
+              "state": "Live",
+              "frames": 310,
+              "segment": 16,
+              "playhead": 64.8,
+              "buffered": 24
+            },
+            "otherPictures": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "seconds": 61.3,
+            "firstListed": 16,
+            "heldTile": {
+              "state": "Paused",
+              "frames": 370,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 28
+            },
+            "otherPictures": [
+              19,
+              19,
+              19
+            ]
+          },
+          {
+            "seconds": 70.0,
+            "firstListed": 18,
+            "heldTile": {
+              "state": "Paused",
+              "frames": 370,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 36
+            },
+            "otherPictures": [
+              21,
+              21,
+              21
+            ]
+          },
+          {
+            "seconds": 110.0,
+            "firstListed": 28,
+            "heldTile": {
+              "state": "Paused",
+              "frames": 370,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 36
+            },
+            "otherPictures": [
+              31,
+              31,
+              31
+            ]
+          },
+          {
+            "seconds": 121.3,
+            "firstListed": 31,
+            "heldTile": {
+              "state": "Offline",
+              "frames": 370,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 36
+            },
+            "otherPictures": [
+              33,
+              33,
+              33
+            ]
+          },
+          {
+            "seconds": 130.0,
+            "firstListed": 33,
+            "heldTile": {
+              "state": "Offline",
+              "frames": 370,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 36
+            },
+            "otherPictures": [
+              33,
+              33,
+              33
+            ]
+          },
+          {
+            "seconds": 140.1,
+            "firstListed": 36,
+            "heldTile": {
+              "state": "Offline",
+              "frames": 370,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 36
+            },
+            "otherPictures": [
+              33,
+              33,
+              33
+            ]
+          },
+          {
+            "seconds": 151.7,
+            "firstListed": 39,
+            "heldTile": {
+              "state": "Paused",
+              "frames": 370,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 36
+            },
+            "otherPictures": [
+              41,
+              41,
+              41
+            ]
+          },
+          {
+            "seconds": 161.7,
+            "firstListed": 41,
+            "heldTile": {
+              "state": "Live",
+              "frames": 381,
+              "segment": 44,
+              "playhead": 177.7,
+              "buffered": 12
+            },
+            "otherPictures": [
+              43,
+              43,
+              43
+            ]
+          },
+          {
+            "seconds": 170.0,
+            "firstListed": 43,
+            "heldTile": {
+              "state": "Live",
+              "frames": 429,
+              "segment": 46,
+              "playhead": 186,
+              "buffered": 20
+            },
+            "otherPictures": [
+              45,
+              45,
+              45
+            ]
+          },
+          {
+            "seconds": 241.7,
+            "firstListed": 61,
+            "heldTile": {
+              "state": "Live",
+              "frames": 831,
+              "segment": 64,
+              "playhead": 257.7,
+              "buffered": 24
+            },
+            "otherPictures": [
+              63,
+              63,
+              63
+            ]
+          }
+        ]
+      },
+      {
+        "engine": "webkit",
+        "source": "Local 6 fps test cards",
+        "minutes": 4,
+        "tiles": 4,
+        "started": "2026-12-28T05:20:00.654413+00:00",
+        "playlistLength": 6,
+        "samples": 26,
+        "lastAt": 241.8,
+        "active": 81,
+        "all": 104,
+        "states": {
+          "Live": 81,
+          "Paused": 8,
+          "Offline": 12,
+          "Starting": 3
+        },
+        "activeAgeMs": {
+          "count": 81,
+          "p50": 113,
+          "p95": 393,
+          "max": 484
+        },
+        "bufferedSeconds": {
+          "count": 104,
+          "p50": 24.0,
+          "p95": 32,
+          "max": 32
+        },
+        "interruptions": [],
+        "errors": 0,
+        "requestsAfterGrace": [
+          {
+            "master": 1,
+            "index": 41,
+            "segments": 44
+          },
+          {
+            "master": 2,
+            "index": 55,
+            "segments": 59
+          },
+          {
+            "master": 2,
+            "index": 55,
+            "segments": 59
+          },
+          {
+            "master": 2,
+            "index": 54,
+            "segments": 58
+          }
+        ],
+        "closedWithoutRequests": true,
+        "transitions": [
+          {
+            "seconds": 1.6,
+            "firstListed": 1,
+            "heldTile": {
+              "state": "Live",
+              "frames": 20,
+              "segment": 4,
+              "playhead": 16.5,
+              "buffered": 16
+            },
+            "otherPictures": [
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "seconds": 50.1,
+            "firstListed": 13,
+            "heldTile": {
+              "state": "Live",
+              "frames": 283,
+              "segment": 16,
+              "playhead": 65.2,
+              "buffered": 24
+            },
+            "otherPictures": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "seconds": 61.3,
+            "firstListed": 16,
+            "heldTile": {
+              "state": "Paused",
+              "frames": 338,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 28
+            },
+            "otherPictures": [
+              19,
+              18,
+              18
+            ]
+          },
+          {
+            "seconds": 70.0,
+            "firstListed": 18,
+            "heldTile": {
+              "state": "Paused",
+              "frames": 338,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 32
+            },
+            "otherPictures": [
+              21,
+              21,
+              21
+            ]
+          },
+          {
+            "seconds": 110.0,
+            "firstListed": 28,
+            "heldTile": {
+              "state": "Paused",
+              "frames": 338,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 32
+            },
+            "otherPictures": [
+              31,
+              31,
+              31
+            ]
+          },
+          {
+            "seconds": 122.0,
+            "firstListed": 31,
+            "heldTile": {
+              "state": "Offline",
+              "frames": 338,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 32
+            },
+            "otherPictures": [
+              33,
+              33,
+              33
+            ]
+          },
+          {
+            "seconds": 130.0,
+            "firstListed": 33,
+            "heldTile": {
+              "state": "Offline",
+              "frames": 338,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 32
+            },
+            "otherPictures": [
+              33,
+              33,
+              33
+            ]
+          },
+          {
+            "seconds": 140.0,
+            "firstListed": 35,
+            "heldTile": {
+              "state": "Offline",
+              "frames": 338,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 32
+            },
+            "otherPictures": [
+              33,
+              33,
+              33
+            ]
+          },
+          {
+            "seconds": 151.8,
+            "firstListed": 38,
+            "heldTile": {
+              "state": "Paused",
+              "frames": 338,
+              "segment": 18,
+              "playhead": 74.8,
+              "buffered": 32
+            },
+            "otherPictures": [
+              -1,
+              -1,
+              -1
+            ]
+          },
+          {
+            "seconds": 162.4,
+            "firstListed": 41,
+            "heldTile": {
+              "state": "Live",
+              "frames": 347,
+              "segment": 43,
+              "playhead": 174.3,
+              "buffered": 12
+            },
+            "otherPictures": [
+              43,
+              43,
+              43
+            ]
+          },
+          {
+            "seconds": 170.0,
+            "firstListed": 43,
+            "heldTile": {
+              "state": "Live",
+              "frames": 393,
+              "segment": 45,
+              "playhead": 181.9,
+              "buffered": 20
+            },
+            "otherPictures": [
+              45,
+              45,
+              45
+            ]
+          },
+          {
+            "seconds": 241.8,
+            "firstListed": 61,
+            "heldTile": {
+              "state": "Live",
+              "frames": 812,
+              "segment": 63,
+              "playhead": 253.7,
+              "buffered": 24
+            },
+            "otherPictures": [
+              63,
+              63,
+              63
+            ]
+          }
+        ]
+      }
+    ],
+    "sizing165ec8b": {
+      "count": 8,
+      "passed": 8,
+      "failed": [],
+      "cases": [
+        {
+          "case": "airframes-check",
+          "seconds": 73.6,
+          "exit": 0
+        },
+        {
+          "case": "airframes-check:webkit",
+          "seconds": 55.5,
+          "exit": 0
+        },
+        {
+          "case": "search-viewport-check",
+          "seconds": 32.9,
+          "exit": 0
+        },
+        {
+          "case": "search-viewport-check:webkit",
+          "seconds": 30.6,
+          "exit": 0
+        },
+        {
+          "case": "screen-awake-check:webkit",
+          "seconds": 24.3,
+          "exit": 0
+        },
+        {
+          "case": "accessibility-browser-check:phone",
+          "seconds": 51.1,
+          "exit": 0
+        },
+        {
+          "case": "accessibility-browser-check:landscape",
+          "seconds": 54.7,
+          "exit": 0
+        },
+        {
+          "case": "accessibility-browser-check",
+          "seconds": 68.3,
+          "exit": 0
+        }
+      ]
+    },
+    "cameraGrid165ec8b": {
+      "engine": "webkit",
+      "best": 15,
+      "counts": [
+        0,
+        5,
+        13,
+        13,
+        14,
+        15,
+        15,
+        13,
+        15,
+        14,
+        13,
+        13,
+        12,
+        14,
+        14,
+        13,
+        15,
+        12,
+        14,
+        14,
+        15,
+        13,
+        14,
+        14
+      ],
+      "lastStatuses": {
+        "live-jeju-witseoreum": "Live HLS",
+        "live-douarnenez-beach": "Live HLS",
+        "live-penestin-beach": "Live HLS",
+        "live-tybee-beach": "Live HLS",
+        "live-holwerd-waterfront": "Live HLS",
+        "live-earnewald-waterfront": "Live HLS",
+        "live-wlng-studio": "Live HLS",
+        "live-jeju-wanggwalleung": "Live HLS",
+        "live-jeju-eoseungsaengak": "Live HLS",
+        "live-jeju-road1100": "Video playback",
+        "caltrans-3-1": "Live HLS",
+        "caltrans-7-1": "Live HLS",
+        "caltrans-3-209": "Live HLS",
+        "caltrans-7-268": "Live HLS",
+        "caltrans-4-410": "Live HLS",
+        "caltrans-3-72": "Video playback"
+      },
+      "providerErrors": {
+        "wzmedia.dot.ca.gov 404": 1
+      },
+      "pageErrors": 0
+    },
+    "repeatedWLNGce9a2fd": [
+      {
+        "captureMs": 3912,
+        "displayed": 90,
+        "playerSeconds": 3.904,
+        "encodedFrames": 45,
+        "firstVideoPTS": 0.035,
+        "lastVideoPTS": 3.518,
+        "largestInterval": 0.388,
+        "coveragePercent": 89.9,
+        "rawMatchesSaved": true,
+        "atStop": "pause",
+        "totalMs": 5145
+      },
+      {
+        "captureMs": 5371,
+        "displayed": 122,
+        "playerSeconds": 5.235,
+        "encodedFrames": 32,
+        "firstVideoPTS": 0.032,
+        "lastVideoPTS": 2.475,
+        "largestInterval": 0.395,
+        "coveragePercent": 46.1,
+        "rawMatchesSaved": true,
+        "atStop": "pause",
+        "totalMs": 6593
+      },
+      {
+        "captureMs": 3084,
+        "displayed": 79,
+        "playerSeconds": 3.049,
+        "encodedFrames": 56,
+        "firstVideoPTS": 0.023,
+        "lastVideoPTS": 3.049,
+        "largestInterval": 0.188,
+        "coveragePercent": 98.9,
+        "rawMatchesSaved": true,
+        "atStop": "pause",
+        "totalMs": 4295
+      }
+    ],
+    "testCardce9a2fd": [
+      {
+        "captureMs": 5665,
+        "displayed": 102,
+        "playerSeconds": 5.435,
+        "encodedFrames": 47,
+        "firstVideoPTS": 0.031,
+        "lastVideoPTS": 5.589,
+        "largestInterval": 0.852,
+        "coveragePercent": 98.7,
+        "rawMatchesSaved": true,
+        "atStop": "pause",
+        "totalMs": 6888
+      },
+      {
+        "captureMs": 3729,
+        "displayed": 62,
+        "playerSeconds": 3.468,
+        "encodedFrames": 43,
+        "firstVideoPTS": 0.013,
+        "lastVideoPTS": 3.598,
+        "largestInterval": 0.408,
+        "coveragePercent": 96.5,
+        "rawMatchesSaved": true,
+        "atStop": "pause",
+        "totalMs": 6352
+      },
+      {
+        "captureMs": 6192,
+        "displayed": 116,
+        "playerSeconds": 5.861,
+        "encodedFrames": 59,
+        "firstVideoPTS": 0.032,
+        "lastVideoPTS": 6.124,
+        "largestInterval": 0.397,
+        "coveragePercent": 98.9,
+        "rawMatchesSaved": true,
+        "atStop": "pause",
+        "totalMs": 7439
+      },
+      {
+        "captureMs": 5404,
+        "displayed": 103,
+        "playerSeconds": 5.271,
+        "encodedFrames": 61,
+        "firstVideoPTS": 0.024,
+        "lastVideoPTS": 5.306,
+        "largestInterval": 0.312,
+        "coveragePercent": 98.2,
+        "rawMatchesSaved": true,
+        "atStop": "pause",
+        "totalMs": 8034
+      },
+      {
+        "captureMs": 5959,
+        "displayed": 110,
+        "playerSeconds": 5.801,
+        "encodedFrames": 64,
+        "firstVideoPTS": 0.006,
+        "lastVideoPTS": 5.785,
+        "largestInterval": 0.289,
+        "coveragePercent": 97.1,
+        "rawMatchesSaved": true,
+        "atStop": "pause",
+        "totalMs": 7189
+      },
+      {
+        "captureMs": 5858,
+        "displayed": 109,
+        "playerSeconds": 5.369,
+        "encodedFrames": 73,
+        "firstVideoPTS": 0.016,
+        "lastVideoPTS": 5.78,
+        "largestInterval": 0.555,
+        "coveragePercent": 98.7,
+        "rawMatchesSaved": true,
+        "atStop": "pause",
+        "totalMs": 8618
+      }
+    ],
+    "jejuTrials": {
+      "jeju-before": {
+        "camera": "live-jeju-road1100",
+        "errors": 0,
+        "observations": 194,
+        "states": {
+          "Connecting": 1,
+          "Live HLS": 193
+        },
+        "frames": 978,
+        "sampleAgeMs": {
+          "count": 193,
+          "p50": 20,
+          "p95": 221,
+          "max": 431
+        },
+        "target": 6,
+        "edgeDistanceSeconds": {
+          "count": 193,
+          "p50": 6.06,
+          "p95": 6.42,
+          "max": 7.85
+        },
+        "mediaPastWindowStart": {
+          "count": 193,
+          "p50": 0.88,
+          "p95": 1.78,
+          "max": 2.04
+        },
+        "minMargin": -0.185
+      },
+      "jeju-near": {
+        "camera": "live-jeju-road1100",
+        "errors": 0,
+        "observations": 196,
+        "states": {
+          "Connecting": 2,
+          "Live HLS": 193,
+          "Video playback": 1
+        },
+        "frames": 888,
+        "sampleAgeMs": {
+          "count": 194,
+          "p50": 23.0,
+          "p95": 158,
+          "max": 434
+        },
+        "target": 4,
+        "edgeDistanceSeconds": {
+          "count": 194,
+          "p50": 6.04,
+          "p95": 6.38,
+          "max": 6.6
+        },
+        "mediaPastWindowStart": {
+          "count": 194,
+          "p50": 0.91,
+          "p95": 1.86,
+          "max": 2.17
+        },
+        "minMargin": -0.286
+      },
+      "jeju-forward": {
+        "camera": "live-jeju-road1100",
+        "errors": 0,
+        "observations": 197,
+        "states": {
+          "Connecting": 2,
+          "Live HLS": 195
+        },
+        "frames": 683,
+        "sampleAgeMs": {
+          "count": 195,
+          "p50": 31,
+          "p95": 327,
+          "max": 1753
+        },
+        "target": 4,
+        "edgeDistanceSeconds": {
+          "count": 195,
+          "p50": 4.92,
+          "p95": 6.2,
+          "max": 6.24
+        },
+        "mediaPastWindowStart": {
+          "count": 195,
+          "p50": 2.13,
+          "p95": 3.51,
+          "max": 4.47
+        },
+        "minMargin": 0.196
+      }
+    },
+    "tripEb3618e": {
+      "started": "2026-12-28T04:21:22.756105+00:00",
+      "minutes": 105,
+      "errors": [],
+      "aircraft": "4d012d",
+      "callsign": "CLX6",
+      "source": "adsb.fi community ADS-B network",
+      "initialCount": 296,
+      "westbound": true,
+      "areas": [
+        {
+          "lat": 40.7,
+          "lon": -74,
+          "scan": 1,
+          "confirmed": true
+        },
+        {
+          "lat": 36.9,
+          "lon": -73.3,
+          "scan": 3,
+          "confirmed": true
+        },
+        {
+          "lat": 37.1,
+          "lon": -75.7,
+          "scan": 290,
+          "confirmed": true
+        }
+      ],
+      "last": {
+        "scans": 789,
+        "created": 266,
+        "stopped": 266,
+        "writes": 263,
+        "longestWriteMs": 206.40000000223517,
+        "unreadable": null,
+        "following": false,
+        "feed": "8 feeds connected",
+        "state": "Last known · 51m 11s ago",
+        "elapsed": 6300.4,
+        "heapMiB": 41.0,
+        "documents": 1,
+        "nodes": 1587,
+        "jsEventListeners": 375,
+        "earliestOffsetS": 503.4,
+        "chars": 709545,
+        "plainChars": 3857185,
+        "rows": 5000,
+        "received": 403,
+        "stored": 9,
+        "span": 2738.2
+      },
+      "writeMs": {
+        "n": 263,
+        "median": 12.5,
+        "p95": 29.4,
+        "max": 206.4
+      },
+      "postMs": {
+        "n": 13239,
+        "median": 0.1,
+        "p95": 0.5,
+        "max": 105.2
+      },
+      "blockMs": {
+        "n": 13239,
+        "median": 0.3,
+        "p95": 7.8,
+        "max": 326.9
+      },
+      "sendWorkMs": {
+        "n": 266,
+        "median": 49.9,
+        "p95": 157.8,
+        "max": 496.8
+      },
+      "heapMiB": {
+        "count": 105,
+        "p50": 32.2,
+        "p95": 37.5,
+        "max": 41.0
+      },
+      "storedPercent": 18.4,
+      "firstLast": {
+        "heapMiB": [
+          19.5,
+          41.0
+        ],
+        "documents": [
+          1,
+          1
+        ],
+        "nodes": [
+          1567,
+          1587
+        ],
+        "jsEventListeners": [
+          465,
+          375
+        ]
+      },
+      "samples": 105
+    },
+    "wlng6ed7fc1": {
+      "desktop": {
+        "Atlas": {
+          "captureSeconds": 8.692,
+          "lastFrame": 8.578,
+          "finishingMs": 2100,
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "83",
+          "firstPicture": {
+            "chromium": 0.037,
+            "webkit": 0.037
+          }
+        },
+        "3D": {
+          "captureSeconds": 2.651,
+          "lastFrame": 2.623,
+          "finishingMs": 1200,
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "52",
+          "firstPicture": {
+            "chromium": 0.027,
+            "webkit": 0.027
+          }
+        },
+        "Atlas-interrupted": {
+          "captureSeconds": 3.518,
+          "lastFrame": 3.45,
+          "finishingMs": 1800,
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "50",
+          "firstPicture": {
+            "chromium": 0.072,
+            "webkit": 0.028
+          }
+        }
+      },
+      "phone": {
+        "Atlas": {
+          "captureSeconds": 5.759,
+          "lastFrame": 5.7,
+          "finishingMs": 1221,
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "78",
+          "firstPicture": {
+            "chromium": 0.692,
+            "webkit": 0.032
+          }
+        },
+        "3D": {
+          "captureSeconds": 1.937,
+          "lastFrame": 1.946,
+          "finishingMs": 1200,
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "38",
+          "firstPicture": {
+            "chromium": 0.525,
+            "webkit": 0.026
+          }
+        },
+        "Atlas-interrupted": {
+          "captureSeconds": 2.785,
+          "lastFrame": 2.731,
+          "finishingMs": 1501,
+          "codec_name": "vp8",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "58",
+          "firstPicture": {
+            "chromium": 0.339,
+            "webkit": 0.02
+          }
+        }
+      }
+    },
+    "pressure6ed7fc1": {
+      "errors": [],
+      "clips": {
+        "normal": {
+          "elapsed": 8.78060000000149,
+          "preparation": 2.1003999999985097,
+          "video": 8.771,
+          "frames": 46,
+          "audio": 139
+        },
+        "ended-early": {
+          "elapsed": 5.982400000002235,
+          "preparation": 3.4063999999985097,
+          "video": 5.927,
+          "frames": 37,
+          "audio": 96
+        }
+      }
+    },
+    "firstMediaRequests": {
+      "before": [
+        [
+          "MANIFEST_PARSED",
+          "startLoad -1",
+          "LEVEL_UPDATED",
+          "startLoad 4.1",
+          "LEVEL_LOADED",
+          "startLoad 0.02200000000000024",
+          "MEDIA_ATTACHED",
+          "requested 0"
+        ],
+        [
+          "MANIFEST_PARSED",
+          "startLoad -1",
+          "LEVEL_UPDATED",
+          "startLoad 4.1",
+          "LEVEL_LOADED",
+          "startLoad 0.0009999999999994458",
+          "MEDIA_ATTACHED",
+          "requested 0"
+        ],
+        [
+          "MANIFEST_PARSED",
+          "startLoad -1",
+          "LEVEL_UPDATED",
+          "startLoad 4.1",
+          "LEVEL_LOADED",
+          "startLoad 0.023999999999999133",
+          "MEDIA_ATTACHED",
+          "requested 0"
+        ],
+        [
+          "MANIFEST_PARSED",
+          "startLoad -1",
+          "LEVEL_UPDATED",
+          "startLoad 4.1",
+          "LEVEL_LOADED",
+          "startLoad 0.0009999999999994458",
+          "MEDIA_ATTACHED",
+          "requested 0"
+        ]
+      ],
+      "after": [
+        [
+          "MEDIA_ATTACHED",
+          "MANIFEST_PARSED",
+          "startLoad -1",
+          "LEVEL_UPDATED",
+          "startLoad 4.1",
+          "requested 1"
+        ],
+        [
+          "MEDIA_ATTACHED",
+          "MANIFEST_PARSED",
+          "startLoad -1",
+          "LEVEL_UPDATED",
+          "startLoad 4.1",
+          "requested 1"
+        ],
+        [
+          "MEDIA_ATTACHED",
+          "MANIFEST_PARSED",
+          "startLoad -1",
+          "LEVEL_UPDATED",
+          "startLoad 4.1",
+          "requested 1"
+        ],
+        [
+          "MEDIA_ATTACHED",
+          "MANIFEST_PARSED",
+          "startLoad -1",
+          "LEVEL_UPDATED",
+          "startLoad 4.1",
+          "requested 1"
+        ]
+      ]
+    },
+    "partialWallCe9a2fd": {
+      "engine": "chromium",
+      "source": "Local 6 fps test cards",
+      "minutes": 360,
+      "tiles": 4,
+      "started": "2026-12-28T05:24:51.901768+00:00",
+      "playlistLength": 6,
+      "samples": 39,
+      "lastAt": 2280.0,
+      "active": 156,
+      "all": 156,
+      "states": {
+        "Live": 156
+      },
+      "activeAgeMs": {
+        "count": 156,
+        "p50": 128.0,
+        "p95": 543,
+        "max": 858
+      },
+      "bufferedSeconds": {
+        "count": 156,
+        "p50": 24.0,
+        "p95": 24,
+        "max": 24
+      },
+      "interruptions": [],
+      "errors": 0,
+      "requestsAfterGrace": null,
+      "closedWithoutRequests": false,
+      "heapMiB": {
+        "count": 39,
+        "p50": 14.2,
+        "p95": 14.81,
+        "max": 14.91,
+        "postCollection": [
+          12.68,
+          12.99,
+          13.42,
+          13.45,
+          13.48,
+          13.5,
+          13.51,
+          13.55
+        ]
+      },
+      "documentCount": {
+        "count": 39,
+        "p50": 8,
+        "p95": 8,
+        "max": 8
+      },
+      "nodes": {
+        "count": 39,
+        "p50": 2697,
+        "p95": 2721,
+        "max": 2725
+      },
+      "transitions": [
+        {
+          "seconds": 1.6,
+          "firstListed": 1,
+          "heldTile": {
+            "state": "Live",
+            "frames": 20,
+            "segment": 4,
+            "playhead": 18.7,
+            "buffered": 16
+          },
+          "otherPictures": [
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "seconds": 2280.0,
+          "firstListed": 571,
+          "heldTile": {
+            "state": "Live",
+            "frames": 13191,
+            "segment": 574,
+            "playhead": 2297.1,
+            "buffered": 24
+          },
+          "otherPictures": [
+            574,
+            574,
+            574
+          ]
+        }
+      ],
+      "completion": "Stopped early at the user's request. Only elapsed samples count."
+    }
+  }
+}
