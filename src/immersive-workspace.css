@@ -1601,6 +1601,12 @@
 .cinema-credits .cesium-credit-textContainer:empty {
   display: none;
 }
+.cinema-credits .cesium-credit-logoContainer a {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  min-height: 30px;
+}
 .cinema-credits .cesium-credit-logoContainer img {
   width: auto;
   height: 18px;

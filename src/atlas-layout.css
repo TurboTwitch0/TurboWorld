@@ -17,7 +17,9 @@
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 4px 10px;
+  min-height: 26px;
+  padding: 0 10px;
+  align-content: center;
   background: #081921ed !important;
   color: #c1d5df !important;
   font: 12px/1.4 Inter, sans-serif !important;
@@ -25,6 +27,10 @@
   text-wrap: balance;
 }
 .app-shell .world-map .maplibregl-ctrl-attrib a {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  min-height: 26px;
   color: #ddf8f4 !important;
   text-decoration: underline;
   text-underline-offset: 2px;

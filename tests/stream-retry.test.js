@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bufferedLiveTarget, exhaustedStreamDelay, recentSegments, streamDeadline, streamRetry } from "../src/streamRetry.js";
+import { bufferedLiveTarget, exhaustedStreamDelay, recentSegments, shortLiveWindow, streamDeadline, streamRetry } from "../src/streamRetry.js";
+
+test("only ordinary three-segment live windows need an extra segment behind the playhead", () => {
+  const fragments = [0,2,4].map(start=>({start, duration:2}));
+  const stream = {live:true,targetduration:2,fragments};
+  assert.equal(shortLiveWindow(stream),true);
+  for (const change of [
+    {live:false}, {startTimeOffset:0}, {startTimeOffset:-5}, {partTarget:.3}, {holdBack:6},
+    {fragments:fragments.slice(1)}, {fragments:fragments.concat({start:6,duration:2})},
+    {fragments:fragments.map(f=>({...f,gap:true}))}, {targetduration:5},
+  ]) assert.equal(shortLiveWindow({...stream,...change}),false);
+});
 
 const now = Date.UTC(2026, 11, 28, 1);
 const first = { live:false, attempts:0 };

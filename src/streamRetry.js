@@ -34,6 +34,18 @@ export function recentSegments() {
   };
 }
 
+// Some cameras expose just three whole segments. Starting three segments
+// back puts the first picture at the instant of expiry. Leave one complete
+// segment in reserve, respecting any explicit operator timing instead.
+/** @param {import("hls.js").LevelDetails} details */
+export function shortLiveWindow(details) {
+  const clips = details.fragments;
+  return details.live && clips.length === 3 && !details.partTarget && !details.holdBack &&
+    details.startTimeOffset == null && details.targetduration > 0 &&
+    clips.every(clip => !clip.gap && clip.duration > 0 && Number.isFinite(clip.start)) &&
+    clips[1].duration + clips[2].duration >= 1.5 * details.targetduration;
+}
+
 // After a long pause MSE can contain both the old footage and a disjoint
 // range from a new playlist. Never seek into a gap or to the end of a range.
 /** @param {TimeRanges} ranges @param {number} start @param {number | null} sync */

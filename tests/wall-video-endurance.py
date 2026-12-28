@@ -20,6 +20,8 @@ from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--minutes", type=int, default=6)
 parser.add_argument("--tiles", type=int, default=4)
+parser.add_argument("--segments", type=int, choices=(3,6), default=6,
+                    help="Use 3 to reproduce a short camera playlist")
 parser.add_argument("--engine", choices=("chromium","webkit"), default="chromium")
 args = parser.parse_args()
 if urlsplit(BASE).hostname not in ("127.0.0.1", "localhost", "terminal.local"):
@@ -66,10 +68,12 @@ def serve(route):
     elif name == "live.m3u8":
         record["index"] += 1
         first = int((time.monotonic() - origin)//4)
+        record.setdefault("firstListed",first)
         body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:4\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
-        body += "".join(f"#EXTINF:4.000,\ns{i}.ts\n" for i in range(first,first+6))
+        body += "".join(f"#EXTINF:4.000,\ns{i}.ts\n" for i in range(first,first+args.segments))
     else:
         assert name.startswith("s") and name.endswith(".ts") and name[1:-3].isdigit()
+        record.setdefault("firstRequested",int(name[1:-3]))
         record["segments"] += 1
         return route.fulfill(body=(folder / name).read_bytes(), headers=headers, content_type="video/mp2t")
     return route.fulfill(body=body, headers=headers, content_type="application/vnd.apple.mpegurl")
@@ -133,6 +137,8 @@ def run(browser):
     dialog.locator("button").filter(has_text="Fit grid").first.click()
     page.wait_for_function("n=>readWall().length===n && readWall().every(v=>v.frames>10 && v.state==='Live')",
                            arg=args.tiles, timeout=85000)
+    if args.segments==3:
+        assert all(r["firstRequested"]==r["firstListed"]+1 for r in requests), requests
     cdp = page.context.new_cdp_session(page) if args.engine=="chromium" else None
     video = dialog.locator("video").first
     length = 60*args.minutes
@@ -167,7 +173,7 @@ def run(browser):
             sample["heapMiB"] = round(cdp.send("Runtime.getHeapUsage")["usedSize"]/1048576,2)
         report["samples"].append(sample)
         print(sample["time"],phase,[v["state"] for v in players],[v["segment"] for v in players],
-              "window",first,first+5,"heap",sample.get("heapMiB"),flush=True)
+              "window",first,first+args.segments-1,"heap",sample.get("heapMiB"),flush=True)
         assert len(players)==args.tiles
         for i,v in enumerate(players):
             if i==0 and pause<=t<resume:
@@ -182,7 +188,7 @@ def run(browser):
             ):
                 report["interruptions"].append([t,i,"no recent picture"])
             # Allow for a segment rollover between request and sample.
-            if v["state"]=="Live" and not first-1 <= v["segment"] <= first+6:
+            if v["state"]=="Live" and not first-1 <= v["segment"] <= first+args.segments:
                 report["interruptions"].append([t,i,"stale live picture",v["segment"],first])
             if v["buffered"]>60:
                 report["interruptions"].append([t,i,"buffer growth"])

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isOnline, useOnline } from "./useOnline";
 import { useStreamRetry } from "./useStreamRetry";
-import { bufferedLiveTarget, exhaustedStreamDelay, recentSegments } from "./streamRetry.js";
+import { bufferedLiveTarget, exhaustedStreamDelay, recentSegments, shortLiveWindow } from "./streamRetry.js";
 import { retryDelayMs } from "./feed-state.js";
 import type HlsEngine from "hls.js";
 import {
@@ -904,10 +904,11 @@ function DirectCameraPlayer({
           return;
         }
         if ("ManagedMediaSource" in window) player.disableRemotePlayback = true;
+        const syncCount = [3, 4, 2, 5][decodeRetries.current] ?? 3;
         hls = new Hls({
           enableWorker: true,
           lowLatencyMode: true,
-          liveSyncDurationCount: [3, 4, 2, 5][decodeRetries.current] ?? 3,
+          liveSyncDurationCount: syncCount,
           capLevelToPlayerSize: true,
           // Avoid retaining a long live session in every camera-wall tile.
           backBufferLength: compact ? 12 : 30,
@@ -939,22 +940,26 @@ function DirectCameraPlayer({
           if (frag.type === "main" && typeof frag.sn === "number") firstSegment ??= frag.sn;
         });
         hls.on(Hls.Events.LEVEL_UPDATED, (_event, { details }) => {
+          if (!hls || finished) return;
+          const short = shortLiveWindow(details);
+          hls.config.liveSyncDurationCount = short ? 2 : syncCount;
+          hls.config.liveMaxLatencyDurationCount = short && !recorderRef.current ? 3 : Infinity;
           windowStart = details.live ? details.fragmentStart : 0;
           checkingWindow = false;
           resumeExpiredWindow();
-          if (!hls || finished || adjustedStart || !details.live || firstSegment !== undefined) return;
+          if (adjustedStart || !details.live || firstSegment !== undefined) return;
           adjustedStart = true;
           // Retrying at a fixed offset can hit the *same* broken segment as
           // the manifest advances. Use actual sequence numbers in this window.
           const failed = failedStarts.current;
-          if (!failed.size) return;
           const clips = details.fragments;
           for (const number of failed) {
             if (number < details.startSN || number > details.endSN) failed.delete(number);
           }
-          if (!failed.size) return;
-          if (!clips.length) return;
-          const target = Math.max(0, clips.length - 3);
+          if (!clips.length || (!short && !failed.size)) return;
+          // HLS.js already computed its initial load position before this
+          // event. Set that position once, using the actual segment times.
+          const target = short ? 1 : Math.max(0, clips.length - 3);
           const next = clips.filter(frag => typeof frag.sn === "number" && !failed.has(frag.sn))
             .sort((a,b) => Math.abs(a.start - clips[target].start) - Math.abs(b.start - clips[target].start))[0];
           if (next) hls.startLoad(next.start + Math.min(0.1, next.duration / 2));
@@ -1008,7 +1013,22 @@ function DirectCameraPlayer({
           }
           fail("The camera stopped supplying playable video. Reconnect or open its source.", data.type === Hls.ErrorTypes.MEDIA_ERROR);
         });
-        hls.loadSource(media);
+        // A cached manifest can finish before MediaSource is attached. In
+        // that order the engine starts twice and replaces our choice of a
+        // playable segment with the oldest one in a short live window.
+        hls.once(Hls.Events.MEDIA_ATTACHED, () => {
+          if (!hls || finished) return;
+          if (suspended || !isOnline()) {
+            interrupted = true;
+            suspend();
+            return;
+          }
+          try {
+            hls.loadSource(media);
+          } catch {
+            fail("The streaming player could not open this camera.");
+          }
+        });
         hls.attachMedia(player);
       }).catch(() => {
         fail("The streaming player could not start. Check your connection and retry.");
