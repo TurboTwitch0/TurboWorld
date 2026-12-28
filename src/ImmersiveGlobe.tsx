@@ -12,7 +12,7 @@ import * as Cesium from "cesium";
 import type { FeatureCollection } from "geojson";
 import type { Observation } from "./types";
 import { createMotionTracks, sampleAircraft } from "./motion.js";
-import { imageryForDate } from "./satelliteImagery";
+import { attachGlobeArchive, type ArchiveStatus } from "./globeArchive";
 import { adaptiveTerrainMonitor, effectiveGlobeQuality, globePixelRatio } from "./globeQuality.js";
 import { aircraftScreenRotation, clearAircraftTarget, trafficOrder, clusterCameras, cockpitPitch, densityLimits, inFrontOfCamera, portraitTrackingFrame, validGlobeView } from "./globeVisibility.js";
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSheet } from "./aircraftSprite";
@@ -86,6 +86,7 @@ export type ImmersiveGlobeProps = {
   onMoveEnd?: (view: GlobeView, aircraftInView: boolean) => void;
   onError?: (message: string) => void;
   onBasemapStatus?: (status: BasemapStatus) => void;
+  onArchiveStatus?: (status: ArchiveStatus) => void;
 };
 
 type FlightTrack =
@@ -237,18 +238,6 @@ function samePose(
     previous.heading === next.heading
   );
 }
-function historicalImagery(date: string) {
-  const imagery = imageryForDate(date);
-  if (!imagery) return undefined;
-  return new Cesium.UrlTemplateImageryProvider({
-    url: imagery.url,
-    tilingScheme: new Cesium.WebMercatorTilingScheme(),
-    maximumLevel: 9,
-    tileWidth: 256,
-    tileHeight: 256,
-    credit: imagery.attribution,
-  });
-}
 // Cesium's entity visualizer loads the aircraft asynchronously. Check the
 // public primitive collection for the actual mesh, so the icon stays visible
 // through loading or a missing model. Other primitive types need no traversal.
@@ -319,6 +308,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
     const [failure, setFailure] = useState("");
     const [terrainState, setTerrainState] = useState("Loading terrain");
     const [tilesLoading, setTilesLoading] = useState(true);
+    const archive = useRef<ReturnType<typeof attachGlobeArchive> | undefined>(undefined);
     const basemap = useRef<ReturnType<typeof attachGlobeBasemap> | undefined>(
       undefined,
     );
@@ -364,7 +354,8 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           };
         },
         retryImagery() {
-          void basemap.current?.retry();
+          if (latest.current.imageryDate) archive.current?.retry();
+          else void basemap.current?.retry();
         },
         flyTo(view) {
           const viewer = viewerRef.current;
@@ -695,6 +686,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           if (host.current) host.current.dataset.basemap = status;
           latest.current.onBasemapStatus?.(status);
         }, softwareRenderer);
+        archive.current = attachGlobeArchive(viewer, status => {
+          if (!disposed) latest.current.onArchiveStatus?.(status);
+        }, visible => basemap.current?.setVisible(visible));
         const wholeEarth = viewer.terrainProvider;
         Promise.all([
           Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(elevationService),
@@ -1448,6 +1442,8 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       return () => {
         disposed = true;
         stopContextListener?.();
+        archive.current?.dispose();
+        archive.current = undefined;
         basemap.current?.dispose();
         basemap.current = undefined;
         stopMotion();
@@ -1761,31 +1757,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
     }, [props.freeTarget, ready]);
 
     useEffect(() => {
-      const viewer = viewerRef.current;
-      if (!ready || !viewer) return;
-      const added: Cesium.ImageryLayer[] = [];
-      const historical =
-        props.imageryDate && historicalImagery(props.imageryDate);
-      if (historical) {
-        const primary = viewer.imageryLayers.addImageryProvider(historical);
-        primary.splitDirection = props.imageryCompareDate
-          ? Cesium.SplitDirection.LEFT
-          : Cesium.SplitDirection.NONE;
-        added.push(primary);
-        const comparison =
-          props.imageryCompareDate &&
-          historicalImagery(props.imageryCompareDate);
-        if (comparison) {
-          const secondary = viewer.imageryLayers.addImageryProvider(comparison);
-          secondary.splitDirection = Cesium.SplitDirection.RIGHT;
-          added.push(secondary);
-        }
-      }
-      viewer.scene.requestRender();
-      return () => {
-        if (!viewer.isDestroyed())
-          for (const layer of added) viewer.imageryLayers.remove(layer);
-      };
+      if (ready) archive.current?.setDates(props.imageryDate, props.imageryCompareDate);
     }, [props.imageryDate, props.imageryCompareDate, ready]);
 
     const radarLayer = useRef<Cesium.ImageryLayer | undefined>(undefined);

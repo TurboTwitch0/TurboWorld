@@ -93,6 +93,17 @@
   gap: 9px;
   margin-top: 10px;
 }
+.satellite-comparison-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.satellite-comparison-actions button[type="button"]:last-child:not(:only-child) {
+  color: #b9ffe8;
+  border-color: #67bcaa;
+  background: #19483f;
+}
 .satellite-divider-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;

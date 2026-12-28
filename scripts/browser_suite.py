@@ -45,7 +45,7 @@ GROUPS = {
                  screen-awake-check screen-awake-check:webkit""",
     "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check
                  responsive-layout-check:webkit search-viewport-check search-viewport-check:webkit
-                 mobile-controls-check""",
+                  mobile-controls-check imagery-divider-check imagery-divider-check:webkit""",
     "access": """accessibility-browser-check:phone accessibility-browser-check:landscape accessibility-browser-check""",
     "cameras": """wall-loading-check wall-loading-check:webkit
                   wall-grid-check wall-grid-check:webkit

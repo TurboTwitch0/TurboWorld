@@ -87,6 +87,7 @@ import { observedFlightSegments } from "./observedFlightTrail.js";
 import { sharedCameraUrl, sharedGlobeViewUrl } from "./sharedGlobeView.js";
 import { hasCameraPlayer, isContinuousWebcam } from "./cameras";
 import type { BasemapStatus } from "./globeBasemap";
+import type { ArchiveStatus } from "./globeArchive";
 import {
   automaticScanIntervalMs,
   suggestAutomaticScan,
@@ -196,6 +197,7 @@ export default function ImmersiveWorkspace({
   const globe = useRef<ImmersiveGlobeHandle>(null);
   const globeCredits = useRef<HTMLDivElement>(null);
   const toolButtons = useRef<Partial<Record<Panel, HTMLButtonElement>>>({});
+  const mapDivider = useRef<HTMLInputElement>(null);
   const shareButton = useRef<HTMLButtonElement>(null);
   const shareClose = useRef<HTMLButtonElement>(null);
   const cameraClose = useRef<HTMLButtonElement>(null);
@@ -260,6 +262,12 @@ export default function ImmersiveWorkspace({
     new Date(Date.now() - 9 * 86400000).toISOString().slice(0, 10),
   );
   const [comparison, setComparison] = useState(false);
+  const [archive, setArchive] = useState<ArchiveStatus>({});
+  const archiveDays = date ? (comparison && compareDate !== date ? [date, compareDate] : [date]) : [];
+  const missingDays = archiveDays.filter(day => archive[day] === "unavailable" || archive[day] === "partial");
+  const archiveWarning = missingDays.length
+    ? archiveDays.every(day => archive[day] === "unavailable") ? "No NASA tiles" : "Archive gaps"
+    : undefined;
   const [split, setSplit] = useState(0.5);
   const [stormMode, setStormMode] = useState<"active" | "archive">("active");
   const [weatherVisible, setWeatherVisible] = useState(false);
@@ -327,7 +335,7 @@ export default function ImmersiveWorkspace({
   const [incoming, setIncoming] = useState<DirectorScene[]>();
   const latestImport = useRef(0);
   const clip = useGlobeRecording(globe, [
-    date ? "NASA GIBS" : basemapStatus === "ready" ? "Esri World Imagery" : "Esri / Natural Earth",
+    date ? archiveWarning ?? "NASA GIBS" : basemapStatus === "ready" ? "Esri World Imagery" : "Esri / Natural Earth",
     visibleRadar && "RainViewer", weatherVisible && "NOAA", quakeMode && "USGS",
     panel === "cameras" || quakeMode ? undefined : "ADS-B · adsb.fi / adsb.lol",
   ].filter(Boolean).join(" · "));
@@ -539,6 +547,7 @@ export default function ImmersiveWorkspace({
   const flightsHeld = paused || feed?.status === "unavailable" || !!feed?.stale;
   const retained = flightsHeld || selected !== selectedReport;
   const folded = compactHud && !routeView;
+  const canSlideOnMap = panel === "imagery" && !selected && !playing && !recordingGlobe && !globeError;
   useEffect(() => setCompactHud(false), [selectedId]);
   const canOrient = reading?.bearing != null;
   const reportAge = Number.isFinite(selectedTime) && selectedTime <= reportNow + 5000
@@ -995,6 +1004,7 @@ export default function ImmersiveWorkspace({
         }}
         onError={setGlobeError}
         onBasemapStatus={setBasemapStatus}
+        onArchiveStatus={setArchive}
       />
       <header className="cinema-header">
         <button
@@ -1067,6 +1077,25 @@ export default function ImmersiveWorkspace({
             style={{ left: `${split * 100}%` }}
             aria-hidden="true"
           />
+          {canSlideOnMap && !panelOpen && (
+            <input
+              type="range"
+              ref={mapDivider}
+              className="cinema-map-divider"
+              aria-label="Satellite comparison divider"
+              aria-valuetext={`${date} on the left, ${Math.round(split * 100)}%, ${compareDate} on the right`}
+              title="Drag to compare satellite dates"
+              min="5"
+              max="95"
+              value={Math.round(split * 100)}
+              onChange={event => setSplit(Number(event.target.value) / 100)}
+              onKeyDown={event => {
+                if (event.key !== "Escape") return;
+                event.preventDefault();
+                toolButtons.current.imagery?.focus({ preventScroll: true });
+              }}
+            />
+          )}
           <span
             className="cinema-compare-dates"
             style={{ left: `clamp(var(--date-start), ${split * 100}%, var(--date-end))` }}
@@ -1143,6 +1172,15 @@ export default function ImmersiveWorkspace({
                     <Layers3 size={17} /> SATELLITE IMAGERY
                   </span>
                 </div>
+                {archiveWarning && (
+                  <div className="cinema-notice cinema-search-retry" role="status">
+                    <span>
+                      NASA images failed to load for {missingDays.join(" and ")}.
+                      Missing areas stay dark.
+                    </span>
+                    <button type="button" onClick={() => globe.current?.retryImagery()}>Retry archive</button>
+                  </div>
+                )}
                 <SatelliteTimeline
                   date={date}
                   onDate={setDate}
@@ -1152,6 +1190,10 @@ export default function ImmersiveWorkspace({
                   onComparison={setComparison}
                   split={split}
                   onSplit={setSplit}
+                  onViewMap={canSlideOnMap ? () => {
+                    setPanelOpen(false);
+                    requestAnimationFrame(() => mapDivider.current?.focus({ preventScroll: true }));
+                  } : undefined}
                 />
                 {!date &&
                   (basemapStatus === "partial" ||
@@ -2010,21 +2052,25 @@ export default function ImmersiveWorkspace({
         </div>
       )}
       <footer className="cinema-footer">
-        <span className={`cinema-footer-view${showFooterFlightStatus ? " has-flight-status" : ""}`}>
-          <span className="cinema-footer-view-label">
-            {playing
-              ? `DIRECTOR · ${shotIndex + 1} / ${shots.length}`
-              : mode === "cockpit"
-                ? "COCKPIT VIEW"
-                : "3D SATELLITE GLOBE"}
+        {archiveWarning ? (
+          <span role="status" className="cinema-archive-warning">{archiveWarning}</span>
+        ) : (
+          <span className={`cinema-footer-view${showFooterFlightStatus ? " has-flight-status" : ""}`}>
+            <span className="cinema-footer-view-label">
+              {playing
+                ? `DIRECTOR · ${shotIndex + 1} / ${shots.length}`
+                : mode === "cockpit"
+                  ? "COCKPIT VIEW"
+                  : date && !comparison && panel === "imagery" ? `NASA · ${date}` : "3D SATELLITE GLOBE"}
+            </span>
+            {showFooterFlightStatus && (
+              <FlightSourceStatus feed={feed} paused={paused} variant="footer" />
+            )}
           </span>
-          {showFooterFlightStatus && (
-            <FlightSourceStatus feed={feed} paused={paused} variant="footer" />
-          )}
-        </span>
+        )}
         <span>
           {date
-            ? `NASA GIBS · ${date}`
+            ? `NASA GIBS · ${archiveDays.join(" / ")}`
             : basemapStatus === "ready"
               ? "ESRI WORLD IMAGERY"
               : basemapStatus === "partial"

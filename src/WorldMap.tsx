@@ -290,7 +290,9 @@ function style(kind: string): StyleSpecification {
           source: "labels",
           paint: {
             "raster-opacity": labelOpacity,
-            "raster-opacity-transition": {duration: 90},
+            // Reveal already-decoded labels in the next paint, including
+            // on devices that take several frames to finish a zoom.
+            "raster-opacity-transition": { duration: 0 },
             "raster-brightness-min": kind === "dark" ? 0.2 : 0,
             "raster-fade-duration": 0,
           },
@@ -2005,8 +2007,20 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     let labelZoom = m.getZoom();
     let checkingLabels = false;
     let labelsFaded = false;
+    let destinationDrawn = false;
+    function restoreLabels() {
+      if (!checkingLabels || !destinationDrawn || m.isZooming() ||
+          !m.getLayer("labels") || !m.isSourceLoaded("labels")) return;
+      checkingLabels = false;
+      labelZoom = m.getZoom();
+      if (labelsFaded) {
+        labelsFaded = false;
+        m.setPaintProperty("labels", "raster-opacity", labelOpacity);
+      }
+    }
     m.on("zoom", () => {
       checkingLabels = true;
+      destinationDrawn = false;
       if (!labelsFaded && m.getZoom() - labelZoom > 1 && m.getLayer("labels")) {
         labelsFaded = true;
         m.setPaintProperty("labels", "raster-opacity", 0);
@@ -2091,19 +2105,16 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       }
       // Check after render, when MapLibre has requested the destination
       // tiles. Continuous flight updates can prevent an idle event.
-      if (checkingLabels && !m.isZooming() && m.getLayer("labels") && m.isSourceLoaded("labels")) {
-        checkingLabels = false;
-        labelZoom = m.getZoom();
-        if (labelsFaded) {
-          labelsFaded = false;
-          m.setPaintProperty("labels", "raster-opacity", labelOpacity);
-        }
+      if (checkingLabels && !m.isZooming()) {
+        destinationDrawn = true;
+        restoreLabels();
       }
     });
     m.on("sourcedataabort", (e) => {
       if (e.tile) tiles.finished(e.tile);
     });
     m.on("sourcedata", (e) => {
+      if (e.sourceId === "labels" && e.isSourceLoaded) restoreLabels();
       if (e.sourceId === "selected" && e.tile && e.isSourceLoaded) markNewLayout();
       // A pointer can arrive after moveend but before the symbol worker
       // supplies the destination tile. Recheck once, after its first paint.

@@ -991,6 +991,10 @@
 .cinema-footer .cinema-footer-flight-status {
   display: none;
 }
+.cinema-archive-warning {
+  color: #ffda95;
+  font-weight: 500;
+}
 .cinema-loading {
   display: grid;
   place-content: center;
@@ -1515,6 +1519,52 @@
   background: #d2eeffb3;
   box-shadow: 0 0 7px #0a223f;
 }
+/* Only the thumb catches input. The rest of the row still belongs to the
+   globe, so a pan or pinch beside the divider cannot move the split. */
+.cinema-workspace .cinema-map-divider {
+  --start: max(3px, env(safe-area-inset-left, 0px), 5% - 22px);
+  --end: max(3px, env(safe-area-inset-right, 0px), 5% - 22px);
+  --grip: #0a2532 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23b9ffe8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 5-5 5 5 5m12-10 5 5-5 5M14 2v16'/%3E%3C/svg%3E") center / 28px 20px no-repeat;
+  position: absolute;
+  z-index: 3;
+  left: var(--start);
+  bottom: calc(var(--cinema-dock-top, var(--cinema-credit-height) + var(--cinema-safe-bottom)) + 12px);
+  width: calc(100% - var(--start) - var(--end));
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  border: none;
+  pointer-events: none;
+  touch-action: none;
+}
+.cinema-workspace .cinema-map-divider:focus-visible {
+  outline: none;
+  --ring: 0 0 0 2px #031621, 0 0 0 4px #a2ffe0;
+}
+.cinema-map-divider::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  cursor: ew-resize;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #95edda;
+  border-radius: 50%;
+  background: var(--grip);
+  box-shadow: var(--ring, 0 2px 8px #00141f99);
+}
+.cinema-map-divider::-moz-range-thumb {
+  box-sizing: border-box;
+  pointer-events: auto;
+  cursor: ew-resize;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #95edda;
+  border-radius: 50%;
+  background: var(--grip);
+  box-shadow: var(--ring, 0 2px 8px #00141f99);
+}
 .cinema-compare-dates {
   --date-start: calc(var(--cinema-edge-left) + 96px);
   --date-end: calc(100% - var(--cinema-edge-right) - 96px);
@@ -1535,6 +1585,25 @@
 }
 /* The divider can reach 5% or 95%. Keep its caption on the visible map,
    clear of zoom controls, scrolling sheets and the portrait dock. */
+@media (min-width: 701px) and (min-height: 501px) and (max-height: 720px) {
+  .cinema-nav {
+    top: 84px;
+    gap: 3px;
+    max-height: calc(100dvh - 92px - var(--cinema-credit-height) - var(--cinema-safe-bottom));
+    overflow-y: auto;
+  }
+  .cinema-nav button {
+    min-height: 44px;
+    height: clamp(44px, (100dvh - 164px) / 7, 64px);
+    gap: 4px;
+  }
+  .cinema-workspace:has(.cinema-map-divider) .cinema-nav {
+    max-height: calc(100dvh - 150px - var(--cinema-credit-height) - var(--cinema-safe-bottom));
+  }
+  .cinema-compare-dates {
+    --date-start: 192px;
+  }
+}
 @media (max-width: 700px) and (orientation: portrait) {
   .cinema-compare-divider {
     top: calc(120px + var(--cinema-safe-top));

@@ -39,8 +39,10 @@ export function attachGlobeBasemap(
   let removeDetailError: (() => void) | undefined;
   let removePaintListener: (() => void) | undefined;
   let active = true;
+  let visible = true;
   let generation = 0;
   function showPreview() {
+    preview.show = visible;
     if (!imageryLayers.contains(preview)) imageryLayers.add(preview, 0);
   }
   function stopWaitingForPaint() {
@@ -62,6 +64,7 @@ export function attachGlobeBasemap(
       showPreview();
       if (detail) imageryLayers.remove(detail);
       detail = new ImageryLayer(provider, options);
+      detail.show = visible;
       imageryLayers.add(detail, 1);
       removeDetailError = provider.errorEvent.addEventListener(() => {
         if (!active || attempt !== generation) return;
@@ -73,7 +76,7 @@ export function attachGlobeBasemap(
       removePaintListener = scene.postRender.addEventListener(() => {
         // The provider metadata may arrive before its first images. Keep the
         // overview underneath until a frame draws with its visible tiles ready.
-        if (!scene.globe.tilesLoaded) return;
+        if (!visible || !scene.globe.tilesLoaded) return;
         stopWaitingForPaint();
         imageryLayers.remove(preview, false);
         onStatus("ready");
@@ -92,6 +95,15 @@ export function attachGlobeBasemap(
   void retry();
   return {
     retry,
+    // Neither the overview nor the detailed basemap is a dated observation.
+    // Do not draw either beneath missing tiles in an archive comparison.
+    setVisible(next: boolean) {
+      if (!active || next === visible || viewer.isDestroyed()) return;
+      visible = next;
+      preview.show = next;
+      if (detail) detail.show = next;
+      scene.requestRender();
+    },
     dispose() {
       active = false;
       stopWaitingForPaint();

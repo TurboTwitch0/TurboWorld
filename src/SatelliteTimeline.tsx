@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Columns2,
+  Expand,
   Pause,
   Play,
   Satellite,
@@ -27,6 +28,7 @@ type Props = {
   onComparison: (comparison: boolean) => void;
   split: number;
   onSplit: (split: number) => void;
+  onViewMap?: () => void;
 };
 
 export default function SatelliteTimeline({
@@ -38,6 +40,7 @@ export default function SatelliteTimeline({
   onComparison,
   split,
   onSplit,
+  onViewMap,
 }: Props) {
   const latest = latestSatelliteDate();
   const current = date && validSatelliteDate(date) ? date : latest;
@@ -252,13 +255,20 @@ export default function SatelliteTimeline({
                   <RotateCcw size={16} aria-hidden="true" />
                 </button>
               </div>
-              <button
-                type="button"
-                disabled={comparisonDay === current}
-                onClick={swapComparison}
-              >
-                <ArrowLeftRight size={16} aria-hidden="true" /> Swap dates
-              </button>
+              <div className="satellite-comparison-actions">
+                <button
+                  type="button"
+                  disabled={comparisonDay === current}
+                  onClick={swapComparison}
+                >
+                  <ArrowLeftRight size={16} aria-hidden="true" /> Swap dates
+                </button>
+                {onViewMap && (
+                  <button type="button" onClick={onViewMap}>
+                    <Expand size={16} aria-hidden="true" /> View on map
+                  </button>
+                )}
+              </div>
             </div>
           )}
           <p>
