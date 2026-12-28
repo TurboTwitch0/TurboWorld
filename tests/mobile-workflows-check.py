@@ -108,6 +108,8 @@ def rotation(mode,flight_id):
             assert bounds["height"] >= 44 and min(bounds["above"], bounds["below"]) >= 0, (width, bounds)
             result.setdefault("reportButtons", {})[width] = bounds
         snap(f"{mode}-follow-{width}")
+        if mode=="3d" and width in (320,390,844):
+            fold_globe(flight_id,width)
         if mode=="3d" and width==844:
             summary.tap()
             chart = page.get_by_role("region",name="Aircraft information and report charts")
@@ -125,6 +127,37 @@ def rotation(mode,flight_id):
         if mode=="atlas" and width==320:
             fold_sheet(flight_id)
     note(f"{mode} follows the same aircraft above the controls after four resizes")
+
+
+def fold_globe(flight_id,width):
+    hud = page.get_by_role("complementary",name="Selected 3D flight")
+    toggle = hud.get_by_role("button", name=re.compile("^(Collapse|Expand) flight card for "))
+    name = hud.locator("strong").first.inner_text()
+    before = hud.bounding_box()
+    button = toggle.bounding_box()
+    assert min(button["height"],button["width"]) >= 44,button
+    def check(opened):
+        expect(toggle).to_have_attribute("aria-expanded", "true" if opened else "false")
+        expect(hud.locator("strong").first).to_have_text(name)
+        expect(hud.locator(".cinema-report-age")).to_be_in_viewport()
+        expect(by_button(page,"Follow")).to_have_attribute("aria-pressed","true")
+        assert hud.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        page.wait_for_function("""id=>{
+            const map=document.querySelector('.immersive-globe');
+            const p=JSON.parse(map.dataset.motionSample||'null');
+            const r=map.getBoundingClientRect();
+            return p?.id===id && document.elementFromPoint(r.x+p.screenX,r.y+p.screenY)?.tagName==='CANVAS';
+        }""",arg=flight_id,timeout=12000)
+    toggle.tap()
+    check(False)
+    expect(hud.locator(".cinema-flight-details")).to_be_hidden()
+    gain = before["height"]-hud.bounding_box()["height"]
+    assert gain >= 80,(width,before,hud.bounding_box())
+    snap(f"3d-follow-folded-{width}")
+    toggle.tap()
+    check(True)
+    expect(hud.locator(".cinema-flight-details > summary")).to_be_in_viewport(ratio=1)
+    note(f"Folding the 3D flight card frees {gain:.0f}px at {width}px and keeps the report age visible")
 
 
 def fold_sheet(flight_id):

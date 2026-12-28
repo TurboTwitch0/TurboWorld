@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flightSourceState, newestFlightReport } from "../src/flightSourceState.js";
+import { flightSourceState, newestFlightReport, formatReportAge } from "../src/flightSourceState.js";
+
+test("both maps use short, unambiguous ages during long interruptions", () => {
+  assert.equal(formatReportAge(0), "0s ago");
+  assert.equal(formatReportAge(59), "59s ago");
+  assert.equal(formatReportAge(61), "1m 1s ago");
+  assert.equal(formatReportAge(3599), "59m 59s ago");
+  assert.equal(formatReportAge(3661), "1h 1m ago");
+  assert.equal(formatReportAge(86400), "1d ago");
+});
 
 const timestamp = Date.parse("2026-12-06T18:20:00Z");
 const report = { time: new Date(timestamp).toISOString() };

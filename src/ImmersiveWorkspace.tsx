@@ -1,6 +1,6 @@
 import { newestSelection } from "./feed-state.js";
 import FindAircraft from "./FindAircraft";
-import { subscribeVisibleTime } from "./useVisibleTime";
+import { useVisibleTime } from "./useVisibleTime";
 import { resultNavigation } from "./resultNavigation";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -13,8 +13,10 @@ import {
   Camera,
   Circle,
   Square,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clapperboard,
   CloudLightning,
   Crosshair,
@@ -60,6 +62,7 @@ import ImmersiveFlightDetails from "./ImmersiveFlightDetails";
 import FlightGlyph from "./FlightGlyph";
 import { routeNearReport, type FlightRoute } from "./flightRoutes.js";
 import { flightReadings } from "./flightReadings.js";
+import { formatReportAge } from "./flightSourceState.js";
 import { supportsEstimate } from "./motion.js";
 import { useReducedMotion } from "./useReducedMotion";
 import SatellitePanel from "./SatellitePanel";
@@ -226,8 +229,8 @@ export default function ImmersiveWorkspace({
   // keep moving the camera after the user starts exploring in Free view.
   const [freeTarget, setFreeTarget] = useState<{ id: string; lat: number; lon: number }>();
   const [showTrack, setShowTrack] = useState(true);
+  const [compactHud, setCompactHud] = useState(false);
   const [selectedSnapshot, setSelectedSnapshot] = useState<Observation>();
-  const [reportNow, setReportNow] = useState(Date.now);
   const [mode, setMode] = useState<"orbit" | "follow" | "cockpit">("orbit");
   useLayoutEffect(() => {
     onSelectedFlight(selectedId, mode === "follow" || mode === "cockpit");
@@ -416,10 +419,6 @@ export default function ImmersiveWorkspace({
     if (selected) setSelectedSnapshot(selected);
   }, [selected]);
   useEffect(() => {
-    if (!selectedId) return;
-    return subscribeVisibleTime(setReportNow);
-  }, [selectedId]);
-  useEffect(() => {
     if (!sharedCameraId || handledCameraLink.current || !ready) return;
     if (pendingSharedCamera) {
       handledCameraLink.current = true;
@@ -534,10 +533,13 @@ export default function ImmersiveWorkspace({
     };
   }, [autoScan, mode, panel, paused, playing, area.lat, area.lon]);
   const selectedTime = selected?.time ? new Date(selected.time).getTime() : NaN;
+  const reportNow = useVisibleTime(!!selectedId, selectedTime);
   const reading = selected ? flightReadings(selected) : undefined;
   const reducedMotion = useReducedMotion();
   const flightsHeld = paused || feed?.status === "unavailable" || !!feed?.stale;
   const retained = flightsHeld || selected !== selectedReport;
+  const folded = compactHud && !routeView;
+  useEffect(() => setCompactHud(false), [selectedId]);
   const canOrient = reading?.bearing != null;
   const reportAge = Number.isFinite(selectedTime) && selectedTime <= reportNow + 5000
     ? Math.max(0, Math.floor((reportNow - selectedTime) / 1000)) : null;
@@ -602,7 +604,6 @@ export default function ImmersiveWorkspace({
     setPlaying(false);
     setSelectedId(flight.id);
     setSelectedSnapshot(flight);
-    setReportNow(Date.now());
     const airborne = typeof flight.details?.altitude === "number" &&
       Number.isFinite(flight.details.altitude) && flight.details.altitude > 0;
     setMode(!airborne ? "orbit" : nextMode === "cockpit" && flightReadings(flight).bearing === null
@@ -1794,11 +1795,27 @@ export default function ImmersiveWorkspace({
           ref={hudRef}
           className={`cinema-flight-hud ${mode === "cockpit" ? "cockpit" : ""}`}
           data-route-view={routeView ? true : undefined}
+          data-folded={folded || undefined}
           aria-label="Selected 3D flight"
         >
           <div>
-            <FlightGlyph item={selected} size={20} />
-            <strong>{selected.title}</strong>
+            {routeView ? <>
+              <FlightGlyph item={selected} size={20} />
+              <strong>{selected.title}</strong>
+            </> : (
+              <button
+                type="button"
+                className="cinema-flight-fold"
+                aria-label={`${folded ? "Expand" : "Collapse"} flight card for ${selected.title}`}
+                aria-expanded={!folded}
+                title={folded ? "Expand flight card" : "Collapse flight card"}
+                onClick={() => setCompactHud(value => !value)}
+              >
+                <FlightGlyph item={selected} size={20} />
+                <strong>{selected.title}</strong>
+                {folded ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+              </button>
+            )}
             <button
               type="button"
               className="cinema-track-toggle"
@@ -1852,11 +1869,11 @@ export default function ImmersiveWorkspace({
               ? new Date(selected.time).toUTCString()
               : "Source time unavailable"}
           </time>
-          <small className={reportAge === null || reportAge >= 15 || retained ? "cinema-report-held" : ""}>
+          <small className={`cinema-report-age${reportAge === null || reportAge >= 15 || retained ? " cinema-report-held" : ""}`}>
             {paused ? "Updates paused" : retained
               ? "Last known report" : reportAge === null ? "Report time uncertain"
               : reportAge > 60 ? "Stale report" : reportAge >= 15 ? "Position held" : "Recent source report"}
-            {reportAge !== null && ` · ${reportAge}s ago`}
+            {reportAge !== null && ` · ${formatReportAge(reportAge)}`}
           </small>
           {retained && !paused && !routeView && reportAge !== null && (
             <FindAircraft key={`find-${selected.id}`} held={selected} onView={report => {

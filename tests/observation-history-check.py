@@ -198,11 +198,50 @@ def run():
     print("PASS newer reports never move a recorded pin, step controls, stale-tab clear protection and Escape", flush=True)
 
 
+def verify_clock():
+    # The footer used to compare the next report with the previous poll's
+    # clock for an entire render, then silently switch back to connected.
+    page.clock.set_fixed_time(stamp(0))
+    page.add_init_script(setup + """;window.reportIndex=0;window.states=[];
+      new MutationObserver(()=>{
+        const footer=document.querySelector('.cinema-footer-flight-status');
+        const value=footer?.textContent;
+        if (value && value!==states.at(-1)?.[0]) states.push([value,performance.now()]);
+      }).observe(document,{subtree:true,childList:true,characterData:true});
+    """)
+    page.goto(BASE,wait_until="domcontentloaded")
+    by_button(page.get_by_role("navigation",name="3D workspace tools"),"Flights").tap()
+    page.locator(".cinema-flight-row-select").filter(has_text="SKW5327").tap(timeout=45000)
+    by_button(page,"Free view").tap()
+    footer = page.locator(".cinema-footer-flight-status")
+    expect(footer).to_have_text("Receiving ADS-B",timeout=20000)
+    page.evaluate("states.length=0")
+    for i in (1,2,3):
+        page.evaluate("i=>window.reportIndex=i",i)
+        page.clock.set_fixed_time(stamp(i)+timedelta(milliseconds=400*i))
+        page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+        page.wait_for_function("i=>scans.includes(i)",arg=i)
+        expect(page.locator(".cinema-flight-hud > time")).to_contain_text(data["reports"][i]["time"][11:19],timeout=15000)
+        expect(footer).to_have_text("Receiving ADS-B")
+    results["flightStatusChanges"] = page.evaluate("states")
+    assert all(value=="Receiving ADS-B" for value,_ in results["flightStatusChanges"]),results
+    # Prove the negative case with the same underlying source reports.
+    page.clock.set_fixed_time(stamp(3)+timedelta(hours=1,minutes=7))
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.locator(".cinema-report-held")).to_contain_text("1h 7m ago",timeout=15000)
+    expect(footer).to_have_text("Last received positions",timeout=15000)
+    assert not errors, errors
+    print("PASS no false waiting state between fresh polls, held age matches the report after an hour")
+
+
 with sync_playwright() as pw:
     browser = launch(pw, engine)
     page = new_page(browser, 1280, 860, "atlas", errors)
     try:
         run()
+        page.close()
+        page = new_page(browser,390,844,"3d",errors)
+        verify_clock()
     except Exception:
         page.screenshot(path=out/"failure.png", scale="css")
         raise

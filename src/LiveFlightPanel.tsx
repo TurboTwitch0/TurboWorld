@@ -1,6 +1,6 @@
 import { useVisibleTime } from "./useVisibleTime";
 import { useOnline } from "./useOnline";
-import { flightSourceState, newestFlightReport } from "./flightSourceState.js";
+import { flightSourceState, newestFlightReport, formatReportAge } from "./flightSourceState.js";
 import { ChevronDown, LocateFixed, Radar, RefreshCw } from "lucide-react";
 import type { FeedResult, Observation } from "./types";
 
@@ -83,10 +83,10 @@ export default function LiveFlightPanel({
   collapsed?: boolean;
   onToggle?: () => void;
 }) {
-  const now = useVisibleTime();
   const items = feed?.items || [];
-  const fresh = freshMovingFlights(items, now).length;
   const latestTime = newestFlightReport(items);
+  const now = useVisibleTime(true, latestTime);
+  const fresh = freshMovingFlights(items, now).length;
   const age = latestTime
     ? Math.max(0, Math.floor((now - latestTime) / 1000))
     : null;
@@ -130,7 +130,7 @@ export default function LiveFlightPanel({
           <ChevronDown size={16} aria-hidden="true" />
         </button>
       ) : (
-      <div className="flight-coverage-status" title={age !== null ? `${countLabel} · Newest report ${age}s ago` : undefined}>
+      <div className="flight-coverage-status" title={age !== null ? `${countLabel} · Newest report ${formatReportAge(age)}` : undefined}>
         <span className="flight-feed-status">
           <i />
           {moving ? <>{count.toLocaleString()} moving <span className="sr-only">aircraft on live ADS-B over 80 kt in the last 15 seconds</span></> : status}
@@ -193,7 +193,7 @@ export default function LiveFlightPanel({
         )}
       </div>
       {onToggle && <footer>
-        <span>250 nm radius{age !== null ? ` · Newest ${age}s ago` : ""}</span>
+        <span>250 nm radius{age !== null ? ` · Newest ${formatReportAge(age)}` : ""}</span>
         {feed && (
           <a href={sourceUrl} target="_blank" rel="noreferrer">
             {feed.source?.startsWith("adsb.fi") ? "adsb.fi" : feed.source}

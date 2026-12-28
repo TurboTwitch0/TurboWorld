@@ -1,6 +1,15 @@
 export const FLIGHT_REPORT_FRESH_MS = 15_000;
 export const FLIGHT_REPORT_FUTURE_MS = 5_000;
 
+/** @param {number} seconds Age of an actual source report in whole seconds. */
+export function formatReportAge(seconds) {
+  if (seconds < 60) return `${seconds}s ago`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s ago`;
+  if (seconds < 86400)
+    return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m ago`;
+  return `${Math.floor(seconds / 86400)}d ago`;
+}
+
 /** @param {ReadonlyArray<{time?:string|number}>} [items] */
 export function newestFlightReport(items = []) {
   let newest = 0;

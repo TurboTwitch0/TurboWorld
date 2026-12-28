@@ -1166,7 +1166,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               // trail it by seconds. Keep the Follow target clear in both
               // layouts without waiting for ResizeObserver to move the plane.
               const sheet = hud.getBoundingClientRect();
-              const maxHeight = mode === "follow"
+              const maxHeight = mode === "follow" && !hud.hasAttribute("data-folded")
                 ? parseFloat(getComputedStyle(hud).getPropertyValue("--cinema-flight-open-height"))
                 : 0;
               const bottom = Number.isFinite(maxHeight)

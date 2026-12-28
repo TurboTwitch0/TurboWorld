@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Listener = (now: number) => void;
 const listeners = new Set<Listener>();
@@ -33,10 +33,12 @@ export function subscribeVisibleTime(listener: Listener) {
   };
 }
 
-export function useVisibleTime(active = true) {
-  const [now, setNow] = useState(Date.now);
+export function useVisibleTime(active = true, report?: number | string) {
+  const [tick, setTick] = useState(Date.now);
   useEffect(() => {
-    if (active) return subscribeVisibleTime(setNow);
+    if (active) return subscribeVisibleTime(setTick);
   }, [active]);
-  return now;
+  // A new source response can be the first thing rendered after sleep.
+  // Read its age in this render, even if the next clock tick has not run.
+  return useMemo(Date.now, [tick, active, report]);
 }

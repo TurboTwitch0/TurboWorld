@@ -5,6 +5,7 @@ import FlightGlyph from "./FlightGlyph";
 import FlightTrend from "./FlightTrend";
 import FindAircraft from "./FindAircraft";
 import { reportedFlightHistory } from "./flightReportHistory.js";
+import { formatReportAge } from "./flightSourceState.js";
 import { flightReview } from "./observationHistory.js";
 import { flightField, flightReadings } from "./flightReadings.js";
 import { supportsEstimate } from "./motion.js";
@@ -120,14 +121,6 @@ function human(value: number, unit = "") {
     }).format(value) + (unit ? ` ${unit}` : "")
   );
 }
-function reportAge(seconds: number) {
-  if (seconds < 60) return `${seconds}s ago`;
-  if (seconds < 3600)
-    return `${Math.floor(seconds / 60)}m ${seconds % 60}s ago`;
-  if (seconds < 86400)
-    return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
-}
 export default function DetailCard(p: Props) {
   const { item: o } = p;
   const closeButton = useDetailFocus(o.id);
@@ -165,7 +158,7 @@ export default function DetailCard(p: Props) {
     : p.weather.retryAt ? "Waiting to retry" : p.weather.loading ? "Loading weather…"
     : "Weather unavailable";
   const heldWeather = !connected || p.paused || p.weather.error || p.weather.data?.stale;
-  const now = useVisibleTime(["flights", "ships", "iss"].includes(o.kind));
+  const now = useVisibleTime(["flights", "ships", "iss"].includes(o.kind), o.time);
   const wind = speed(conditions?.wind_speed_10m, fahrenheit);
   const humidity = percentage(conditions?.relative_humidity_2m);
   const weatherSummary = [
@@ -362,7 +355,7 @@ export default function DetailCard(p: Props) {
           {p.notice && <p className="env-warning" role="status">{p.notice}</p>}
           {reportState !== "recent" && (
             <p className="observed-trail-note">{reportState === "unknown"
-              ? "Report time unavailable" : "Last position · " + reportAge(reportSeconds)}</p>
+              ? "Report time unavailable" : "Last position · " + formatReportAge(reportSeconds)}</p>
           )}
         </>
       ) : !folded && <>
@@ -480,7 +473,7 @@ export default function DetailCard(p: Props) {
                   ? "Report time not supplied"
                   : clockAhead
                     ? "Source clock is ahead"
-                    : `${p.flightHold ? "Last known" : reportState === "recent" ? "Recent report" : reportState === "held" ? "Position held" : "Stale report"} · ${reportAge(reportSeconds)}`}
+                    : `${p.flightHold ? "Last known" : reportState === "recent" ? "Recent report" : reportState === "held" ? "Position held" : "Stale report"} · ${formatReportAge(reportSeconds)}`}
               </strong>
             </div>
             <p title={o.source}>

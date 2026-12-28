@@ -5,6 +5,7 @@ import {
   FLIGHT_REPORT_FRESH_MS,
   FLIGHT_REPORT_FUTURE_MS,
   flightSourceState,
+  formatReportAge,
   newestFlightReport,
 } from "./flightSourceState.js";
 import type { FeedResult } from "./types";
@@ -30,24 +31,28 @@ export default function FlightSourceStatus({
   visible?: boolean;
   variant: "panel" | "header" | "footer";
 }) {
-  const [now, setNow] = useState(Date.now);
+  const [tick, setTick] = useState(Date.now);
   const online = useOnline();
   const newest = useMemo(() => newestFlightReport(feed?.items), [feed?.items]);
   const mayBeLive = !paused && feed?.status === "live" && !feed.stale;
+  // The header can go a whole poll without ticking. Comparing a new sample
+  // against the last poll's clock briefly marks it as a future report.
+  const now = useMemo(Date.now, [newest, tick, visible, mayBeLive]);
 
   useEffect(() => {
     if (!visible || !newest) return;
-    const current = Date.now();
-    setNow(current);
-    if (variant === "panel") {
-      return subscribeVisibleTime(setNow);
-    }
-    if (!mayBeLive || newest - current > FLIGHT_REPORT_FUTURE_MS) return;
-    const untilHeld = newest + FLIGHT_REPORT_FRESH_MS + 1 - current;
-    if (untilHeld <= 0) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), untilHeld);
+    if (variant === "panel") return subscribeVisibleTime(setTick);
+  }, [newest, variant, visible]);
+
+  useEffect(() => {
+    if (!visible || !newest || variant === "panel" || !mayBeLive) return;
+    // One timer at the next state change, including a small clock correction.
+    const validFrom = newest - FLIGHT_REPORT_FUTURE_MS;
+    const due = now < validFrom ? validFrom : newest + FLIGHT_REPORT_FRESH_MS + 1;
+    if (due <= now || due - now > 2147483647) return;
+    const timer = window.setTimeout(() => setTick(Date.now()), Math.max(1, due - Date.now()));
     return () => window.clearTimeout(timer);
-  }, [mayBeLive, newest, variant, visible]);
+  }, [mayBeLive, newest, now, variant, visible]);
 
   const age = newest ? now - newest : Infinity;
   const status = flightSourceState(feed, paused, age);
@@ -64,7 +69,7 @@ export default function FlightSourceStatus({
       <div className={`cinema-flight-source${liveClass}`}>
         <span role="status">{content}</span>
         {Number.isFinite(age) && age >= -FLIGHT_REPORT_FUTURE_MS && (
-          <small>Newest report {Math.max(0, Math.floor(age / 1000))}s ago</small>
+          <small>Newest report {formatReportAge(Math.max(0, Math.floor(age / 1000)))}</small>
         )}
       </div>
     );
