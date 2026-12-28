@@ -69,7 +69,7 @@ export default function FlightSourceStatus({
       <div className={`cinema-flight-source${liveClass}`}>
         <span role="status">{content}</span>
         {Number.isFinite(age) && age >= -FLIGHT_REPORT_FUTURE_MS && (
-          <small>Newest report {formatReportAge(Math.max(0, Math.floor(age / 1000)))}</small>
+          <small><span>Newest report </span>{formatReportAge(Math.max(0, Math.floor(age / 1000)))}</small>
         )}
       </div>
     );

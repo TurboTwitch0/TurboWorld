@@ -45,7 +45,17 @@
 }
 .tw-observed .tw-ext-stats strong { display: inline; font-size: 16px; letter-spacing: 0; color: #6de7d3 }
 .tw-observed .tw-ext-stats button { color: #b6edeb; margin-left: auto; background: transparent }
-.history-pages span { margin-right: auto; font-variant-numeric: tabular-nums; color: #c1d8e4 }
+.tw-observed .history-pages { flex-wrap: nowrap }
+.history-range {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 3px 14px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  color: #c1d8e4;
+}
 .history-pages button, .tw-ext-history-table button { padding: 5px }
 .tw-ext-history-table {
   border: 1px solid #2c4754;

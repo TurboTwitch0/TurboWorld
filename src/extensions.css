@@ -2155,8 +2155,8 @@
 .tw-ext-dialog .tw-backup h3 { font-size: 17px }
 .tw-ext-dialog .tw-backup small { line-height: 1.5 }
 
-@media (pointer: coarse) {
-  .tw-ext-dialog :is(input:not([type="checkbox"]), select, textarea) { font-size: 16px }
+@media (pointer: coarse), (max-width: 900px), (max-height: 500px) {
+  .tw-ext-dialog .tw-ext-main :is(input:not([type="checkbox"]), select, textarea) { font-size: 16px }
 }
 @media (max-width: 900px) {
   .tw-ext-backdrop { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }

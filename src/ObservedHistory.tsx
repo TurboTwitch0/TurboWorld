@@ -37,6 +37,7 @@ export default function ObservedHistory({ records, onInspect, onClear, onNotify 
   const current = Math.min(page, Math.max(Math.ceil(rows.length / pageSize) - 1, 0));
   const start = current * pageSize;
   const end = Math.min(start + pageSize, rows.length);
+  const paged = rows.length > pageSize;
   function jump(target: number) {
     setPage(target);
     if (table.current) table.current.scrollTop = 0;
@@ -76,22 +77,27 @@ export default function ObservedHistory({ records, onInspect, onClear, onNotify 
       </select>
     </div>
     <div className="tw-ext-stats">
-      <span><strong>{rows.length.toLocaleString()}</strong> reports</span>
-      <span><strong>{unique.toLocaleString()}</strong> {kind === "flights" ? "aircraft" : "objects"}</span>
+      <span><strong>{rows.length.toLocaleString()}</strong> {rows.length === 1 ? "report" : "reports"}</span>
+      <span><strong>{unique.toLocaleString()}</strong> {kind === "flights" ? "aircraft" : unique === 1 ? "object" : "objects"}</span>
       <button onClick={held ? resume : hold} disabled={!view.records.length && !held}
         title={held ? "Return to the newest reports" : "Keep your place while new reports arrive"}>
         {held ? <><RefreshCw size={15} /> Show latest</> : <><Pause size={15} /> Hold list</>}
       </button>
     </div>
     {rows.length ? <>
-      <div className="history-pages">
-        <span aria-live="polite">{start + 1}–{end} of {rows.length.toLocaleString()}{held && ` · Held at ${historyClock(held.now)} UTC`}</span>
-        <button disabled={!current} aria-label="Previous reports page" onClick={() => jump(current - 1)}>
-          <ChevronLeft size={20} />
-        </button>
-        <button disabled={end === rows.length} aria-label="Next reports page"
-          onClick={() => { hold(); jump(current + 1); }}><ChevronRight size={20} /></button>
-      </div>
+      {(held || paged) && <div className="history-pages">
+        <div role="status" className="history-range">
+          {paged && <span>{start + 1}–{end} of {rows.length.toLocaleString()}</span>}
+          {held && <span>Held at {historyClock(held.now)} UTC</span>}
+        </div>
+        {paged && <>
+          <button disabled={!current} aria-label="Previous reports page" onClick={() => jump(current - 1)}>
+            <ChevronLeft size={20} />
+          </button>
+          <button disabled={end === rows.length} aria-label="Next reports page"
+            onClick={() => { hold(); jump(current + 1); }}><ChevronRight size={20} /></button>
+        </>}
+      </div>}
       <div className="tw-ext-history-table" ref={table}
         onScroll={e => { if (e.currentTarget.scrollTop > 24) hold(); }}
         onFocus={e => { if (e.target instanceof HTMLButtonElement) hold(); }}>

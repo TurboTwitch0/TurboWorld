@@ -26,7 +26,8 @@
 }
 .screen-awake svg { flex-shrink: 0 }
 .tw-ext-main > .screen-awake { margin-bottom: 18px }
-.screen-awake strong { margin-left: auto }
+.screen-awake .awake-check { margin-left: auto }
+.screen-awake strong { color: #e8f6fb }
 .screen-awake p {
   margin: 7px 0 0;
   color: #bdd1dc;

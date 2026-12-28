@@ -2338,16 +2338,24 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       lastDraw = 0;
       renderAircraft(Date.now(), true);
     };
-    // The renderer does not need a permanent frame loop to age a label.
-    // Use a single one-second clock when only static symbols remain.
-    // A fresh moving report wakes the renderer before the next paint.
+    // MapLibre accepts a position update every 80 ms here. On a 120 Hz
+    // display most frame callbacks used to wake up only to return. Wait
+    // until just before the next update, then align it with a real frame.
+    const stepMs = 80;
+    function requestDraw() {
+      timer = 0;
+      if (!document.hidden && !frame) frame = requestAnimationFrame(tick);
+    }
     const schedule = () => {
       if (document.hidden || frame) return;
       if (movingAircraft.current && !reducedMotion.current) {
         clearTimeout(timer);
-        timer = 0;
-        frame = requestAnimationFrame(tick);
+        const wait = lastDraw + stepMs - performance.now() - 8;
+        if (wait > 0) timer = window.setTimeout(requestDraw, wait);
+        else requestDraw();
       } else if (!timer) {
+        // Static symbols need only the one-second status clock. A fresh
+        // moving report cancels this wait and requests a new frame.
         timer = window.setTimeout(() => {
           timer = 0;
           if (!document.hidden) {
@@ -2360,7 +2368,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const tick = (at: number) => {
       frame = 0;
       if (document.hidden) return;
-      if (at - lastDraw >= 80) {
+      if (at - lastDraw >= stepMs) {
         lastDraw = at;
         renderAircraft(Date.now());
       }

@@ -1,4 +1,4 @@
-"""Measure real callback frequency in an idle Atlas. No injected animation."""
+"""Measure actual Atlas callback frequency during moving, empty and stale scans."""
 from datetime import timedelta
 import json
 import os
@@ -68,6 +68,26 @@ def run():
     page.clock.set_fixed_time(when+timedelta(seconds=6))
     page.wait_for_function("sample().estimated>0")
     report["active"]=page.evaluate("sample()")
+    # Advance only the replay age. Scheduling, rendering and frame times use
+    # the browser's own clock, including on high refresh rate displays.
+    moving = page.evaluate("""async () => {
+        const now = Date.now, epoch = now(), begin = performance.now();
+        startSample();
+        const before = sample();
+        Date.now = () => epoch + Math.floor(performance.now()-begin);
+        try {
+          await new Promise(done => setTimeout(done,4500));
+          return {before, after:sample(), elapsed:performance.now()-begin};
+        } finally {
+          Date.now = now;
+        }
+    }""")
+    report["moving"] = moving
+    print("moving",moving,flush=True)
+    assert moving["after"]["updates"] > moving["before"]["updates"], moving
+    # A position change is considered at most every 80 ms. Allow up to
+    # three callbacks per step for frame alignment on fast monitors.
+    assert moving["after"]["most"] <= 3 * (1 + moving["elapsed"] / 80), moving
     page.clock.set_fixed_time(when+timedelta(seconds=22))
     # The map can show fewer icons than the number of reports in the scan.
     # Expiry is counted for every rendered symbol, including the selection.

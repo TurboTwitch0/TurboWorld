@@ -59,6 +59,18 @@ def check(panel, field, row, query):
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         input_box = accessible(field)
         result = accessible(row)
+        if panel == "flight" and w == 320:
+            # The message can wrap onto a second line without a viewport event.
+            # A tap already aimed at the first result must still hit it.
+            status = page.locator(".cinema-flight-source")
+            expect(status).to_contain_text("Receiving ADS-B")
+            page.clock.set_fixed_time(when + timedelta(seconds=19))
+            expect(status).to_contain_text("Waiting for fresh reports")
+            moved = accessible(row)
+            assert abs(moved["y"] - result["y"]) < 1, (result, moved)
+            accessible(field)
+            page.screenshot(path=out/"flight-waiting-320.png",scale="css",
+                            clip={"x":0,"y":offset,"width":w,"height":visible})
         checks.append({"panel":panel,"width":w,"input":input_box,"first":result})
         assert input_box["bottom"] <= result["top"]
         assert field.evaluate("e=>parseFloat(getComputedStyle(e).fontSize)") >= 16
@@ -70,7 +82,7 @@ def check(panel, field, row, query):
 
 def run():
     page.add_init_script(script)
-    page.clock.install(time=when + timedelta(seconds=2))
+    page.clock.set_fixed_time(when + timedelta(seconds=2))
     page.goto(BASE, wait_until="domcontentloaded")
     page.wait_for_function("document.querySelector('.immersive-globe')?.dataset.renderCount>2")
     nav = page.get_by_role("navigation", name="3D workspace tools")

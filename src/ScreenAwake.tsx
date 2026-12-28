@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
-import { Sun } from "lucide-react";
+import { Check, Sun } from "lucide-react";
 import "./screen-awake.css";
 
 const labels = {
@@ -95,13 +95,14 @@ export default function ScreenAwake() {
   if (!state) return null;
   const { mode, toggle } = state;
   return <section className="screen-awake">
-    <button type="button" aria-label="Keep screen awake" aria-describedby={description}
+    <button type="button" aria-describedby={description}
       aria-pressed={mode === "active"} disabled={mode === "unsupported"} onClick={toggle}>
       <Sun size={17} aria-hidden />
       <span>Keep screen awake</span>
-      <strong>{labels[mode]}</strong>
+      {mode === "active" && <Check className="awake-check" size={17} aria-hidden />}
     </button>
     <p role="status" id={description}>
+      <strong>{labels[mode]}{mode === "starting" ? "" : "."}</strong>{" "}
       {mode === "unsupported" ? "This browser can’t keep your screen on here."
         : mode === "denied" ? "Your browser or power settings blocked the request. Tap to try again."
         : mode === "released" ? "Your device let the screen sleep. Tap to request again."

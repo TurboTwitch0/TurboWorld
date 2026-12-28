@@ -108,6 +108,23 @@ def run():
     assert len(json.loads(download.value.path().read_text())) == 225
     page.set_viewport_size({"width":320,"height":568})
     expect(dialog.get_by_label("History source")).to_be_visible()
+    assert search.evaluate("e=>parseFloat(getComputedStyle(e).fontSize)") >= 16
+    search.fill("")
+    expect(rows).to_have_count(40)
+    next_page.click()
+    pages = dialog.locator(".history-pages")
+    expect(pages).to_contain_text("41–80 of 225")
+    expect(pages).to_contain_text("Held at")
+    prev, after = pages.get_by_role("button").evaluate_all("nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON())")
+    assert prev["height"] >= 44 and after["height"] >= 44
+    assert abs(prev["top"] - after["top"]) < 1 and prev["right"] <= after["left"] and after["right"] <= 320
+    page.screenshot(path=out/"phone-pages.png")
+    by_button(dialog, "Previous reports page").click()
+    expect(pages).to_contain_text("1–40 of 225")
+    search.fill("aca5ff n914ev")
+    expect(rows).to_have_count(3)
+    expect(pages.get_by_role("button")).to_have_count(0)
+    expect(pages).to_contain_text("Held at")
     dialog.get_by_label("History source").select_option("iss")
     expect(dialog).to_contain_text("No reports match")
     dialog.get_by_label("History source").select_option("flights")

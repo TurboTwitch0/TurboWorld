@@ -47,7 +47,8 @@ GROUPS = {
                  responsive-layout-check:webkit search-viewport-check search-viewport-check:webkit
                  mobile-controls-check""",
     "access": """accessibility-browser-check:phone accessibility-browser-check:landscape accessibility-browser-check""",
-    "cameras": """wall-grid-check wall-grid-check:webkit
+    "cameras": """wall-loading-check wall-loading-check:webkit
+                  wall-grid-check wall-grid-check:webkit
                   wall-snapshot-check wall-snapshot-check:webkit
                   wall-catalogue-check wall-catalogue-check:webkit
                   direct-camera-recovery-check direct-camera-recovery-check:webkit
