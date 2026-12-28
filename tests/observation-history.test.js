@@ -44,6 +44,35 @@ test("prioritize selected, saved and ISS reports under dense traffic without rai
   assert.ok(history.every(r => (r.time - start) % 8000 === 0 && r.time === r.observedAt));
 });
 
+test("dense scans keep exact, more widely spaced reports from long selected, saved and ISS tracks", () => {
+  const incoming = Array.from({length:5000}, (_, i) => ({...report, id:'other'+i}));
+  const series = [report, {...report, id:'pinned'}, {...report, id:'station', kind:'iss'}];
+  const focus = {selectedId:report.id, watchIds:['pinned']};
+  const prior = [];
+  for (let time=now-12*3600_000; time<=now; time+=8000) {
+    for (const item of series) {
+      prior.push({...item, time, observedAt:time, positionStatus:'observed'});
+    }
+  }
+  const original = new Set(prior);
+  const retained = trackHistory(prior, incoming, now, focus);
+  assert.equal(retained.length,5000);
+  assert.ok(retained.filter(row => row.id.startsWith("other")).length >= 4000);
+  for (const {id} of series) {
+    const samples = retained.filter(r=>r.id===id);
+    assert.equal(samples.filter(r=>r.time >= now-1200_000).length,151);
+    assert.ok(samples.length<=240 && samples.every(r=>original.has(r)));
+    assert.ok(samples[0].time <= now-12*3600_000+600_000);
+    assert.ok(samples.every((r,i)=>!i || r.time-samples[i-1].time<=600_000));
+  }
+  // The source stops, while traffic in the rest of the region continues.
+  const later = trackHistory(retained, incoming.map(r=>({...r,time:now+3600_000})), now+3600_000, focus);
+  const kept = later.filter(r=>r.id===report.id);
+  assert.ok(kept.length>=72 && kept.every(r=>original.has(r)));
+  assert.equal(kept.at(-1).time,now);
+  assert.equal(trackHistory(later, [], now+86400_001, focus).filter(r=>r.id===report.id).length,0);
+});
+
 test("a large watchlist cannot starve the rest of the scan", () => {
   const watchIds = Array.from({length:700}, (_, i) => String(i));
   let history = [];

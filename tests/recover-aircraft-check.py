@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 
 from playwright.sync_api import expect, sync_playwright
-from browser_helpers import BASE, OUTPUT, by_button, launch, new_page
+from browser_helpers import BASE, OUTPUT, by_button, launch, new_page, wait_for_globe
 
 data = json.loads((Path(__file__).parent / "fixtures/recover-aircraft.json").read_text())
 engine = os.getenv("TW_ENGINE", "chromium")
@@ -279,6 +279,7 @@ def list_search():
     assert page.evaluate("[scans, searches]") == [[[40.7,-74]], ["SWA1105","SWA1105"]]
     page.set_viewport_size({"width":1280,"height":860})
     panel = page.get_by_role("region", name="Flights controls")
+    wait_for_globe(page, 120000)
     expect(match).to_be_in_viewport()
     box = panel.bounding_box()
     assert box and box["y"] + box["height"] < 680, box

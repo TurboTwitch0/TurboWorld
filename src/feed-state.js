@@ -16,13 +16,15 @@ export function nextFeedAttempt({ started, finished, interval, failures, retryAf
 /** A suspended tab can hold a successful response for hours. Show its age
  * on the first frame after resuming, even while the next fetch is running.
  * Allow a cached response to reach the next poll, plus slow network time.
- * @param {{updatedAt?:string, stale?:boolean, status:string}} feed
+ * @param {unknown} feed Local reports can be missing or have different schemas.
  * @param {number} period
  * @param {number} now
  */
 export function missedRefresh(feed, period, now) {
-  if (feed.stale || feed.status === 'unavailable') return false;
-  const stamp = Date.parse(feed.updatedAt || '');
+  if (!feed || typeof feed !== 'object' || !('updatedAt' in feed) ||
+      ('stale' in feed && feed.stale) || ('status' in feed && feed.status === 'unavailable')) return false;
+  const stamp = typeof feed.updatedAt === 'number' ? feed.updatedAt :
+    typeof feed.updatedAt === 'string' ? Date.parse(feed.updatedAt) : NaN;
   return Number.isFinite(stamp) && now - stamp > 2 * period + 10_000;
 }
 

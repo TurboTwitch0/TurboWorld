@@ -144,7 +144,10 @@ export function frameFreeView(viewer: Cesium.Viewer, lon: number, lat: number, a
     const duration = !last && !reduced.matches ? 0.95 : 0;
     const above = camera.positionCartographic.height - altitude;
     const height = last && above >= 30 && above < 15_000 ? above : 9000;
-    const scale = 2 * height * Math.tan((camera.frustum.fovy ?? Math.PI / 3) / 2) / f.height;
+    // ResizeObserver can run before Cesium updates the aspect ratio.
+    // A portrait fovy applied to a landscape canvas can push the target
+    // all the way to the edge. Cesium's fov is for the longer dimension.
+    const scale = 2 * height * Math.tan((camera.frustum.fov ?? Math.PI / 3) / 2) / Math.max(f.width, f.height);
     const east = (f.width - f.left - f.right) * scale / 2;
     const north = (f.top + f.bottom - f.height) * scale / 2;
     const destination = Cesium.Matrix4.multiplyByPoint(transform,

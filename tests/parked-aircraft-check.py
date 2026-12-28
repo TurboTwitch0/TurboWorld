@@ -56,7 +56,9 @@ def inspect(name, expected_height):
         return box.width >= 44 && box.height >= 44 &&
           b.contains(document.elementFromPoint(box.left + box.width/2, box.top + box.height/2));
       });
-      return {view:JSON.parse(data.view), p, clear, controls, x, y, regions:regions.slice()};
+      const sheet = document.querySelector('.cinema-flight-hud').getBoundingClientRect();
+      const landscapeCentre = innerHeight <= 500 && innerWidth >= 540 ? (r.left + sheet.left) / 2 : null;
+      return {view:JSON.parse(data.view), p, clear, controls, x, y, landscapeCentre, regions:regions.slice()};
     }""")
     results["views"][name] = state
     file = folder / (name + ".png")
@@ -74,6 +76,8 @@ def inspect(name, expected_height):
                if r>160 and g>140 and r-b>38 and g-b>25)
     state["goldPixels"] = gold
     assert gold > 75, state
+    if state["landscapeCentre"] is not None:
+        assert abs(state["x"] - state["landscapeCentre"]) < 3, state
     print("PASS", name, "marker", x, y, "gold pixels", gold, flush=True)
     return state
 
@@ -106,7 +110,7 @@ def run():
     expect(hud).to_be_visible()
     phone = inspect("phone", 9000)
     zoom(phone, "in", "phone-zoom", 4000)
-    for width, height in [(390,844), (320,568), (844,390)]:
+    for width, height in [(390,844), (320,568), (844,390), (740,360)]:
         page.set_viewport_size({"width":width, "height":height})
         inspect(str(width), 4000)
         hud.locator("summary").click()

@@ -72,14 +72,18 @@ def enter(block_model):
         flights.tap()
     # The deliberate 503 targets the twinjet GLB. Do not choose a type
     # whose own model would bypass the outage.
-    row = page.locator(".cinema-flight-row-select").filter(has_text=re.compile(
-        r"\b(?:B73[5789]|B3[89]M|A31[89]|A32[01]|A2[01]N|E75[LS]|BCS[13])\b"
-    )).filter(has_text=re.compile(r"[2-4]\d,\d\d\d ft")).first
+    # The button's textContent joins the callsign directly to the type
+    # (e.g. UAL2033A21N). Match the actual type and altitude field.
+    type_and_altitude = page.locator("small",has_text=re.compile(
+        r"^(?:B73[5789]|B3[89]M|A31[89]|A32[01]|A2[01]N|E75[LS]|BCS[13]) · [2-4]\d,\d\d\d ft$"
+    ))
+    row = page.locator(".cinema-flight-row-select").filter(has=type_and_altitude).first
     expect(row).to_be_visible(timeout=45000)
     with page.expect_response("**/models/turboworld-aircraft.glb", timeout=45000) as response:
         row.tap()
     assert response.value.status == (503 if block_model else 200)
     expect(globe).to_have_attribute("data-camera-mode", "follow", timeout=30000)
+    expect(globe).to_have_attribute("data-selected-airframe", "plane", timeout=30000)
     expect(globe).to_have_attribute("data-selected-visual", "symbol" if block_model else "model", timeout=40000)
     identity = json.loads(globe.get_attribute("data-motion-sample"))["id"]
     exposure()

@@ -120,6 +120,16 @@ test('an idle snapshot is visibly held until the next refresh, independently of 
   assert.equal(missedRefresh({...observed, stale:true}, 8_000, fetched + 135_000), false);
 });
 
+test("returning to local readings after sleep checks API age, independently of model or publication dates", () => {
+  const now = Date.UTC(2026, 11, 28, 12);
+  for (const missing of [undefined, {}, {updatedAt:null}, {updatedAt:"invalid"}])
+    assert.equal(missedRefresh(missing, 300_000, now), false);
+  assert.equal(missedRefresh({updatedAt:now-300_000, providerUpdatedAt:"2001-01-01"}, 300_000, now), false);
+  const cached = {updatedAt:new Date(now-12*3600_000).toISOString(), status:"available", cached:true};
+  assert.equal(missedRefresh(cached, 300_000, now), true);
+  assert.equal(missedRefresh(cached, 3600_000, now), true);
+});
+
 test("valid 4-minute BBC snapshots stay available through the next scheduled update", () => {
   const received = Date.parse(observed.updatedAt);
   assert.equal(pollInterval("news"), 300_000);

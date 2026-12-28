@@ -173,6 +173,14 @@ def sample(page, cdp, start, last):
         now = page.evaluate("Date.now()")
         recent = {tuple(row[:4]) for row in received if 2000 <= now-row[4] <= 19*60000}
         assert recent <= positions, (len(recent - positions), "recent reports missing")
+        # The earlier part of a long trip should not disappear when the
+        # aircraft leaves the scan. Inspect real reports, allowing the
+        # oldest end of a ten-minute bucket to have been pruned.
+        if minutes >= 25 and received:
+            assert fixes, "The selected flight disappeared from history"
+            first = min(row[4] for row in received)
+            assert fixes[0]["observedAt"] - first <= 11*60000, "Lost the beginning of the trip"
+            info["earliestOffsetS"] = round((fixes[0]["observedAt"] - first)/1000,1)
     span = (fixes[-1]["observedAt"]-fixes[0]["observedAt"])/1000 if fixes else 0
     info.update(chars=len(stored.encode("utf-16-le"))//2,plainChars=raw_chars,rows=len(data),
                 received=len(seen),stored=len(fixes),span=round(span,1))

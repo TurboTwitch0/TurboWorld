@@ -537,8 +537,10 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               ),
             )
           : 4096;
-        applyQuality.current = () => {
+        let qualityPending = false;
+        const syncQuality = () => {
           if (rendererStopped || !host.current || viewer.isDestroyed()) return;
+          qualityPending = false;
           const { quality = "auto", mode } = latest.current;
           const effective = effectiveGlobeQuality(quality, mode, cameraMoving);
           setTerrainQuality?.(quality);
@@ -576,7 +578,16 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           host.current.dataset.effectiveQuality = effective;
           viewer.scene.requestRender();
         };
-        applyQuality.current();
+        // Assigning a canvas dimension clears its WebGL drawing buffer.
+        // A timer, React effect or ResizeObserver can run between frames.
+        // Coalesce those updates and apply them on Cesium's next clock
+        // tick so a draw follows the resize before the browser paints.
+        applyQuality.current = () => {
+          if (rendererStopped || disposed || viewer.isDestroyed()) return;
+          qualityPending = true;
+          viewer.scene.requestRender();
+        };
+        syncQuality();
         viewer.targetFrameRate = softwareRenderer ? 15 : 30;
         viewer.scene.globe.baseColor =
           Cesium.Color.fromCssColorString("#10212c");
@@ -1106,6 +1117,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         // camera use the same clock, without a second render loop or timers.
         updateMotion = () => {
           if (document.hidden || viewer.isDestroyed()) return;
+          if (qualityPending) syncQuality();
           navigation.current?.tick();
           // Reports use UTC. Renderer intervals must keep advancing across
           // device clock corrections and while reviewing a fixed timestamp.
@@ -1379,7 +1391,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           }
           sizeChanged = false;
           if (changed || renderModelChanges) viewer.scene.requestRender();
-          if (host.current && elapsed - lastTickDiagnostic >= 500) {
+          if (host.current && (selectionChanged || modeChanged || elapsed - lastTickDiagnostic >= 500)) {
             lastTickDiagnostic = elapsed;
             const { dataset } = host.current;
             dataset.renderCount = String(renderCount);

@@ -18,6 +18,8 @@ from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--minutes", type=int, default=10)
 parser.add_argument("--camera", default="caltrans-3-209")
+parser.add_argument("--native", action="store_true",
+    help="Require a native HLS decoder and disable MediaSource in this test tab")
 args = parser.parse_args()
 engine = os.getenv("TW_ENGINE","chromium")
 if not 1 <= args.minutes <= 120 or urlsplit(BASE).hostname not in ("localhost","127.0.0.1","terminal.local"):
@@ -27,6 +29,7 @@ if not re.fullmatch("caltrans-[0-9]+-[0-9]+|live-wlng-studio", args.camera):
 out = OUTPUT/("stream-endurance-"+engine)
 out.mkdir(parents=True,exist_ok=True)
 report = {"camera":args.camera, "minutes":args.minutes, "started":datetime.now(timezone.utc).isoformat(),
+          "nativeOnly":args.native, "hlsChunks":0,
           "engine":engine, "errors":[], "samples":[], "responses":{}, "transitions":[]}
 
 start = """(id => {
@@ -95,7 +98,10 @@ probe = """el => {
 
 def response(r):
     # Record only counts. No media URLs, tokens or video are stored here.
-    origin = urlsplit(r.url).hostname
+    url = urlsplit(r.url)
+    origin = url.hostname
+    if re.search(r"/assets/hls-[\w-]+\.js$",url.path):
+        report["hlsChunks"] += 1
     if origin and (origin.endswith(".dot.ca.gov") or origin.endswith(".serverroom.net")):
         key = f"{origin} {r.status}"
         stats = report["responses"]
@@ -104,9 +110,17 @@ def response(r):
 
 def check(page):
     cdp = page.context.new_cdp_session(page) if engine=="chromium" else None
+    if args.native:
+        page.add_init_script("delete window.MediaSource; delete window.ManagedMediaSource;")
     page.add_init_script(start)
     page.on("response", response)
     page.goto(BASE,wait_until="domcontentloaded")
+    if args.native:
+        assert page.evaluate("""() => {
+          const v=document.createElement('video');
+          return !('MediaSource' in window || 'ManagedMediaSource' in window) &&
+            !!(v.canPlayType('application/vnd.apple.mpegurl') || v.canPlayType('application/x-mpegURL'));
+        }"""), "Native HLS unavailable"
     dialog = extension(page,"Camera wall")
     tile = dialog.locator(".tw-camera-player")
     expect(tile).to_have_attribute("data-camera-id", args.camera, timeout=55000)
@@ -144,6 +158,9 @@ def check(page):
     page.wait_for_timeout(8000)
     assert sum(report["responses"].values())==report["requestsAtClose"], "Requests persisted after close"
     assert not report["errors"], report["errors"]
+    if args.native:
+        assert report["hlsChunks"] == 0, "HLS.js loaded during native playback"
+        assert all(row["transport"] == "native" for row in report["samples"])
     for row in report["samples"]:
         assert row["label"]=="Live HLS" and row["playing"] and row.get("width") and row.get("displayed"), row
     for first,last in zip(report["samples"],report["samples"][1:]):

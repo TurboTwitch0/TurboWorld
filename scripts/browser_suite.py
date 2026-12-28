@@ -37,10 +37,11 @@ GROUPS = {
                 rotorcraft-check rotorcraft-check:webkit airframes-check airframes-check:webkit
                 air-data-check air-data-check:webkit
                 parked-aircraft-check parked-aircraft-check:webkit
-                globe-navigation-check globe-navigation-check:webkit
+                globe-navigation-check globe-navigation-check:webkit globe-resize-check globe-resize-check:webkit
                 tracking-visual-check director-edit-record-check""",
     "recovery": """graphics-recovery-check startup-recovery-check visibility-polling-check flight-cadence-check
                  feed-lifecycle-check feed-lifecycle-3d-check offline-recovery-check offline-recovery-check:webkit
+                 report-resume-check report-resume-check:webkit
                  screen-awake-check screen-awake-check:webkit""",
     "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check
                  responsive-layout-check:webkit search-viewport-check search-viewport-check:webkit

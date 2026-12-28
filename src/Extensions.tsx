@@ -115,7 +115,7 @@ const titles: Record<ExtensionMode, { title: string; description: string }> = {
   history: {
     title: "Observation history",
     description:
-      "Explore aircraft and ISS positions received by this browser. Up to 5,000 reports from the last 24 hours.",
+      "Up to 5,000 aircraft and ISS reports from the last 24 hours. Busy scans keep fewer older positions.",
   },
   export: {
     title: "Import and export",

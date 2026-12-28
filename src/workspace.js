@@ -214,23 +214,35 @@ export function receivedTime(row) {
 
 // A 600-aircraft scan fills the whole log in roughly one minute. Retain
 // the points used by the selected trail and some of the watched tracks
-// before dropping older background rows. Always leave at least 4,000
-// slots for the newest reports, even with a very large watchlist.
+// before dropping older background rows. Keep at least 4,000 slots for
+// the newest reports, even with a very large watchlist.
 function boundHistory(rows, now, { selectedId, watchIds = [] }) {
   if (rows.length <= MAX_RECORDS) return rows;
   const saved = new Set(watchIds);
   const priority = new Set();
+  const older = new Map();
   let selected = 0, station = 0, watched = 0;
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i];
-    if (receivedTime(row) < now - 20 * 60_000) break;
-    if (row.kind === 'iss' && station < 240) {
-      station++;
-    } else if (row.kind === 'flights' && row.id === selectedId && selected < 240) {
-      selected++;
-    } else if (row.kind === 'flights' && watched < 520 && saved.has(row.id)) {
-      watched++;
-    } else continue;
+    const iss = row.kind === 'iss' && station < 240;
+    const active = row.kind === 'flights' && row.id === selectedId && selected < 240;
+    if (!iss && !active && !(row.kind === 'flights' && watched < 520 && saved.has(row.id))) continue;
+    // Preserve the full 20-minute trail first. Use spare priority slots
+    // for actual earlier reports instead of losing a whole trip after a
+    // coverage gap. Anchor buckets to UTC so pruning is stable on repeat
+    // scans. Never invent a midpoint, average a position or change a time.
+    const time = receivedTime(row);
+    const age = now - time;
+    if (age > 20 * 60_000) {
+      const step = age > 60 * 60_000 ? 600_000 : 120_000;
+      const id = row.kind + ':' + row.id;
+      const later = older.get(id);
+      if (later !== undefined && Math.floor(later / step) === Math.floor(time / step)) continue;
+      older.set(id, time);
+    }
+    if (iss) station++;
+    else if (active) selected++;
+    else watched++;
     priority.add(i);
   }
   let remove = rows.length - MAX_RECORDS;

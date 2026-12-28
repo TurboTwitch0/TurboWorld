@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FeedResult } from "./types";
 import { requestFeed } from "./feedRequest.js";
-import { olderSnapshot, retryDelayMs } from "./feed-state.js";
+import { missedRefresh, olderSnapshot, retryDelayMs } from "./feed-state.js";
 import { isOnline, useOnline } from "./useOnline";
 
 export type Report<T = FeedResult> = {
@@ -12,6 +12,7 @@ export type Report<T = FeedResult> = {
   refresh: () => void;
 };
 type State<T> = Omit<Report<T>, "refresh"> & { address: string };
+const waiting = "Waiting for a recent report.";
 
 /** An address owns its last good result. Switching locations hides it even
  * before effects run. Retry timers start after completion, never in parallel. */
@@ -93,8 +94,10 @@ export function useReport<T = FeedResult>(
         lastGood.current = { key, result };
         failures = 0;
         cooldowns.current.delete(key);
-        if (result.partial || result.warnings?.length) delay = Math.min(interval, 60_000);
-        setState({ address: key, loading: false, data: result });
+        const overdue = missedRefresh(result, interval, Date.now());
+        if (result.partial || result.warnings?.length || overdue)
+          delay = Math.min(interval, 60_000);
+        setState({ address: key, loading: false, data: result, error: overdue ? waiting : undefined });
       } catch (error) {
         if (disposed || request.signal.aborted) return;
         delay = Math.max(Math.min(interval, 15_000 * 2 ** Math.min(failures++, 5)),
@@ -158,8 +161,12 @@ export function useReport<T = FeedResult>(
     error: "Offline. Waiting for a connection.",
   };
   if (!state || state.address !== address) return { loading: !!address, refresh };
+  // An old cached response can still be HTTP 200 after a long sleep.
+  // Compare the API fetch timestamp, not model hours or publication years.
+  // Keep the readings visible and held throughout the replacement request.
   const error = state.retryAt
-    ? `${state.error} Retry available at ${new Date(state.retryAt).toLocaleTimeString()}.` : state.error;
+    ? `${state.error} Retry available at ${new Date(state.retryAt).toLocaleTimeString()}.`
+    : state.error ?? (missedRefresh(state.data, interval, Date.now()) ? waiting : undefined);
   return { ...state, error, refresh };
 }
 
