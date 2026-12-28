@@ -24,6 +24,7 @@ GROUPS = {
     "atlas": """atlas-tiles-check atlas-tiles-check:webkit atlas-label-zoom-check:webkit
                 flight-navigation-check flight-navigation-check:webkit route-refresh-check route-refresh-check:webkit
                 flight-state-check flight-state-check:webkit scan-continuity-check scan-continuity-check:webkit
+                recover-aircraft-check recover-aircraft-check:webkit
                 workspace-actions-check
                 workspace-actions-check:webkit observation-history-check observation-history-check:webkit
                 history-storage-check history-storage-check:webkit

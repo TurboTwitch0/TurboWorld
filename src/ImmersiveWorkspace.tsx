@@ -1,4 +1,5 @@
 import { newestSelection } from "./feed-state.js";
+import FindAircraft from "./FindAircraft";
 import { subscribeVisibleTime } from "./useVisibleTime";
 import { resultNavigation } from "./resultNavigation";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -550,9 +551,14 @@ export default function ImmersiveWorkspace({
   }, [selectedId, mode, playing]);
   useEffect(() => {
     if (mode === "orbit") return;
-    if (!canTrack) setMode("orbit");
-    else if (mode === "cockpit" && !canOrient) setMode("follow");
-  }, [mode, canTrack, canOrient]);
+    if (!canTrack) {
+      // Dropping Follow can leave the marker offscreen after rotation.
+      // Cockpit can leave it at the camera origin. Frame the last actual
+      // position once, using the same interruptible view as a ground report.
+      if (selected) setFreeTarget({ id:selected.id, lon:selected.lon, lat:selected.lat });
+      setMode("orbit");
+    } else if (mode === "cockpit" && !canOrient) setMode("follow");
+  }, [mode, canTrack, canOrient, selected]);
   useEffect(() => {
     // Reading an unsupported or damaged legacy sequence must not erase it.
     if (lastSavedShots.current === shots) return;
@@ -635,8 +641,8 @@ export default function ImmersiveWorkspace({
   function chooseLookupFlight(flight: Observation) {
     cancelAutomaticScan();
     onRegion({
-      lat: Number(flight.lat.toFixed(4)),
-      lon: Number(flight.lon.toFixed(4)),
+      lat: Number(flight.lat.toFixed(3)),
+      lon: Number(flight.lon.toFixed(3)),
       name: `${flight.title} report area`,
     });
     chooseFlight(flight);
@@ -1852,6 +1858,12 @@ export default function ImmersiveWorkspace({
               : reportAge > 60 ? "Stale report" : reportAge >= 15 ? "Position held" : "Recent source report"}
             {reportAge !== null && ` · ${reportAge}s ago`}
           </small>
+          {retained && !paused && !routeView && reportAge !== null && (
+            <FindAircraft key={`find-${selected.id}`} held={selected} onView={report => {
+              chooseLookupFlight(report);
+              flightClose.current?.focus({ preventScroll:true });
+            }} />
+          )}
           <ImmersiveFlightDetails
             key={selected.id}
             aircraft={selected}

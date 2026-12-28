@@ -12,6 +12,17 @@ export function nativeHlsFirst({mse, managed, platform, userAgent, touchPoints})
   return managed || (/Safari\//.test(userAgent) && !/Chrome|Chromium|Edg|OPR/.test(userAgent));
 }
 
+/** Some native live windows expose a finite duration at the playhead. A
+ * play() at that precise end implicitly seeks to zero, which can block the
+ * GStreamer demuxer. Reopen a confirmed stream only when resuming it.
+ * @param {Pick<HTMLVideoElement,"paused"|"duration"|"currentTime">} video
+ */
+export function atNativeLiveEnd(video) {
+  const { paused, duration, currentTime } = video;
+  return paused && Number.isFinite(duration) && duration > 0 &&
+    currentTime > 0 && Math.abs(duration - currentTime) < 0.75;
+}
+
 /**
  * Call only after both playback time and decoded frames have advanced.
  * Keep one detector per source and playback attempt.

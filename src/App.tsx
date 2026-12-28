@@ -2610,6 +2610,14 @@ export default function App() {
                   onReview={inspectHistory}
                   routeLookup={routeLookup}
                   onRecenter={() => setFocusTarget({ item: selected, zoom: Math.max(8, position.zoom) })}
+                  onFindAircraft={selected.kind === "flights" && online && !paused &&
+                    !selectionAvailable && !routeView ? (report) => {
+                      const area = { lat:Number(report.lat.toFixed(3)), lon:Number(report.lon.toFixed(3)),
+                        name:`${report.title} report area` };
+                      select(report);
+                      setFlightCenter(area);
+                      void refresh(false, area);
+                    } : undefined}
                   viewingRoute={Boolean(routeView)}
                   onViewRoute={() => {
                     if (routeView) returnToAircraft(selected);

@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import json
 import os
 import re
+import time
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -13,6 +14,7 @@ engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("direct-recovery-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors, playlists = [], []
+limited = []
 
 
 def road(number, name, lat):
@@ -39,6 +41,11 @@ def intercept(route):
         })
     if url.hostname == "wzmedia.dot.ca.gov":
         playlists.append(url.path)
+        if limited:
+            limited.append(time.monotonic())
+            if len(limited) == 2:
+                return route.fulfill(status=503, headers={"Access-Control-Allow-Origin":"*",
+                    "Access-Control-Expose-Headers":"Retry-After","Retry-After":"6"})
         return route.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"})
     if url.hostname == "cwwp2.dot.ca.gov":
         if url.path.endswith("/1001.jpg"):
@@ -90,6 +97,8 @@ with sync_playwright() as p:
         expect(player).to_have_attribute("data-camera-id", "caltrans-3-1")
         expect(player.get_by_role("status")).to_have_text("Snapshot", timeout=35000)
         expect(player.locator("img")).to_be_visible()
+        expect(player.locator(".tw-camera-source-switch")).to_contain_text("Snapshot fallback")
+        expect(player.locator(".tw-camera-playback-message")).to_contain_text("not serving this stream")
         expect(by_button(player, "Try video stream")).to_be_enabled()
         button = preview.get_by_role("button", name=re.compile("Try another camera.*Next junction"))
         expect(button).to_be_visible()
@@ -116,6 +125,52 @@ with sync_playwright() as p:
         assert before == saved()
         assert not errors, errors
         print("PASS explicit replacement, identity, focus, page history and unchanged saved wall", engine)
+        page.close()
+        page = new_page(browser, 390, 844, "atlas", errors)
+        page.route("**/*", intercept)
+        page.add_init_script("""localStorage.setItem('turboworld.wallIds', JSON.stringify(['caltrans-3-209']))""")
+        playlists.clear()
+        page.goto(BASE, wait_until="domcontentloaded")
+        dialog = extension(page,"Camera wall")
+        player = dialog.locator(".tw-camera-player")
+        expect(player).to_have_attribute("data-camera-id","caltrans-3-209")
+        expect(player.get_by_role("status")).to_have_text("Snapshot")
+        expect(player.locator(".tw-camera-source-switch")).to_contain_text("Opens as a snapshot")
+        # The fixture has no Last-Modified. A missing provider timestamp is
+        # useful information and must not turn into a playback error.
+        expect(player).to_contain_text("Provider frame time unavailable.")
+        expect(player.locator(".tw-camera-playback-message")).to_have_count(0)
+        expect(player).not_to_contain_text("Video unavailable")
+        expect(player).not_to_contain_text("fallback")
+        assert not playlists, playlists
+        by_button(player,"Try video stream").click()
+        expect(player.locator(".tw-camera-source-switch")).to_contain_text("Snapshot fallback",timeout=35000)
+        expect(player.get_by_role("status")).to_have_text("Snapshot")
+        assert playlists and all("/test_209.stream/" in path for path in playlists), playlists
+        assert not errors, errors
+        print("PASS a default still is distinct from an operator playlist failure", engine)
+        for cancel in [False,True]:
+            limited[:] = [time.monotonic()]
+            by_button(player,"Try video stream").click()
+            stop = by_button(player,"Cancel retry")
+            expect(stop).to_be_visible(timeout=20000)
+            expect(player.get_by_role("status")).to_have_text("Snapshot")
+            expect(player.locator("img")).to_be_visible()
+            expect(player.locator(".tw-camera-playback-message")).to_contain_text("Retrying after")
+            assert len(limited)==2
+            page.screenshot(path=out/("cancel.png" if cancel else "waiting.png"),scale="css")
+            if cancel:
+                stop.click()
+                expect(player).to_contain_text("Snapshot selected")
+                expect(by_button(player,"Try video stream")).to_be_disabled()
+                expect(by_button(player,"Try video stream")).to_be_enabled(timeout=12000)
+                assert len(limited)==2
+            else:
+                expect(player.locator(".tw-camera-playback-message")).to_contain_text("not serving this stream",timeout=23000)
+                assert len(limited)==3 and limited[2]-limited[1]>=5.95, limited
+            expect(player.get_by_role("status")).to_have_text("Snapshot")
+            assert not errors, errors
+        print("PASS the same road snapshot remains visible during a 503, cancellation blocks restart", engine)
     finally:
         page.screenshot(path=out/"last.png")
         browser.close()

@@ -1,0 +1,25 @@
+.find-aircraft {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 5px;
+}
+.flight-detail .find-aircraft button, .cinema-flight-hud .find-aircraft button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #bcf7ee;
+  background: #123738;
+  border: 1px solid #36726e;
+  border-radius: 6px;
+}
+.find-aircraft button:hover:not(:disabled) { border-color: #79e9d4 }
+.find-aircraft [role=status] { color: #cfdfed; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; flex: 1 0 94px }
+.find-aircraft [role=status]:empty { display: none }

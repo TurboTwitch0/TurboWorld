@@ -15,7 +15,10 @@ from browser_helpers import BASE, OUTPUT, launch, new_page, by_button
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--minutes", type=int, default=25)
-minutes = parser.parse_args().minutes
+parser.add_argument("--westbound", action="store_true",
+                    help="Choose a westbound high-altitude report for longer overland coverage checks")
+args = parser.parse_args()
+minutes = args.minutes
 if minutes < 2 or minutes > 180 or urlsplit(BASE).hostname not in ("localhost","127.0.0.1","terminal.local"):
     parser.error("Use a local TurboWorld preview and a duration of 2 to 180 minutes")
 out = OUTPUT / "track-endurance"
@@ -25,7 +28,7 @@ result = {"started":datetime.now(timezone.utc).isoformat(),"minutes":minutes,"sa
 # Observe an unmodified fetch response. Keep only the chosen flight after
 # selection. No fixture, generated report, app clock change or request retry.
 probe = """(() => {
-  const p=window.probe={points:[], scans:0, created:0, stopped:0, writes:0, longestWriteMs:0,
+  const p=window.probe={points:[], areas:[], scans:0, created:0, stopped:0, writes:0, longestWriteMs:0,
                         writeMs:[], postMs:[], blockMs:[], sendWorkMs:[]};
   const fetch=window.fetch;
   window.fetch=async function(input,options){
@@ -36,6 +39,10 @@ probe = """(() => {
         p.scans++;
         if(data.status!=='live' || data.stale) return;
         if(!p.id) p.initial=data.items;
+        const last=p.areas.at(-1);
+        if (data.center && (!last || last.lat!==data.center.lat || last.lon!==data.center.lon))
+          p.areas.push({lat:data.center.lat, lon:data.center.lon, scan:p.scans,
+            confirmed:!p.id || data.items.some(item=>item.id===p.id)});
         for(const item of data.items)
           if(!p.id || item.id===p.id) p.points.push([item.id,item.time,item.lat,item.lon,Date.now()]);
       }).catch(()=>p.unreadable=true);
@@ -103,6 +110,15 @@ def choose(items):
         track = info.get("track")
         if not isinstance(track, (float,int)):
             continue
+        if args.westbound:
+            # Prefer a straight, high westbound crossing. No destination,
+            # route or future position is assumed by the check.
+            if not 215 <= track <= 315 or height < 28000 or info["speed"] < 330:
+                continue
+            score = (abs(265-track)*4 + max(0,36000-height)/300
+                     + abs(info.get("verticalRate") or 0)*.06 + abs(lon)*4)
+            ranked.append((score,item))
+            continue
         # Prefer aircraft heading into the region.
         angle = math.radians(track)
         north, east = lat*60, lon*45
@@ -140,6 +156,7 @@ def sample(page, cdp, start, last):
     assert 0 < len(data) <= 5000 and all(row["positionStatus"]=="observed" for row in data)
     fixes = [row for row in data if row["id"]==result["aircraft"]]
     received = page.evaluate("probe.points")
+    result["areas"] = page.evaluate("probe.areas")
     seen = {tuple(row[:4]) for row in received}
     positions = {(row["id"],row["time"],row["lat"],row["lon"]) for row in fixes}
     assert positions <= seen, "Saved a position absent from the provider responses"
@@ -172,7 +189,8 @@ def run(browser):
                            timeout=60000)
     items = page.evaluate("probe.initial")
     flight = choose(items)
-    result.update(aircraft=flight["id"],callsign=flight["title"],source=flight["source"],initialCount=len(items))
+    result.update(aircraft=flight["id"],callsign=flight["title"],source=flight["source"],
+                  initialCount=len(items),westbound=args.westbound)
     page.evaluate("""id=>{probe.id=id;delete probe.initial;probe.points=probe.points.filter(row=>row[0]===id)}""",
                   flight["id"])
     page.get_by_label("Search this feed",exact=True).fill(flight["title"])
@@ -186,7 +204,7 @@ def run(browser):
     for minute in range(1,minutes+1):
         page.wait_for_timeout(max(1,(start+60*minute-time.monotonic())*1000))
         sample(page,cdp,start,minute==minutes)
-        if minute in (1,10,20,minutes):
+        if minute in (1,10,20,minutes) or minute%30==0:
             page.screenshot(path=out/f"minute-{minute}.png",scale="css")
         (out/"report.json").write_text(json.dumps(result,indent=2))
     samples = result["samples"]

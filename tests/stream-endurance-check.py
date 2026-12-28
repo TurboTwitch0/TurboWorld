@@ -1,0 +1,134 @@
+"""Opt-in duration check of one public HLS camera on a local production preview.
+
+Use a single low-bandwidth Caltrans stream by default. A fallback image,
+clock alone or a live manifest cannot pass this check. The browser fetches
+the California camera catalogue, map tiles, actual media and local app assets.
+"""
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+import re
+import time
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--minutes", type=int, default=10)
+parser.add_argument("--camera", default="caltrans-3-209")
+args = parser.parse_args()
+engine = os.getenv("TW_ENGINE","chromium")
+if not 1 <= args.minutes <= 120 or urlsplit(BASE).hostname not in ("localhost","127.0.0.1","terminal.local"):
+    parser.error("Choose 1–120 minutes on a local preview")
+if not re.fullmatch("caltrans-[0-9]+-[0-9]+|live-wlng-studio", args.camera):
+    parser.error("Use a public Caltrans camera ID or live-wlng-studio")
+out = OUTPUT/("stream-endurance-"+engine)
+out.mkdir(parents=True,exist_ok=True)
+report = {"camera":args.camera, "minutes":args.minutes, "started":datetime.now(timezone.utc).isoformat(),
+          "engine":engine, "errors":[], "samples":[], "responses":{}, "transitions":[]}
+
+start = """(id => {
+  localStorage.setItem("turboworld.wallIds", JSON.stringify([id]));
+  localStorage.setItem("turboworld.wallLayout", '"grid"');
+  const fetch = window.fetch;
+  window.fetch = function(input, options) {
+    const url = new URL(input instanceof Request ? input.url : input, location.href);
+    if (url.origin===location.origin && url.pathname.startsWith('/api/') &&
+        !(id.startsWith('caltrans-') && url.searchParams.get('region')==='california' &&
+          url.searchParams.get('kind')==='cameras'))
+      return Promise.resolve(Response.json({status:"unavailable",items:[],source:"Other feeds disabled for test",
+        updatedAt:new Date().toISOString()}));
+    return fetch.apply(this,arguments);
+  };
+  window.mediaChanges=[];
+  for(const event of ["loadstart","playing","waiting","stalled","error","pause","ended"]) {
+    document.addEventListener(event,e=>{
+      if (e.target instanceof HTMLVideoElement)
+        mediaChanges.push([event,Math.round(performance.now()/100)/10]);
+    },true);
+  }
+})(%s)""" % json.dumps(args.camera)
+
+probe = """el => {
+  const v=el.querySelector("video"), q=v?.getVideoPlaybackQuality?.();
+  const span=r=>r?.length ? r.end(r.length-1)-r.start(0) : 0;
+  return {label:el.querySelector('[role=status]')?.textContent,
+    playing:!!v && !v.paused && !v.seeking && v.readyState>=2, t:v?.currentTime,
+    width:v?.videoWidth, height:v?.videoHeight, displayed:q && q.totalVideoFrames-q.droppedVideoFrames,
+    dropped:q?.droppedVideoFrames, bufferSeconds:Math.round(span(v?.buffered)*10)/10,
+    transport:!v?.currentSrc ? null : v.currentSrc.startsWith("blob:") ? "MediaSource" : "native"};
+}"""
+
+
+def response(r):
+    # Record only counts. No media URLs, tokens or video are stored here.
+    origin = urlsplit(r.url).hostname
+    if origin and (origin.endswith(".dot.ca.gov") or origin.endswith(".serverroom.net")):
+        key = f"{origin} {r.status}"
+        stats = report["responses"]
+        stats[key] = stats.get(key,0)+1
+
+
+def check(page):
+    cdp = page.context.new_cdp_session(page) if engine=="chromium" else None
+    page.add_init_script(start)
+    page.on("response", response)
+    page.goto(BASE,wait_until="domcontentloaded")
+    dialog = extension(page,"Camera wall")
+    tile = dialog.locator(".tw-camera-player")
+    expect(tile).to_have_attribute("data-camera-id", args.camera, timeout=55000)
+    # Saved road cameras with unverified playback default to stills. Select
+    # video explicitly as a user would, without changing the saved wall.
+    if args.camera.startswith("caltrans-") and by_button(tile,"Try video stream").count():
+        by_button(tile,"Try video stream").click()
+    by_button(dialog,"Fit grid").click()
+    expect(tile.locator("[role=status]")).to_have_text("Live HLS",timeout=60000)
+    assert page.locator("video").count()==1
+    t0 = time.monotonic()
+    for i in range(args.minutes*2+1):
+        page.wait_for_timeout(max(1,(t0+30*i-time.monotonic())*1000))
+        row = tile.evaluate(probe)
+        row["seconds"] = round(time.monotonic()-t0,1)
+        if cdp:
+            cdp.send("HeapProfiler.collectGarbage")
+            row.update(heapMiB=round(cdp.send("Runtime.getHeapUsage")["usedSize"]/1048576,1),
+                       **cdp.send("Memory.getDOMCounters"))
+        report["samples"].append(row)
+        report["transitions"] = page.evaluate("mediaChanges")
+        save()
+        print(row["seconds"],row["label"],row.get("displayed"),"frames,",row["bufferSeconds"],"s buffered",flush=True)
+        if i in (0,args.minutes*2):
+            page.screenshot(path=out/f"sample-{i}.png",scale="css")
+    by_button(dialog,"Edit wall").click()
+    if args.camera.startswith("caltrans-") and tile.locator("video").count():
+        by_button(tile,"Use snapshot instead").click()
+        expect(tile.locator(".tw-camera-source-switch")).to_contain_text("Snapshot selected")
+        expect(tile.locator("[role=status]")).to_have_text("Snapshot",timeout=30000)
+        expect(tile).not_to_contain_text("Video unavailable")
+    by_button(dialog,"Close extensions").click()
+    expect(page.locator("video")).to_have_count(0)
+    report["requestsAtClose"] = sum(report["responses"].values())
+    page.wait_for_timeout(8000)
+    assert sum(report["responses"].values())==report["requestsAtClose"], "Requests persisted after close"
+    assert not report["errors"], report["errors"]
+    for row in report["samples"]:
+        assert row["label"]=="Live HLS" and row["playing"] and row.get("width") and row.get("displayed"), row
+    for first,last in zip(report["samples"],report["samples"][1:]):
+        assert last["displayed"]>first["displayed"] and last["t"]>first["t"], (first,last)
+    print("PASS displayed frames and clock advanced in every sample, no media requests after close")
+
+
+def save():
+    (out/"report.json").write_text(json.dumps(report,indent=2))
+
+
+with sync_playwright() as pw:
+    browser = launch(pw, engine)
+    try:
+        page = new_page(browser,960,680,"atlas",report["errors"])
+        check(page)
+    finally:
+        save()
+        browser.close()

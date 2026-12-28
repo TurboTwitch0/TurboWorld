@@ -15,7 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { exploreItems, matchesFlightFilter } from "./explorer.js";
-import { requestFeed } from "./feedRequest.js";
+import { useAircraftLookup } from "./useAircraftLookup";
+import { currentLookupReport } from "./aircraftLookup.js";
 import FlightSourceStatus from "./FlightSourceStatus";
 import {
   flightRegions,
@@ -156,16 +157,12 @@ export default function ImmersiveFlightPanel({
   const filtersId = useId();
   const {items:places, online, catalog, loading:searchBusy} =
     usePlaceSearch(query,visible && searchMode === "places");
-  const [lookup, setLookup] = useState<FeedResult>();
-  const [lookupBusy, setLookupBusy] = useState(false);
-  const lookupController = useRef<AbortController | undefined>(undefined);
   const searchInput = useRef<HTMLInputElement>(null);
   const savedFilterButton = useRef<HTMLButtonElement>(null);
   const regionSelect = useRef<HTMLSelectElement>(null);
   const terms = query.trim();
   const callsign = terms.toUpperCase();
   const validCallsign = /^[A-Za-z0-9]{2,8}$/.test(terms);
-  useEffect(() => () => lookupController.current?.abort(), []);
   const currentRegion = flightRegions.find(
     (region) =>
       Math.abs(region.lat - area.lat) < 0.01 &&
@@ -191,6 +188,10 @@ export default function ImmersiveFlightPanel({
   }, [callsign, flights, searchMode]);
   const canLookup =
     searchMode === "aircraft" && validCallsign && !exactIds.size;
+  const {
+    result: lookup, search: lookupCallsign, disabled: lookupDisabled,
+    message: lookupMessage, busy: lookupBusy,
+  } = useAircraftLookup(visible && canLookup ? callsign : undefined);
   const now = options.onlyFresh ? freshTime : undefined;
   const matchedFlights = useMemo(() => {
     if (!options.mapMatches && (!visible || searchMode !== "aircraft"))
@@ -294,37 +295,8 @@ export default function ImmersiveFlightPanel({
   }
 
   function updateQuery(value: string) {
-    lookupController.current?.abort();
-    setLookupBusy(false);
-    setLookup(undefined);
     setQuery(value);
     setLimit(pageSize);
-  }
-  async function searchCallsign() {
-    if (!canLookup || lookupBusy) return;
-    const controller = new AbortController();
-    lookupController.current?.abort();
-    lookupController.current = controller;
-    setLookup(undefined);
-    setLookupBusy(true);
-    try {
-      const { result } = await requestFeed(
-        `/api/feed?kind=flightLookup&q=${encodeURIComponent(callsign)}`,
-        { signal: controller.signal },
-      );
-      if (!controller.signal.aborted) setLookup(result);
-    } catch {
-      if (!controller.signal.aborted)
-        setLookup({
-          items: [],
-          status: "unavailable",
-          source: "Public ADS-B",
-          updatedAt: new Date().toISOString(),
-          error: "Could not reach the flight lookup. Try again.",
-        });
-    } finally {
-      if (!controller.signal.aborted) setLookupBusy(false);
-    }
   }
   function goToPlace(place: FlightArea & { title?: string }, closeUp: boolean) {
     onPlace(place, closeUp);
@@ -458,7 +430,7 @@ export default function ImmersiveFlightPanel({
                 onFlight(visibleExactFlights[0]);
               } else if (canLookup && !matchedFlights.length) {
                 event.preventDefault();
-                void searchCallsign();
+                void lookupCallsign();
               }
             }}
           />
@@ -504,20 +476,20 @@ export default function ImmersiveFlightPanel({
           <button
             type="button"
             className="cinema-primary"
-            disabled={lookupBusy}
-            onClick={() => void searchCallsign()}
+            disabled={lookupDisabled}
+            onClick={() => void lookupCallsign()}
           >
             <Search size={16} />{" "}
             {lookupBusy
               ? `Looking up ${callsign}…`
               : `Look up callsign ${callsign}`}
           </button>
-          {lookup?.status === "unavailable" && (
+          {lookupMessage && (
             <p className="cinema-notice" role="status">
-              {lookup.error || "Callsign lookup is unavailable. Try again."}
+              {lookupMessage}
             </p>
           )}
-          {lookup?.status === "live" && lookup.items.length === 0 && (
+          {!lookupMessage && lookup && !lookupBusy && lookup.items.length === 0 && (
             <p className="cinema-muted" role="status">
               No aircraft currently reports this callsign in the source’s
               coverage.
@@ -531,7 +503,10 @@ export default function ImmersiveFlightPanel({
                     type="button"
                     className="cinema-flight-row-select"
                     aria-label={`Scan near ${flight.title}`}
-                    onClick={() => onLookupFlight(flight)}
+                    onClick={() => {
+                      if (currentLookupReport(flight, callsign)) onLookupFlight(flight);
+                      else void lookupCallsign();
+                    }}
                   >
                     <LocateFixed size={16} />
                     <span>

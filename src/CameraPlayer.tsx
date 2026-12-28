@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { Camera } from "./types";
 import { captureVideo, directVideoCapture, cameraRecordingAvailable } from "./videoCapture";
-import { nativeHlsFirst, nativeLiveWindow } from "./nativeHls.js";
+import { atNativeLiveEnd, nativeHlsFirst, nativeLiveWindow } from "./nativeHls.js";
 import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
 import { roadPlaylistWindow, studioPlaylistWindow } from "./roadPlaylist.js";
@@ -162,9 +162,12 @@ function DirectCameraPlayer({
   const snapshotLimit = useRef(0);
   const retryFirstImage = useRef(false);
   const [imageFailures, setImageFailures] = useState(0);
-  const [fallbackSnapshot, setFallbackSnapshot] = useState(
-    Boolean(preferSnapshot && camera.details?.snapshotUrl),
+  // A saved road camera can start on a still without an attempted stream.
+  // Keep that choice separate from a failed transport, even after refresh.
+  const [snapshotChoice, setSnapshotChoice] = useState<"default" | "selected" | { error:string } | null>(
+    preferSnapshot && camera.details?.snapshotUrl ? "default" : null,
   );
+  const fallbackSnapshot = !!snapshotChoice;
   const [playbackStatus, setPlaybackStatus] =
     useState<CameraPlaybackStatus>("connecting");
   const shownStatus = !online ? "offline"
@@ -200,6 +203,7 @@ function DirectCameraPlayer({
   const playerRef = useRef<HTMLVideoElement>(null);
   const pictureRef = useRef<HTMLDivElement>(null);
   const recovery = useStreamRetry(String(camera.details?.streamUrl || ""), pictureRef, () => {
+    setSnapshotChoice(null);
     setFailed(false);
     setPlaybackStatus("connecting");
     setPlaybackMessage("Reconnecting to the camera…");
@@ -338,19 +342,17 @@ function DirectCameraPlayer({
     capturedRef.current = null;
   }
 
-  function showSnapshotFallback(
-    reason = "Showing the operator’s snapshot instead of its video stream.",
-  ) {
+  function showSnapshotFallback(reason?: string, keepRetry = false) {
     if (!snapshotFallback) return false;
-    recovery.cancel();
-    setFallbackSnapshot(true);
+    if (!keepRetry) recovery.cancel();
+    setSnapshotChoice(reason ? { error:reason } : "selected");
     setFailed(false);
     setReady(false);
     setPlaybackStatus("connecting");
     setLoadedAt(null);
     setProviderMediaTime(null);
     mediaTimeRequested.current = "";
-    setPlaybackMessage(reason);
+    setPlaybackMessage(reason || "");
     return true;
   }
   useEffect(() => {
@@ -362,7 +364,7 @@ function DirectCameraPlayer({
     retryFirstImage.current = false;
     setImageFailures(0);
     setFailed(false);
-    setFallbackSnapshot(Boolean(preferSnapshot && snapshotFallback));
+    setSnapshotChoice(preferSnapshot && snapshotFallback ? "default" : null);
     setPlaybackStatus("connecting");
     setReady(false);
     setUseCors(true);
@@ -453,7 +455,7 @@ function DirectCameraPlayer({
       temporaryUrl = "";
       setPlaybackStatus("snapshot");
       setLoadedAt(new Date().toISOString());
-      setPlaybackMessage(fallbackSnapshot ? "Video unavailable. Showing a snapshot." : "");
+      setPlaybackMessage(snapshotChoice && typeof snapshotChoice === "object" ? snapshotChoice.error : "");
       if (readHeaders) setProviderMediaTime(modified);
       else updateMediaTime(snapshotUrl);
     };
@@ -627,6 +629,7 @@ function DirectCameraPlayer({
     if (!video || !media || !element || failed) return;
     if (!isOnline() || document.hidden) return whenReady(() => setRetry(n => n + 1));
     if (isHls && recovery.blocked()) {
+      if (roadStream && showSnapshotFallback("Video paused by the operator.", true)) return;
       setFailed(true);
       setPlaybackStatus("unavailable");
       setPlaybackMessage("The camera could not load.");
@@ -673,6 +676,7 @@ function DirectCameraPlayer({
     const counter = videoFrames(player);
     let inView = true;
     let pausedOffscreen = false;
+    let nativeWindowClosed = false;
     const hasNativeLiveWindow = nativeLiveWindow(verifiedContinuous);
     const evidence = !transport || transport === "hls" ? undefined
       : roadStream ? roadPlaylistWindow(media)
@@ -784,6 +788,10 @@ function DirectCameraPlayer({
       if (!finished && hasPlayed) {
         setPlaybackStatus("paused");
         setPlaybackMessage("");
+        // A native player may seek to zero as soon as it becomes visible,
+        // before the observer fires. Release that exhausted window while
+        // the muted tile is still paused. Keep recordings and PiP intact.
+        if (pausedOffscreen && shouldRest()) closeNativeWindow();
       }
     }
     function onWaiting() {
@@ -895,6 +903,10 @@ function DirectCameraPlayer({
             if (recorderRef.current?.state === "recording") stopRecording();
             hls?.stopLoad();
             setReady(false);
+            // The official Caltrans still lives on a separate image host.
+            // Keep the view useful while the stream respects its deadline.
+            // Never poll an arbitrary alternate or start an invisible video.
+            if (roadStream && showSnapshotFallback("The video stream was interrupted.", true)) return;
             setPlaybackStatus("unavailable");
             setPlaybackMessage("The camera stream was interrupted.");
             setFailed(true);
@@ -947,6 +959,14 @@ function DirectCameraPlayer({
       play();
     };
 
+    function closeNativeWindow() {
+      if (nativeWindowClosed || transport === "hls" || !isHls || !liveManifest ||
+          !hasPlayed || recorderRef.current || !atNativeLiveEnd(player)) return;
+      nativeWindowClosed = true;
+      player.removeAttribute("src");
+      player.load();
+      setReady(false);
+    }
     function suspend() {
       if (suspended || finished || recorderRef.current?.state === "recording") return;
       // A browser pause and an intentional pause have different resume rules.
@@ -954,6 +974,7 @@ function DirectCameraPlayer({
       pausedOffscreen = false;
       suspended = true;
       if (!player.paused) player.pause();
+      if (resumePlayback) closeNativeWindow();
       hls?.stopLoad();
       setPlaybackStatus("paused");
     }
@@ -964,6 +985,12 @@ function DirectCameraPlayer({
       hls?.startLoad(-1);
     }
     function resumeVisible() {
+      if (nativeWindowClosed) {
+        finished = true;
+        setPlaybackStatus("connecting");
+        setRetry(value => value + 1);
+        return;
+      }
       // Native HLS can briefly report currentTime 0 while resuming an
       // offscreen tile. A seek into the old range at that point can freeze
       // the decoder. Let the native player resume at its own live edge.
@@ -1234,7 +1261,7 @@ function DirectCameraPlayer({
     recorder.stop();
   }
 
-  const wait = video ? recovery.wait : undefined;
+  const wait = recovery.wait;
   const retryAt = wait ? new Date(wait.until).toISOString().slice(11, 19) + " UTC" : "";
   const waitMessage = wait && (
     wait.auto
@@ -1413,19 +1440,28 @@ function DirectCameraPlayer({
       )}
       {snapshotFallback && (
         <div className="tw-camera-source-switch">
+          {fallbackSnapshot && wait?.auto ? (
+            !failed && <button type="button" onClick={() => {
+              recovery.cancel();
+              setSnapshotChoice("selected");
+              setPlaybackMessage("");
+            }}>Cancel retry</button>
+          ) : (
           <button
             disabled={recording || starting || finishing || (fallbackSnapshot && recovery.wait?.operator)}
             onClick={() => {
               if (fallbackSnapshot) {
                 recovery.reset();
-                setFallbackSnapshot(false);
+                setSnapshotChoice(null);
                 reconnect();
               } else showSnapshotFallback();
             }}
           >
             {fallbackSnapshot ? "Try video stream" : "Use snapshot instead"}
           </button>
-          {fallbackSnapshot && <span>Snapshot fallback</span>}
+          )}
+          {snapshotChoice && <span>{snapshotChoice === "default" ? "Opens as a snapshot" :
+            snapshotChoice === "selected" ? "Snapshot selected" : "Snapshot fallback"}</span>}
         </div>
       )}
       <div className="tw-camera-freshness">
@@ -1460,8 +1496,8 @@ function DirectCameraPlayer({
           {video ? "Waiting for a connection." : snapshot.base === mediaBase
             ? "Showing the last loaded snapshot." : "Waiting for a connection."}
         </span>}
-        {online && !failed && playbackMessage && (
-          <span className="tw-camera-playback-message">{playbackMessage}</span>
+        {online && !failed && (waitMessage || playbackMessage) && (
+          <span className="tw-camera-playback-message">{waitMessage || playbackMessage}</span>
         )}
         {catalogTime && mediaTimeLabel(catalogTime) && (
           <small>

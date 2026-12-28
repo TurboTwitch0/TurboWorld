@@ -1,0 +1,161 @@
+{
+  "provenance": "Four responses from adsb.lol on 28 December 2026 UTC through TurboWorld’s aircraft adapter. Only SWA1105 retained. The second New York scan contained 396 positions and no a5540c. Aircraft times, positions and details are unchanged.",
+  "first": {
+    "source": "adsb.lol community ADS-B network",
+    "status": "live",
+    "updatedAt": "2026-12-28T02:38:11.719Z",
+    "provider": "adsb-lol",
+    "center": {
+      "lat": 40.7,
+      "lon": -74
+    },
+    "providerUpdatedAt": "2026-12-28T02:38:11.000Z",
+    "attribution": "Aircraft data: adsb.lol · https://adsb.lol/",
+    "dataTerms": "Public community ADS-B observations; retain source attribution.",
+    "items": [
+      {
+        "kind": "flights",
+        "title": "SWA1105",
+        "lat": 37.133091,
+        "lon": -76.760639,
+        "description": "N442WN · B737 · 38,000 ft · 382 kt",
+        "time": "2026-12-28T02:38:10.930Z",
+        "url": "https://globe.adsb.lol/?icao=a5540c",
+        "source": "adsb.lol community ADS-B network",
+        "details": {
+          "registration": "N442WN",
+          "callsign": "SWA1105",
+          "aircraftType": "B737",
+          "altitude": 38000,
+          "altitudeSource": "barometric",
+          "speed": 382.3,
+          "heading": 196.25,
+          "headingSource": "track",
+          "track": 196.25,
+          "magneticHeading": null,
+          "verticalRate": 0,
+          "verticalRateSource": "barometric",
+          "squawk": "2455",
+          "emergency": null,
+          "category": "A3",
+          "military": false,
+          "seenSeconds": 0.07,
+          "hex": "a5540c",
+          "provider": "adsb-lol",
+          "attribution": "Aircraft data: adsb.lol · https://adsb.lol/"
+        },
+        "id": "a5540c",
+        "sourceUrl": "https://adsb.lol/"
+      }
+    ]
+  },
+  "missing": {
+    "source": "adsb.lol community ADS-B network",
+    "status": "live",
+    "updatedAt": "2026-12-28T02:39:09.779Z",
+    "provider": "adsb-lol",
+    "center": {
+      "lat": 40.7,
+      "lon": -74
+    },
+    "providerUpdatedAt": "2026-12-28T02:39:09.000Z",
+    "attribution": "Aircraft data: adsb.lol · https://adsb.lol/",
+    "dataTerms": "Public community ADS-B observations; retain source attribution.",
+    "items": []
+  },
+  "lookup": {
+    "source": "adsb.lol community ADS-B network",
+    "status": "live",
+    "updatedAt": "2026-12-28T02:39:12.755Z",
+    "provider": "adsb-lol",
+    "callsign": "SWA1105",
+    "providerUpdatedAt": "2026-12-28T02:39:12.500Z",
+    "attribution": "Aircraft data: adsb.lol · https://adsb.lol/",
+    "dataTerms": "Public community ADS-B observations; retain source attribution.",
+    "items": [
+      {
+        "kind": "flights",
+        "title": "SWA1105",
+        "lat": 37.029047,
+        "lon": -76.7973,
+        "description": "N442WN · B737 · 38,000 ft · 378 kt",
+        "time": "2026-12-28T02:39:12.475Z",
+        "url": "https://globe.adsb.lol/?icao=a5540c",
+        "source": "adsb.lol community ADS-B network",
+        "details": {
+          "registration": "N442WN",
+          "callsign": "SWA1105",
+          "aircraftType": "B737",
+          "altitude": 38000,
+          "altitudeSource": "barometric",
+          "speed": 377.5,
+          "heading": 195.36,
+          "headingSource": "track",
+          "track": 195.36,
+          "magneticHeading": null,
+          "verticalRate": 0,
+          "verticalRateSource": "barometric",
+          "squawk": "2455",
+          "emergency": null,
+          "category": "A3",
+          "military": false,
+          "seenSeconds": 0.025,
+          "hex": "a5540c",
+          "provider": "adsb-lol",
+          "attribution": "Aircraft data: adsb.lol · https://adsb.lol/"
+        },
+        "id": "a5540c",
+        "sourceUrl": "https://adsb.lol/"
+      }
+    ]
+  },
+  "found": {
+    "source": "adsb.lol community ADS-B network",
+    "status": "live",
+    "updatedAt": "2026-12-28T02:39:17.224Z",
+    "provider": "adsb-lol",
+    "center": {
+      "lat": 37.029,
+      "lon": -76.797
+    },
+    "providerUpdatedAt": "2026-12-28T02:39:16.500Z",
+    "attribution": "Aircraft data: adsb.lol · https://adsb.lol/",
+    "dataTerms": "Public community ADS-B observations; retain source attribution.",
+    "items": [
+      {
+        "kind": "flights",
+        "title": "SWA1105",
+        "lat": 37.022762,
+        "lon": -76.799449,
+        "description": "N442WN · B737 · 38,000 ft · 377 kt",
+        "time": "2026-12-28T02:39:16.209Z",
+        "url": "https://globe.adsb.lol/?icao=a5540c",
+        "source": "adsb.lol community ADS-B network",
+        "details": {
+          "registration": "N442WN",
+          "callsign": "SWA1105",
+          "aircraftType": "B737",
+          "altitude": 38000,
+          "altitudeSource": "barometric",
+          "speed": 376.8,
+          "heading": 195.55,
+          "headingSource": "track",
+          "track": 195.55,
+          "magneticHeading": null,
+          "verticalRate": 0,
+          "verticalRateSource": "barometric",
+          "squawk": "2455",
+          "emergency": null,
+          "category": "A3",
+          "military": false,
+          "seenSeconds": 0.291,
+          "hex": "a5540c",
+          "provider": "adsb-lol",
+          "attribution": "Aircraft data: adsb.lol · https://adsb.lol/"
+        },
+        "id": "a5540c",
+        "sourceUrl": "https://adsb.lol/"
+      }
+    ]
+  }
+}

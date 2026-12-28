@@ -3,6 +3,7 @@ import { useDetailFocus } from "./useDetailFocus";
 import FlightRoutePanel from "./FlightRoutePanel";
 import FlightGlyph from "./FlightGlyph";
 import FlightTrend from "./FlightTrend";
+import FindAircraft from "./FindAircraft";
 import { reportedFlightHistory } from "./flightReportHistory.js";
 import { flightReview } from "./observationHistory.js";
 import { flightField, flightReadings } from "./flightReadings.js";
@@ -51,6 +52,7 @@ type Props = {
   viewingRoute: boolean;
   onViewRoute: () => void;
   onRecenter: () => void;
+  onFindAircraft?: (aircraft: Observation) => void;
   notice?: string;
   flightHold?: string;
   air: Report;
@@ -499,6 +501,12 @@ export default function DetailCard(p: Props) {
           </div>
           {compactFlight && followControl}
           </div>
+          {p.onFindAircraft && hasReportTime && !clockAhead && !p.paused && (
+            <FindAircraft held={o} onView={report => {
+              p.onFindAircraft?.(report);
+              closeButton.current?.focus({ preventScroll:true });
+            }} />
+          )}
           {!compactFlight && estimate && (
             <p className="observed-trail-note">
               ADS-B · Motion estimated for up to 15 s.

@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nativeHlsFirst, nativeLiveWindow } from "../src/nativeHls.js";
+import { atNativeLiveEnd, nativeHlsFirst, nativeLiveWindow } from "../src/nativeHls.js";
+
+test("native playback needs a fresh window only when paused on a finite live edge", () => {
+  const edge = { paused:true, duration:11.013, currentTime:11.015 };
+  assert.equal(atNativeLiveEnd(edge), true);
+  for (const change of [{paused:false}, {duration:Infinity}, {duration:NaN}, {currentTime:4},
+    {currentTime:0, duration:0.5}, {duration:0}]) {
+    assert.equal(atNativeLiveEnd({...edge, ...change}), false);
+  }
+});
 
 test("Linux WebKit uses MSE for reconnections without changing Safari or native-only playback", () => {
   const webkit = {userAgent:"Macintosh Version/26.5 Safari/605.1.15", platform:"Linux x86_64",
