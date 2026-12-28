@@ -7,6 +7,7 @@ Run after the public API deployment has enabled its read-only CORS headers.
 import json
 import os
 from pathlib import Path
+from browser_helpers import launch
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
 
@@ -20,12 +21,7 @@ out = Path(os.environ.get('TURBOWORLD_TEST_OUTPUT', '/tmp/turboworld-safari-fall
 out.mkdir(parents=True, exist_ok=True)
 
 with sync_playwright() as p:
-    launch = {'headless': True}
-    if os.environ.get('TURBOWORLD_WEBKIT_EXECUTABLE'):
-        launch['executable_path'] = os.environ['TURBOWORLD_WEBKIT_EXECUTABLE']
-    if os.environ.get('HTTPS_PROXY'):
-        launch['proxy'] = {'server': os.environ['HTTPS_PROXY'], 'bypass': 'localhost,127.0.0.1,terminal.local'}
-    browser = p.webkit.launch(**launch)
+    browser = launch(p, "webkit")
     page = browser.new_page(viewport={'width': 1440, 'height': 1000})
     page.add_init_script('localStorage.setItem("turboworld.viewMode", JSON.stringify("atlas"));')
     local_html, hosted, errors = [], [], []

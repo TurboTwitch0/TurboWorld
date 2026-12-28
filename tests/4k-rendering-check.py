@@ -3,13 +3,12 @@ import json,os,math,time
 from urllib.parse import urlsplit
 from PIL import Image,ImageChops,ImageStat
 from pathlib import Path
-from browser_helpers import wait_for_globe
+from browser_helpers import launch, wait_for_globe
 from playwright.sync_api import sync_playwright,expect
 base=os.environ.get('TW_4K_URL','http://127.0.0.1:4173');out=Path(os.environ.get('TW_4K_OUT','/tmp/tw-4k-proof'));out.mkdir(parents=True,exist_ok=True)
 report={'url':base,'engine':'WebKit','screens':{},'errors':[],'passed':False}
-proxy={'server':os.environ['HTTPS_PROXY'],'bypass':'localhost,127.0.0.1,terminal.local'} if os.environ.get('HTTPS_PROXY') else None
 with sync_playwright() as p:
- browser=p.webkit.launch(executable_path=os.getenv('TURBOWORLD_WEBKIT_EXECUTABLE'),headless=True,proxy=proxy)
+ browser=launch(p, "webkit")
  def metrics(page):
   return page.evaluate('''()=>{const e=document.querySelector('.immersive-globe'),c=e.querySelector('.cesium-widget > canvas'),gl=c.getContext('webgl2')||c.getContext('webgl');return {cssWidth:c.clientWidth,cssHeight:c.clientHeight,width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,dpr:devicePixelRatio,...e.dataset}}''')
  try:

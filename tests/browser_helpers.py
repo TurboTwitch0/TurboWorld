@@ -3,14 +3,45 @@ import json
 import os
 import subprocess
 import sys
-from shutil import which
 from pathlib import Path
+from shutil import which
+
 from playwright.sync_api import expect
 
 # With no system browser specified, allow Playwright's own Chromium build.
 CHROMIUM = os.getenv("TURBOWORLD_CHROMIUM_EXECUTABLE") or which("chromium") or which("chromium-browser")
 BASE = os.getenv("TURBOWORLD_TEST_URL", "http://127.0.0.1:4173").rstrip("/")
 OUTPUT = Path(os.getenv("TURBOWORLD_TEST_OUTPUT", "playwright-results"))
+
+
+def wpe_options(playwright, directory):
+    """Use the installed Playwright WPE binary with extra distro libraries.
+
+    The stock Linux bundle wrapper resets LD_LIBRARY_PATH. Keep the bundle's
+    libraries first and scope any additional paths to this browser process.
+    """
+    libs = Path(directory).expanduser().resolve()
+    bundle = Path(playwright.webkit.executable_path).parent / "minibrowser-wpe"
+    executable = bundle / "bin" / "MiniBrowser"
+    if not sys.platform.startswith("linux") or not executable.is_file():
+        raise RuntimeError("TURBOWORLD_WEBKIT_LIB_DIR needs Playwright's Linux WPE bundle.")
+    if not libs.is_dir():
+        raise RuntimeError("TURBOWORLD_WEBKIT_LIB_DIR must point to the extracted library directory.")
+
+    def paths(*parts):
+        return os.pathsep.join(str(part) for part in parts if part)
+
+    env = {
+        **os.environ,
+        "WEBKIT_EXEC_PATH": str(bundle / "bin"),
+        "WEBKIT_INJECTED_BUNDLE_PATH": str(bundle / "lib"),
+        "WEBKIT_INSPECTOR_RESOURCES_PATH": str(bundle / "share"),
+        "LD_LIBRARY_PATH": paths(bundle / "lib", bundle / "sys/lib", libs, os.getenv("LD_LIBRARY_PATH")),
+    }
+    plugins = libs / "gstreamer-1.0"
+    if plugins.is_dir():
+        env["GST_PLUGIN_PATH"] = paths(plugins, os.getenv("GST_PLUGIN_PATH"))
+    return {"executable_path": str(executable), "env": env}
 
 
 def launch(playwright, engine="chromium"):
@@ -26,6 +57,8 @@ def launch(playwright, engine="chromium"):
             options["args"].extend(["--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=gl-egl"])
     elif os.environ.get("TURBOWORLD_WEBKIT_EXECUTABLE"):
         options["executable_path"] = os.environ["TURBOWORLD_WEBKIT_EXECUTABLE"]
+    elif os.environ.get("TURBOWORLD_WEBKIT_LIB_DIR"):
+        options.update(wpe_options(playwright, os.environ["TURBOWORLD_WEBKIT_LIB_DIR"]))
     return getattr(playwright, engine).launch(**options)
 
 
@@ -191,7 +224,7 @@ def play_downloaded_clip(path, engine="chromium", timeout_ms=45000):
     path = Path(path)
     script = str(Path(__file__).with_name("recording-playback.py"))
     completed = subprocess.run([sys.executable, script, str(path), engine, str(timeout_ms)],
-                               capture_output=True, text=True)
+                               capture_output=True, text=True, check=False)
     try:
         result = json.loads(completed.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):

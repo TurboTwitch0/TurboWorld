@@ -10,6 +10,7 @@ import os
 import re
 import time
 from pathlib import Path
+from browser_helpers import launch
 from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
 
@@ -20,12 +21,7 @@ if urlparse(base).scheme not in ['http', 'https'] or urlparse(base).username or 
     raise ValueError('Use a public HTTP(S) application URL without credentials.')
 
 with sync_playwright() as p:
-    launch = {'headless': True}
-    if os.environ.get('TURBOWORLD_WEBKIT_EXECUTABLE'):
-        launch['executable_path'] = os.environ['TURBOWORLD_WEBKIT_EXECUTABLE']
-    if os.environ.get('HTTPS_PROXY'):
-        launch['proxy'] = {'server': os.environ['HTTPS_PROXY'], 'bypass': 'localhost,127.0.0.1,terminal.local'}
-    browser = p.webkit.launch(**launch)
+    browser = launch(p, "webkit")
     page = browser.new_page(viewport={'width': 1440, 'height': 1000})
     errors, requests, responses, flight_rows, samples = [], [], [], [], []
     page.on('pageerror', lambda error: errors.append(str(error)))

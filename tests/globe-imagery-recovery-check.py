@@ -7,14 +7,14 @@ import os
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
+from browser_helpers import launch
 
 base = os.getenv("TW_FALLBACK_URL", "http://127.0.0.1:4173/")
 out = Path(os.getenv("TW_FALLBACK_OUT", "/tmp/tw-midnight-fallback-check"))
 out.mkdir(exist_ok=True)
 report = {"url": base, "errors": [], "checks": [], "passed": False}
-proxy = {"server": os.environ["HTTPS_PROXY"], "bypass": "localhost,127.0.0.1"} if os.environ.get("HTTPS_PROXY") else None
 with sync_playwright() as p:
-    browser = p.webkit.launch(headless=True, executable_path=os.getenv("TURBOWORLD_WEBKIT_EXECUTABLE"), proxy=proxy)
+    browser = launch(p, "webkit")
     context = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=3)
     context.add_init_script('localStorage.setItem("turboworld.renderQuality", JSON.stringify("speed"));')
     page = context.new_page()
