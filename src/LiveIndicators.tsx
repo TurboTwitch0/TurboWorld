@@ -1,10 +1,10 @@
 import { useVisibleTime } from "./useVisibleTime";
 import { memo, useEffect, useState } from "react";
-import { Plane, Pause, Radio } from "lucide-react";
-export type MotionStatus = {
-  estimated: number;
-  stale: number;
-  tracked: number;
+import { Plane, Pause } from "lucide-react";
+import { nearestFlight } from "./explorer.js";
+import type { Observation } from "./types";
+import type { MotionStatus as MapMotion } from "./WorldMap";
+export type MotionStatus = MapMotion & {
   diagnostics?: {
     renderCount: number;
     motionUpdates: number;
@@ -13,6 +13,41 @@ export type MotionStatus = {
     lastMotionAt: number;
   };
 };
+
+/** Only mount on a settled, empty flight map. Never pan without a user action. */
+export function NearestFlight({ reports, center, filter, onPick }: {
+  reports: Observation[];
+  center: { lat: number; lon: number };
+  filter: string;
+  onPick: (flight: Observation) => void;
+}) {
+  const [settled, setSettled] = useState(false);
+  const now = useVisibleTime(settled);
+  useEffect(() => {
+    setSettled(false);
+    const timer = window.setTimeout(() => setSettled(true), 500);
+    return () => window.clearTimeout(timer);
+  }, [center.lat, center.lon, filter]);
+  if (!settled) return null;
+  const nearest = nearestFlight(reports, center, filter, now);
+  if (!nearest) return null;
+  const { item, km } = nearest;
+  const distance = km < 1.852 ? "<1" : Math.round(km / 1.852);
+  return (
+    <button className="nearest-flight" type="button"
+      data-aircraft-id={item.id}
+      aria-label={`Show nearest flight, ${item.title}, ${typeof distance === "number" ? distance : "under one"} nautical miles from map centre`}
+      title={`No matching flights in view. ${item.title} is the nearest recent flight in this scan.`}
+      onClick={() => {
+        // A focused button can outlive a freshness boundary or an active drag.
+        if (nearestFlight(reports, center, filter)?.item === item) onPick(item);
+      }}>
+      <Plane size={17} aria-hidden="true" />
+      Show nearest flight
+      <span>{distance} nm</span>
+    </button>
+  );
+}
 export const UtcClock = memo(function UtcClock() {
   const time = new Date(useVisibleTime());
   return (
@@ -31,6 +66,7 @@ export const MotionReadout = memo(function MotionReadout({
     estimated: 0,
     stale: 0,
     tracked: 0,
+    hasVisibleAircraft: false,
   });
   useEffect(() => {
     const update = (event: Event) =>

@@ -23,3 +23,50 @@
 .find-aircraft button:hover:not(:disabled) { border-color: #79e9d4 }
 .find-aircraft [role=status] { color: #cfdfed; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; flex: 1 0 94px }
 .find-aircraft [role=status]:empty { display: none }
+
+/* If Follow has no current report, give its space to the working action.
+   Keep one mounted lookup across rotations, including a pending result. */
+.flight-detail[data-compact-flight] .flight-status-row:has(.find-aircraft) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+}
+.flight-detail[data-compact-flight] .flight-status-row:has(.find-aircraft) .follow-aircraft:disabled {
+  display: none;
+}
+.flight-detail[data-compact-flight] .find-aircraft { display: contents }
+.flight-detail[data-compact-flight] .find-aircraft button { padding-inline: 8px }
+.flight-detail[data-compact-flight] .find-aircraft [role=status] {
+  grid-column: 1 / -1;
+  line-height: 1.3;
+}
+/* A lookup result becomes the second status line while the previous
+   position and its age remain visible above. Keep the button mounted,
+   in the same place, from request to expiry. */
+.app-shell .map-area .flight-detail[data-compact-flight] .flight-status-row:has(.find-aircraft [role=status]:not(:empty)) {
+  grid-template-rows: auto auto;
+  row-gap: 0;
+}
+.app-shell .map-area .flight-detail[data-compact-flight] .flight-status-row:has(.find-aircraft [role=status]:not(:empty)) .flight-report-health {
+  border-radius: 4px 4px 0 0;
+  padding-bottom: 0;
+}
+.flight-detail[data-compact-flight] .flight-status-row:has(.find-aircraft [role=status]:not(:empty)) .flight-report-health p {
+  display: none;
+}
+.flight-detail[data-compact-flight] .find-aircraft:has([role=status]:not(:empty)) button {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.flight-detail[data-compact-flight] .find-aircraft [role=status]:not(:empty) {
+  grid-area: 2 / 1;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  padding: 0 6px 3px 8px;
+  border-radius: 0 0 4px 4px;
+  background: #071a27a8;
+}
+@media (max-width: 355px) {
+  .flight-detail[data-compact-flight] .find-aircraft button { padding-inline: 6px; font-size: 13px }
+  .flight-detail[data-compact-flight] .find-aircraft button svg { display: none }
+}

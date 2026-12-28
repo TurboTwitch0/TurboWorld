@@ -120,6 +120,12 @@ def run():
         page.set_viewport_size({"width":width,"height":height})
         page.wait_for_timeout(1200)
         expect(health).to_contain_text("Refresh failed")
+        action = by_button(card, "Find aircraft")
+        expect(action).to_be_visible()
+        assert action.evaluate("""el=>{
+          const r=el.getBoundingClientRect();
+          return r.height>=43.5 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        }""")
         assert card.evaluate("e=>e.scrollHeight-e.clientHeight <= 1")
         capture_state(f"retained-{width}")
     page.set_viewport_size({"width":1280,"height":860})

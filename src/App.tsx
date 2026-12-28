@@ -11,7 +11,8 @@ import type { FlightRoute } from "./flightRoutes.js";
 import { FlightRow } from "./FlightGlyph";
 import { resultNavigation } from "./resultNavigation";
 import { activitySourceKeys } from "./explorer.js";
-import { placeDescription, usePlaceSearch } from "./usePlaceSearch";
+import { usePlaceSearch } from "./usePlaceSearch";
+import { placeDescription } from "./placeSearch.js";
 import {
   Fragment,
   lazy,
@@ -72,7 +73,7 @@ import { createId } from "./id";
 import type { MapHandle } from "./WorldMap";
 import { exploreItems, matchesFlightFilter } from "./explorer.js";
 import { useLiveFeeds } from "./useLiveFeeds";
-import { UtcClock, MotionReadout, type MotionStatus } from "./LiveIndicators";
+import { UtcClock, MotionReadout, NearestFlight, type MotionStatus } from "./LiveIndicators";
 import { loadCesium } from "./loadCesium";
 import { useAtlasTools, WorkspaceRecovery, WorkspaceBoundary } from "./WorkspaceLoader";
 import { featuredCameras, featuredStreams } from "./featuredCameras";
@@ -340,6 +341,7 @@ export default function App() {
   const [distanceKm, setDistanceKm] = useState<number | undefined | null>();
   const fullscreen = useAtlasFullscreen();
   const [mapReady, setMapReady] = useState(false);
+  const [outsideView, setOutsideView] = useState(false);
   const [mapError, setMapError] = useState("");
   const [graphicsLost, setGraphicsLost] = useState("");
   const [atlasRevision, setAtlasRevision] = useState(0);
@@ -544,6 +546,7 @@ export default function App() {
   }, [currentFlightFeed, feeds.ships, feeds.iss, watchIds]);
   useEffect(() => setCameraRecording(false), [selected?.id]);
   const handleMotionStatus = useCallback((status: MotionStatus) => {
+    setOutsideView(status.tracked > 0 && !status.hasVisibleAircraft);
     window.dispatchEvent(
       new CustomEvent("tw-motion-status", {
         detail: { ...status, diagnostics: map.current?.getDiagnostics() },
@@ -1270,8 +1273,8 @@ export default function App() {
   }
   const matchingObservations = useMemo(() => searchOpen && search.trim().length >= 2
     ? exploreItems(observations, {query:search}).slice(0,8) : [], [search,observations,searchOpen]);
-  const { items:searchMatches, online:remotePlaces, catalog:references, loading:searchingPlaces } =
-    usePlaceSearch(search,!immersive && searchOpen,matchingObservations);
+  const { items:searchMatches, online:remotePlaces, catalog:references, loading:searchingPlaces, message:searchMessage } =
+    usePlaceSearch(search,!immersive && searchOpen,"atlas",matchingObservations);
   const prioritizedFlights = useMemo(() => {
     if (immersive || rightTab !== "flights") return [];
     const all = currentFlightFeed?.items || [];
@@ -2260,7 +2263,8 @@ export default function App() {
                   onFocus={() => setSearchOpen(true)}
                   onClick={() => setSearchOpen(true)}
                   maxLength={100}
-                  placeholder={compactLayout ? "Search places & flights" : "Search places, aircraft, events…"}
+                  placeholder={compactLayout ? "Search places & flights" : "Places, flights or coordinates"}
+                  aria-description="Enter a name, airport code, callsign or decimal latitude and longitude."
                   aria-keyshortcuts="Control+k Meta+k ArrowDown ArrowUp Enter"
                 />
                 <kbd>⌘ K</kbd>
@@ -2312,6 +2316,7 @@ export default function App() {
                           : references.loading && remotePlaces.loading ? "SEARCHING PLACES"
                           : references.loading ? "SEARCHING CATALOGUE" : "SEARCHING ONLINE"}
                       </span>
+                      {searchMessage && <p role="status">{searchMessage}</p>}
                       {references.error && (
                         <div className="search-provider-error" role="status">
                           <span>{references.error}</span>
@@ -2333,17 +2338,18 @@ export default function App() {
                           {o.kind === "search" ? <MapPin size={15} /> : <SignalIcon kind={o.kind} />}
                           <span>
                             {o.title}
-                            <small>{placeDescription(o)}</small>
+                            <small>{placeDescription(o, searchMatches)}</small>
                           </span>
                           <ArrowUpRight size={13} />
                         </button>
                       ))}
                       {!searchingPlaces &&
+                        !searchMessage &&
                         !references.error &&
                         !searchMatches.length &&
                         !remotePlaces.error && (
                           <p>
-                            No results. Try a city, airport code or observed callsign.
+                            No results. Try a city, airport code, callsign or coordinates.
                           </p>
                         )}
                     </>
@@ -2402,6 +2408,14 @@ export default function App() {
               </div>
             )}
             <MotionReadout paused={paused} />
+            {outsideView && mapReady && mapMode === "flights" && enabled.flights &&
+              !selected && !drawer && !extension && !searchOpen && !measure && !loading &&
+              !paused && online && !staleFlights && currentFlightFeed?.status === "live" && (
+                <NearestFlight reports={currentFlightFeed.items} center={position} filter={flightFilter}
+                  onPick={flight => {
+                    if (!map.current?.isMoving()) select(flight, position.zoom > 10);
+                  }} />
+              )}
             <div className="map-heading">
               <span className="eyebrow">TURBOWORLD / GLOBAL</span>
               <h1>

@@ -23,13 +23,15 @@ GROUPS = {
                  globe-texture-reuse-check globe-imagery-recovery-check safari-hosted-fallback-check""",
     "atlas": """atlas-tiles-check atlas-tiles-check:webkit atlas-label-zoom-check:webkit
                 flight-navigation-check flight-navigation-check:webkit route-refresh-check route-refresh-check:webkit
+                nearest-flight-check nearest-flight-check:webkit
                 flight-state-check flight-state-check:webkit scan-continuity-check scan-continuity-check:webkit
                 recover-aircraft-check recover-aircraft-check:webkit
                 workspace-actions-check
                 workspace-actions-check:webkit observation-history-check observation-history-check:webkit
                 history-storage-check history-storage-check:webkit
                 atlas-interactions-check environment-browser-check environment-browser-check:webkit atlas-recovery-check
-                reference-search-check regional-layers-check imported-points-check workspace-restore-check
+                reference-search-check coordinate-search-check coordinate-search-check:webkit
+                regional-layers-check imported-points-check workspace-restore-check
                 workspace-restore-check:webkit""",
     "globe": """aircraft-density-check aircraft-density-check:webkit globe-tools-check globe-route-check globe-route-check:webkit
                 rotorcraft-check rotorcraft-check:webkit airframes-check airframes-check:webkit

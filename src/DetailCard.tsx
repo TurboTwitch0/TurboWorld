@@ -9,6 +9,7 @@ import { flightReview } from "./observationHistory.js";
 import { flightField, flightReadings } from "./flightReadings.js";
 import { supportsEstimate } from "./motion.js";
 import { useReducedMotion } from "./useReducedMotion";
+import { useOnline } from "./useOnline";
 import type { RouteLookup } from "./useFlightRoute";
 import { useVisibleTime } from "./useVisibleTime";
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -159,6 +160,11 @@ export default function DetailCard(p: Props) {
   const local = ["weather", "places", "airports"].includes(o.kind);
   const forecast = p.weather.data?.items[0];
   const conditions = forecast?.details;
+  const connected = useOnline();
+  const weatherState = !connected ? "Offline" : p.paused ? "Updates paused"
+    : p.weather.retryAt ? "Waiting to retry" : p.weather.loading ? "Loading weather…"
+    : "Weather unavailable";
+  const heldWeather = !connected || p.paused || p.weather.error || p.weather.data?.stale;
   const now = useVisibleTime(["flights", "ships", "iss"].includes(o.kind));
   const wind = speed(conditions?.wind_speed_10m, fahrenheit);
   const humidity = percentage(conditions?.relative_humidity_2m);
@@ -500,13 +506,13 @@ export default function DetailCard(p: Props) {
             )}
           </div>
           {compactFlight && followControl}
-          </div>
-          {p.onFindAircraft && hasReportTime && !clockAhead && !p.paused && (
+          {p.onFindAircraft && hasReportTime && !clockAhead && !p.paused && !p.following && (
             <FindAircraft held={o} onView={report => {
               p.onFindAircraft?.(report);
               closeButton.current?.focus({ preventScroll:true });
             }} />
           )}
+          </div>
           {!compactFlight && estimate && (
             <p className="observed-trail-note">
               ADS-B · Motion estimated for up to 15 s.
@@ -528,15 +534,24 @@ export default function DetailCard(p: Props) {
           </div>
         </div>
       ) : o.kind === "weather" ? (
-        <div className="weather-hero">
+        <div className="weather-hero" data-held={heldWeather ? true : undefined}>
           <WeatherGlyph code={conditions?.weather_code} isDay={conditions?.is_day} size={40} />
-          <div>
-            <strong>{degrees(conditions?.temperature_2m, fahrenheit)}</strong>
-            <span>{forecast?.title || "Model forecast"}</span>
-          </div>
-          <button type="button" aria-description={fahrenheit ? "Show Celsius" : "Show Fahrenheit"} onClick={toggle}>
-            {fahrenheit ? "°C" : "°F"}
-          </button>
+          {forecast ? <>
+            <div>
+              <strong>{degrees(conditions?.temperature_2m, fahrenheit)}</strong>
+              <span>{heldWeather && "Last known · "}{forecast.title || "Model forecast"}</span>
+            </div>
+            <button type="button" aria-description={fahrenheit ? "Show Celsius" : "Show Fahrenheit"} onClick={toggle}>
+              {fahrenheit ? "°C" : "°F"}
+            </button>
+          </> : <>
+            <div role="status">{weatherState}</div>
+            {connected && !p.paused && p.weather.error &&
+              <button type="button" aria-label="Retry weather" title="Retry weather"
+                disabled={p.weather.loading || !!p.weather.retryAt} onClick={p.weather.refresh}>
+                <RefreshCw size={17} />
+              </button>}
+          </>}
         </div>
       ) : null}
       {p.onScanFlights && (

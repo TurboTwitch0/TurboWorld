@@ -1,4 +1,5 @@
 import { haversineKm } from './workspace.js';
+import { FLIGHT_REPORT_FRESH_MS, FLIGHT_REPORT_FUTURE_MS } from './flightSourceState.js';
 
 /** @typedef {import('./types').Observation} Observation */
 /**
@@ -61,6 +62,33 @@ function located(lat, lon) {
     typeof lon === 'number' && Number.isFinite(lon) && lon >= -180 && lon <= 180;
 }
 
+function freshFlight(item, now) {
+  const time = sourceTime(item.time);
+  return time !== null && Number.isFinite(now) &&
+    time >= now - FLIGHT_REPORT_FRESH_MS && time <= now + FLIGHT_REPORT_FUTURE_MS;
+}
+
+/** Find a real flight outside the viewport, relative to the map centre.
+ * The regional list can be centred elsewhere. Rank reported positions only.
+ * @param {readonly Observation[]} items
+ * @param {{lat:number,lon:number}} center
+ * @param {string} filter
+ */
+export function nearestFlight(items, center, filter, now = Date.now()) {
+  if (!Number.isFinite(center.lon)) return;
+  const lon = ((center.lon % 360 + 540) % 360) - 180;
+  if (!located(center.lat, lon)) return;
+  let best;
+  for (const item of items) {
+    if (item.kind !== 'flights' || item.details?.imported || item.details?.modelBased ||
+        !freshFlight(item, now) || !located(item.lat, item.lon) ||
+        !matchesFlightFilter(item, 'airborne') || !matchesFlightFilter(item, filter)) continue;
+    const km = haversineKm(center.lat, lon, item.lat, item.lon);
+    if (!best || km < best.km) best = { item, km };
+  }
+  return best;
+}
+
 /** @param {unknown} value */
 function numericSpeed(value) {
   if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
@@ -94,12 +122,7 @@ export function exploreItems(items, {
   const saved = new Set(watchIds);
   const filtered = items.filter(item => {
     if (onlySaved && !saved.has(item.id)) return false;
-    if (onlyFresh && item.kind === 'flights') {
-      const observedAt = sourceTime(item.time);
-      if (observedAt === null || !Number.isFinite(now)) return false;
-      const age = now - observedAt;
-      if (age < -5000 || age > 15000) return false;
-    }
+    if (onlyFresh && item.kind === 'flights' && !freshFlight(item, now)) return false;
     if (!terms.length) return true;
     const text = searchableText(item);
     return terms.every(term => text.includes(term));

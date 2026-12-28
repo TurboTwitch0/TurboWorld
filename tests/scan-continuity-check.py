@@ -22,6 +22,17 @@ replay = """(data => {
   const original = window.fetch;
   window.areas = [];
   window.stationRequests = 0;
+  if (data.test === 'station') {
+    // A pagehide or export can occur in the same turn that paints the
+    // report, before a passive React effect runs.
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('.cinema-satellite-status')?.textContent.trim() !== 'Current position') return;
+      observer.disconnect();
+      dispatchEvent(new Event('tw-history-flush'));
+      window.firstVisibleStation = JSON.parse(localStorage.getItem('turboworld.history') || '[]');
+    });
+    observer.observe(document, {childList:true, subtree:true, characterData:true});
+  }
   window.fetch = async function(input, options) {
     const url = new URL(input instanceof Request ? input.url : input, location.href);
     if (!url.pathname.startsWith('/api/')) return original.apply(this, arguments);
@@ -48,6 +59,8 @@ def open_at(test, mode, delay=False):
     global page, start
     mobile = mode == "3d"
     page = new_page(browser, 390 if mobile else 1280, 844 if mobile else 860, mode, errors)
+    page.on("console", lambda m: errors.append(m.text[:400])
+            if m.type == "error" and m.text.startswith(("3D globe failed", "Atlas failed")) else None)
     page.set_default_timeout(40000)
     start = datetime.fromisoformat(data[test][0]["updatedAt"]) + timedelta(seconds=1)
     page.clock.set_fixed_time(start)
@@ -72,8 +85,9 @@ def history():
     }""")
 
 
-def assert_saved(key, n):
-    rows = history()
+def assert_saved(key, n, rows=None):
+    if rows is None:
+        rows = history()
     expected = [feed["items"][0] for feed in data[key][:n]]
     def coordinates(row):
         return row["id"], row["time"], row["lat"], row["lon"]
@@ -140,6 +154,7 @@ def station():
     panel = page.get_by_role("region", name="Space controls")
     status = panel.locator(".cinema-satellite-status")
     expect(status).to_have_text("Current position", timeout=30000)
+    assert_saved("station",1,page.evaluate("firstVisibleStation"))
     assert_saved("station",1)
     resume(12)
     page.wait_for_function("stationRequests === 2")
@@ -179,6 +194,16 @@ def station():
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.screenshot(path=out/"station.png",scale="css")
     print("PASS shared ISS polling, old response held, same-time confirmation, metric export and earlier position")
+    by_button(card,"History").click()
+    by_button(dialog,"Clear local history").click()
+    by_button(dialog,"Delete all reports").click()
+    expect(dialog.locator(".tw-ext-stats strong").first).to_have_text("0")
+    page.keyboard.press("Escape")
+    resume(21)
+    page.wait_for_function("stationRequests === 5")
+    page.wait_for_timeout(800)
+    assert history() == [], "A cached station report repopulated cleared history"
+    print("PASS next poll cannot reinsert a deleted station report with the same timestamp")
     page.close()
 
 

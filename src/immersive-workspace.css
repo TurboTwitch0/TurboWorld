@@ -192,6 +192,14 @@
   scrollbar-width: thin;
   scrollbar-color: #456275 transparent;
 }
+/* Short search results should leave the map underneath usable. Long
+   lists still scroll in the space between the header and the footer. */
+@media (min-width: 901px) and (min-height: 501px) {
+  .cinema-results-panel {
+    bottom: auto;
+    max-height: calc(100% - 108px - 100px);
+  }
+}
 .cinema-panel-heading {
   display: flex;
   align-items: center;

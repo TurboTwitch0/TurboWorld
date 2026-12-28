@@ -43,6 +43,35 @@ start = """(id => {
     return fetch.apply(this,arguments);
   };
   window.mediaChanges=[];
+  // WPE/GStreamer can reset the cumulative quality counters mid-stream
+  // without a load, pause or seek. Independently count real compositor
+  // callbacks on this element. A clock or manifest alone cannot pass.
+  const presented = new WeakMap();
+  window.frameCheck = v => presented.get(v);
+  document.addEventListener("playing", event => {
+    const v = event.target;
+    if (!(v instanceof HTMLVideoElement) || presented.has(v) ||
+        typeof v.requestVideoFrameCallback !== "function") return;
+    const state = { count:0, distinct:0, longestGapMs:0, qualityResets:0 };
+    presented.set(v,state);
+    let previousTime, previousFrames, previousTotal;
+    const count = (now, meta) => {
+      if (!v.isConnected) return;
+      if (previousTime !== undefined)
+        state.longestGapMs = Math.max(state.longestGapMs, Math.round(now-previousTime));
+      if (meta.presentedFrames !== previousFrames) state.distinct++;
+      const total = v.getVideoPlaybackQuality?.().totalVideoFrames;
+      if (total < previousTotal) state.qualityResets++;
+      previousFrames = meta.presentedFrames;
+      previousTotal = total;
+      previousTime = now;
+      state.count++;
+      state.mediaTime = meta.mediaTime;
+      state.last = now;
+      v.requestVideoFrameCallback(count);
+    };
+    v.requestVideoFrameCallback(count);
+  },true);
   for(const event of ["loadstart","playing","waiting","stalled","error","pause","ended"]) {
     document.addEventListener(event,e=>{
       if (e.target instanceof HTMLVideoElement)
@@ -53,11 +82,13 @@ start = """(id => {
 
 probe = """el => {
   const v=el.querySelector("video"), q=v?.getVideoPlaybackQuality?.();
+  const frames = v && window.frameCheck(v);
   const span=r=>r?.length ? r.end(r.length-1)-r.start(0) : 0;
   return {label:el.querySelector('[role=status]')?.textContent,
     playing:!!v && !v.paused && !v.seeking && v.readyState>=2, t:v?.currentTime,
     width:v?.videoWidth, height:v?.videoHeight, displayed:q && q.totalVideoFrames-q.droppedVideoFrames,
     dropped:q?.droppedVideoFrames, bufferSeconds:Math.round(span(v?.buffered)*10)/10,
+    compositor: frames && {...frames, ageMs:Math.round(performance.now()-frames.last)},
     transport:!v?.currentSrc ? null : v.currentSrc.startsWith("blob:") ? "MediaSource" : "native"};
 }"""
 
@@ -116,7 +147,14 @@ def check(page):
     for row in report["samples"]:
         assert row["label"]=="Live HLS" and row["playing"] and row.get("width") and row.get("displayed"), row
     for first,last in zip(report["samples"],report["samples"][1:]):
-        assert last["displayed"]>first["displayed"] and last["t"]>first["t"], (first,last)
+        assert last["t"]>first["t"], (first,last)
+        a,b = first.get("compositor"),last.get("compositor")
+        if a or b:
+            assert a and b and b["count"]>a["count"] and b["distinct"]>a["distinct"], (first,last)
+            assert b["mediaTime"]>a["mediaTime"] and b["ageMs"]<5000, (first,last)
+        if last["displayed"]<=first["displayed"]:
+            assert a and b and b["qualityResets"]>a["qualityResets"], (first,last)
+            print("Quality counter reset independently confirmed by the compositor", b["count"]-a["count"], "frames")
     print("PASS displayed frames and clock advanced in every sample, no media requests after close")
 
 

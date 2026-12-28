@@ -120,6 +120,35 @@ def visible_held_marker(path):
     print("PASS held marker", path.name, x, y, gold, "gold pixels", flush=True)
 
 
+def visible_held_atlas(path):
+    # There are no flights in this scan. A held selection has a dimmed
+    # directional icon and a ring, but contributes nothing to traffic.
+    page.wait_for_function("""() => {
+      const map = document.querySelector('.world-map');
+      const p = JSON.parse(map.dataset.selectedAircraft || 'null');
+      return p?.id === 'a5540c' && map.dataset.trackedAircraft === '0' && map.dataset.visibleAircraft === '0';
+    }""",timeout=10000)
+    page.wait_for_timeout(750)
+    state = page.locator(".world-map").evaluate("""el => {
+      const canvas=el.querySelector("canvas"), r=canvas.getBoundingClientRect();
+      const p=JSON.parse(el.dataset.selectedAircraft);
+      const x=r.x+p.x, y=r.y+p.y;
+      return {x,y, clear:Array.from({length:16},(_,i)=>i*Math.PI/8)
+        .every(a=>document.elementFromPoint(x+26*Math.cos(a), y+26*Math.sin(a))===canvas)};
+    }""")
+    page.screenshot(path=path,scale="css")
+    assert state["clear"], (path, state)
+    x,y=round(state["x"]),round(state["y"])
+    image=Image.open(path).convert("RGB")
+    # Exclude the outer 24 px ring. An empty location circle must fail.
+    gold=sum(1 for u in range(x-14,x+15) for v in range(y-14,y+15)
+             if (u-x)**2 + (v-y)**2 < 14**2
+             for r,g,b in (image.getpixel((u,v)),)
+             if r>125 and g>110 and r-b>32 and g-b>17)
+    assert gold > 60, (path, state, gold)
+    print("PASS held Atlas symbol", path.name, x, y, gold, "interior pixels", flush=True)
+
+
 def recover(mode):
     open_selection(mode)
     at("lookup")
@@ -127,16 +156,23 @@ def recover(mode):
     expect(by_button(page,"View aircraft")).to_be_visible()
     expect(page.locator(".find-aircraft")).to_contain_text("02:39:12 UTC")
     assert page.evaluate("[scans, searches]") == [[[40.7,-74]]*2, ["SWA1105"]]
-    for width, height in ([(320,568), (844,390), (390,844)] if mode=="3d" else [(1280,860)]):
+    sizes = [(320,568), (844,390), (390,844)]
+    if mode == "atlas":
+        sizes.append((1280,860))
+    for width, height in sizes:
         page.set_viewport_size(dict(width=width, height=height))
         page.wait_for_timeout(450)
         button = by_button(page,"View aircraft")
+        if mode == "atlas" and width <= 430:
+            card = page.locator(".flight-detail")
+            expect(card).to_have_attribute("data-compact-flight","true")
+            assert card.evaluate("el=>el.scrollHeight<=el.clientHeight+1"), (width, height, card.bounding_box())
         button.scroll_into_view_if_needed()
         path = out/(mode+f"-{width}-found.png")
         if mode=="3d":
             visible_held_marker(path)
         else:
-            page.screenshot(path=path,scale="css")
+            visible_held_atlas(path)
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert button.evaluate("""el => {
           const r=el.getBoundingClientRect();
@@ -241,6 +277,14 @@ def list_search():
     by_button(page,"Look up callsign SWA1105").tap()
     expect(match).to_be_visible()
     assert page.evaluate("[scans, searches]") == [[[40.7,-74]], ["SWA1105","SWA1105"]]
+    page.set_viewport_size({"width":1280,"height":860})
+    panel = page.get_by_role("region", name="Flights controls")
+    expect(match).to_be_in_viewport()
+    box = panel.bounding_box()
+    assert box and box["y"] + box["height"] < 680, box
+    assert page.evaluate("document.elementFromPoint(240,700)?.tagName === 'CANVAS'")
+    page.screenshot(path=out/"desktop-short-search.png", scale="css")
+    page.set_viewport_size({"width":360,"height":800})
     at("found")
     match.tap()
     expect(page.locator(".immersive-globe")).to_have_attribute("data-camera-mode","follow",timeout=45000)

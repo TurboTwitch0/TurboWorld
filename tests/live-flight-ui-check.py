@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright, expect
 base = os.environ.get('TURBOWORLD_TEST_URL', 'http://terminal.local:4174')
 out = Path(os.environ.get('TURBOWORLD_TEST_OUTPUT', '/tmp/turboworld-flight-ui'))
 out.mkdir(parents=True, exist_ok=True)
-checks, errors, rows = [], [], []
+checks, errors, rows, recentered = [], [], [], []
 def passed(message):
     checks.append(message)
     print('PASS', message, flush=True)
@@ -87,10 +87,39 @@ with sync_playwright() as p:
           const value = document.querySelector('.coordinate-readout')?.textContent.match(/Z ([0-9.]+)/)?.[1];
           return Number(value)===z && Number(document.querySelector('.world-map')?.dataset.visibleAircraft)>0;
         }""",arg=zoom,timeout=30000)
-    def close_zoom(view, initial):
+    def close_zoom(view, initial, reports=None):
         wait_for_zoom(view,initial)
         for target in (initial+1,initial+2):
             view.get_by_role("button",name="Zoom in",exact=True).click()
+            # A night scan can have real regional traffic and no plane over
+            # the centre of London at 8.5. Retain the exact zoom and the
+            # rendered-pixel check. Exercise the explicit recovery action
+            # only if this particular viewport is actually empty.
+            view.wait_for_function("""z => {
+              const d=document.querySelector('.world-map')?.dataset;
+              const level=document.querySelector('.coordinate-readout')?.textContent.match(/Z ([0-9.]+)/)?.[1];
+              return Number(level)===z && (+d.visibleAircraft>0 || document.querySelector('.nearest-flight')?.offsetWidth>0);
+            }""",arg=target,timeout=30000)
+            nearest = view.locator(".nearest-flight")
+            if nearest.is_visible() and view.locator(".world-map").get_attribute("data-visible-aircraft")=="0":
+                key = nearest.get_attribute("data-aircraft-id")
+                points = ({r["id"]:(r["lon"],r["lat"]) for r in reports} if reports is not None
+                          else rows[-1]["points"])
+                assert key in points, "Nearest aircraft missing from the real regional feed"
+                before = view.locator(".coordinate-readout").inner_text()
+                nearest.click()
+                view.wait_for_function("""id=>{
+                  const d=document.querySelector('.world-map').dataset;
+                  const selected=JSON.parse(d.selectedAircraft||"null");
+                  const rendered=JSON.parse(d.renderedMotionSample||"null");
+                  return selected?.id===id && rendered?.id===id && rendered.source==="rendered";
+                }""",arg=key,timeout=30000)
+                spot=json.loads(view.locator(".world-map").get_attribute("data-rendered-motion-sample"))
+                lon,lat=points[key][:2]
+                assert math.hypot(spot["lat"]-lat,spot["lon"]-lon)<.15, (spot,points[key])
+                recentered.append({"before":before,"aircraft":key,"zoom":target,"rendered":spot})
+                expect(nearest).to_have_count(0)
+                expect(view.get_by_role("button", name="Follow aircraft on the map")).to_be_enabled()
             wait_for_zoom(view,target)
         view.wait_for_function("""() => {
           const map = document.querySelector('.world-map');
@@ -116,10 +145,16 @@ with sync_playwright() as p:
     passed('Repeated real regional responses change actual aircraft coordinates')
     page.get_by_role('combobox',name='Live flight region').select_option('london')
     page.wait_for_function("document.querySelector('.live-flight-panel')?.dataset.freshAircraft>0 && document.querySelector('.coordinate-readout')?.textContent.includes('51.500')",timeout=40000)
+    assert '51.500' in page.locator('.coordinate-readout').inner_text()
+    prior_actions = len(recentered)
     close_zoom(page,6.5)
     page.wait_for_timeout(2500)
     assert any(r['center'] and abs(r['center']['lat']-51.5)<.01 and abs(r['center']['lon']+.12)<.01 for r in rows)
-    assert '51.' in page.locator('.coordinate-readout').inner_text()
+    if len(recentered) == prior_actions:
+        assert '51.' in page.locator('.coordinate-readout').inner_text()
+    else:
+        assert '51.500' in recentered[prior_actions]["before"]
+    expect(page.get_by_role('combobox',name='Live flight region')).to_have_value('london')
     desktop_tiles.wait()
     page.screenshot(path=str(out/'london-live-flights.png'),full_page=True)
     passed('Region switching waits for real new-region reports and focuses its actual flights')
@@ -180,7 +215,7 @@ with sync_playwright() as p:
     mobile.add_init_script('localStorage.setItem("turboworld.viewMode", JSON.stringify("atlas"))')
     mobile.goto(base,wait_until='domcontentloaded')
     mobile.wait_for_function("Number(document.querySelector('.live-flight-panel')?.dataset.freshAircraft)>0",timeout=60000)
-    close_zoom(mobile,6)
+    close_zoom(mobile,6,mobile_reports)
     assert not mobile.evaluate('document.documentElement.scrollWidth>innerWidth')
     mobile_tiles.wait()
     mobile.screenshot(path=str(out/'mobile-live-flights.png'),full_page=True)
@@ -190,5 +225,5 @@ with sync_playwright() as p:
     check_focus_scan(mobile, mobile_reports, centers)
     mobile.remove_listener("response", mobile_response)
     assert not errors,errors
-    (out/'report.json').write_text(json.dumps({'checks':checks,'actualChangedAircraft':changed,'sharedAircraft':len(common),'source':same[-1]['source'],'outdoorPlayback':{'before':before,'after':after},'pageErrors':errors,'passed':True},indent=2)+'\n')
+    (out/'report.json').write_text(json.dumps({'checks':checks,'nearestActions':recentered,'actualChangedAircraft':changed,'sharedAircraft':len(common),'source':same[-1]['source'],'outdoorPlayback':{'before':before,'after':after},'pageErrors':errors,'passed':True},indent=2)+'\n')
     browser.close()

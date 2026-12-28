@@ -1380,7 +1380,7 @@ export default function ImmersiveWorkspace({
           </section>
         )}
       <section
-        className="cinema-panel"
+        className="cinema-panel cinema-results-panel"
         aria-label="Flights controls"
         onKeyDown={event => resultNavigation(event, ".cinema-search input",
           ".cinema-places button, .cinema-flight-row-select, .cinema-airfield-results button")}
@@ -1601,9 +1601,9 @@ export default function ImmersiveWorkspace({
       )}
       {cameraPanelVisited && (
         <section
-          className="cinema-panel"
+          className="cinema-panel cinema-results-panel"
           aria-label="Cameras controls"
-        onKeyDown={event => resultNavigation(event, ".cinema-camera-search input", ".cinema-camera-row-select")}
+          onKeyDown={event => resultNavigation(event, ".cinema-camera-search input", ".cinema-camera-row-select")}
           hidden={panel !== "cameras" || !panelOpen}
         >
           {sharedCameraMissing && (

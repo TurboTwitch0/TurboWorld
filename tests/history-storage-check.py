@@ -24,7 +24,21 @@ setup = replay + """;((legacy) => {
     localStorage.setItem(key, JSON.stringify(old));
   }
   window.onlyGround = Boolean(phase);
-  window.jobs = {created:0, stopped:0, writes:0, parts:0, held:0, sizes:[], commits:0};
+  window.jobs = {created:0, stopped:0, writes:0, parts:0, held:0, sizes:[], commits:0, deferred:0};
+  // Delay only history part notifications. Progress continues but the
+  // job lasts longer than the no-progress watchdog. The real compression
+  // worker must finish, with no synchronous fallback on the UI thread.
+  if (!phase) {
+    const send = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function(offset, ...args) {
+      if (jobs.created > jobs.stopped && jobs.held > 0 && offset === jobs.held && !jobs.commits) {
+        jobs.deferred++;
+        setTimeout(() => send.call(this,offset,...args),230);
+        return;
+      }
+      return send.call(this,offset,...args);
+    };
+  }
   const oldSet = Storage.prototype.setItem;
   Storage.prototype.setItem = function(k,v) {
     if (this === localStorage && k === key) jobs.writes++;
@@ -96,9 +110,9 @@ def run():
     page.wait_for_function("document.querySelector('.world-map')?.dataset.trackedAircraft==='3'")
     dialog = extension(page, "Observed history")
     expect(dialog.locator(".tw-ext-stats strong").first).to_have_text("2,503")
-    page.wait_for_function("jobs.writes === 1 && jobs.stopped === 1")
+    page.wait_for_function("jobs.writes === 1 && jobs.stopped === 1",timeout=35000)
     assert page.evaluate("jobs.created===1 && jobs.commits===1 && jobs.held===2503 && "
-                         "jobs.parts>1 && jobs.sizes.every(n=>n>0 && n<=100)")
+                         "jobs.parts>1 && jobs.sizes.every(n=>n>0 && n<=100) && jobs.deferred*230>5000")
     encoded = page.evaluate("localStorage.getItem('turboworld.history')")
     packed = json.loads(encoded)
     original = zlib.decompress(base64.b64decode(packed["deflate"]))

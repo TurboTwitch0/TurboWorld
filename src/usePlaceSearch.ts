@@ -1,6 +1,7 @@
 import { requestFeed } from "./feedRequest.js";
 import { isOnline, useOnline } from "./useOnline";
 import { rankMatches } from "./explorer.js";
+import { coordinateSearch } from "./placeSearch.js";
 import { useEffect, useState, useMemo } from "react";
 import { combineMatches, findReferences, referenceBucket, referenceDirectory, referenceKey } from "./referenceSearch.js";
 import type { Observation } from "./types";
@@ -50,8 +51,7 @@ async function geocode(query: string, signal: AbortSignal): Promise<Observation[
 
 // Keep retries independent. Reject a late response twice, on completion and
 // while reading state, so even a provider ignoring abort cannot change Enter.
-function useResults(query: string, local: boolean) {
-  const online = useOnline();
+function useResults(query: string, local: boolean, online: boolean) {
   const [result, setResult] = useState<Result>();
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -88,20 +88,19 @@ function useResults(query: string, local: boolean) {
     retry:()=>retry(value => value+1) };
 }
 
-export function usePlaceSearch(text: string, open: boolean, observations: Observation[] = empty) {
+export function usePlaceSearch(text: string, open: boolean, view: "atlas" | "globe", observations: Observation[] = empty) {
   const query = open && text.trim().length >= 2 ? text.trim() : "";
-  const online = useResults(query,false);
-  const catalog = useResults(referenceKey(query) ? query : "",true);
-  const items = useMemo(() => query
-    ? rankMatches(combineMatches(observations,online.items,catalog.items),query)
-    : empty, [observations,online.items,catalog.items,query]);
-  return { items, online, catalog, loading:online.loading || catalog.loading };
-}
-
-export function placeDescription(item: Observation) {
-  if (item.kind === "search") return item.description;
-  if (!item.details?.catalog) return item.source;
-  const d = item.details;
-  return [d.iata, d.icao ?? d.ident, d.country, d.airportType === "closed" && "Closed",
-    item.kind === "places" ? "GeoNames" : "OurAirports"].filter(Boolean).join(" · ");
+  const connected = useOnline();
+  const point = useMemo(() => coordinateSearch(query, view === "atlas"), [query, view]);
+  const name = point ? "" : query;
+  const online = useResults(name, false, connected);
+  const catalog = useResults(referenceKey(name) ? name : "", true, connected);
+  const items = useMemo(() => {
+    if (point) return point.item ? [point.item] : empty;
+    return name ? rankMatches(combineMatches(observations,online.items,catalog.items),name) : empty;
+  }, [observations,online.items,catalog.items,name,point]);
+  const message = point?.error || (!connected && name
+    ? items.length ? "Offline · Previously loaded results" : "Offline. Try coordinates such as 40.7, -74."
+    : "");
+  return { items, online, catalog, message, loading:online.loading || catalog.loading };
 }

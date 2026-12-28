@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { exploreItems, matchesFlightFilter, activitySourceKeys } from '../src/explorer.js';
+import { exploreItems, matchesFlightFilter, activitySourceKeys, nearestFlight } from '../src/explorer.js';
 
 const now = Date.parse('2026-11-16T12:00:00Z');
 const report = (id, changes = {}) => ({
@@ -8,6 +8,33 @@ const report = (id, changes = {}) => ({
   time: new Date(now - 1000).toISOString(), details: { speed: 200, altitude: 10000 }, ...changes,
 });
 const ids = items => items.map(item => item.id);
+
+test('nearest flight considers the current map centre, active filter and actual fresh reports', () => {
+  const west = report('west', { lon: 179.95 });
+  const east = report('east', { lon: -179.9, details: { speed: 200, military: true } });
+  const reports = [
+    report('stationary', { lon: 180, details: { speed: 0 } }),
+    report('taxi', { lon: 180, details: { speed: 53, altitude: 'ground' } }),
+    report('old', { lon: 180, time: now - 15001 }),
+    report('future', { lon: 180, time: now + 5001 }),
+    report('unknown time', { lon: 180, time: null }),
+    report('model', { lon: 180, details: { speed: 500, modelBased: true } }),
+    report('file', { lon: 180, details: { speed: 500, imported: true } }),
+    report('no location', { lat: NaN, lon: 180 }),
+    report('camera', { kind: 'cameras', lon: 180 }),
+    east, west,
+  ];
+  const origin = { lat: 0, lon: -180 };
+  const nearest = nearestFlight(reports, origin, 'airborne', now);
+  assert.equal(nearest.item, west);
+  assert.ok(nearest.km > 5.55 && nearest.km < 5.57);
+  assert.equal(nearestFlight(reports, origin, 'military', now).item, east);
+  assert.equal(nearestFlight(reports, { lat: 0, lon: 540.09 }, 'all', now).item, east);
+  assert.equal(nearestFlight(reports, origin, 'emergency', now), undefined);
+  assert.equal(nearestFlight(reports, origin, 'airborne', now + 15000).item.id, 'future');
+  assert.equal(nearestFlight(reports, origin, 'airborne', now + 20002), undefined);
+  assert.equal(nearestFlight(reports, { lat: 91, lon: 0 }, 'airborne', now), undefined);
+});
 
 test('aircraft classifications match map thresholds, flags, and jet prefixes', () => {
   assert.equal(matchesFlightFilter(report('fast'), 'airborne'), true);

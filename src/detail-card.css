@@ -457,6 +457,9 @@
 .weather-hero > div {
   flex: 1;
 }
+.weather-hero [role=status] { font-size: 14px; line-height: 1.4 }
+.weather-hero[data-held] :is([role=status],span) { color: #ffdc99 }
+.weather-hero button { flex: none }
 .weather-hero strong {
   font: 27px var(--mono);
   color: #dceff0;

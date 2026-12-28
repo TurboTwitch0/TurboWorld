@@ -106,6 +106,37 @@
 .app-shell .brand, .app-shell .map-search input { min-height: 44px }
 .app-shell .map-search input { min-width: 0 }
 .app-shell .map-search-wrap:has(.search-results) { z-index: 12 }
+.app-shell .nearest-flight {
+  position: absolute;
+  z-index: 5;
+  top: 78px;
+  left: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid #577682;
+  border-radius: 7px;
+  background: #0d222efa;
+  color: #f3fafc;
+  font-size: 14px;
+  font-weight: 550;
+  box-shadow: 0 2px 8px #040d1440;
+}
+.app-shell .nearest-flight svg { color: #ffe29c }
+.app-shell .nearest-flight > span:first-of-type { color: #a6efdf; font-variant-numeric: tabular-nums }
+.app-shell .nearest-flight:hover { background: #1a3844; border-color: #8be0d3 }
+.app-shell .map-area:has(.radar-timestamp, .map-error, .atlas-catalog-recovery,
+  .map-tools [aria-expanded="true"], .flight-coverage-disclosure[aria-expanded="true"]) .nearest-flight {
+  display: none;
+}
+@media (max-width: 900px) {
+  .app-shell .nearest-flight { top: 62px; left: var(--map-gap) }
+}
+@container atlas (max-height: 218px) {
+  .app-shell .nearest-flight { display: none }
+}
 .app-shell .search-results {
   max-height: min(440px, calc(100cqh - var(--bar-edge) - 95px));
   overscroll-behavior: contain;

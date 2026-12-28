@@ -1,5 +1,6 @@
 import FlightGlyph from "./FlightGlyph";
-import { placeDescription, usePlaceSearch } from "./usePlaceSearch";
+import { usePlaceSearch } from "./usePlaceSearch";
+import { placeDescription } from "./placeSearch.js";
 import { subscribeVisibleTime } from "./useVisibleTime";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
@@ -155,8 +156,8 @@ export default function ImmersiveFlightPanel({
   const [options, setOptions] = useState(readFlightListOptions);
   const [freshTime, setFreshTime] = useState(Date.now);
   const filtersId = useId();
-  const {items:places, online, catalog, loading:searchBusy} =
-    usePlaceSearch(query,visible && searchMode === "places");
+  const {items:places, online, catalog, loading:searchBusy, message:searchMessage} =
+    usePlaceSearch(query,visible && searchMode === "places", "globe");
   const searchInput = useRef<HTMLInputElement>(null);
   const savedFilterButton = useRef<HTMLButtonElement>(null);
   const regionSelect = useRef<HTMLSelectElement>(null);
@@ -413,7 +414,7 @@ export default function ImmersiveFlightPanel({
             placeholder={
               searchMode === "aircraft"
                 ? "Callsign, registration, type"
-                : "City, airport, country"
+                : "City, airport or coordinates"
             }
             maxLength={100}
             value={query}
@@ -533,6 +534,7 @@ export default function ImmersiveFlightPanel({
           ) : null}
         </div>
       )}
+      {searchMode === "places" && searchMessage && <p className="cinema-muted" role="status">{searchMessage}</p>}
       {searchMode === "places" && searchBusy && (
         <p className="cinema-muted" role="status">
           Finding places…
@@ -557,7 +559,7 @@ export default function ImmersiveFlightPanel({
               <MapPin size={15} />
               <span>
                 {place.title}
-                <small>{placeDescription(place)}</small>
+                <small>{placeDescription(place, places)}</small>
               </span>
               <ChevronRight size={14} />
             </button>
@@ -566,6 +568,7 @@ export default function ImmersiveFlightPanel({
       )}
       {searchMode === "places" &&
         query.trim().length >= 2 &&
+        !searchMessage &&
         !searchBusy &&
         !online.error && !catalog.error &&
         !places.length && (

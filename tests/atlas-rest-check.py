@@ -72,7 +72,12 @@ def run():
     # The map can show fewer icons than the number of reports in the scan.
     # Expiry is counted for every rendered symbol, including the selection.
     page.wait_for_function("sample().stale===sample().visible && sample().visible>0 && !sample().estimated")
+    held = page.locator(".world-map").evaluate("""el => JSON.parse(el.dataset.motionSample)""")
+    assert held and held["mode"] == "stale" and held["ageMs"] >= 15000, held
+    report["lastPosition"] = held
     watch("stale")
+    still = page.locator(".world-map").evaluate("""el => JSON.parse(el.dataset.motionSample)""")
+    assert still["mode"] == "stale" and all(still[k] == held[k] for k in ("id","lat","lon")), still
     assert not errors,errors
     # Even a perfectly still map can be waiting for a tile. Bound
     # callbacks for any one recurring function separately from tile draws.
