@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { exhaustedStreamDelay, recentSegments, streamDeadline, streamRetry } from "../src/streamRetry.js";
+import { bufferedLiveTarget, exhaustedStreamDelay, recentSegments, streamDeadline, streamRetry } from "../src/streamRetry.js";
 
 const now = Date.UTC(2026, 11, 28, 1);
 const first = { live:false, attempts:0 };
@@ -32,6 +32,17 @@ test("a reconnect cannot turn repeated HLS segments into new live footage", () =
   assert.equal(restart.progressed(), false, "same program time after renumbering");
   restart.select({ sn:1, cc:1, programDateTime:now+5000 });
   assert.equal(restart.progressed(), true);
+});
+
+test("a paused player can rejoin only a buffered range inside the latest live window", () => {
+  const old = { length:1, start:()=>60, end:()=>92 };
+  const gap = { length:2, start:i=>i===0?60:171, end:i=>i===0?92:183 };
+  assert.equal(bufferedLiveTarget(old, 160, 178), undefined);
+  assert.equal(bufferedLiveTarget(gap, 182.8, 178), undefined);
+  assert.equal(bufferedLiveTarget(gap, 160, 178), 178);
+  assert.equal(bufferedLiveTarget(gap, 160, 151), 171.05);
+  assert.equal(bufferedLiveTarget(gap, 160, 190), 182.75);
+  assert.equal(bufferedLiveTarget(gap, 160, null), 181);
 });
 
 test("reopening an exhausted live window waits for the next segment and leaves buffered data alone", () => {

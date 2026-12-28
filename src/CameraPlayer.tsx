@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isOnline, useOnline } from "./useOnline";
 import { useStreamRetry } from "./useStreamRetry";
-import { exhaustedStreamDelay, recentSegments } from "./streamRetry.js";
+import { bufferedLiveTarget, exhaustedStreamDelay, recentSegments } from "./streamRetry.js";
 import { retryDelayMs } from "./feed-state.js";
 import type HlsEngine from "hls.js";
 import {
@@ -663,6 +663,9 @@ function DirectCameraPlayer({
     const current = transport === "hls" ? (segments.current ??= recentSegments()).begin() : undefined;
     let liveManifest: boolean | null = null;
     let targetSeconds = 0;
+    let windowStart = 0;
+    let checkingWindow = false;
+    let rejoinWindow = false;
     let mediaRecoveryUsed = false;
     let finished = false;
     let hasPlayed = false;
@@ -731,6 +734,33 @@ function DirectCameraPlayer({
       setFailed(true);
     }
 
+    function restartLoading() {
+      if (!hls) return;
+      // stopLoad leaves a playable buffer behind. Don't label those frames
+      // live until the new playlist confirms their position in the window.
+      if (liveManifest) {
+        checkingWindow = rejoinWindow = true;
+        lastTime = lastFrame = undefined;
+        setPlaybackStatus("connecting");
+      }
+      hls.startLoad(-1);
+    }
+    function resumeExpiredWindow() {
+      if (finished || suspended || !hls || !rejoinWindow || checkingWindow ||
+          player.paused || player.seeking || recorderRef.current) return;
+      if (player.currentTime + 0.25 >= windowStart) {
+        rejoinWindow = false;
+        return;
+      }
+      const target = bufferedLiveTarget(player.buffered, windowStart, hls.liveSyncPosition);
+      if (target === undefined) return;
+      // Only rejoin after resuming a stopped loader. Preserve intentional
+      // seeks in a still-available DVR window and never seek a native player.
+      rejoinWindow = false;
+      lastTime = lastFrame = undefined;
+      setPlaybackStatus("connecting");
+      player.currentTime = target;
+    }
     function showPlaying() {
       if (finished || suspended || player.paused || player.readyState < 2 || !player.videoWidth) return;
       // A playing event can arrive with just one frame. Wait for progress
@@ -747,6 +777,15 @@ function DirectCameraPlayer({
       lastProgressAt = Date.now();
       hasPlayed = true;
       autoplayBlocked = false;
+      if (liveManifest && hls && (checkingWindow || player.currentTime + 0.25 < windowStart)) {
+        stableSince = 0;
+        setReady(true);
+        setPlaybackStatus("video");
+        setPlaybackMessage(checkingWindow ? "Checking the latest stream window."
+          : "Playing earlier footage while waiting for the current stream.");
+        resumeExpiredWindow();
+        return;
+      }
       if (liveManifest && current && !current.progressed()) {
         stableSince = 0;
         setReady(true);
@@ -899,6 +938,9 @@ function DirectCameraPlayer({
           if (frag.type === "main" && typeof frag.sn === "number") firstSegment ??= frag.sn;
         });
         hls.on(Hls.Events.LEVEL_UPDATED, (_event, { details }) => {
+          windowStart = details.live ? details.fragmentStart : 0;
+          checkingWindow = false;
+          resumeExpiredWindow();
           if (!hls || finished || adjustedStart || !details.live || firstSegment !== undefined) return;
           adjustedStart = true;
           // Retrying at a fixed offset can hit the *same* broken segment as
@@ -923,6 +965,7 @@ function DirectCameraPlayer({
         hls.on(Hls.Events.FRAG_CHANGED, (_event, { frag }) => {
           if (frag.type === "main") current?.select(frag);
         });
+        hls.on(Hls.Events.FRAG_BUFFERED, resumeExpiredWindow);
         hls.on(Hls.Events.MANIFEST_PARSED, play);
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (finished) return;
@@ -1013,7 +1056,7 @@ function DirectCameraPlayer({
       if (finished || suspended || !loadOnPlay) return;
       loadOnPlay = false;
       lastProgressAt = Date.now();
-      hls?.startLoad(-1);
+      restartLoading();
     }
     function resumeVisible() {
       if (nativeWindowClosed) {
@@ -1069,7 +1112,7 @@ function DirectCameraPlayer({
           setRetry(value => value + 1);
           return;
         }
-        hls?.startLoad(-1);
+        restartLoading();
         resumeVisible();
       }
     }

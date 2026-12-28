@@ -34,6 +34,20 @@ export function recentSegments() {
   };
 }
 
+// After a long pause MSE can contain both the old footage and a disjoint
+// range from a new playlist. Never seek into a gap or to the end of a range.
+/** @param {TimeRanges} ranges @param {number} start @param {number | null} sync */
+export function bufferedLiveTarget(ranges, start, sync) {
+  if (!Number.isFinite(start)) return;
+  for (let i = ranges.length - 1; i >= 0; i--) {
+    const from = Math.max(start, ranges.start(i));
+    const end = ranges.end(i);
+    if (end - from < 0.5) continue;
+    const target = typeof sync === "number" && Number.isFinite(sync) ? sync : end - 2;
+    return Math.max(from + 0.05, Math.min(target, end - 0.25));
+  }
+}
+
 // Give the normal HLS gap controller at least one segment to catch up.
 // Only use the earlier retry when the player has no more video to show.
 /** @param {TimeRanges} ranges @param {number} time @param {number} targetSeconds */

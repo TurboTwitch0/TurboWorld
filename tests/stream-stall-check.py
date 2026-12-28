@@ -23,7 +23,7 @@ setup = """(() => {
   localStorage.setItem("turboworld.cameras",JSON.stringify([camera]));
   localStorage.setItem("turboworld.wallIds",JSON.stringify([camera.id]));
   localStorage.setItem("turboworld.wallLayout",'"grid"');
-  window.probe = {loads:[],labels:[],frames:0};
+  window.probe = {loads:[],labels:[],live:[],frames:0};
   document.addEventListener("loadstart", e => {
     if (e.target instanceof HTMLVideoElement)
       probe.loads.push({at:performance.now(),last:probe.last});
@@ -43,8 +43,10 @@ setup = """(() => {
   }, true);
   new MutationObserver(() => {
     const label = document.querySelector(".tw-camera-player [role=status]")?.textContent;
-    if (label && label !== probe.labels.at(-1)?.[1])
+    if (label && label !== probe.labels.at(-1)?.[1]) {
       probe.labels.push([performance.now(),label,probe.loads.length,probe.frames]);
+      if (label === "Live HLS") probe.live.push(document.querySelector("video").currentTime);
+    }
   }).observe(document,{subtree:true,characterData:true,childList:true});
 })();"""
 
@@ -110,10 +112,18 @@ def run():
     assert held == (len(playlists),len(segments)), "Still polling a paused camera"
     assert len(masters)==2 and video.evaluate("v => v.paused"), "Restarted a user pause"
     before = page.evaluate("probe.frames")
+    labels_before = page.evaluate("probe.live.length")
     video.evaluate("v => v.play()")
     page.wait_for_function("n=>probe.frames>n+10",arg=before)
     expect(label).to_have_text("Live HLS", timeout=20000)
     assert len(masters)==2 and len(playlists)>held[0], "The same stream must resume on play"
+    # The second MSE timeline begins on sequence 2. Each fixture fragment
+    # lasts exactly two seconds. A moving picture from the old buffer alone
+    # must not satisfy the first Live HLS state after the long manual pause.
+    first_live = page.evaluate("probe.live")[labels_before]
+    earliest = (playlists[held[0]][1] - 2) * 2
+    assert first_live >= earliest - .25, (first_live, earliest, playlists[-4:])
+    print("PASS resumed first live picture", first_live, "window starts at", earliest, flush=True)
     by_button(dialog,"Close extensions").click()
     expect(video).to_have_count(0)
     assert not errors, errors
