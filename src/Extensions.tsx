@@ -1,7 +1,7 @@
 import ImportedPoints from "./ImportedPoints";
 import AtlasSourceHealth from "./AtlasSourceHealth";
 import WorkspaceBackup from "./WorkspaceBackup";
-import { revalidatePlayers } from "./WorkspaceLoader";
+import { usePlayers } from "./PlayerLoader";
 import {readSetting, writeWorkspace, noteLimit, backupLimit, checkWorkspaceEdit, WorkspaceChanged} from "./workspaceBackup.js";
 import { download } from "./download";
 import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
@@ -9,6 +9,7 @@ import type { FormEvent } from "react";
 import { isOnline, useOnline } from "./useOnline";
 import ScreenAwake from "./ScreenAwake";
 import type { CameraPlaybackStatus } from "./CameraPlayer";
+const loadWall = () => import("./WallPlayers");
 import { createId } from "./id";
 import { isContinuousWebcam, isVerifiedLiveCamera } from "./cameras";
 import { directCameras } from "./directCameras";
@@ -410,32 +411,7 @@ export default function Extensions(props: Props) {
   // with the dialog can delay the notebook, reports and backup for seconds.
   // Keep those tools usable even if the media chunk never arrives.
   const needsPlayers = mode === "cameras" && (!!preview || wallCameras.length > 0);
-  const [players, setPlayers] = useState<typeof import("./WallPlayers")>();
-  const [playerFailure, setPlayerFailure] = useState(false);
-  useEffect(() => {
-    if (!needsPlayers || players) return;
-    let active = true;
-    const request = new AbortController();
-    setPlayerFailure(false);
-    async function openPlayers() {
-      try {
-        await revalidatePlayers(request);
-        if (!active) return;
-        const module = await import("./WallPlayers");
-        if (active) setPlayers(module);
-      } catch {
-        if (active) setPlayerFailure(true);
-      }
-    }
-    void openPlayers();
-    return () => {
-      active = false;
-      request.abort();
-    };
-  }, [needsPlayers, players, online]);
-  const playerNotice = playerFailure
-    ? <p role="alert">Camera tools could not load. Check your connection and reopen the wall. If needed, save your work and reload.</p>
-    : <p role="status">Opening camera players…</p>;
+  const { module: players, notice: playerNotice } = usePlayers(loadWall, needsPlayers);
   const inStage = fitGrid && mode === "cameras" &&
     (preview ? preview.length > 0 : wallLayout === "grid" && wallCameras.length > 0);
   useLayoutEffect(() => {

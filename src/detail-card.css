@@ -435,16 +435,6 @@
   background: none;
   color: #5d99a6;
 }
-.player-loading {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  justify-content: center;
-  height: 180px;
-  font-size: 12px;
-  color: #70aab7;
-  background: #08191f;
-}
 .weather-hero {
   display: flex;
   gap: 12px;

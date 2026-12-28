@@ -2846,6 +2846,32 @@ button:hover {
   color: #9abac7;
   font-size: 12px;
 }
+.player-loading, .player-failure {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  padding: 14px;
+  color: #aec8d1;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  background: #08191f;
+}
+.player-failure { flex-direction: column; }
+.player-failure strong { color: #f7dbad; }
+.player-failure button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  background: #123a3e;
+  color: #b8f7e8;
+  border: 1px solid #4a8e87;
+  border-radius: 6px;
+}
 /* Expanded atlas controls and observation networks */
 .atlas-layer-controls {
   padding: 10px 16px 14px;

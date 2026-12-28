@@ -194,9 +194,20 @@ def station():
         details = feed["items"][0]["details"]
         assert not r["altitudeFt"] and not r["speedKt"]
         assert float(r["altitudeKm"])==details["altitude"] and float(r["speedKmh"])==details["velocity"]
-    rows.first.get_by_role("button").tap()
+    # One real tap should suffice. WebKit sends focus between mousedown
+    # and mouseup. Holding the list must not move the Locate button.
+    locate = rows.first.get_by_role("button")
+    locate.evaluate("""button => {
+      const top = () => button.getBoundingClientRect().top;
+      const movement = window.locateTops = [];
+      for (const event of ['pointerdown','mouseup'])
+        document.addEventListener(event, () => movement.push(top()), {once:true,capture:true});
+    }""")
+    locate.tap()
     card = page.get_by_role("article",name="Recorded position")
     expect(card).to_contain_text("km/h")
+    positions = page.evaluate("locateTops")
+    assert len(positions) == 2 and abs(positions[1] - positions[0]) < 1, positions
     by_button(card,"Earlier report").tap()
     expect(card).to_contain_text("01:56:13 UTC")
     expect(card).to_contain_text("430 km")

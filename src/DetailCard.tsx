@@ -14,7 +14,7 @@ import { useOnline } from "./useOnline";
 import type { RouteLookup } from "./useFlightRoute";
 import { useVisibleTime } from "./useVisibleTime";
 import { followGraceMs } from "./automaticFlightScan.js";
-import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Activity,
@@ -41,7 +41,7 @@ import { haversineKm } from "./workspace.js";
 import { useReport, type Report } from "./useReport";
 import { AirQualityPanel } from "./EnvironmentPanels";
 import "./detail-card.css";
-const CameraPlayer = lazy(() => import("./CameraPlayer"));
+import PlayerLoader from "./PlayerLoader";
 
 function flightCardLayout() {
   if (window.innerWidth <= 900 && window.innerHeight <= 720) return "short";
@@ -375,21 +375,11 @@ export default function DetailCard(p: Props) {
       {p.notice && !p.flightHold && <p className="env-warning" role="status">{p.notice}</p>}
       {isCamera ? (
         <>
-          <Suspense
-            fallback={
-              <div className="player-loading">
-                <span className="spinner" />
-                Opening camera player…
-              </div>
-            }
-          >
-            <CameraPlayer
-              key={o.id}
-              camera={o}
-              onSelectAlternative={p.onSelect}
-              onRecordingChange={p.onCameraRecordingChange}
-            />
-          </Suspense>
+          <PlayerLoader
+            camera={o}
+            onSelectAlternative={p.onSelect}
+            onRecordingChange={p.onCameraRecordingChange}
+          />
           {p.cameraNavigation}
           <div className="camera-detail-actions">
             {p.onOpen3D && (

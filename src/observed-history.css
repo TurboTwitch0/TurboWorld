@@ -44,7 +44,12 @@
   margin: 0 7px 0 0;
 }
 .tw-observed .tw-ext-stats strong { display: inline; font-size: 16px; letter-spacing: 0; color: #6de7d3 }
-.tw-observed .tw-ext-stats button { color: #b6edeb; margin-left: auto; background: transparent }
+.tw-observed .tw-ext-stats button {
+  color: #b6edeb;
+  margin-left: auto;
+  background: transparent;
+  min-width: min(128px, 100%); /* Both Hold list and Show latest. */
+}
 .tw-observed .history-pages { flex-wrap: nowrap }
 .history-range {
   display: flex;

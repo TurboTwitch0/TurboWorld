@@ -85,9 +85,12 @@ export default function ObservedHistory({ records, onInspect, onClear, onNotify 
       </button>
     </div>
     {rows.length ? <>
-      {(held || paged) && <div className="history-pages">
+      {/* Focus holds the list before WebKit sends mouseup. Keep the status
+          line in the layout or a tap can move the button out from under it. */}
+      <div className="history-pages">
         <div role="status" className="history-range">
           {paged && <span>{start + 1}–{end} of {rows.length.toLocaleString()}</span>}
+          {!paged && !held && <span>Newest received first · UTC</span>}
           {held && <span>Held at {historyClock(held.now)} UTC</span>}
         </div>
         {paged && <>
@@ -97,7 +100,7 @@ export default function ObservedHistory({ records, onInspect, onClear, onNotify 
           <button disabled={end === rows.length} aria-label="Next reports page"
             onClick={() => { hold(); jump(current + 1); }}><ChevronRight size={20} /></button>
         </>}
-      </div>}
+      </div>
       <div className="tw-ext-history-table" ref={table}
         onScroll={e => { if (e.currentTarget.scrollTop > 24) hold(); }}
         onFocus={e => { if (e.target instanceof HTMLButtonElement) hold(); }}>

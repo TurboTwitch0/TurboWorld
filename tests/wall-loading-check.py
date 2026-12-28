@@ -4,7 +4,8 @@ import os
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
-from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page, workspace_tab
+from browser_helpers import (BASE, OUTPUT, by_button, extension, launch, new_page,
+                             wait_for_globe, workspace_tab)
 from wall_helpers import youtube_ids
 
 engine = os.getenv("TW_ENGINE", "chromium")
@@ -77,11 +78,62 @@ def run():
     print("PASS all saved tiles return without starting any YouTube embeds or HLS engine")
 
 
+def one_player(mode):
+    view = new_page(browser, 390, 844, mode, errors)
+    block = "**/assets/CameraPlayer-*.js"
+    view.route(block, lambda route: route.fulfill(status=503, body="Controlled player outage"))
+    globe = mode == "3d"
+    canvas = view.locator(".cesium-widget canvas" if globe else ".maplibregl-canvas").first
+    panel = (view.get_by_role("complementary", name="Geolocated live camera")
+             if globe else view.locator(".observation-card"))
+
+    def open_camera():
+        if globe:
+            wait_for_globe(view, timeout=90000)
+        else:
+            expect(canvas).to_be_visible(timeout=30000)
+            field = view.get_by_role("textbox", name="Search the world")
+            field.fill("WLNG studio")
+            expect(view.locator(".search-results > button").first).to_contain_text("WLNG")
+            field.press("Enter")
+        expect(panel).to_contain_text("WLNG", timeout=45000)
+
+    try:
+        view.goto(BASE + ("/?camera=live-wlng-studio" if globe else ""), wait_until="domcontentloaded")
+        open_camera()
+        retry = by_button(panel, "Retry player")
+        expect(retry).to_be_visible(timeout=20000)
+        expect(view.locator(".workspace-recovery")).to_have_count(0)
+        expect(canvas).to_be_visible()
+        retry.tap()
+        expect(panel).to_contain_text("Save your work and reload")
+        view.screenshot(path=out/(mode+"-outage.png"), scale="css")
+        by_button(panel, "Close 3D camera" if globe else "Close observation").tap()
+        expect(panel).to_have_count(0)
+        expect(canvas).to_be_visible()
+        view.unroute(block)
+        # Both views can be used before a reload. Prove the next page can
+        # fetch the module again and mount the actual camera player.
+        view.goto(BASE + ("/?camera=live-wlng-studio" if globe else ""), wait_until="domcontentloaded")
+        open_camera()
+        expect(panel.locator("video")).to_have_count(1, timeout=30000)
+        expect(view.locator(".workspace-recovery, .player-failure")).to_have_count(0)
+        assert not errors, errors
+        print("PASS", mode, "player outage stays inside its panel and recovers after navigation", flush=True)
+    except Exception:
+        view.screenshot(path=out/(mode+"-failure.png"), scale="css")
+        raise
+    finally:
+        view.close()
+
+
 with sync_playwright() as pw:
     browser = launch(pw, engine)
     page = new_page(browser, 390, 844, "atlas", errors)
     try:
         run()
+        for mode in ("atlas", "3d"):
+            one_player(mode)
     except Exception:
         page.screenshot(path=out/"failure.png", scale="css")
         raise

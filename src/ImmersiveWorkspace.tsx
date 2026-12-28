@@ -2,7 +2,7 @@ import { newestSelection } from "./feed-state.js";
 import FindAircraft from "./FindAircraft";
 import { useVisibleTime } from "./useVisibleTime";
 import { resultNavigation } from "./resultNavigation";
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowDown,
@@ -94,7 +94,7 @@ import {
 import "./immersive-workspace.css";
 import "./immersive-local-weather.css";
 
-const CameraPlayer = lazy(() => import("./CameraPlayer"));
+import PlayerLoader from "./PlayerLoader";
 type Panel =
   | "flights"
   | "imagery"
@@ -1996,14 +1996,11 @@ export default function ImmersiveWorkspace({
               </button>
             </div>
           )}
-          <Suspense fallback={<p>Opening camera…</p>}>
-            <CameraPlayer
-              key={camera.id}
-              camera={camera}
-              onSelectAlternative={chooseCamera}
-              onRecordingChange={setCameraRecording}
-            />
-          </Suspense>
+          <PlayerLoader
+            camera={camera}
+            onSelectAlternative={chooseCamera}
+            onRecordingChange={setCameraRecording}
+          />
         </aside>
       )}
       {globeError && (
