@@ -2834,18 +2834,27 @@ button:hover {
   height: 100dvh;
 }
 .lazy-dialog-loader {
-  position: fixed;
-  inset: 0;
-  z-index: 99;
-  background: #061016c9;
-  backdrop-filter: blur(6px);
+  margin: auto;
+  padding: 20px;
+  width: min(370px, calc(100% - 24px));
+  border: 1px solid #365462;
+  border-radius: 12px;
+  background: #091c26;
+  color: #e0edf6;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.lazy-dialog-loader::backdrop { background: #020a11ad; }
+.lazy-dialog-loader > div {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: #9abac7;
-  font-size: 12px;
 }
+.lazy-dialog-loader > div + div { margin-top: 18px; }
+.lazy-dialog-loader .tool-load-error { text-align: center; }
+.lazy-dialog-loader .tool-load-error p { color: #b7cdd9; margin: 0; }
 .player-loading, .player-failure {
   display: flex;
   gap: 9px;
@@ -2861,7 +2870,7 @@ button:hover {
 }
 .player-failure { flex-direction: column; }
 .player-failure strong { color: #f7dbad; }
-.player-failure button {
+.player-failure button, .lazy-dialog-loader button {
   display: inline-flex;
   align-items: center;
   gap: 8px;

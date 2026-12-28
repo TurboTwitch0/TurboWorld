@@ -5,7 +5,7 @@ import subprocess
 
 from playwright.sync_api import expect, sync_playwright
 from browser_helpers import (BASE, OUTPUT, assert_video_advances, by_button, extension,
-                             launch, new_page, wait_for_globe, stop_and_check_export,
+                             launch, new_page, tools, wait_for_globe, stop_and_check_export,
                              assert_recording_compatible, play_downloaded_clip, playback_summary)
 
 width = int(os.getenv("TW_WIDTH","1280"))
@@ -98,7 +98,7 @@ def finish(panel, stop, view):
     expect(by_button(panel,"Start recording " + name)).to_be_enabled()
 
 
-def check_atlas():
+def start_atlas():
     page.goto(BASE,wait_until="domcontentloaded",timeout=60000)
     page.wait_for_function("document.querySelector('.world-map')?.dataset.baseReady === 'true' || document.querySelector('.maplibregl-canvas')?.width > 0", timeout=45000)
     field = page.get_by_role("textbox",name="Search the world")
@@ -107,7 +107,11 @@ def check_atlas():
     field.press("Enter")
     panel = page.locator(".observation-card")
     expect(panel).to_contain_text("WLNG")
-    stop = start(panel)
+    return panel, start(panel)
+
+
+def check_atlas():
+    panel, stop = start_atlas()
     nav = page.get_by_role("navigation", name="TurboWorld sections")
     by_button(nav,"3D").click()
     expect(page.locator(".toast")).to_contain_text("Stop and download")
@@ -158,6 +162,25 @@ def check_globe():
     passed("Camera is playable again on return to Atlas")
 
 
+def interrupted_tools():
+    # Opening an optional panel must not unmount the map, even when the
+    # first request for its code fails in the middle of a real capture.
+    page.route("**/assets/Extensions-*.js", lambda r: r.fulfill(status=503, body="Tools interrupted"))
+    panel, stop = start_atlas()
+    player = panel.locator("video").element_handle()
+    tools(page, "History, geofences & exports")
+    notice = page.get_by_role("dialog", name="Opening workspace tools")
+    expect(notice).to_contain_text("Workspace tools could not load", timeout=25000)
+    expect(page.locator(".workspace-recovery")).to_have_count(0)
+    photo("interrupted-tools")
+    page.keyboard.press("Escape")
+    expect(notice).to_have_count(0)
+    expect(stop).to_be_visible()
+    assert player.evaluate("video => video.isConnected && !video.paused")
+    finish(panel, stop, "Atlas-interrupted")
+    passed("A tool download failure leaves the original recording intact")
+
+
 with sync_playwright() as p:
     browser = launch(p)
     page = new_page(browser,width,height,"atlas",report["errors"])
@@ -165,6 +188,10 @@ with sync_playwright() as p:
     try:
         check_atlas()
         check_globe()
+        page.close()
+        page = new_page(browser,width,height,"atlas",report["errors"])
+        page.add_init_script(capture_clock)
+        interrupted_tools()
         assert not report["errors"],report["errors"]
     except Exception:
         photo("failure")

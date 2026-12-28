@@ -60,7 +60,7 @@ def run():
     page.reload(wait_until="domcontentloaded")
     # Even damaged session state may never turn a retry into an arbitrary fetch.
     page.evaluate("""() => {
-        const key = 'turboworld.interruptedPlayers';
+        const key = 'turboworld.interruptedModules';
         const files = JSON.parse(sessionStorage.getItem(key) || '[]');
         files.push('/api/retry-trap', '/assets/WallPlayers-../retry-trap.js',
                    'https://retry-trap.invalid/assets/CameraPlayer-12345678.js', null);
@@ -72,7 +72,7 @@ def run():
     assert not any(path.startswith("hls-") for path in requests), requests
     assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
     assert not unexpected, unexpected
-    assert not page.evaluate("""() => JSON.parse(sessionStorage.getItem('turboworld.interruptedPlayers') ||
+    assert not page.evaluate("""() => JSON.parse(sessionStorage.getItem('turboworld.interruptedModules') ||
         '[]').some(value => typeof value === 'string' && /^\\/assets\\/WallPlayers-[\\w-]{8,32}\\.js$/.test(value))""")
     assert not errors, errors
     print("PASS all saved tiles return without starting any YouTube embeds or HLS engine")

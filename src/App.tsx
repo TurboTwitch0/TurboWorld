@@ -76,7 +76,7 @@ import { exploreItems, matchesFlightFilter } from "./explorer.js";
 import { useLiveFeeds } from "./useLiveFeeds";
 import { UtcClock, MotionReadout, NearestFlight, type MotionStatus } from "./LiveIndicators";
 import { loadCesium } from "./loadCesium";
-import { useAtlasTools, WorkspaceRecovery, WorkspaceBoundary } from "./WorkspaceLoader";
+import { OpeningTools, useAtlasTools, useOptionalModule, WorkspaceRecovery, WorkspaceBoundary } from "./WorkspaceLoader";
 import { featuredCameras, featuredStreams } from "./featuredCameras";
 import LiveFlightPanel, {
   freshMovingFlights,
@@ -93,7 +93,6 @@ import {
   type CameraFilter,
 } from "./cameras";
 const loadExtensions = () => import("./Extensions");
-const LazyExtensions = lazy(loadExtensions);
 const ImmersiveWorkspace = lazy(() => {
   const workspace = import("./ImmersiveWorkspace");
   // Download the engine while controls load. GlobeLoader handles failure
@@ -309,15 +308,9 @@ export default function App() {
   >(() => read("performanceMode", "auto"));
   const [basemap, setBasemap] = useState(() => read("clearMapStyle", read("basemap", "dark")));
   const [toolsOpen, setToolsOpen] = useState(false);
-  const [toolsModule, setToolsModule] = useState<typeof import("./Extensions")>();
-  const Extensions = toolsModule?.default ?? LazyExtensions;
-  function openToolsMenu() {
-    // Prepare the dialog while the user picks a tool. A ready module can
-    // render in the click itself. Lazy loading still covers other entry
-    // points, with the workspace boundary handling any import failure.
-    if (!toolsModule) void loadExtensions().then(setToolsModule, () => {});
-    setToolsOpen(true);
-  }
+  const { module: toolsModule, ...openingTools } =
+    useOptionalModule(loadExtensions, toolsOpen || !!extension, "tools");
+  const Extensions = toolsModule?.default;
   const [compactLayout, setCompactLayout] = useState(
     () => window.matchMedia("(max-width:900px)").matches,
   );
@@ -1525,14 +1518,14 @@ export default function App() {
               onKeyDown={event => {
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
-                  openToolsMenu();
+                  setToolsOpen(true);
                   const last = event.key === "ArrowUp";
                   requestAnimationFrame(() =>
                     document.querySelector<HTMLButtonElement>("#unified-tools > button:" + (last ? "last-child" : "first-child"))?.focus()
                   );
                 }
               }}
-              onClick={() => toolsOpen ? setToolsOpen(false) : openToolsMenu()}
+              onClick={() => setToolsOpen(open => !open)}
             >
               <SquareStack size={18} /> Tools <ChevronDown size={13} />
             </button>
@@ -3220,15 +3213,8 @@ export default function App() {
           onChange={setAlerts}
         />
       )}
-      {extension && (
-        <Suspense
-          fallback={
-            <div className="lazy-dialog-loader" role="status">
-              <span className="spinner" />
-              Opening workspace tools…
-            </div>
-          }
-        >
+      {extension && !Extensions && <OpeningTools {...openingTools} onDismiss={() => setExtension(null)} />}
+      {extension && Extensions && (
           <Extensions
             mode={extension}
             notice={notice}
@@ -3293,7 +3279,6 @@ export default function App() {
               ].filter(Boolean).join(" · "));
             }}
           />
-        </Suspense>
       )}
     </div>
     </WorkspaceBoundary>

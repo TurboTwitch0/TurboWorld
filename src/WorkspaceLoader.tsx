@@ -1,19 +1,21 @@
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Globe2, RefreshCw } from "lucide-react";
+import { isOnline, useOnline } from "./useOnline";
 
 type Board = typeof import("./atlasTools");
 
 // WebKit can keep a failed modulepreload response across location.reload().
 // Remember only our own compiled assets, never a provider or user URL.
 const interruptedAssets = new Set<string>();
-const mediaRetryKey = "turboworld.interruptedPlayers";
-const mediaAsset = /^\/assets\/(?:WallPlayers|CameraPlayer|webmRecording|YouTubePlayer|extensions)-[\w-]{8,32}\.(?:js|css)$/;
+const retryKey = "turboworld.interruptedModules";
+const optionalAsset = /^\/assets\/(?:WallPlayers|CameraPlayer|webmRecording|YouTubePlayer|[Ee]xtensions)-[\w-]{8,32}\.(?:js|css)$/;
+type Feature = "tools" | "players";
 
-function interruptedPlayers(): string[] {
+function interruptedModules(): string[] {
   try {
-    const value = JSON.parse(sessionStorage.getItem(mediaRetryKey) || "[]");
+    const value = JSON.parse(sessionStorage.getItem(retryKey) || "[]");
     return Array.isArray(value)
-      ? value.filter(path => typeof path === "string" && mediaAsset.test(path)).slice(-8)
+      ? value.filter(path => typeof path === "string" && optionalAsset.test(path)).slice(-8)
       : [];
   } catch { return []; }
 }
@@ -25,10 +27,10 @@ window.addEventListener("error", event => {
   const file = new URL(target.href, document.baseURI);
   if (file.origin === location.origin && /^\/assets\/[\w.-]+\.(js|css)$/.test(file.pathname)) {
     interruptedAssets.add(file.href);
-    if (mediaAsset.test(file.pathname)) {
+    if (optionalAsset.test(file.pathname)) {
       try {
-        const paths = new Set([...interruptedPlayers(), file.pathname]);
-        sessionStorage.setItem(mediaRetryKey, JSON.stringify([...paths].slice(-8)));
+        const paths = new Set([...interruptedModules(), file.pathname]);
+        sessionStorage.setItem(retryKey, JSON.stringify([...paths].slice(-8)));
       } catch { /* A blocked session store must never block playback. */ }
     }
   }
@@ -41,22 +43,85 @@ async function revalidate(url: string, signal: AbortSignal) {
   return true;
 }
 
-// The wall is optional. Only revalidate on demand, including after the user
-// saves their work and reloads. Always let the static import pick this build.
-export async function revalidatePlayers(request: AbortController) {
-  const paths = interruptedPlayers();
-  if (!paths.length || !navigator.onLine) return;
+// Retry a failed asset on demand, even after saving work and reloading.
+// Opening the notebook must not fetch interrupted media downloads.
+async function revalidateFeature(feature: Feature, request: AbortController) {
+  const paths = interruptedModules().filter(path => {
+    if (path.startsWith("/assets/extensions-")) return true; // Shared styles and helpers.
+    return path.startsWith("/assets/Extensions-") === (feature === "tools");
+  });
+  if (!paths.length || !isOnline()) return;
   const timer = window.setTimeout(() => request.abort(), 4000);
   try {
     await Promise.allSettled(paths.map(async path => {
       if (!await revalidate(path, request.signal)) return;
-      const remaining = interruptedPlayers().filter(item => item !== path);
-      if (remaining.length) sessionStorage.setItem(mediaRetryKey, JSON.stringify(remaining));
-      else sessionStorage.removeItem(mediaRetryKey);
+      const remaining = interruptedModules().filter(item => item !== path);
+      if (remaining.length) sessionStorage.setItem(retryKey, JSON.stringify(remaining));
+      else sessionStorage.removeItem(retryKey);
     }));
   } finally {
     window.clearTimeout(timer);
   }
+}
+
+// An interrupted optional import must not unmount a map or an active recorder.
+// Keep load at module scope so a feed update cannot restart the download.
+export function useOptionalModule<T>(load: () => Promise<T>, needed: boolean, feature: Feature) {
+  const online = useOnline();
+  const [module, setModule] = useState<T>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!needed || module) return;
+    let active = true;
+    const request = new AbortController();
+    setFailed(false);
+    const timeout = window.setTimeout(() => setFailed(true), 20_000);
+    async function open() {
+      try {
+        await revalidateFeature(feature, request);
+        if (!active) return;
+        const result = await load();
+        if (active) setModule(() => result);
+      } catch {
+        if (active) setFailed(true);
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    }
+    void open();
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      request.abort();
+    };
+  }, [feature, load, needed, module, online, attempt]);
+  return { module, failed, online, retry: () => setAttempt(value => value + 1), retried: attempt > 0 };
+}
+
+type Opening = Omit<ReturnType<typeof useOptionalModule>, "module"> & { onDismiss: () => void };
+
+export function OpeningTools({ failed, online, retried, retry, onDismiss }: Opening) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog ref={ref} aria-label="Opening workspace tools" className="lazy-dialog-loader" onCancel={onDismiss}>
+      {failed ? <div className="tool-load-error" role="alert">
+        <strong>Workspace tools could not load</strong>
+        <p>{!online ? "Waiting for a connection." : retried
+          ? "Save your work and reload the page if the problem continues."
+          : "Check your connection or return to the map."}</p>
+      </div> : <div role="status"><span className="spinner" /> Opening workspace tools…</div>}
+      <div>
+        <button type="button" onClick={onDismiss}>Return to map</button>
+        {failed && <button type="button" disabled={!online} onClick={retry}>Retry tools</button>}
+      </div>
+    </dialog>
+  );
 }
 
 export function useAtlasTools(active: boolean) {
