@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { effectiveGlobeQuality, globePixelRatio, motionUnderLoad } from "../src/globeQuality.js";
+import { adaptiveTerrainMonitor, effectiveGlobeQuality, globePixelRatio, motionUnderLoad } from "../src/globeQuality.js";
 
 test("4K rendering uses a full 3840 by 2160 buffer at desktop sizes", () => {
   assert.equal(globePixelRatio(3840, 2160, 1), 1);
@@ -48,6 +48,27 @@ test("Adaptive mode ignores a hitch, background gaps and isolated slow frames", 
     now += gap;
     assert.equal(measure(now, true), false);
   }
+});
+
+test("a slow stationary tile load can reduce terrain without a gesture", () => {
+  const check = adaptiveTerrainMonitor();
+  for (let frame = 0; frame <= 5; frame++)
+    assert.equal(check(frame * 250, true, false, true, frame), false);
+  assert.equal(check(1500, true, false, true, 6), true);
+  assert.equal(check(1750, true, false, false, 7), false);
+});
+
+test("idle ticks, network waits and explicitly selected quality do not reduce terrain", () => {
+  const check = adaptiveTerrainMonitor();
+  for (let frame = 0; frame < 40; frame++) {
+    const adaptive = frame < 20 || frame >= 36;
+    assert.equal(check(frame * 200, adaptive, !adaptive, frame >= 10, frame < 20 ? 0 : frame), false);
+  }
+  // Hidden or explicit quality resets both the clock and frame counters.
+  assert.equal(check(8000, false, false, false, 0), false);
+  for (let frame = 0; frame < 5; frame++)
+    assert.equal(check(8200 + frame * 200, true, true, false, frame), false);
+  assert.equal(check(9200, true, true, false, 5), true);
 });
 
 test("the terrain signal requires five slow intervals and resets between gestures", () => {

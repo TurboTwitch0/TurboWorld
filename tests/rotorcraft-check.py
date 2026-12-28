@@ -60,6 +60,25 @@ def check_atlas():
     page.close()
 
 
+def painted_model(path, sample):
+    # In the fixed Follow view the jet wings and the rotor extend beyond
+    # the 48px fallback symbol. Check the steel body and both outer edges,
+    # and reject an amber selection ring even if the GLB request succeeded.
+    x, y = round(sample["screenX"]), round(sample["screenY"])
+    with Image.open(path) as shot:
+        image = shot.convert("RGB")
+        colors = [(dx, dy, *image.getpixel((x + dx, y + dy)))
+                  for dx in range(-45, 46) for dy in range(-30, 31)]
+    ring = sum(17 < math.hypot(dx, dy) < 25 and r > 145 and g > 118 and r > 1.4*b and g > 1.25*b
+               for dx, dy, r, g, b in colors)
+    body = sum(abs(dx) < 20 and abs(dy) < 16 and g > 70 and g > r+6 and b > r+9
+               for dx, dy, r, g, b in colors)
+    edges = [sum(dx*side > 25 and b > g+2 and b > 75 and g > r+6
+                 for dx, dy, r, g, b in colors) for side in (-1, 1)]
+    assert ring < 40 and body > 100 and min(edges) >= 3, (path, ring, body, edges)
+    return {"body": body, "edges": edges, "ring": ring}
+
+
 def check_globe():
     page = new_page(browser, 1120, 800, "3d", result["errors"])
     page.clock.install(time=when)
@@ -91,8 +110,15 @@ def check_globe():
         visual = "model" if models else "symbol"
         expect(globe).to_have_attribute("data-selected-visual", visual, timeout=40000)
         expect(page.locator(".cinema-error, .cesium-widget-errorPanel")).to_have_count(0)
-        page.screenshot(path=out / f"{n}-{name}.png", scale="css")
-        result["selections"].append({"callsign": item["title"], "modelStatus": status, "rendered": visual})
+        # Cesium selects a mesh before the browser composites the frame.
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        image = out / f"{n}-{name}.png"
+        page.screenshot(path=image, scale="css")
+        sample = json.loads(globe.get_attribute("data-motion-sample"))
+        assert sample["id"] == item["id"]
+        pixels = painted_model(image, sample) if models else None
+        result["selections"].append({"callsign": item["title"], "modelStatus": status,
+                                     "rendered": visual, "pixels": pixels})
     assert rotor["title"] not in page.evaluate("window.references")
     page.close()
 

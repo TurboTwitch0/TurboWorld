@@ -11,6 +11,9 @@ import {
 import type { Camera } from "./types";
 import { captureVideo, directVideoCapture, cameraRecordingAvailable } from "./videoCapture";
 import { nativeLiveWindow } from "./nativeHls.js";
+import { videoFrames } from "./videoFrames.js";
+import { isPreviewRoad } from "./previewRoads.js";
+import { roadPlaylistWindow } from "./roadPlaylist.js";
 import { prepareRecordingBlob } from "./webmRecording.js";
 import { download } from "./download";
 import { approvedCameraEmbed } from "./providerCameras";
@@ -204,6 +207,7 @@ function DirectCameraPlayer({
     (declaredType === "hls" || /\.m3u8(?:$|[?#])/i.test(media));
   const verifiedContinuous = declaredType === "hls" &&
     camera.details?.continuousLive === true && camera.details?.livePlaybackVerified === true;
+  const roadStream = !fallbackSnapshot && camera.source === "Caltrans" && isPreviewRoad(camera);
   const video =
     !fallbackSnapshot && (camera.details?.mode === "video" || isHls);
   const mediaType = isHls
@@ -552,11 +556,11 @@ function DirectCameraPlayer({
     let lastProgressAt = Date.now();
     let lastTime: number | undefined;
     let lastFrame: number | undefined;
+    const counter = videoFrames(player);
     let inView = true;
     let pausedOffscreen = false;
-    const hasNativeLiveWindow = nativeLiveWindow(
-      verifiedContinuous && typeof player.getVideoPlaybackQuality === "function",
-    );
+    const hasNativeLiveWindow = nativeLiveWindow(verifiedContinuous);
+    const road = transport && transport !== "hls" && roadStream ? roadPlaylistWindow(media) : undefined;
 
     function fail(message: string, decodeFailure = false) {
       if (finished) return;
@@ -599,8 +603,9 @@ function DirectCameraPlayer({
       if (finished || player.paused || player.readyState < 2 || !player.videoWidth) return;
       // A playing event can arrive with just one frame. Wait for progress
       // before calling the picture live, including after a stall.
-      const quality = player.getVideoPlaybackQuality?.();
-      const frames = quality ? quality.totalVideoFrames - (quality.droppedVideoFrames || 0) : undefined;
+      const method = counter.method;
+      const frames = counter.read();
+      if (counter.method !== method) lastFrame = undefined;
       const advanced = lastTime !== undefined && player.currentTime > lastTime &&
         (frames === undefined || (lastFrame !== undefined && frames > lastFrame));
       lastTime = player.currentTime;
@@ -617,14 +622,17 @@ function DirectCameraPlayer({
       }
       hasPlayed = true;
       autoplayBlocked = false;
-      if (isHls && transport !== "hls" && !liveManifest && hasNativeLiveWindow(player)) {
-        liveManifest = true;
+      if (frames !== undefined && isHls && transport !== "hls" && !liveManifest) {
+        if (hasNativeLiveWindow(player) || (!document.hidden && inView && road?.advancing())) {
+          liveManifest = true;
+          road?.dispose();
+        }
       }
       setReady(true);
       setHasLiveWindow(liveManifest === true && player.seekable.length > 0);
       setPlaybackMessage("");
       setPlaybackStatus(
-        liveManifest === true
+        liveManifest === true && frames !== undefined
           ? "live"
           : liveManifest === false || mediaType === "clip"
             ? "clip"
@@ -858,6 +866,8 @@ function DirectCameraPlayer({
     return () => {
       finished = true;
       goLive.current = null;
+      counter.dispose();
+      road?.dispose();
       visibility?.disconnect();
       window.clearInterval(watchdog);
       window.clearTimeout(suspendTimer);
@@ -874,7 +884,7 @@ function DirectCameraPlayer({
       player.removeAttribute("src");
       player.load();
     };
-  }, [media, video, isHls, verifiedContinuous, retry, attempt, failed, compact]);
+  }, [media, video, isHls, verifiedContinuous, roadStream, retry, attempt, failed, compact]);
 
   function reconnect() {
     setFailed(false);

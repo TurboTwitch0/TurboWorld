@@ -1,18 +1,14 @@
 """Optional provider diagnostic. Try the wall's original YouTube embeds one at a time."""
 import json
 import os
-import re
 import time
-from pathlib import Path
 
 from playwright.sync_api import Error, expect, sync_playwright
 
 from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
+from wall_helpers import youtube_ids
 
-catalogue = (Path(__file__).resolve().parents[1] / "src/featuredCameras.ts").read_text()
-sources = catalogue.split("const youtubeLiveSources")[1].split("function publicYouTubeCamera")[0]
-ids = re.findall(r'id: "(live-[^"]+)"', sources)
-assert len(set(ids)) == len(ids) == 16
+ids = youtube_ids()
 out = OUTPUT / "individual-youtube"
 out.mkdir(parents=True, exist_ok=True)
 engine = os.getenv("TW_ENGINE", "chromium")

@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, Check, Copy, Globe2, Map as MapIcon, Play, Square, Video } from "lucide-react";
+import { ArrowLeft, Check, Copy, Globe2, Map as MapIcon, Play, Share2, Square, Video } from "lucide-react";
 import type { MapHandle } from "./WorldMap";
 import type { ImmersiveGlobeHandle } from "./ImmersiveGlobe";
 import type { Observation } from "./types";
@@ -8,6 +8,7 @@ import { loadCesium } from "./loadCesium";
 import { featuredCameras } from "./featuredCameras";
 import { frameTiming, rendererInfo } from "./renderCapability.js";
 import { nativeLiveWindow } from "./nativeHls.js";
+import { videoFrames } from "./videoFrames.js";
 import CameraPlayer from "./CameraPlayer";
 import "./device-check.css";
 
@@ -86,7 +87,8 @@ function MapCheck({ globe, finish }: { globe: boolean; finish: Finish }) {
           measured: true,
           detail: timing.fps + " fps · " + timing.p95Ms + " ms p95 · " + buffer + " · " + renderer +
             " · " + (globe ? "Imagery " : "Tiles ") + tiles,
-          data: { ...timing, buffer, rendererHint: kind, rendererName: name || null, tiles },
+          data: { ...timing, buffer, rendererHint: kind, rendererName: name || null, tiles,
+            webgl: gl?.getParameter(gl.VERSION) ?? null },
         });
       }, duration + 650);
     }, 1200);
@@ -117,23 +119,30 @@ function VideoCheck({ finish }: { finish: Finish }) {
       finish({ measured: false, detail: "The studio camera is unavailable." });
       return;
     }
-    let first: { src: string; time: number; frames: number } | undefined;
+    let first: { src: string; time: number; frames: number; counter: string } | undefined;
+    let element: HTMLVideoElement | null = null;
+    let counter: ReturnType<typeof videoFrames> | undefined;
     let movingEdge = nativeLiveWindow(true);
     const timer = window.setInterval(() => {
       const v = node.querySelector("video");
+      if (v !== element) {
+        counter?.dispose();
+        element = v;
+        counter = v ? videoFrames(v) : undefined;
+        first = undefined;
+      }
       if (!v || !v.videoWidth || v.paused || v.seeking || v.readyState < 2) {
         first = undefined;
         return;
       }
-      const quality = v.getVideoPlaybackQuality?.();
-      if (!quality || !Number.isFinite(quality.totalVideoFrames) ||
-          !Number.isFinite(quality.droppedVideoFrames)) {
+      const frames = counter?.read();
+      if (!counter || frames === undefined) {
         finish({ measured: false, detail: "This browser does not expose video frame counters." });
         return;
       }
-      const frames = quality.totalVideoFrames - quality.droppedVideoFrames;
-      if (!first || first.src !== v.currentSrc || v.currentTime < first.time || frames < first.frames) {
-        first = { src: v.currentSrc, time: v.currentTime, frames };
+      if (!first || first.src !== v.currentSrc || first.counter !== counter.method ||
+          v.currentTime < first.time || frames < first.frames) {
+        first = { src: v.currentSrc, time: v.currentTime, frames, counter: counter.method };
         movingEdge = nativeLiveWindow(true);
       }
       const seconds = v.currentTime - first.time;
@@ -147,10 +156,14 @@ function VideoCheck({ finish }: { finish: Finish }) {
       finish({
         measured: true,
         detail: method + " · " + size + " · " + shown + " frames in " + seconds.toFixed(1) + " s of media",
-        data: { method, size, frames: shown, seconds: Number(seconds.toFixed(2)), endedAtMovingEdge: v.ended },
+        data: { method, size, frames: shown, counter: counter.method,
+          seconds: Number(seconds.toFixed(2)), endedAtMovingEdge: v.ended },
       });
     }, 250);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      counter?.dispose();
+    };
   }, [finish]);
   return <div ref={holder} className="device-video">
     {studio && <CameraPlayer camera={studio} playbackOnly onStatus={value => {
@@ -211,6 +224,7 @@ function environment() {
     pixelRatio: devicePixelRatio,
     browserHint: ua.match(/(?:Firefox|Chrom(?:e|ium)|Version|Edg|CriOS|FxiOS)\/[\d.]+/)?.[0] || "unknown",
     platformHint: navigator.platform,
+    build: import.meta.url.match(/\/(DeviceCheck-[\w-]+\.js)(?:[?#]|$)/)?.[1] ?? "development",
     reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
 }
@@ -270,19 +284,32 @@ export default function DeviceCheck() {
       setNotice("Select and copy the results below.");
     }
   }
+  async function share() {
+    try {
+      await navigator.share({ title: "TurboWorld device check", text: report });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setManualCopy(true);
+      setNotice("Sharing is unavailable. Copy the results below.");
+    }
+  }
   return <main className="device-check" data-check-state={done ? "complete" : running ? "running" : "idle"}>
     <header>
       <a href="./"><ArrowLeft size={16} /> TurboWorld</a>
       <span>DEVICE CHECK</span>
     </header>
     <h1>Map &amp; video performance</h1>
-    <p>Run two moving maps and a public camera in this browser. Results stay on this page until you copy them. Map and video providers receive normal requests during the check.</p>
+    <p>Run two moving maps and a public camera in this browser. Results stay here until you copy or share them. Map and camera providers receive normal requests.</p>
+    {/iPhone|iPad|iPod/.test(navigator.userAgent) && !meta &&
+      <p>To measure Safari, open this page in Safari outside any other app.</p>}
     <div className="device-actions">
       <button ref={start} type="button" onClick={toggle}>
         {running ? <Square size={15} /> : <Play size={17} />}
         {running ? "Stop check" : meta ? "Run again" : "Start checks"}
       </button>
       {done && <button type="button" onClick={copy}><Copy size={16} /> Copy results</button>}
+      {done && typeof navigator.share === "function" &&
+        <button type="button" onClick={share}><Share2 size={16} /> Share results</button>}
     </div>
     <p role="status">{running && !done ? (active + 1) + " / 3 · " + steps[active].name +
       (active === 2 ? " · Press play if needed." : " · Leave the map untouched.") :

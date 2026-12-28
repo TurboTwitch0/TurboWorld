@@ -17,6 +17,7 @@ import {
   Bell,
   Camera as CameraIcon,
   Check,
+  ChevronDown,
   ChevronRight,
   CircleHelp,
   Clock3,
@@ -28,6 +29,8 @@ import {
   Layers3,
   MapPin,
   Maximize2,
+  Minimize2,
+  Scan,
   Plus,
   Radio,
   RefreshCw,
@@ -47,6 +50,7 @@ import {
 import type { Camera, ExtensionMode, Fence, FeedResult, Observation } from "./types";
 import { parseGeoJSON, toCSV, toGeoJSON, validateFence } from "./workspace.js";
 import "./extensions.css";
+import "./wall-stage.css";
 
 type Props = {
   mode: ExtensionMode;
@@ -152,8 +156,15 @@ function formatTime(value: unknown) {
       })
     : "Time unavailable";
 }
+const tileLabels: Record<CameraPlaybackStatus, string> = {
+  idle: "Ready", connecting: "Starting", live: "Live", clip: "Clip",
+  video: "Video", paused: "Paused", snapshot: "Snapshot",
+  unavailable: "Unavailable", external: "Operator",
+};
+
 function CameraTile({
   camera,
+  stageStatus,
   onRemove,
   direct = false,
   children,
@@ -161,6 +172,7 @@ function CameraTile({
   onRecordingChange,
 }: {
   camera: Camera;
+  stageStatus?: CameraPlaybackStatus;
   onRemove?: () => void;
   direct?: boolean;
   children?: React.ReactNode;
@@ -169,9 +181,24 @@ function CameraTile({
 }) {
   const [recording, setRecording] = useState(false);
   const [offerAlternative, setOfferAlternative] = useState(false);
+  const [showTools, setShowTools] = useState(false);
+  const expanded = showTools || recording;
   return (
-    <article className="tw-camera-tile" tabIndex={direct ? -1 : undefined}
-      aria-label={direct ? camera.title : undefined}>
+    <article className={`tw-camera-tile${stageStatus && !expanded ? " tw-tile-compact" : ""}`}
+      tabIndex={direct ? -1 : undefined}
+      aria-label={direct || stageStatus ? camera.title : undefined}>
+      {stageStatus && (
+        <button type="button" className="tw-tile-caption"
+          aria-label={`Controls for ${camera.title}, ${recording ? "Recording" : tileLabels[stageStatus]}`}
+          title={camera.title} aria-expanded={expanded} disabled={recording}
+          onClick={() => setShowTools(value => !value)}>
+          <strong>{camera.title}</strong>
+          <span className={recording ? "recording" : stageStatus}>
+            {recording ? "Recording" : tileLabels[stageStatus]}
+          </span>
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
+      )}
       <div className="tw-camera-meta">
         <span>
           <strong>{camera.title}</strong>
@@ -204,9 +231,10 @@ function CameraTile({
           Boolean(camera.details?.snapshotUrl) &&
           camera.details?.verifiedPlayback !== true
         }
-        onStatus={direct
-          ? status => setOfferAlternative(status === "snapshot" || status === "unavailable")
-          : onStatus}
+        onStatus={status => {
+          if (direct) setOfferAlternative(status === "snapshot" || status === "unavailable");
+          onStatus?.(status);
+        }}
         onRecordingChange={(value) => {
           setRecording(value);
           onRecordingChange?.(value);
@@ -235,33 +263,54 @@ function RoadAlternative({ camera, catalogue, used, disabled, onChoose }: {
   );
 }
 
-function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onRecordingChange, recording }: {
+function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onRecordingChange, recording,
+  inStage, onToggleStage }: {
   cameras: Camera[];
   catalogue: Camera[];
   onReturn: () => void;
   onRecordingChange: (id: string, value: boolean) => void;
   recording: boolean;
+  inStage: boolean;
+  onToggleStage: () => void;
 }) {
   const [start, setStart] = useState(0);
   const [cameras, setCameras] = useState(initial);
   const [used, setUsed] = useState(initial);
+  const [statuses, setStatuses] = useState<Record<string, CameraPlaybackStatus>>({});
   const grid = useRef<HTMLDivElement>(null);
-  // Keep only one row of decoders active. WebKit can suspend an offscreen
+  // Open one row by default. WebKit can suspend an offscreen
   // row before its first frame. Lock the size until the preview closes so
   // rotating a phone cannot interrupt a recording.
   const [pageSize] = useState(() => matchMedia("(max-width: 900px)").matches ? 1 : 2);
   const back = useRef<HTMLButtonElement>(null);
-  useEffect(() => back.current?.focus(), []);
-  const visible = cameras.slice(start, start + pageSize);
+  const stageButton = useRef<HTMLButtonElement>(null);
+  const wasInStage = useRef(false);
+  useLayoutEffect(() => {
+    const target = inStage || wasInStage.current ? stageButton : back;
+    target.current?.focus();
+    wasInStage.current = inStage;
+  }, [inStage]);
+  const visible = inStage ? cameras : cameras.slice(start, start + pageSize);
+  const live = visible.filter(camera => statuses[camera.id] === "live").length;
   return (
     <section className="tw-direct-preview" aria-label="Direct camera preview">
       <div className="tw-wall-toolbar">
-        <h3>Direct cameras</h3>
-        <button ref={back} className="tw-ext-primary" disabled={recording} onClick={onReturn}>
-          <ChevronLeft size={16} /> Back to my wall
-        </button>
+        <h3><span>Direct cameras</span>{inStage && <small>{live} of {visible.length} live</small>}</h3>
+        <div className="tw-wall-actions">
+          {pageSize > 1 && cameras.length > pageSize && (
+            <button type="button" className="tw-ext-secondary tw-fit-grid" ref={stageButton}
+              aria-pressed={inStage} disabled={recording} onClick={onToggleStage}>
+              {inStage ? <Minimize2 size={16} /> : <Scan size={16} />}
+              {inStage ? "View in pairs" : `Open all ${cameras.length} feeds`}
+            </button>
+          )}
+          <button ref={back} className="tw-ext-primary tw-wall-edit" disabled={recording} onClick={onReturn}>
+            <ChevronLeft size={16} /> Back to my wall
+          </button>
+        </div>
       </div>
-      <p>Different locations, streamed by their operators. Your saved wall stays unchanged.</p>
+      <p>Different locations, streamed by their operators. Your saved wall stays unchanged.
+        {pageSize > 1 && cameras.length > pageSize && " Opening all feeds uses more data and may slow your device."}</p>
       <div className="tw-direct-pages">
         <button className="tw-ext-secondary" aria-label="Previous cameras"
           disabled={recording || !start} onClick={() => setStart(start - pageSize)}>
@@ -274,9 +323,12 @@ function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onRecordin
         </button>
       </div>
       {recording && <p role="status">Stop recording before switching cameras or returning to your wall.</p>}
-      <div className="tw-ext-wall wall-grid" ref={grid}>
+      <div className="tw-ext-wall wall-grid" ref={grid} data-columns={Math.ceil(Math.sqrt(visible.length))}>
         {visible.map((camera, index) => (
           <CameraTile key={camera.id} camera={camera} direct
+            stageStatus={inStage ? statuses[camera.id] ?? "connecting" : undefined}
+            onStatus={status => setStatuses(previous => previous[camera.id] === status
+              ? previous : { ...previous, [camera.id]: status })}
             onRecordingChange={value => onRecordingChange(camera.id, value)}>
             <RoadAlternative camera={camera} catalogue={catalogue} used={used}
               disabled={recording} onChoose={next => {
@@ -296,6 +348,7 @@ function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onRecordin
 }
 
 const recordingWarning = "Stop and download the current recording before closing the wall.";
+const pairsWarning = "Stop recording before returning to the two-camera view.";
 
 export default function Extensions(props: Props) {
   const {
@@ -329,6 +382,8 @@ export default function Extensions(props: Props) {
   const [rotationSeconds, setRotationSeconds] = useState(() => readSetting("wallSeconds", 15));
   const [cameraLimit, setCameraLimit] = useState(100);
   const [cameraPicker, setCameraPicker] = useState(false);
+  const [fitGrid, setFitGrid] = useState(false);
+  const gridButton = useRef<HTMLButtonElement>(null);
   const [preview, setPreview] = useState<Camera[] | null>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   // The general directory includes custom and imported cameras. Direct
@@ -399,6 +454,15 @@ export default function Extensions(props: Props) {
     return !dirtyNote || window.confirm("Discard your unsaved notebook changes?");
   }
   function closeDialog() {
+    if (fitGrid) {
+      if (preview && isRecording) {
+        setFormError(pairsWarning);
+        return;
+      }
+      setFitGrid(false);
+      gridButton.current?.focus();
+      return;
+    }
     if (canClose()) onClose();
   }
   function locate(item: Observation) {
@@ -429,7 +493,7 @@ export default function Extensions(props: Props) {
       if (event.key === "Tab" && dialog.current) {
         const nodes = Array.from(
           dialog.current.querySelectorAll<HTMLElement>(
-            'button:not(:disabled),a[href],input:not(:disabled),select,textarea,[tabindex="0"]',
+            'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea,iframe,[tabindex="0"]',
           ),
         ).filter((n) => n.offsetParent !== null);
         if (nodes.length) {
@@ -456,6 +520,7 @@ export default function Extensions(props: Props) {
   }, []);
   useEffect(() => {
     setFormError("");
+    setFitGrid(false);
     setPreview(null);
     setWallStatuses({});
     dialog.current?.querySelector(".tw-ext-main")?.scrollTo(0, 0);
@@ -532,6 +597,18 @@ export default function Extensions(props: Props) {
     .map((id) => cameraById.get(id))
     .filter((camera): camera is Camera => Boolean(camera));
   const activeIndex = wallCameras.length ? wallIndex % wallCameras.length : 0;
+  const inStage = fitGrid && mode === "cameras" &&
+    (preview ? preview.length > 0 : wallLayout === "grid" && wallCameras.length > 0);
+  useLayoutEffect(() => {
+    if (fitGrid && !inStage) setFitGrid(false);
+    if (!inStage) return;
+    const main = dialog.current?.querySelector(".tw-ext-main");
+    if (!main) return;
+    const before = main.scrollTop;
+    main.scrollTop = 0;
+    gridButton.current?.focus({ preventScroll: true });
+    return () => { main.scrollTop = before; };
+  }, [inStage, fitGrid]);
   const visibleCameras =
     wallLayout === "rotate"
       ? wallCameras.slice(activeIndex, activeIndex + 1)
@@ -555,7 +632,7 @@ export default function Extensions(props: Props) {
   ).length;
   const isRecording = Object.values(recordingIds).some(Boolean);
   useEffect(() => {
-    if (!isRecording) setFormError(error => error === recordingWarning ? "" : error);
+    if (!isRecording) setFormError(error => error === recordingWarning || error === pairsWarning ? "" : error);
   }, [isRecording]);
   function updateRecording(id: string, value: boolean) {
     setRecordingIds(previous =>
@@ -803,7 +880,7 @@ export default function Extensions(props: Props) {
   );
   return (
     <div
-      className="tw-ext-backdrop"
+      className={`tw-ext-backdrop${inStage ? " tw-wall-stage" : ""}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeDialog();
       }}
@@ -1071,6 +1148,7 @@ export default function Extensions(props: Props) {
             )}
             {mode === "cameras" && preview && (
               <DirectCameraPreview cameras={preview} catalogue={previewRoads} recording={isRecording}
+                inStage={inStage} onToggleStage={() => setFitGrid(value => !value)}
                 onRecordingChange={updateRecording}
                 onReturn={() => {
                   setPreview(null);
@@ -1082,7 +1160,7 @@ export default function Extensions(props: Props) {
                 <div className="tw-wall-toolbar">
                   <div>
                     <h3>
-                      {wallCameras.length} / 16 sources{" "}
+                      <span>{wallCameras.length} / 16 sources</span>{" "}
                       <small>
                         {playingCount} playing · {liveStreamCount} live
                         {providerPlayerCount > 0 &&
@@ -1091,7 +1169,16 @@ export default function Extensions(props: Props) {
                     </h3>
                   </div>
                   <div className="tw-wall-actions">
-                    <button className="tw-ext-primary" ref={previewButton} disabled={isRecording}
+                    {wallLayout === "grid" && wallCameras.length > 0 && (
+                      <button type="button" className="tw-ext-secondary tw-fit-grid"
+                        ref={gridButton} aria-pressed={inStage}
+                        title={inStage ? "Return to the wall editor (Escape)" : "Use the whole window for cameras"}
+                        onClick={() => setFitGrid(value => !value)}>
+                        {inStage ? <Minimize2 size={16} /> : <Scan size={16} />}
+                        {inStage ? "Edit wall" : "Fit grid"}
+                      </button>
+                    )}
+                    <button className="tw-ext-primary tw-wall-edit" ref={previewButton} disabled={isRecording}
                       onClick={() => {
                         setWallStatuses({});
                         setPreview(directCameras(previewRoads));
@@ -1099,7 +1186,7 @@ export default function Extensions(props: Props) {
                       <Radio size={14} /> Try direct cameras
                     </button>
                     <button
-                      className="tw-ext-secondary"
+                      className="tw-ext-secondary tw-wall-edit"
                       onClick={() => setCameraPicker((value) => !value)}
                       aria-expanded={cameraPicker}
                     >
@@ -1313,11 +1400,13 @@ export default function Extensions(props: Props) {
                     </small>
                   </section>
                 )}
-                <div className={`tw-ext-wall wall-${wallLayout}`}>
+                <div className={`tw-ext-wall wall-${wallLayout}`}
+                  data-columns={Math.ceil(Math.sqrt(visibleCameras.length))}>
                   {visibleCameras.map((camera) => (
                     <CameraTile
                       key={camera.id}
                       camera={camera}
+                      stageStatus={inStage ? wallStatuses[camera.id] ?? "idle" : undefined}
                       onRemove={() => toggleWall(camera.id)}
                       onStatus={(status) =>
                         setWallStatuses((previous) =>
@@ -2053,7 +2142,9 @@ export default function Extensions(props: Props) {
             <span>{formError}</span>
             <button className="tw-ext-icon" aria-label="Dismiss error" onClick={() => {
               setFormError("");
-              closeButton.current?.focus();
+              const stop = dialog.current?.querySelector<HTMLButtonElement>(".tw-camera-record-stop");
+              const target = inStage ? stop ?? gridButton.current : closeButton.current;
+              target?.focus();
             }}><X size={16} /></button>
           </div>
         ) : props.notice}

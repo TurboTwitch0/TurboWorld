@@ -35,7 +35,8 @@ GROUPS = {
     "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check
                  responsive-layout-check:webkit mobile-controls-check""",
     "access": """accessibility-browser-check:phone accessibility-browser-check:landscape accessibility-browser-check""",
-    "cameras": """direct-camera-recovery-check direct-camera-recovery-check:webkit
+    "cameras": """wall-grid-check wall-grid-check:webkit
+                  direct-camera-recovery-check direct-camera-recovery-check:webkit
                   camera-wall-check camera-wall-check:webkit camera-wall-check:canvas
                   camera-recording-check camera-recording-check:phone""",
     "media": """camera-playback-recovery-check youtube-player-check youtube-player-check:webkit camera-refresh-check
@@ -45,6 +46,7 @@ GROUPS = {
     # Run separately. Availability depends on the provider and local network.
     "youtube": "youtube-wall-audit",
     "direct": "direct-camera-preview-check direct-camera-preview-check:webkit",
+    "wall": "direct-wall-audit direct-wall-audit:webkit",
 }
 DEV = {"camera-playback-recovery-check", "youtube-player-check", "camera-refresh-check", "camera-provider-audit"}
 VIEWPORTS = {"phone": (320, 568), "landscape": (844, 390)}
@@ -115,27 +117,27 @@ def execute(name, dest, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("groups", nargs="*", help=", ".join(GROUPS) + ", or all (excludes youtube and direct)")
+    parser.add_argument("groups", nargs="*", help=", ".join(GROUPS) + ", or all (excludes youtube, direct and wall)")
     parser.add_argument("--preview", type=server, default=os.getenv("TURBOWORLD_TEST_URL", "http://127.0.0.1:4173"))
     parser.add_argument("--dev", type=server, default="http://127.0.0.1:4175")
     parser.add_argument("--out", type=Path, help="New output directory, defaults to a timestamp under playwright-results")
     parser.add_argument("--endurance", action="store_true", help="Use twelve longer round trips in session-check")
     parser.add_argument("--webkit", action="store_true",
-                        help="Exercise WebKit including cross-browser playback. Defaults to all except YouTube.")
+                        help="Exercise WebKit including cross-browser playback. Defaults to the all group.")
     parser.add_argument("--list", action="store_true")
     args = parser.parse_args()
-    if args.list:
-        for group in GROUPS:
-            cases = list(cases_for(group, args.webkit))
-            if cases:
-                print(group, " ".join(cases), sep="  ")
-        return
-    choices = args.groups or (["all"] if args.webkit else ["core"])
+    choices = args.groups or (list(GROUPS) if args.list else ["all"] if args.webkit else ["core"])
     unknown = set(choices).difference(GROUPS, {"all"})
     if unknown:
         parser.error("Unknown group " + ", ".join(sorted(unknown)))
     if "all" in choices:
-        choices = [key for key in GROUPS if key not in ("youtube", "direct") or key in choices]
+        choices = [key for key in GROUPS if key not in ("youtube", "direct", "wall") or key in choices]
+    if args.list:
+        for group in dict.fromkeys(choices):
+            cases = list(cases_for(group, args.webkit))
+            if cases:
+                print(group, " ".join(cases), sep="  ")
+        return
     selected = [case for group in dict.fromkeys(choices) for case in cases_for(group, args.webkit)]
     if not selected:
         parser.error("The selected groups have no WebKit cases. Use --webkit --list to see available checks.")

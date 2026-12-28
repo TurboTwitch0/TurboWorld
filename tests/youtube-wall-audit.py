@@ -3,18 +3,16 @@ import json
 import os
 import re
 import time
-from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect, Error
 from browser_helpers import BASE, OUTPUT, launch, new_page, extension
+from wall_helpers import advanced, assert_fitted, youtube_ids
 
-camera_source = (Path(__file__).resolve().parents[1]/"src/featuredCameras.ts").read_text()
-ids = re.findall(r'id: "(live-[^"]+)"',camera_source.split('const youtubeLiveSources')[1].split('function publicYouTubeCamera')[0])
-assert len(ids)==len(set(ids))==16
+ids = youtube_ids()
 out = OUTPUT / "youtube-wall"
 out.mkdir(parents=True,exist_ok=True)
 errors, failures, samples = [], set(), {}
-report = {"verified":[],"errors":errors,"count":len(ids)}
+report = {"verified":[],"simultaneous":[], "errors":errors,"count":len(ids)}
 
 
 def safe_error(error):
@@ -62,6 +60,8 @@ def check():
     tiles=dialog.locator(".tw-youtube-player")
     expect(tiles).to_have_count(16)
     expect(tiles.locator("iframe")).to_have_count(0)
+    dialog.get_by_role("button", name="Fit grid", exact=True).click()
+    assert_fitted(tiles)
     for index, key in enumerate(ids):
         tile = tiles.nth(index)
         expect(tile).to_have_attribute("data-camera-id", key)
@@ -77,33 +77,50 @@ def check():
         except AssertionError:
             report.setdefault("slowHandshake", []).append(key)
     expect(tiles.locator("iframe")).to_have_count(16)
+    report["layout"] = assert_fitted(tiles.locator("iframe"))
     report["attempted"] = dialog.locator('.tw-youtube-player[data-youtube-attempted=true]').count()
     page.locator(".tw-wall-toolbar").scroll_into_view_if_needed()
     expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("16 / 16 sources")
     start = time.monotonic()
+    previous = {}
     while time.monotonic()-start < 45:
         page.wait_for_timeout(1500)
+        current = {}
+        # Compare two complete passes separated by the same sampling gap.
+        # A different video element after a reload needs a fresh baseline.
         for index, frame in enumerate(page.main_frame.child_frames):
             try:
-                if not (urlparse(frame.url).hostname or "").endswith("youtube-nocookie.com"):
+                if urlparse(frame.url).hostname != "www.youtube-nocookie.com":
                     continue
                 value = frame.evaluate("""() => {
                   const v = document.querySelector('video');
-                  if(!v || !v.videoWidth || v.paused) return null;
+                  if(!v || !v.videoWidth || v.paused || v.seeking || v.ended || v.readyState < 2) return null;
                   const q=v.getVideoPlaybackQuality();
-                  return {time:v.currentTime,frames:q.totalVideoFrames-q.droppedVideoFrames,width:v.videoWidth};
+                  window.screenedVideos ??= new WeakMap();
+                  if (!window.screenedVideos.has(v)) window.screenedVideos.set(v, performance.timeOrigin+performance.now());
+                  return {time:v.currentTime,frames:q.totalVideoFrames-q.droppedVideoFrames,
+                    width:v.videoWidth, element:window.screenedVideos.get(v)};
                 }""")
                 if not value: continue
                 index = int(frame.frame_element().evaluate("el=>Array.from(document.querySelectorAll('.tw-youtube-player iframe')).indexOf(el)"))
                 if not 0 <= index < len(ids): continue
                 key = ids[index]
-                first = samples.setdefault(key,{"first":value})["first"]
+                current[key] = value
+                if key not in previous or previous[key]["element"] != value["element"]:
+                    samples[key] = {"first":value}
+                first = samples[key]["first"]
                 samples[key]["last"] = value
-                if value["time"] > first["time"]+1 and value["frames"]>first["frames"]+5 and key not in report["verified"]:
+                if advanced(first, value) and key not in report["verified"]:
                     report["verified"].append(key)
             except Error:
                 continue
-        if len(report["verified"])==16: break
+        confirmed = tiles.evaluate_all("els => els.filter(e => e.dataset.liveConfirmed === 'true').map(e => e.dataset.cameraId)")
+        moving = [key for key in current if key in previous and key in confirmed and
+                  previous[key]["element"] == current[key]["element"] and advanced(previous[key], current[key])]
+        if len(moving) > len(report["simultaneous"]):
+            report.update(simultaneous=moving, commonWindow={"first":previous, "last":current})
+        previous = current
+        if len(moving) == 16 and len(report["verified"]) == 16: break
         if time.monotonic()-start > 23 and tiles.locator("[role=status]").filter(has_text="unavailable").count()==16:
             break
     report["elapsed"] = round(time.monotonic()-start,1)
@@ -118,13 +135,17 @@ def check():
     report["claimedLive"] = dialog.locator('.tw-youtube-player[data-live-confirmed=true]').count()
     report["summary"] = dialog.locator(".tw-wall-toolbar h3").inner_text()
     page.screenshot(path=out/"youtube-wall.png")
-    print("16 external players,",len(report["verified"]),"with verified advancing video",report["summary"],flush=True)
+    print("16 external players,",len(report["verified"]),"with verified advancing video,",
+          len(report["simultaneous"]),"live in a common window",report["summary"],flush=True)
     if not samples:
         expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("0 playing · 0 live")
     page.keyboard.press("Escape")
+    expect(dialog.get_by_role("button", name="Fit grid", exact=True)).to_be_focused()
+    expect(tiles.locator("iframe")).to_have_count(16)
+    page.keyboard.press("Escape")
     expect(tiles).to_have_count(0)
     assert not errors, sorted(set(errors))
-    if len(report["verified"])!=16:
+    if len(report["verified"])!=16 or len(report["simultaneous"]) != 16 or report["claimedLive"] != 16:
         raise SystemExit("External YouTube playback incomplete, see youtube-wall.json for provider and transport results")
 
 

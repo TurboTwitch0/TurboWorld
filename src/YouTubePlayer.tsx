@@ -362,6 +362,8 @@ export default function YouTubePlayer({
             ? "YouTube did not allow this stream to play here, or it is no longer available. Watch it on YouTube."
             : code === 100
               ? "This stream is no longer available or is private. Check the operator on YouTube."
+              : code === 5
+                ? "The YouTube player could not start video. Try stopping other streams, then reconnect."
               : code === 153
                 ? "YouTube could not verify this embed. Open the stream on YouTube."
                 : "YouTube could not play this stream. Try its official source or another live camera.",

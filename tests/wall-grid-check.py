@@ -1,0 +1,147 @@
+"""Controlled player protocol, viewport and focus check. No provider video."""
+from datetime import timedelta
+import json
+import os
+
+from playwright.sync_api import expect, sync_playwright
+
+from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
+from flight_replay import replay, when
+from wall_helpers import assert_fitted, youtube_ids
+
+
+engine = os.getenv("TW_ENGINE", "chromium")
+out = OUTPUT / ("grid-" + engine)
+out.mkdir(parents=True, exist_ok=True)
+errors = []
+ids = youtube_ids()
+fixture = """<!DOCTYPE html><meta charset="utf-8"><body style="color:#d6eeef;background:#102629;text-align:center">
+<p>Controlled player test · No video</p>
+<script>
+let ready = false;
+window.plays = 0;
+addEventListener('message', e => {
+  if (e.source !== parent) return;
+  let d = JSON.parse(e.data);
+  if (d.event==='listening' && !ready) {
+    ready=true;
+    parent.postMessage({event:'onReady'}, e.origin);
+  }
+  if (d.func==='playVideo') {
+    window.plays++;
+    const progress = t => parent.postMessage({event:'infoDelivery',info:{
+      playerState:1,currentTime:t,videoData:{isLive:true,isPlayable:true}}},e.origin);
+    progress(1);
+    progress(2);
+  }
+});
+</script>"""
+
+
+def assert_single_start(frames):
+    # A replaced frame may still be listed by Playwright after Reconnect.
+    # Inspect every iframe currently mounted in the wall.
+    handles = frames.element_handles()
+    assert len(handles) == 16
+    for element in handles:
+        assert element.content_frame().evaluate("window.plays") == 1
+
+
+def test_grid():
+    page.route("https://www.youtube-nocookie.com/embed/**",
+               lambda route: route.fulfill(status=200, content_type="text/html", body=fixture))
+    page.clock.set_fixed_time(when + timedelta(seconds=2))
+    page.add_init_script(replay)
+    page.add_init_script(f"""if (window === window.top) {{
+      localStorage.setItem("turboworld.wallIds", JSON.stringify({json.dumps(ids)}));
+      localStorage.setItem("turboworld.wallLayout", '"grid"');
+    }}""")
+    page.goto(BASE, wait_until="domcontentloaded")
+    atlas = page.locator(".world-map")
+    expect(atlas).to_have_attribute("data-tracked-aircraft", "3", timeout=25000)
+    dialog = extension(page, "Camera wall")
+    fit = by_button(dialog, "Fit grid")
+    fit.click()
+    edit = by_button(dialog, "Edit wall")
+    expect(edit).to_be_focused()
+    tiles = dialog.locator(".tw-camera-tile")
+    frames = tiles.locator("iframe")
+    expect(tiles).to_have_count(16)
+    expect(frames).to_have_count(0)
+    assert_fitted(tiles)
+    page.screenshot(path=out / "ready.png")
+    before = int(atlas.get_attribute("data-motion-updates"))
+    page.clock.set_fixed_time(when + timedelta(seconds=5))
+    for i, key in enumerate(ids):
+        tile = tiles.nth(i)
+        expect(tile.locator(".tw-camera-player")).to_have_attribute("data-camera-id", key)
+        by_button(tile, "Play stream").click()
+        expect(tile.locator("iframe")).to_be_visible()
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("16 playing · 16 live")
+    assert_fitted(frames)
+    assert before == int(atlas.get_attribute("data-motion-updates"))
+    page.screenshot(path=out / "protocol.png")
+    assert_single_start(frames)
+    first = frames.first.element_handle().content_frame()
+    first.evaluate("parent.postMessage({event:'onError',info:5}, '*')")
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("15 playing · 15 live")
+    top = tiles.first
+    caption = top.locator(".tw-tile-caption")
+    expect(caption).to_contain_text("Unavailable")
+    caption.click()
+    expect(top.locator(".tw-camera-freshness")).to_contain_text("stopping other streams")
+    by_button(top, "Reconnect").click()
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("16 playing · 16 live")
+    caption.click()
+    frames.evaluate_all("nodes => { window.wallFrames = nodes.map(el => el.contentWindow); }")
+    for w, h in [(1920,1080), (1280,860), (768,1024), (844,390), (430,932),
+                 (390,844), (360,800), (320,568), (1440,960)]:
+        page.set_viewport_size({"width":w, "height":h})
+        page.wait_for_timeout(120)
+        assert page.evaluate("""() => {
+          const main = document.querySelector('.tw-ext-main');
+          return main.scrollWidth <= main.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth;
+        }"""), (w,h)
+        expect(frames).to_have_count(16)
+        assert frames.evaluate_all("els => els.every(el => el.clientWidth >= 200 && el.clientHeight >= 200)")
+        if w in (1440,1920):
+            assert_fitted(frames)
+        if w <= 900:
+            assert caption.bounding_box()["height"] >= 44
+        if w == 320:
+            tiles.last.scroll_into_view_if_needed()
+            expect(edit).to_be_in_viewport()
+            page.screenshot(path=out / "phone.png")
+            edit.click()
+            expect(fit).to_be_focused()
+            fit.click()
+    page.keyboard.press("Escape")
+    expect(fit).to_be_focused()
+    assert frames.evaluate_all("nodes => nodes.every((el,i) => el.contentWindow === wallFrames[i])")
+    assert_single_start(frames)
+    fit.click()
+    caption.click()
+    by_button(top, "Stop").click()
+    expect(frames).to_have_count(15)
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("15 playing · 15 live")
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    expect(page.locator("iframe")).to_have_count(0)
+    page.clock.set_fixed_time(when + timedelta(seconds=7))
+    page.wait_for_function("n => Number(document.querySelector('.world-map').dataset.motionUpdates) > n", arg=before)
+    assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+    assert not errors, errors
+    print("PASS 16 requested fixture players, resize, recovery, saved grid, focus and Atlas resume", engine)
+
+
+with sync_playwright() as pw:
+    browser = launch(pw, engine)
+    page = new_page(browser, 1440, 960, "atlas", errors)
+    try:
+        test_grid()
+    except Exception:
+        page.screenshot(path=out / "failure.png")
+        raise
+    finally:
+        browser.close()

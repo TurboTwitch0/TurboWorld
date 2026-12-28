@@ -13,7 +13,7 @@ import type { FeatureCollection } from "geojson";
 import type { Observation } from "./types";
 import { createMotionTracks, sampleAircraft } from "./motion.js";
 import { imageryForDate } from "./satelliteImagery";
-import { effectiveGlobeQuality, globePixelRatio, motionUnderLoad } from "./globeQuality.js";
+import { adaptiveTerrainMonitor, effectiveGlobeQuality, globePixelRatio } from "./globeQuality.js";
 import { aircraftScreenRotation, clearAircraftTarget, trafficOrder, clusterCameras, cockpitPitch, densityLimits, inFrontOfCamera, portraitTrackingFrame, validGlobeView } from "./globeVisibility.js";
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSheet } from "./aircraftSprite";
 import { flightDirection, flightReadings, isRotorcraft } from "./flightReadings.js";
@@ -449,13 +449,13 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         else setFailure(message);
       }
       let cameraMoving = false;
-      const monitorMotion = motionUnderLoad();
+      const monitorTerrain = adaptiveTerrainMonitor();
       let cameraMarkersDirty = true;
       let sizeChanged = false;
       function visibilityChanged() {
         if (disposed || rendererStopped || !viewer || viewer.isDestroyed()) return;
         if (document.hidden) {
-          monitorMotion(0, false);
+          monitorTerrain(0, false, false, false, 0);
           navigation.current?.cancel();
           clock.shouldAnimate = false;
         }
@@ -677,7 +677,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         ]).then(([source, reduced]) => {
             if (disposed) return;
             let light = reduced?.softwareTerrain(source);
-            // A renderer can be anonymous. After sustained slow motion, try
+            // A renderer can be anonymous. After sustained slow frames, try
             // the smaller ArcGIS grid once. Keep it across gestures to avoid
             // reloading the terrain each time the camera starts or stops.
             if (!softwareRenderer) {
@@ -704,7 +704,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               // can see beyond that boundary. Use Cesium's continuous WGS84
               // surface there and restore the selected terrain on return.
               const distant = usesWholeEarth(latest.current.referenceRoute);
-              if (distant) monitorMotion(0, false);
+              if (distant || quality !== "auto") monitorTerrain(0, false, false, false, 0);
               const provider = distant ? wholeEarth
                 : light && (quality === "auto" || (softwareRenderer && quality === "speed")) ? light : source;
               if (viewer.terrainProvider !== provider) viewer.terrainProvider = provider;
@@ -1106,11 +1106,13 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               viewer.camera.pitch > -1.4;
           }
           const { selectedId, mode } = latest.current;
-          if (reduceTerrain && monitorMotion(
+          if (reduceTerrain && monitorTerrain(
             performance.now(),
             (latest.current.quality ?? "auto") === "auto" &&
-              !usesWholeEarth(latest.current.referenceRoute) &&
-              (cameraMoving || mode !== "orbit"),
+              !usesWholeEarth(latest.current.referenceRoute),
+            cameraMoving || mode !== "orbit",
+            !viewer.scene.globe.tilesLoaded,
+            renderCount,
           )) reduceTerrain();
           const selectionChanged = selectedId !== lastSelectedId;
           const modeChanged = mode !== lastMode.current;
@@ -1148,14 +1150,6 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
                 Math.min(box.height, bottom - box.top), frustum.fovy ?? Math.PI / 3);
             }
           }
-          if (mesh?.isDestroyed()) mesh = undefined;
-          if (!adaptiveModel && mode === "follow" && !mesh && selectedModel.current && now >= nextMeshCheck) {
-            mesh = aircraftMesh(viewer.scene.primitives, selectedModel.current.entity);
-            nextMeshCheck = now + 200;
-          }
-          const showSelectedIcon = mode === "orbit" ||
-            (mode === "follow" && (!mesh?.ready || !mesh.show ||
-              !Number.isFinite(selected?.sample?.heading)));
           const updateLayout = selectionChanged || modeChanged ||
             now - lastDensityUpdate >= (cameraMoving ? 150 : 250);
           for (const [id, marker] of aircraftMarkers.current) {
@@ -1258,6 +1252,19 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               }
             }
           }
+          // Cesium reuses the selected entity. On a helicopter ↔ jet switch,
+          // its old mesh can still be ready until the new URI is rendered.
+          // Keep the new aircraft's icon visible through that transition.
+          const changingType = Boolean(selectedModel.current?.rotorcraft) !== isRotorcraft(selected?.observation);
+          if (mesh?.isDestroyed() || changingType) mesh = undefined;
+          if (!adaptiveModel && mode === "follow" && !changingType && !mesh &&
+              selectedModel.current && now >= nextMeshCheck) {
+            mesh = aircraftMesh(viewer.scene.primitives, selectedModel.current.entity);
+            nextMeshCheck = now + 200;
+          }
+          const showSelectedIcon = mode === "orbit" ||
+            (mode === "follow" && (!mesh?.ready || !mesh.show ||
+              !Number.isFinite(selected?.sample?.heading)));
           for (const [id, marker] of aircraftMarkers.current) {
             const active = id === selectedId;
             const visible = active || visibleAircraft.has(id);

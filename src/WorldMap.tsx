@@ -134,6 +134,7 @@ type Props = {
   staleShips?: boolean;
   staleFlights?: boolean;
   paused?: boolean;
+  covered?: boolean;
   performanceMode?: "auto" | "quality" | "performance";
   catalog?: boolean;
   catalogKinds?: CatalogKind[];
@@ -753,7 +754,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   // animation that would suspend the aircraft update loop.
   function followDisplayedPoint(m: LibreMap) {
     const anchor = followAnchor.current;
-    if (!anchor || anchor.id !== latest.current.followedId || document.hidden ||
+    if (!anchor || anchor.id !== latest.current.followedId || document.hidden || latest.current.covered ||
         latest.current.paused || m.isMoving() || m.dragPan.isActive() || zoomTarget.current !== undefined) return;
     const point = renderedAircraft.current.get(anchor.id);
     if (!point) return;
@@ -767,6 +768,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       { flightStep: true, focusId: anchor.id });
   }
   function renderAircraft(now: number, full = false, visible?: Set<string>) {
+    if (latest.current.covered) return;
     const m = map.current,
       source = m?.getSource("aircraft") as maplibregl.GeoJSONSource | undefined;
     if (!m || !source || (!full && (pendingMotion.current || m.isMoving())))
@@ -2191,8 +2193,18 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     if (props.routeView)
       return showReferenceRoute(m, props.routeView.route, props.routeView.report);
   }, [props.routeView, loaded]);
+  const wasCovered = useRef(false);
   useEffect(() => {
     if (!loaded) return;
+    // A modal makes Atlas inert. Keep ingesting reports, but leave the
+    // render budget to the open wall. Rebuild from current tracks on return,
+    // even if the layer emptied or the user paused during the dialog.
+    if (props.covered) {
+      wasCovered.current = true;
+      return;
+    }
+    const resumed = wasCovered.current;
+    wasCovered.current = false;
     if (props.paused || props.staleFlights) {
       renderAircraft(Date.now(), true);
       return;
@@ -2201,7 +2213,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       lastDraw = 0;
     const reduced = window.matchMedia("(prefers-reduced-motion:reduce)");
     reducedMotion.current = reduced.matches;
-    if (tracks.current.size && !flightBatchCanChange.current) renderAircraft(Date.now(), true);
+    if (resumed || (tracks.current.size && !flightBatchCanChange.current)) renderAircraft(Date.now(), true);
     const preference = () => {
       reducedMotion.current = reduced.matches;
       lastDraw = 0;
@@ -2237,7 +2249,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       else reduced.removeListener(preference);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [props.paused, props.staleFlights, loaded]);
+  }, [props.covered, props.paused, props.staleFlights, loaded]);
   useEffect(() => {
     const m = map.current;
     const source = m?.getSource<maplibregl.GeoJSONSource>("fences");

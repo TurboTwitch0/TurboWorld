@@ -1,0 +1,137 @@
+/* Use the whole window without requiring the Fullscreen API. The same
+   players stay mounted when editing, including any active recorder. */
+.tw-ext-backdrop.tw-wall-stage {
+  padding: 0;
+  backdrop-filter: none;
+  background: #040b10;
+}
+.tw-wall-stage .tw-ext-dialog {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.tw-wall-stage :is(.tw-ext-top, .tw-ext-nav, .tw-wall-edit),
+.tw-wall-stage .tw-ext-main > :not(.tw-wall-toolbar, .tw-ext-wall, .tw-direct-preview),
+.tw-wall-stage .tw-direct-preview > :is(p, .tw-direct-pages),
+.tw-wall-stage .tw-tile-compact .tw-road-alternative {
+  display: none;
+}
+.tw-wall-stage .tw-direct-preview {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.tw-wall-stage .tw-ext-dialog .tw-ext-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  scroll-padding-top: 50px;
+  background: #040b10;
+}
+.tw-wall-stage .tw-wall-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 6px;
+  margin: 0;
+  background: #0a1821;
+}
+.tw-wall-stage .tw-wall-toolbar h3 small {
+  display: inline;
+  margin: 0 0 0 12px;
+  font-size: 14px;
+  color: #a2ddd9;
+}
+.tw-wall-stage .tw-wall-actions { width: auto; flex-wrap: nowrap; flex-shrink: 0 }
+.tw-wall-stage .tw-wall-actions button { height: 44px; padding: 0 10px }
+.tw-wall-stage .tw-fit-grid { color: #a5fff3; border-color: #297469; background: #103a39 }
+.tw-wall-stage .tw-ext-dialog .tw-ext-wall.wall-grid {
+  --cols: 4;
+  --width: max(240px, calc((100% + 2px) / var(--cols) - 2px));
+  flex: 1 0 auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--width)), 1fr));
+  gap: 2px;
+  padding: 2px;
+  margin: 0;
+}
+.tw-wall-stage .tw-ext-dialog .tw-ext-wall.wall-grid[data-columns="1"] { --cols: 1 }
+.tw-wall-stage .tw-ext-dialog .tw-ext-wall.wall-grid[data-columns="2"] { --cols: 2 }
+.tw-wall-stage .tw-ext-dialog .tw-ext-wall.wall-grid[data-columns="3"] { --cols: 3 }
+.tw-wall-stage .tw-camera-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 4px;
+}
+.tw-wall-stage .tw-ext-main .tw-tile-caption {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 7px;
+  min-height: 24px;
+  background: #102330;
+  color: #ecf6fa;
+  font: 500 13px/1.3 Inter, sans-serif;
+  cursor: pointer;
+}
+.tw-wall-stage .tw-tile-caption strong {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 550;
+}
+.tw-wall-stage .tw-tile-caption span { color: #b5d1df }
+.tw-wall-stage .tw-tile-caption .live { color: #68f3ce }
+.tw-wall-stage .tw-tile-caption :is(.unavailable, .recording) { color: #ffaf99 }
+.tw-wall-stage .tw-tile-caption .snapshot { color: #99d5ff }
+.tw-wall-stage .tw-tile-caption .clip { color: #f3d28f }
+.tw-wall-stage .tw-tile-caption[aria-expanded="true"] svg { transform: rotate(180deg) }
+.tw-wall-stage .tw-tile-caption:is(:focus-visible, :hover) {
+  outline: 2px solid #62d8c5;
+  outline-offset: -2px;
+}
+.tw-wall-stage .tw-tile-compact :is(.tw-camera-meta, .tw-camera-playback-heading,
+  .tw-camera-freshness, .tw-camera-controls, .tw-camera-source-switch) { display: none }
+.tw-wall-stage .tw-tile-compact .tw-camera-player {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 200px;
+  padding: 0;
+  background: #030a0e;
+}
+.tw-wall-stage .tw-tile-compact .tw-youtube-idle { gap: 6px; background: #0a1922 }
+.tw-wall-stage .tw-tile-compact .tw-camera-picture {
+  flex: 1 0 200px;
+  min-height: 200px;
+  aspect-ratio: auto;
+  width: 100%;
+}
+.tw-wall-stage .tw-tile-compact .tw-camera-picture > :is(iframe, video, img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .tw-wall-stage .tw-ext-main .tw-tile-caption { min-height: 44px; font-size: 14px }
+}
+@media (max-width: 640px) {
+  .tw-wall-stage .tw-wall-toolbar h3 > span { display: none }
+  .tw-wall-stage .tw-wall-toolbar h3 small { margin: 0; font-size: 13px }
+  .tw-wall-stage .tw-wall-actions button { padding-inline: 6px }
+}

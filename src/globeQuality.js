@@ -42,8 +42,8 @@ export function effectiveGlobeQuality(preference, mode, moving) {
 
 /**
  * WebKit can expose the same renderer name on very different devices.
- * Use Cesium's existing ticks during camera motion. Count sustained
- * intervals over 120 ms, discounting isolated hitches and long pauses.
+ * Use Cesium's existing clock during motion or a busy tile load. Count
+ * sustained intervals over 120 ms, discounting hitches and long pauses.
  */
 export function motionUnderLoad() {
   let previous;
@@ -57,5 +57,20 @@ export function motionUnderLoad() {
       slow = interval > 120 ? Math.min(5, slow + 1) : Math.max(0, slow - 2);
     }
     return slow === 5;
+  };
+}
+
+/**
+ * A stationary globe can spend most of its startup drawing dense elevation
+ * tiles. Count consecutive rendered ticks while tiles are pending. A slow
+ * network alone, idle request-render mode and offscreen tabs are not load.
+ */
+export function adaptiveTerrainMonitor() {
+  const measure = motionUnderLoad();
+  let previousFrame;
+  return (now, adaptive, moving, pending, frame) => {
+    const drawing = pending && frame > previousFrame;
+    previousFrame = adaptive ? frame : undefined;
+    return measure(now, adaptive && (moving || drawing));
   };
 }

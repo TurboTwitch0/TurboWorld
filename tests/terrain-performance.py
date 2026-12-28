@@ -12,6 +12,7 @@ from browser_helpers import BASE, OUTPUT, launch, new_page
 
 parser=argparse.ArgumentParser()
 parser.add_argument("--height",type=int,default=1100,help="Camera altitude above the ellipsoid, in metres")
+parser.add_argument("--viewport", nargs=2, type=int, default=[1280, 860], metavar=("WIDTH", "HEIGHT"))
 parser.add_argument("--lon",type=float,default=-73.991)
 parser.add_argument("--lat",type=float,default=40.731)
 parser.add_argument("--pitch",type=float,default=-17.19)
@@ -20,9 +21,11 @@ parser.add_argument("--maximum",type=float,default=85)
 parser.add_argument("--quality",choices=["speed","auto","native","4k"],default="auto")
 parser.add_argument("--engine",choices=["chromium","webkit"],default="chromium")
 args=parser.parse_args()
+if min(args.viewport) < 1:
+    parser.error("Viewport dimensions must be positive")
 out=OUTPUT
 out.mkdir(exist_ok=True,parents=True)
-stats={"pageErrors":[],"console":[],"status":[]}
+stats={"pageErrors":[],"console":[],"status":[], "viewport":args.viewport}
 codes=Counter()
 levels=Counter()
 # Count actual submitted indices and vertices, not CPU-generated mesh sizes.
@@ -70,7 +73,7 @@ def network(response):
 
 with sync_playwright() as p:
     browser=launch(p,args.engine)
-    page=new_page(browser,1280,860,"3d",stats["pageErrors"])
+    page=new_page(browser,*args.viewport,"3d",stats["pageErrors"])
     page.on("console",lambda msg:stats["console"].append(msg.text[:170]) if msg.type=="error" else None)
     page.on("response",network)
     page.add_init_script(install)

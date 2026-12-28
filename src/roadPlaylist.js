@@ -1,0 +1,65 @@
+// Native WebKit can expose a growing HLS window as a finite video. Only an
+// active, validated Caltrans source needs this independent playlist check.
+// Never follow redirects, other origins, arbitrary variants, or media URLs.
+const master = /^https:\/\/wzmedia\.dot\.ca\.gov\/D[347]\/[\w.%-]+\.stream\/playlist\.m3u8$/;
+
+async function playlist(url, signal) {
+  const response = await fetch(url, { credentials: "omit", redirect: "error", cache: "no-store", signal });
+  if (!response.ok || Number(response.headers.get("content-length")) > 65536) return;
+  const text = await response.text();
+  if (text.length <= 65536 && /^#EXTM3U\s/.test(text) && !/#EXT-X-(ENDLIST|PLAYLIST-TYPE:VOD)/.test(text))
+    return text;
+}
+
+/**
+ * Call only on advancing displayed frames. One master and two media
+ * playlists usually suffice. A stale response gets one more interval.
+ * @param {string} url
+ */
+export function roadPlaylistWindow(url) {
+  if (!master.test(url)) return;
+  let media = "";
+  let sequence;
+  let next = 0;
+  let attempts = 0;
+  let busy = false;
+  let live = false;
+  const abort = new AbortController();
+  async function check() {
+    const timeout = setTimeout(() => abort.abort(), 8000);
+    try {
+      if (!media) {
+        const index = await playlist(url, abort.signal);
+        const variant = index?.match(/^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(chunklist_[\w-]+\.m3u8)\r?$/m)?.[1];
+        if (!variant) return;
+        media = new URL(variant, url).href;
+      }
+      const text = await playlist(media, abort.signal);
+      const value = Number(text?.match(/^#EXT-X-MEDIA-SEQUENCE:(\d+)\r?$/m)?.[1]);
+      const duration = Number(text?.match(/^#EXT-X-TARGETDURATION:(\d+)\r?$/m)?.[1]);
+      if (!Number.isSafeInteger(value) || !(duration > 0 && duration <= 30) ||
+          !/^#EXTINF:[\d.]+,/m.test(text || "")) return;
+      if (sequence !== undefined && value > sequence) live = true;
+      sequence = value;
+      next = Date.now() + duration * 1000;
+    } catch {
+      // A network, CORS or parsing failure cannot establish a live window.
+    } finally {
+      clearTimeout(timeout);
+      busy = false;
+    }
+  }
+  return {
+    advancing() {
+      if (abort.signal.aborted) return false;
+      if (!live && !busy && attempts < 3 && Date.now() >= next) {
+        busy = true;
+        attempts++;
+        next = Date.now() + 12000;
+        void check();
+      }
+      return live;
+    },
+    dispose: () => abort.abort(),
+  };
+}
