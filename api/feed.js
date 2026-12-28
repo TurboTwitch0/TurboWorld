@@ -97,7 +97,7 @@ export function createUpstream({ fetchRequest = fetch, now = Date.now, cooldowns
           redirect: options.redirect === 'error' ? 'error' : 'follow',
           headers: {
             'User-Agent': 'TurboWorld/1.0 (public-data dashboard)',
-            Accept: type === 'json' ? 'application/json' : 'application/rss+xml, application/xml, text/xml',
+            Accept: type === 'csv' ? 'text/csv' : type === 'json' ? 'application/json' : 'application/rss+xml, application/xml, text/xml',
             ...(origin === 'https://meri.digitraffic.fi' && {
               'Digitraffic-User': 'TurboTwitch0/TurboWorld 1.0', 'Accept-Encoding': 'gzip',
             }),
@@ -345,17 +345,19 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
       provider: provider.id, providerUpdatedAt: iso(reportedAt), fallbackUsed,
     });
   } else if (kind === 'issOrbit') {
-    const { orbitPath, epoch, provider } = await predictSpaceStationOrbit({ request, now });
+    const { orbitPath, epoch, provider, fallbackUsed } = await predictSpaceStationOrbit({ request, now });
     const [start] = orbitPath;
     const elementsEpoch = iso(epoch);
+    const attribution = fallbackUsed ? { source: provider.name, sourceUrl: provider.url } : {};
     data = result(kind, [item(kind, {
       id: 'iss-orbit-25544', title: 'ISS predicted ground track',
       lat: start.lat, lon: start.lon, time: start.time,
       description: 'Predicted ground track for the next 45 minutes from published orbital elements.',
       details: { orbitPath, elementsEpoch, modelBased: true },
+      ...attribution,
     })], {
       coverage: 'ISS predicted ground track · next 45 minutes',
-      provider: provider.id, providerUpdatedAt: elementsEpoch,
+      provider: provider.id, providerUpdatedAt: elementsEpoch, ...attribution,
     });
   } else if (kind === 'airQuality') {
     const air = await loadAirQuality(lat, lon, request, now);
