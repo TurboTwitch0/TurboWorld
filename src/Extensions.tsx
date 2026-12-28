@@ -13,7 +13,7 @@ import type { CameraPlaybackStatus } from "./CameraPlayer";
 import { createId } from "./id";
 import { isContinuousWebcam, isVerifiedLiveCamera } from "./cameras";
 import { directCameras } from "./directCameras";
-import { nearestPreviewRoad } from "./previewRoads.js";
+import { missingRoadDistrict, nearestPreviewRoad } from "./previewRoads.js";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -158,6 +158,7 @@ const tileLabels: Record<CameraPlaybackStatus, string> = {
 function CameraTile({
   camera,
   stageStatus,
+  lastListing,
   onRemove,
   direct = false,
   children,
@@ -166,6 +167,7 @@ function CameraTile({
 }: {
   camera: Camera;
   stageStatus?: CameraPlaybackStatus;
+  lastListing?: boolean;
   onRemove?: () => void;
   direct?: boolean;
   children?: React.ReactNode;
@@ -183,7 +185,8 @@ function CameraTile({
       {stageStatus && (
         <button type="button" className="tw-tile-caption"
           aria-label={`Controls for ${camera.title}, ${recording ? "Recording" : tileLabels[stageStatus]}`}
-          title={camera.title} aria-expanded={expanded} disabled={recording}
+          title={lastListing ? `${camera.title} · Last known listing` : camera.title}
+          aria-expanded={expanded} disabled={recording}
           onClick={() => setShowTools(value => !value)}>
           <strong>{camera.title}</strong>
           <span className={recording ? "recording" : stageStatus}>
@@ -197,7 +200,7 @@ function CameraTile({
           <strong>{camera.title}</strong>
           <small>
             {camera.source}
-            {direct && camera.details?.location
+            {lastListing ? " · Last known listing" : direct && camera.details?.location
               ? ` · ${camera.details.location}`
               : camera.details?.region
               ? ` · ${String(camera.details.region)}`
@@ -584,8 +587,20 @@ export default function Extensions(props: Props) {
     return [...new Set(preferred.map(camera => camera.id))].slice(0,4);
   }, [playableCameras]);
   const selectedWallIds = wallIds || defaultWallIds;
+  // Remember only mounted players in this open wall. If a catalogue fails
+  // for one district, don't unmount a working picture or lose a recording.
+  // A confirmed removal still takes effect, and no cached URL enters a new
+  // preview, the picker or the saved settings.
+  const [openCameras, setOpenCameras] = useState<Camera[]>([]);
   const wallCameras = selectedWallIds
-    .map((id) => cameraById.get(id))
+    .map((id) => {
+      const current = cameraById.get(id);
+      const prior = openCameras.find(camera => camera.id === id);
+      if (prior && recordingIds[id] && (!current || current.details?.streamUrl !== prior.details?.streamUrl))
+        return prior;
+      if (!current && prior && missingRoadDistrict(prior, california)) return prior;
+      return current;
+    })
     .filter((camera): camera is Camera => Boolean(camera));
   const activeIndex = wallCameras.length ? wallIndex % wallCameras.length : 0;
   const inStage = fitGrid && mode === "cameras" &&
@@ -609,6 +624,11 @@ export default function Extensions(props: Props) {
             ...wallCameras.filter((_, index) => index !== activeIndex),
           ]
         : wallCameras;
+  useLayoutEffect(() => {
+    const next = mode === "cameras" && !preview ? visibleCameras : [];
+    if (next.length !== openCameras.length || next.some((c, i) => c !== openCameras[i]))
+      setOpenCameras(next);
+  }, [mode, preview, visibleCameras, openCameras]);
   const visibleStatuses = visibleCameras.map(
     (camera) => online ? wallStatuses[camera.id] : "offline",
   );
@@ -1402,6 +1422,7 @@ export default function Extensions(props: Props) {
                       <CameraTile
                         key={camera.id}
                         camera={camera}
+                        lastListing={cameraById.get(camera.id) !== camera}
                         stageStatus={inStage ? online ? wallStatuses[camera.id] ?? "idle" : "offline" : undefined}
                         onRemove={() => toggleWall(camera.id)}
                         onStatus={(status) =>

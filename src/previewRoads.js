@@ -13,9 +13,70 @@ export function isPreviewRoad(camera) {
   return camera.kind === "cameras" && camera.source === "Caltrans" &&
     !!district && district === streamDistrict && d?.region === "california" && d.status === "available" &&
     d.mediaType === "hls" &&
-    (!d.snapshotUrl || /^https:\/\/cwwp2\.dot\.ca\.gov\/data\/d[347]\/cctv\/image\//.test(String(d.snapshotUrl))) &&
+    (!d.snapshotUrl || String(d.snapshotUrl).startsWith(`https://cwwp2.dot.ca.gov/data/d${district}/cctv/image/`)) &&
     Number.isFinite(camera.lat) && Math.abs(camera.lat) <= 90 &&
     Number.isFinite(camera.lon) && Math.abs(camera.lon) <= 180;
+}
+
+/** A failed district list says nothing about a playing feed. This check
+ * only applies to an existing wall tile, never a new preview or search.
+ * @param {Camera} prior
+ * @param {import("./types").FeedResult | undefined} current
+ */
+export function missingRoadDistrict(prior, current) {
+  if (!current?.partial || prior.source !== "Caltrans" || prior.kind !== "cameras" ||
+      prior.details?.region !== "california" || prior.details.status !== "available") return false;
+  const district = /^caltrans-([347])-\d+$/.exec(prior.id)?.[1];
+  if (!district) return false;
+  const url = `https://cwwp2.dot.ca.gov/data/d${district}/cctv/cctvStatusD0${district}.json`;
+  return prior.details.metadataUrl === url &&
+    !!current.sourceStatuses?.some(row => row.url === url && row.status === "unavailable");
+}
+
+// Known locations first. If a district fails or drops a camera, use widely
+// separated choices from the returned lists. Keep alternatives for a manual
+// change. Selection is metadata-only and never probes an extra playlist.
+const preferred = ["3-1", "7-1", "3-209", "7-268", "4-410", "3-72",
+  "4-204", "7-619", "3-128", "7-416", "3-232", "3-192"];
+
+/** @param {Camera[]} catalogue
+ * @param {number} slots
+ * @returns {Camera[]}
+ */
+export function previewRoads(catalogue, slots) {
+  const picks = [];
+  if (slots <= 0) return picks;
+  const roads = new Map(catalogue.filter(isPreviewRoad).map(camera => [camera.id, camera]));
+  const urls = new Set();
+  for (const id of preferred) {
+    const road = roads.get("caltrans-" + id);
+    if (!road || urls.has(road.details.streamUrl)) continue;
+    urls.add(road.details.streamUrl);
+    picks.push(road);
+    if (picks.length >= slots) return picks;
+  }
+  const candidates = new Map();
+  for (const camera of roads.values()) {
+    const url = camera.details.streamUrl;
+    if (!urls.has(url)) candidates.set(url, {camera, distance:Infinity});
+  }
+  const reserve = picks.length + candidates.size < slots ? 2 : 0;
+  let compared = 0;
+  while (picks.length < slots && candidates.size > (picks.length ? reserve : 0)) {
+    let best;
+    for (const row of candidates.values()) {
+      const c = row.camera;
+      for (let i = compared; i < picks.length; i++) {
+        const p = picks[i];
+        row.distance = Math.min(row.distance, haversineKm(c.lat, c.lon, p.lat, p.lon));
+      }
+      if (!best || row.distance > best.distance) best = row;
+    }
+    compared = picks.length;
+    picks.push(best.camera);
+    candidates.delete(best.camera.details.streamUrl);
+  }
+  return picks;
 }
 
 /**

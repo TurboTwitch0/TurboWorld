@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isPreviewRoad, nearestPreviewRoad } from "../src/previewRoads.js";
+import { isPreviewRoad, missingRoadDistrict, nearestPreviewRoad, previewRoads } from "../src/previewRoads.js";
 
 const road = (n, lat, details = {}) => ({
   id: "caltrans-3-" + n,
@@ -30,6 +30,7 @@ test("Direct preview rejects offline, custom, malformed and unrelated operator e
     road(2, 38, { streamUrl: "https://wzmedia.dot.ca.gov.example.org/D3/feed.stream/playlist.m3u8" }),
     road(2, 38, { streamUrl: "https://wzmedia.dot.ca.gov/D7/feed.stream/playlist.m3u8" }),
     road(2, 38, { snapshotUrl: "https://example.org/other.jpg" }),
+    road(2, 38, { snapshotUrl: "https://cwwp2.dot.ca.gov/data/d4/cctv/image/test/1.jpg" }),
   ]) assert.equal(isPreviewRoad(value), false, JSON.stringify(value));
 });
 
@@ -54,4 +55,38 @@ test("Never switch provider or reuse an exhausted playlist", () => {
   assert.equal(nearestPreviewRoad(original, [alias], [original]), null);
   assert.equal(nearestPreviewRoad({ ...original, source: "Other" }, [road(3, 39)], [original]), null);
   assert.equal(nearestPreviewRoad(original, [], [original]), null);
+});
+
+test("Only the matching failed operator list can retain an already open listing", () => {
+  const url = "https://cwwp2.dot.ca.gov/data/d3/cctv/cctvStatusD03.json";
+  const open = road(209,38,{metadataUrl:url});
+  const missing = {partial:true,sourceStatuses:[{url,status:"unavailable"}]};
+  assert.equal(missingRoadDistrict(open,missing),true);
+  for (const response of [undefined, {partial:false}, {sourceStatuses:missing.sourceStatuses},
+      {partial:true,sourceStatuses:[{url,status:"ok"}]},
+      {partial:true,sourceStatuses:[{url:url.replace("/d3/", "/d4/"),status:"unavailable"}]}]) {
+    assert.equal(missingRoadDistrict(open,response),false);
+  }
+  assert.equal(missingRoadDistrict({...open,source:"Your camera"},missing),false);
+  assert.equal(missingRoadDistrict({...open,id:"caltrans-7-209"},missing),false);
+  assert.equal(missingRoadDistrict(road(1,38,{status:"offline",metadataUrl:url}),missing),false);
+});
+
+test("A partial catalogue fills empty preview slots with distinct eligible streams", () => {
+  const main = road(1,38), distant = road(650,40), nearest = road(651,38.005);
+  const alias = road(601,41,{streamUrl:main.details.streamUrl});
+  const bad = road(900,45,{status:"offline"});
+  const unknown = {...road(700,46),source:"Your camera"};
+  const rows = Array.from({length:28},(_,i)=>road(500+i,38.1+i/20));
+  const catalogue = Object.freeze([unknown,bad,alias,nearest,distant, ...rows,main]);
+  const picks = previewRoads(catalogue,11);
+  assert.equal(picks.length,11);
+  assert.equal(new Set(picks.map(c=>c.details.streamUrl)).size,11);
+  assert.ok(picks.every(c=>isPreviewRoad(c)&&catalogue.includes(c)));
+  assert.equal(picks[0], main);
+  assert.equal(picks[1], distant);
+  assert.equal(nearestPreviewRoad(main, catalogue, picks).camera,nearest);
+  assert.deepEqual(previewRoads([main,nearest],11), [main]);
+  assert.deepEqual(previewRoads([bad,unknown],11), []);
+  assert.deepEqual(previewRoads(catalogue,0), []);
 });

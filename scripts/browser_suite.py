@@ -46,12 +46,14 @@ GROUPS = {
     "access": """accessibility-browser-check:phone accessibility-browser-check:landscape accessibility-browser-check""",
     "cameras": """wall-grid-check wall-grid-check:webkit
                   wall-snapshot-check wall-snapshot-check:webkit
+                  wall-catalogue-check wall-catalogue-check:webkit
                   direct-camera-recovery-check direct-camera-recovery-check:webkit
                   camera-wall-check camera-wall-check:webkit camera-wall-check:canvas
                   camera-recording-check camera-recording-check:phone""",
     "media": """camera-playback-recovery-check youtube-player-check youtube-player-check:webkit camera-refresh-check
                 camera-refresh-check:webkit camera-provider-audit camera-provider-audit:webkit""",
-    "performance": "map-motion-proof map-performance terrain-performance session-check",
+    "performance": """atlas-rest-check atlas-rest-check:webkit map-motion-proof
+                     map-performance terrain-performance session-check""",
     "device": "device-check device-check:webkit",
     # Run separately. Availability depends on the provider and local network.
     "youtube": "youtube-wall-audit",

@@ -443,6 +443,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   const catalogSelection = useRef<Observation | null>(null);
   const pendingMotion = useRef(false);
   const flightBatchCanChange = useRef(true);
+  const movingAircraft = useRef(false);
+  const wakeAircraft = useRef<(() => void) | undefined>(undefined);
   const motionTask = useRef(0);
   const reducedMotion = useRef(false);
   const lastStatusAt = useRef(-Infinity);
@@ -784,7 +786,10 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       publishDiagnostics(now);
       return;
     }
-    const next = new Map<string, PointFeature>();
+    // Incremental updates keep the existing membership. Most projected
+    // changes at regional zoom are too small to submit, so allocate features
+    // only for a visible change and keep the previous subpixel anchor.
+    const next = full ? new Map<string, PointFeature>() : renderedAircraft.current;
     const updates: maplibregl.GeoJSONFeatureDiff[] = [];
     const additions: PointFeature[] = [];
     const worldSize = 512 * Math.pow(2, m.getZoom());
@@ -799,6 +804,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     let estimated = 0,
       stale = 0;
     let flightBatchCanStillChange = false;
+    let animated = false;
     let firstSample: MapDiagnostics["motionSample"] = null,
       visibleSample: MapDiagnostics["motionSample"] = null;
     let sampleRank = -1,
@@ -815,25 +821,14 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       const position = sampleAircraft(track, now, { policy });
       if (position.mode === "estimated") estimated++;
       if (position.mode === "stale") stale++;
-      else if (track.current.sourceTimeMs !== null)
+      else if (track.current.sourceTimeMs !== null) {
         flightBatchCanStillChange = true;
+        if (position.mode === "interpolated" ||
+            (track.current.speedKnots && track.current.course !== null)) animated = true;
+      }
       const locatedOnly = position.heading === null;
       const airframe = airframeFor(observationsById.current.get(id));
       const heading = position.heading ?? 0;
-      const feature: PointFeature = {
-        type: "Feature",
-        id,
-        geometry: { type: "Point", coordinates: [position.lon, position.lat] },
-        properties: {
-          id,
-          kind: "flights",
-          color: "#38dfd1",
-          heading,
-          locatedOnly,
-          airframe,
-          mode: position.mode,
-        },
-      };
       const old = renderedAircraft.current.get(id);
       let shouldUpdate = full || !old || old.properties.mode !== position.mode ||
         old.properties.locatedOnly !== locatedOnly || old.properties.airframe !== airframe;
@@ -845,27 +840,35 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           ((((position.lon - old.geometry.coordinates[0] + 540) % 360) - 180) /
             360) *
           worldSize;
-        const dy =
-          (mercatorY(position.lat) - mercatorY(old.geometry.coordinates[1])) *
-          worldSize;
+        const dy = position.lat === old.geometry.coordinates[1] ? 0 :
+          (mercatorY(position.lat) - mercatorY(old.geometry.coordinates[1])) * worldSize;
         shouldUpdate = headingDelta >= 1 || Math.hypot(dx, dy) >= 0.15;
       }
-      // Keep the last submitted feature for skipped points so subpixel travel accumulates.
-      next.set(id, shouldUpdate ? feature : old!);
-      if (!full && shouldUpdate) {
-        if (!old) additions.push(feature);
-        else
-          updates.push({
-            id,
-            newGeometry: feature.geometry,
-            addOrUpdateProperties: [
-              { key: "heading", value: heading },
-              { key: "locatedOnly", value: locatedOnly },
-              { key: "airframe", value: airframe },
-              { key: "mode", value: position.mode },
-            ],
-          });
+      if (shouldUpdate) {
+        const feature: PointFeature = {
+          type: "Feature", id,
+          geometry: { type: "Point", coordinates: [position.lon, position.lat] },
+          properties: { id, kind: "flights", color: "#38dfd1", heading, locatedOnly, airframe, mode: position.mode },
+        };
+        next.set(id, feature);
+        if (!full && !old) additions.push(feature);
+        if (!full && old) {
+          // A straight course usually changes geometry alone. Do not
+          // re-send the same icon, heading and status to the map worker.
+          const diff: maplibregl.GeoJSONFeatureDiff = { id, newGeometry:feature.geometry };
+          const p = old.properties;
+          if (p.heading !== heading || p.mode !== position.mode ||
+              p.locatedOnly !== locatedOnly || p.airframe !== airframe) {
+            diff.addOrUpdateProperties = [];
+            if (p.heading !== heading) diff.addOrUpdateProperties.push({ key:"heading", value:heading });
+            if (p.mode !== position.mode) diff.addOrUpdateProperties.push({ key:"mode", value:position.mode });
+            if (p.locatedOnly !== locatedOnly) diff.addOrUpdateProperties.push({ key:"locatedOnly", value:locatedOnly });
+            if (p.airframe !== airframe) diff.addOrUpdateProperties.push({ key:"airframe", value:airframe });
+          }
+          updates.push(diff);
+        }
       }
+      if (!sampleDiagnostics) continue;
       const rank =
         id === latest.current.selectedId
           ? 100
@@ -879,7 +882,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
                 : position.mode === "stale"
                   ? 0
                   : 5;
-      if (sampleDiagnostics && (rank > sampleRank || rank > visibleRank)) {
+      if (rank > sampleRank || rank > visibleRank) {
         const screen = m.project([position.lon, position.lat]);
         const value = {
           id,
@@ -914,6 +917,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     // Held positions and reports without source times cannot change between
     // arrivals. Keep the low-frequency diagnostics without resampling them.
     flightBatchCanChange.current = flightBatchCanStillChange;
+    movingAircraft.current = animated;
+    if (full && animated) wakeAircraft.current?.();
     diagnostics.current.trackedAircraft = tracks.current.size;
     diagnostics.current.estimatedAircraft = estimated;
     diagnostics.current.staleAircraft = stale;
@@ -2230,8 +2235,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       renderAircraft(Date.now(), true);
       return;
     }
-    let frame = 0,
-      lastDraw = 0;
+    let frame = 0, timer = 0, lastDraw = 0;
     const reduced = window.matchMedia("(prefers-reduced-motion:reduce)");
     reducedMotion.current = reduced.matches;
     if (resumed || (tracks.current.size && !flightBatchCanChange.current)) renderAircraft(Date.now(), true);
@@ -2240,22 +2244,44 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       lastDraw = 0;
       renderAircraft(Date.now(), true);
     };
+    // The renderer does not need a permanent frame loop to age a label.
+    // Use a single one-second clock when only static symbols remain.
+    // A fresh moving report wakes the renderer before the next paint.
+    const schedule = () => {
+      if (document.hidden || frame) return;
+      if (movingAircraft.current && !reducedMotion.current) {
+        clearTimeout(timer);
+        timer = 0;
+        frame = requestAnimationFrame(tick);
+      } else if (!timer) {
+        timer = window.setTimeout(() => {
+          timer = 0;
+          if (!document.hidden) {
+            renderAircraft(Date.now());
+            schedule();
+          }
+        }, 1000);
+      }
+    };
     const tick = (at: number) => {
       frame = 0;
       if (document.hidden) return;
-      if (at - lastDraw >= (reducedMotion.current || !flightBatchCanChange.current ? 1000 : 80)) {
+      if (at - lastDraw >= 80) {
         lastDraw = at;
         renderAircraft(Date.now());
       }
-      frame = requestAnimationFrame(tick);
+      schedule();
     };
+    wakeAircraft.current = schedule;
     const visibility = () => {
       if (document.hidden) {
         if (frame) cancelAnimationFrame(frame);
-        frame = 0;
+        clearTimeout(timer);
+        frame = timer = 0;
       } else if (!frame) {
         lastDraw = 0;
-        frame = requestAnimationFrame(tick);
+        renderAircraft(Date.now());
+        schedule();
       }
     };
     document.addEventListener("visibilitychange", visibility);
@@ -2269,6 +2295,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         reduced.removeEventListener("change", preference);
       else reduced.removeListener(preference);
       if (frame) cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      wakeAircraft.current = undefined;
     };
   }, [props.covered, props.paused, props.staleFlights, loaded]);
   useEffect(() => {

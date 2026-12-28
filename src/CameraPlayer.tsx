@@ -420,7 +420,8 @@ function DirectCameraPlayer({
     const controller = new AbortController();
     // These operators allow cross-origin GETs. Read the file time from
     // that exact image. A second HEAD may fail or refer to a newer file.
-    const readHeaders = ["weathercam.digitraffic.fi", "gml.noaa.gov"].includes(new URL(mediaBase).hostname);
+    const readHeaders = ["weathercam.digitraffic.fi", "gml.noaa.gov", "cwwp2.dot.ca.gov"]
+      .includes(new URL(mediaBase).hostname);
     let temporaryUrl = "";
     let modified: string | null = null;
     const abort = () => {
@@ -1447,18 +1448,18 @@ function DirectCameraPlayer({
               setPlaybackMessage("");
             }}>Cancel retry</button>
           ) : (
-          <button
-            disabled={recording || starting || finishing || (fallbackSnapshot && recovery.wait?.operator)}
-            onClick={() => {
-              if (fallbackSnapshot) {
-                recovery.reset();
-                setSnapshotChoice(null);
-                reconnect();
-              } else showSnapshotFallback();
-            }}
-          >
-            {fallbackSnapshot ? "Try video stream" : "Use snapshot instead"}
-          </button>
+            <button
+              disabled={recording || starting || finishing || (fallbackSnapshot && recovery.wait?.operator)}
+              onClick={() => {
+                if (fallbackSnapshot) {
+                  recovery.reset();
+                  setSnapshotChoice(null);
+                  reconnect();
+                } else showSnapshotFallback();
+              }}
+            >
+              {fallbackSnapshot ? "Try video stream" : "Use snapshot instead"}
+            </button>
           )}
           {snapshotChoice && <span>{snapshotChoice === "default" ? "Opens as a snapshot" :
             snapshotChoice === "selected" ? "Snapshot selected" : "Snapshot fallback"}</span>}

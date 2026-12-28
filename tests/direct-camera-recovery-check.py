@@ -32,6 +32,8 @@ def road(number, name, lat):
 
 def intercept(route):
     url = urlsplit(route.request.url)
+    if url.scheme == "blob" and url.path.startswith(BASE + "/"):
+        return route.continue_()
     if url.path == "/api/feed" and "region=california" in url.query:
         return route.fulfill(json={
             "source": "Controlled camera catalogue", "status": "live",
@@ -49,8 +51,9 @@ def intercept(route):
         return route.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"})
     if url.hostname == "cwwp2.dot.ca.gov":
         if url.path.endswith("/1001.jpg"):
-            return route.fulfill(status=404)
-        return route.fulfill(content_type="image/svg+xml", body=(
+            return route.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"})
+        return route.fulfill(content_type="image/svg+xml",
+                             headers={"Access-Control-Allow-Origin":"*"}, body=(
             '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160">'
             '<rect width="320" height="160" fill="#10202a"/>'
             '<text x="72" y="82" fill="white">Controlled snapshot</text></svg>'))
