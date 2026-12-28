@@ -10,6 +10,21 @@ The PMTiles archive contains **323,540 unique records**, including 237,174 GeoNa
 
 Aircraft icons use observed positions, true heading when available and ground track otherwise. Short forward estimates use reported track and speed and stop after 15 seconds of source age. History and alerts use the observations. Flights and ISS target eight-second polls with five-second server caches. Inactive tabs suspend automatic work. Lighting, terrain and resolution depend on the renderer. Adaptive reduces geometry work on software renderers. Detail and 4K remain selectable.
 
+## Adaptive terrain during initial loading on 28 December
+
+The globe now checks for sustained slow rendering during a stationary tile load as well as during camera motion. A pending request only contributes when the frame counter also advances. Five slow intervals can select a lighter elevation grid in Adaptive. Idle tabs, a slow connection alone and explicit quality choices do not trigger that change. The drawing buffer and imagery selection stay independent of the elevation grid.
+
+In a paired, single-core Linux WebKit run over New York at 1440 × 1000, the first sample with both imagery ready and tiles loaded moved from 86.49 s to 60.52 s. Peak submitted WebGL indices and array vertices per frame fell from 5,189,082 to 479,718. Both runs kept the 1440 × 1000 buffer and received 225 successful imagery responses. These counts include repeated indices. The baseline reached the test deadline before a full steady-state window, so there is no paired steady frame rate. This is one software-rendered comparison with live tile requests.
+
+Use the same CPU affinity on an available core for each build. The comparison used this view and an isolated browser. See [the verification record](qa/2026-12-28/README.md) for the aircraft checks and limits.
+
+```sh
+taskset -c 2 python3 tests/terrain-performance.py --engine webkit --quality auto \
+  --viewport 1440 1000 --height 4800000 --lon=-74 --lat=40.7 --pitch=-90 --heading=0 --maximum 90
+```
+
+An open extension dialog also suspends Atlas aircraft animation while the map is inert. Reports can still arrive. Closing the dialog draws the current tracks before animation continues.
+
 ## Flight map measurements on 26 December
 
 With THY1 selected from the [same archived scan](../tests/fixtures/flight-replay.json), Atlas at 1440×1000 reduced the flight card from 360×636 to 342×350 CSS pixels. The list rows decreased from 134 to 68 pixels high. Hiding the list expanded the map from 1,040 to 1,374 pixels wide. On the shortest phone the card grew by 21 pixels to keep all five actions accessible. Collapsing search still freed 5,608 square pixels overall. The [layout measurements](qa/2026-12-26-flight-map/layout-comparison.json) use the bounding rectangles of the search control and flight card.

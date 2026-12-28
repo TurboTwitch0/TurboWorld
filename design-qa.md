@@ -6,7 +6,9 @@ The December 2026 audit checks the free TurboWorld application on a local produc
 
 ## Device and playback checks
 
-See [the playback verification record](docs/qa/2026-12-26-playback/README.md). Use `python3 scripts/browser_suite.py device` for the local device check. The `youtube` and `direct` groups contact public operators and run separately from `all`. Keep their results separate. The direct cameras cover different locations. They do not verify YouTube media delivery.
+See [the playback and rendering results](docs/qa/2026-12-28/README.md). Use `python3 scripts/browser_suite.py device` for the local check. Run `TW_ENGINE=webkit TW_FRAME_CALLBACK=1 WEBKIT_GST_ENABLE_HLS_SUPPORT=1 python3 tests/device-check.py` directly to exercise the compositor callback without playback quality statistics. The share tests intercept the browser API locally. Check the native share sheet separately on an actual phone.
+
+The `youtube`, `direct` and `wall` groups contact public operators and run separately from `all`. The first checks official YouTube embeds. The second tests direct feeds in pairs. The third requires all 16 direct streams to advance during a common interval. Compare each of these with the controlled `wall-grid-check` in the `cameras` group, which uses player messages and contains no real YouTube video. Check the tile controls, retained recordings, Escape, focus, narrow portrait scrolling and the saved wall after returning.
 
 ## Flight map regression checks
 
@@ -20,7 +22,7 @@ The Atlas and globe suites include controlled replays. Use the [flight map recor
 
 On an airfield with only stationary reports, check **Show all aircraft** and search by registration. In 3D, verify that Follow and Cockpit are unavailable on the ground. Resize from desktop to 320×568, expand the full report and zoom. The entire marker must stay above the sheet. A scan with fresh stationary reports must remain connected even when it has zero moving aircraft.
 
-Run `python3 scripts/browser_suite.py --webkit` with the local preview and dev servers running. Use `--webkit --list` to inspect the 27 default cases and the optional YouTube test. The camera wall, Director and camera recording cases also launch Chromium for cross-browser playback. Keep `python3 scripts/browser_suite.py youtube --webkit` separate to distinguish provider access from app failures. A blocked wall must report zero advancing players.
+Run `python3 scripts/browser_suite.py --webkit` with the local preview and dev servers running. Use `all --webkit --list` for the default cases and `--webkit --list` for the full selection including optional provider tests. The camera wall, Director and camera recording cases also launch Chromium for cross-browser playback. Keep `python3 scripts/browser_suite.py youtube --webkit` separate to distinguish provider access from app failures. A fully blocked wall must report zero advancing players.
 
 ## December 22 regression checks
 

@@ -1,0 +1,859 @@
+{
+  "sourceCommit": "31c20de1d510c4f454848bcfc5e7d7cf48b522ca",
+  "comparisonBase": "74383c843fc4013114742c30ead202cb54b1dff2",
+  "bundle": "index-D-C-3ni6.js",
+  "rendering": "Linux software rendering",
+  "builds": {
+    "index-C_JHJEGr.js": {
+      "oneCore": {
+        "aircraft-density-check:webkit": 0
+      }
+    },
+    "index-lcca0k-I.js": {
+      "hardware": {
+        "device-check": 0,
+        "device-check:webkit": 0
+      },
+      "flight-limits": {
+        "aircraft-density-check:webkit": 0,
+        "aircraft-density-check": 0,
+        "rotorcraft-check": 0,
+        "rotorcraft-check:webkit": 0,
+        "globe-navigation-check:webkit": 0,
+        "globe-route-check:webkit": 0
+      },
+      "player-regression": {
+        "direct-camera-recovery-check": 0,
+        "direct-camera-recovery-check:webkit": 0,
+        "camera-playback-recovery-check": 0,
+        "camera-wall-check": 0,
+        "camera-wall-check:webkit": 0,
+        "camera-recording-check:phone": 0
+      },
+      "operator2": {
+        "direct-wall-audit:webkit": 0,
+        "direct-wall-audit": 0,
+        "wall-grid-check": 0,
+        "wall-grid-check:webkit": 0,
+        "youtube-wall-audit": 1
+      },
+      "wkframes": {
+        "device-check:webkit:frame-callback": 0
+      }
+    },
+    "index--9al2yY3.js": {
+      "stageproof": {
+        "direct-wall-audit": 0,
+        "direct-wall-audit:webkit": 0,
+        "wall-grid-check": 0,
+        "wall-grid-check:webkit": 0,
+        "youtube-player-check": 0,
+        "youtube-player-check:webkit": 0
+      }
+    },
+    "index-D-C-3ni6.js": {
+      "preview-pairs": {
+        "direct-camera-preview-check": 0,
+        "direct-camera-preview-check:webkit": 0
+      },
+      "proof3d": {
+        "rotorcraft-check:webkit": 0,
+        "rotorcraft-check": 0,
+        "tracking-visual-check": 0,
+        "safari-hosted-fallback-check": 0,
+        "4k-rendering-check": 0,
+        "globe-atlas-handoff-check": 0
+      }
+    }
+  },
+  "liveChecks": {
+    "utc": "2026-12-27T23:59:22.576532+00:00",
+    "passed": [
+      "flights",
+      "iss",
+      "issOrbit",
+      "ships",
+      "lookup",
+      "weather",
+      "openMeteoForecast",
+      "airQuality",
+      "spaceWeather",
+      "earthquakes",
+      "events",
+      "news",
+      "markets",
+      "search",
+      "country",
+      "london",
+      "california",
+      "storms",
+      "archive",
+      "flightRoute",
+      "radar",
+      "openMeteo",
+      "noaa",
+      "worldBank"
+    ]
+  },
+  "sampling": {
+    "hardware-device-chromium": {
+      "viewer": [
+        1280,
+        860
+      ],
+      "details": [
+        "8.2 fps · 187 ms p95 · 1062 × 497 · Software renderer · Imagery ready",
+        "47.8 fps · 38 ms p95 · 1062 × 497 · Software renderer · Tiles no error reported",
+        "HLS via MediaSource · 1280 × 720 · 64 frames in 2.3 s of media"
+      ],
+      "camera": {
+        "method": "HLS via MediaSource",
+        "size": "1280 × 720",
+        "frames": 64,
+        "counter": "getVideoPlaybackQuality",
+        "seconds": 2.25,
+        "endedAtMovingEdge": false
+      }
+    },
+    "hardware-device-webkit": {
+      "viewer": [
+        390,
+        844
+      ],
+      "details": [
+        "10 fps · 174 ms p95 · 352 × 488 · Renderer unidentified · Imagery ready",
+        "61.6 fps · 19 ms p95 · 352 × 488 · Renderer unidentified · Tiles no error reported",
+        "Native HLS · 1280 × 720 · 49 frames in 6.3 s of media"
+      ],
+      "camera": {
+        "method": "Native HLS",
+        "size": "1280 × 720",
+        "frames": 49,
+        "counter": "getVideoPlaybackQuality",
+        "seconds": 6.31,
+        "endedAtMovingEdge": true
+      }
+    },
+    "wkframes-device-webkit": {
+      "viewer": [
+        390,
+        844
+      ],
+      "details": [
+        "8.9 fps · 216 ms p95 · 352 × 488 · Renderer unidentified · Imagery ready",
+        "59.5 fps · 25 ms p95 · 352 × 488 · Renderer unidentified · Tiles no error reported",
+        "Native HLS · 1280 × 720 · 50 frames in 5.8 s of media"
+      ],
+      "camera": {
+        "method": "Native HLS",
+        "size": "1280 × 720",
+        "frames": 50,
+        "counter": "requestVideoFrameCallback",
+        "seconds": 5.8,
+        "endedAtMovingEdge": true
+      }
+    }
+  },
+  "terrain": {
+    "baseline-solo": {
+      "buffer": [
+        1440,
+        1000
+      ],
+      "grid": "full",
+      "readySeconds": 86.49,
+      "peakSubmitted": 5189082,
+      "responses": {
+        "imagery-200": 225,
+        "terrain-200": 19
+      }
+    },
+    "adaptive-solo": {
+      "buffer": [
+        1440,
+        1000
+      ],
+      "grid": "reduced",
+      "readySeconds": 60.52,
+      "peakSubmitted": 479718,
+      "responses": {
+        "imagery-200": 225,
+        "terrain-200": 16
+      }
+    }
+  },
+  "aircraft": {
+    "1CPU-aircraft-density-webkit": {
+      "3d": {
+        "silhouettes": [
+          6,
+          22,
+          74
+        ],
+        "bearings": 67,
+        "medianErrorDeg": 1.3
+      },
+      "atlas": {
+        "silhouettes": [
+          1,
+          14,
+          54
+        ],
+        "bearings": 52,
+        "medianErrorDeg": 1.1
+      }
+    },
+    "aircraft-density-chromium": {
+      "3d": {
+        "silhouettes": [
+          5,
+          21,
+          69
+        ],
+        "bearings": 62,
+        "medianErrorDeg": 2.1
+      },
+      "atlas": {
+        "silhouettes": [
+          1,
+          12,
+          54
+        ],
+        "bearings": 42,
+        "medianErrorDeg": 1.1
+      }
+    },
+    "aircraft-density-webkit": {
+      "3d": {
+        "silhouettes": [
+          5,
+          22,
+          66
+        ],
+        "bearings": 65,
+        "medianErrorDeg": 1.5
+      },
+      "atlas": {
+        "silhouettes": [
+          1,
+          13,
+          54
+        ],
+        "bearings": 45,
+        "medianErrorDeg": 0.8
+      }
+    }
+  },
+  "modelPixels": {
+    "chromium": [
+      {
+        "callsign": "N136KY",
+        "modelStatus": 200,
+        "rendered": "model",
+        "pixels": {
+          "body": 550,
+          "edges": [
+            16,
+            22
+          ],
+          "ring": 3
+        }
+      },
+      {
+        "callsign": "AAY869",
+        "modelStatus": 200,
+        "rendered": "model",
+        "pixels": {
+          "body": 720,
+          "edges": [
+            50,
+            123
+          ],
+          "ring": 0
+        }
+      },
+      {
+        "callsign": "N136KY",
+        "modelStatus": null,
+        "rendered": "model",
+        "pixels": {
+          "body": 577,
+          "edges": [
+            16,
+            24
+          ],
+          "ring": 3
+        }
+      }
+    ],
+    "webkit": [
+      {
+        "callsign": "N136KY",
+        "modelStatus": 200,
+        "rendered": "model",
+        "pixels": {
+          "body": 570,
+          "edges": [
+            18,
+            22
+          ],
+          "ring": 4
+        }
+      },
+      {
+        "callsign": "AAY869",
+        "modelStatus": 200,
+        "rendered": "model",
+        "pixels": {
+          "body": 483,
+          "edges": [
+            39,
+            86
+          ],
+          "ring": 3
+        }
+      },
+      {
+        "callsign": "N136KY",
+        "modelStatus": null,
+        "rendered": "model",
+        "pixels": {
+          "body": 501,
+          "edges": [
+            18,
+            18
+          ],
+          "ring": 4
+        }
+      }
+    ]
+  },
+  "hlsGrid": {
+    "chromium": {
+      "simultaneous": 16,
+      "failedResponses": [],
+      "sampleCounts": [
+        0,
+        6,
+        15,
+        15,
+        16
+      ],
+      "recordedBytes": 143081,
+      "deltas": {
+        "live-jeju-witseoreum": {
+          "frames": 38,
+          "seconds": 2.455
+        },
+        "live-douarnenez-beach": {
+          "frames": 31,
+          "seconds": 2.455
+        },
+        "live-penestin-beach": {
+          "frames": 30,
+          "seconds": 2.455
+        },
+        "live-tybee-beach": {
+          "frames": 38,
+          "seconds": 2.455
+        },
+        "live-holwerd-waterfront": {
+          "frames": 37,
+          "seconds": 2.455
+        },
+        "live-earnewald-waterfront": {
+          "frames": 37,
+          "seconds": 2.455
+        },
+        "live-wlng-studio": {
+          "frames": 38,
+          "seconds": 2.274
+        },
+        "live-jeju-wanggwalleung": {
+          "frames": 38,
+          "seconds": 2.455
+        },
+        "live-jeju-eoseungsaengak": {
+          "frames": 39,
+          "seconds": 2.455
+        },
+        "live-jeju-road1100": {
+          "frames": 38,
+          "seconds": 2.455
+        },
+        "caltrans-3-1": {
+          "frames": 29,
+          "seconds": 2.455
+        },
+        "caltrans-7-1": {
+          "frames": 30,
+          "seconds": 2.455
+        },
+        "caltrans-3-209": {
+          "frames": 23,
+          "seconds": 2.455
+        },
+        "caltrans-7-268": {
+          "frames": 18,
+          "seconds": 2.455
+        },
+        "caltrans-4-410": {
+          "frames": 39,
+          "seconds": 2.455
+        },
+        "caltrans-3-72": {
+          "frames": 39,
+          "seconds": 2.455
+        }
+      }
+    },
+    "webkit": {
+      "simultaneous": 16,
+      "failedResponses": [],
+      "sampleCounts": [
+        0,
+        4,
+        7,
+        9,
+        9,
+        14,
+        14,
+        14,
+        14,
+        16
+      ],
+      "recordedBytes": null,
+      "deltas": {
+        "live-jeju-witseoreum": {
+          "frames": 74,
+          "seconds": 2.448
+        },
+        "live-douarnenez-beach": {
+          "frames": 49,
+          "seconds": 2.448
+        },
+        "live-penestin-beach": {
+          "frames": 61,
+          "seconds": 2.448
+        },
+        "live-tybee-beach": {
+          "frames": 73,
+          "seconds": 2.448
+        },
+        "live-holwerd-waterfront": {
+          "frames": 61,
+          "seconds": 2.448
+        },
+        "live-earnewald-waterfront": {
+          "frames": 61,
+          "seconds": 2.448
+        },
+        "live-wlng-studio": {
+          "frames": 73,
+          "seconds": 2.448
+        },
+        "live-jeju-wanggwalleung": {
+          "frames": 74,
+          "seconds": 2.448
+        },
+        "live-jeju-eoseungsaengak": {
+          "frames": 73,
+          "seconds": 2.448
+        },
+        "live-jeju-road1100": {
+          "frames": 74,
+          "seconds": 2.448
+        },
+        "caltrans-3-1": {
+          "frames": 37,
+          "seconds": 2.448
+        },
+        "caltrans-7-1": {
+          "frames": 37,
+          "seconds": 2.448
+        },
+        "caltrans-3-209": {
+          "frames": 25,
+          "seconds": 2.448
+        },
+        "caltrans-7-268": {
+          "frames": 34,
+          "seconds": 2.448
+        },
+        "caltrans-4-410": {
+          "frames": 74,
+          "seconds": 2.448
+        },
+        "caltrans-3-72": {
+          "frames": 73,
+          "seconds": 2.448
+        }
+      }
+    }
+  },
+  "hlsPairs": {
+    "chromium": {
+      "advancing": [
+        "caltrans-3-1",
+        "caltrans-3-209",
+        "caltrans-3-72",
+        "caltrans-4-410",
+        "caltrans-7-1",
+        "caltrans-7-268",
+        "live-douarnenez-beach",
+        "live-earnewald-waterfront",
+        "live-holwerd-waterfront",
+        "live-jeju-eoseungsaengak",
+        "live-jeju-road1100",
+        "live-jeju-wanggwalleung",
+        "live-jeju-witseoreum",
+        "live-penestin-beach",
+        "live-tybee-beach",
+        "live-wlng-studio"
+      ],
+      "failures": [
+        [
+          "wzmedia.dot.ca.gov",
+          404
+        ]
+      ],
+      "recordingProtected": true,
+      "savedWallUnchanged": true,
+      "labelsWhenAdvancing": {
+        "live-douarnenez-beach": "Live HLS",
+        "live-jeju-witseoreum": "Live HLS",
+        "live-penestin-beach": "Live HLS",
+        "live-tybee-beach": "Live HLS",
+        "live-earnewald-waterfront": "Live HLS",
+        "live-holwerd-waterfront": "Live HLS",
+        "live-wlng-studio": "Live HLS",
+        "live-jeju-wanggwalleung": "Live HLS",
+        "live-jeju-road1100": "Live HLS",
+        "live-jeju-eoseungsaengak": "Live HLS",
+        "caltrans-3-1": "Live HLS",
+        "caltrans-7-1": "Live HLS",
+        "caltrans-7-268": "Live HLS",
+        "caltrans-3-209": "Live HLS",
+        "caltrans-4-410": "Live HLS",
+        "caltrans-3-72": "Live HLS"
+      }
+    },
+    "webkit": {
+      "advancing": [
+        "caltrans-3-1",
+        "caltrans-3-209",
+        "caltrans-3-72",
+        "caltrans-4-410",
+        "caltrans-7-1",
+        "caltrans-7-268",
+        "live-douarnenez-beach",
+        "live-earnewald-waterfront",
+        "live-holwerd-waterfront",
+        "live-jeju-eoseungsaengak",
+        "live-jeju-road1100",
+        "live-jeju-wanggwalleung",
+        "live-jeju-witseoreum",
+        "live-penestin-beach",
+        "live-tybee-beach",
+        "live-wlng-studio"
+      ],
+      "failures": [],
+      "recordingProtected": null,
+      "savedWallUnchanged": true,
+      "labelsWhenAdvancing": {
+        "live-jeju-witseoreum": "Live HLS",
+        "live-douarnenez-beach": "Live HLS",
+        "live-tybee-beach": "Live HLS",
+        "live-penestin-beach": "Live HLS",
+        "live-earnewald-waterfront": "Live HLS",
+        "live-holwerd-waterfront": "Live HLS",
+        "live-wlng-studio": "Live HLS",
+        "live-jeju-wanggwalleung": "Video playback",
+        "live-jeju-road1100": "Live HLS",
+        "live-jeju-eoseungsaengak": "Video playback",
+        "caltrans-3-1": "Video playback",
+        "caltrans-7-1": "Video playback",
+        "caltrans-3-209": "Video playback",
+        "caltrans-7-268": "Video playback",
+        "caltrans-4-410": "Video playback",
+        "caltrans-3-72": "Video playback"
+      }
+    }
+  },
+  "youtube": {
+    "secondNetworkOneAtATime": {
+      "version": "161.0.8219.4",
+      "errorCount": 0,
+      "sources": {
+        "live-sydney-harbour": {
+          "advanced": true,
+          "live": true,
+          "frames": 21,
+          "seconds": 1.348,
+          "width": 854
+        },
+        "live-airlie-beach": {
+          "advanced": true,
+          "live": true,
+          "frames": 14,
+          "seconds": 1.276,
+          "width": 854
+        },
+        "live-auckland-viaduct": {
+          "advanced": true,
+          "live": true,
+          "frames": 11,
+          "seconds": 1.271,
+          "width": 854
+        },
+        "live-knysna-yacht-club": {
+          "advanced": true,
+          "live": true,
+          "frames": 12,
+          "seconds": 1.262,
+          "width": 854
+        },
+        "live-naledi-dam": {
+          "advanced": true,
+          "live": true,
+          "frames": 15,
+          "seconds": 1.262,
+          "width": 854
+        },
+        "live-natal-panorama": {
+          "advanced": true,
+          "live": true,
+          "frames": 12,
+          "seconds": 1.273,
+          "width": 854
+        },
+        "live-buenos-aires-obelisco": {
+          "advanced": true,
+          "live": true,
+          "frames": 11,
+          "seconds": 1.258,
+          "width": 854
+        },
+        "live-koh-samui-bang-po": {
+          "advanced": true,
+          "live": true,
+          "frames": 12,
+          "seconds": 1.297,
+          "width": 854
+        },
+        "live-vancouver-english-bay": {
+          "advanced": true,
+          "live": true,
+          "frames": 11,
+          "seconds": 1.266,
+          "width": 854
+        },
+        "live-toronto-skyline": {
+          "advanced": true,
+          "live": true,
+          "frames": 17,
+          "seconds": 1.143,
+          "width": 854
+        },
+        "live-nazare-coast": {
+          "advanced": true,
+          "live": true,
+          "frames": 11,
+          "seconds": 1.278,
+          "width": 854
+        },
+        "live-ol-donyo-waterhole": {
+          "advanced": true,
+          "live": true,
+          "frames": 13,
+          "seconds": 1.349,
+          "width": 854
+        },
+        "live-kalahari-desert": {
+          "advanced": true,
+          "live": true,
+          "frames": 7,
+          "seconds": 1.272,
+          "width": 854
+        },
+        "live-shibuya-crossing": {
+          "advanced": true,
+          "live": true,
+          "frames": 16,
+          "seconds": 1.344,
+          "width": 854
+        },
+        "live-funchal-marina": {
+          "advanced": true,
+          "live": true,
+          "frames": 19,
+          "seconds": 1.44,
+          "width": 854
+        },
+        "live-fort-myers-beach": {
+          "advanced": true,
+          "live": true,
+          "frames": 11,
+          "seconds": 1.33,
+          "width": 854
+        }
+      }
+    },
+    "secondNetworkGrid": {
+      "engine": "chromium",
+      "version": "161.0.8219.4",
+      "count": 16,
+      "attempted": 15,
+      "claimedLive": 0,
+      "verified": [],
+      "simultaneous": [],
+      "elapsed": 23.1,
+      "metadata": {
+        "live-sydney-harbour": {
+          "isLive": true,
+          "isPlayable": true,
+          "playerError": 5
+        },
+        "live-airlie-beach": {
+          "isLive": true,
+          "isPlayable": true,
+          "playerError": 5
+        },
+        "live-auckland-viaduct": {
+          "isLive": true,
+          "isPlayable": true,
+          "playerError": 5
+        },
+        "live-knysna-yacht-club": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": null
+        },
+        "live-naledi-dam": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        },
+        "live-natal-panorama": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        },
+        "live-buenos-aires-obelisco": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        },
+        "live-koh-samui-bang-po": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        },
+        "live-vancouver-english-bay": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        },
+        "live-toronto-skyline": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        },
+        "live-nazare-coast": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        },
+        "live-ol-donyo-waterhole": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        },
+        "live-kalahari-desert": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        },
+        "live-shibuya-crossing": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        },
+        "live-funchal-marina": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        },
+        "live-fort-myers-beach": {
+          "isLive": false,
+          "isPlayable": true,
+          "playerError": 150
+        }
+      }
+    },
+    "firstNetworkGrid": {
+      "engine": "chromium",
+      "version": "156.0.8078.79",
+      "count": 16,
+      "attempted": 16,
+      "claimedLive": 0,
+      "verified": [],
+      "simultaneous": [],
+      "elapsed": 23.1
+    }
+  },
+  "phoneRecording": {
+    "Atlas": {
+      "decodedFrames": 78,
+      "codec": "vp8",
+      "playbackEndSeconds": {
+        "chromium": 5.357,
+        "webkit": 5.381
+      }
+    },
+    "3D": {
+      "decodedFrames": 42,
+      "codec": "vp8",
+      "playbackEndSeconds": {
+        "chromium": 1.767,
+        "webkit": 1.826
+      }
+    }
+  },
+  "webKit4K": {
+    "passed": true,
+    "buffers": {
+      "desktop4k": [
+        3840,
+        2160
+      ],
+      "city4k": [
+        3840,
+        2160
+      ],
+      "speed": [
+        1920,
+        1080
+      ],
+      "retinaPhone": [
+        1170,
+        2532
+      ]
+    },
+    "cityCenterTiles": [
+      [
+        14,
+        6159,
+        4823
+      ]
+    ],
+    "cityMapDelta": 58.4
+  },
+  "webKitHandoff": {
+    "passed": true,
+    "checks": [
+      "Real flight remains selected through 3D → Atlas → 3D round trip",
+      "Live camera remains selected and plays after the same round trip"
+    ]
+  }
+}

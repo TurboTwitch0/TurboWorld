@@ -12,17 +12,22 @@ A saved YouTube tile stays idle until you press **Play stream**. The wall loads 
 
 For a failed individual camera, **Try cameras at other locations** lists direct streams and distances. Selecting one moves to its actual map location. The original stream is never silently replaced. In the camera wall, **Try direct cameras** temporarily shows a row of up to two video players, or one on a phone. The list comes from built-in direct sources and available Caltrans entries in the currently loaded regional catalogue. It can contain fewer than 16 cameras. A failed road video may fall back to a clearly labelled snapshot. Finish any recording before changing rows or returning to the saved wall.
 
+In **Grid**, **Fit grid** keeps the current player instances and moves secondary controls under each tile title. A 1440 × 960 desktop can fit 16 compact players. Narrower windows allow scrolling. A new YouTube embed always requires its own play action. **Edit wall** and Escape return to the editor.
+
+The direct preview offers **Open all 16 feeds** on desktop when the catalogue has enough entries. Smaller sets display the available count. This choice can use substantially more data. While a recording is active, switching away from the full direct grid is blocked until the file finishes. The saved wall remains unchanged.
+
 ## Reproduce playback checks
 
 Run the servers described in [the README](../README.md). The checks distinguish player events, decoded video and a working connection to other operators.
 
 - `python3 scripts/browser_suite.py media` includes `tests/youtube-player-check.py` on a local development server. It verifies unique source IDs, matching public and embedded links and exclusion from the playback-verified filter. It sends controlled cross-origin iframe events to exercise the status logic, origin checks, invalid identifiers, stalls, recovery and unmount. This fixture contains no video.
-- `python3 scripts/browser_suite.py youtube` opens the production preview with 16 saved public webcam entries and presses Play on each tile. The output includes the operator, video ID, live flag, playability flag and any player error that the official frame reported. Playwright also samples video elements inside the frames. Verification requires both a growing count of presented frames and advancing video time. The check returns a nonzero exit code if any player remains unverified. It does not extract or relay media.
-
+- `python3 scripts/browser_suite.py youtube` opens the fitted grid with 16 official embeds, starts each player and checks the actual video elements from Playwright. All players must advance both displayed frames and media time over a common sampling interval. All 16 must also report live playback. A player reload resets its frame baseline. Metadata or an embedded thumbnail alone cannot pass. No media is extracted or relayed.
+- `python3 tests/youtube-individual-audit.py` checks the same public sources one at a time. This isolates individual availability from the demands of 16 players.
+- `python3 scripts/browser_suite.py wall` checks 16 simultaneous direct HLS feeds in both engines. It also checks grid visibility, recording protection where supported and restoration of the saved wall. These feeds are from different locations than the YouTube set.
 - `python3 scripts/browser_suite.py direct` checks media time and displayed frame deltas for each of 16 direct sources separately in Chromium and WebKit. It also checks the saved wall, a phone layout and recording protection where supported. This opt-in group requires the California catalogue and external operator access.
 - `python3 scripts/browser_suite.py device` runs the [device checks](qa/2026-12-26-playback/README.md). A single-camera iframe can also be opened manually on that page. Cross-origin restrictions keep iframe frame counters out of the in-app report.
 
-The December audit's network could reach the YouTube player but failed to establish media connections to Googlevideo. **Zero of the 16 streams had confirmed advancing video on that network.** The in-app wall limit and real mixed HLS/snapshot playback are tested separately. See [the audit record](verification-2026-12-21.md) and the earlier [single-camera investigation](youtube-source-check.json).
+The [December 28 verification](qa/2026-12-28/README.md) found all 16 official streams advancing individually on a second network. Neither network sustained a simultaneous YouTube wall. Direct HLS passed the simultaneous check in Chromium and WebKit. See also [the earlier audit](verification-2026-12-21.md) and [the single-camera investigation](youtube-source-check.json).
 
 ## Source records
 

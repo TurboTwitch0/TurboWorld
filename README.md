@@ -65,9 +65,11 @@ Data can be missing, delayed or approximate. Use official services for aviation,
 
 ## Check a browser or device
 
-Open **Sources** on the globe or **Data sources** in Atlas and follow **Check map performance and video on this device**. The same page is available at `/?check=device` on builds containing this change. Start the checks in the browser you want to measure. Keep the tab visible. Each map moves for five seconds, then a public camera plays. **Copy results** works locally and includes the platform and renderer names reported by the browser. Inspect the technical results before sharing them.
+Open **Sources** on the globe or **Data sources** in Atlas and follow **Check map performance and video on this device**. You can also open `/?check=device`. For iPhone Safari results, open the page directly in Safari. Press **Start checks** and keep the tab visible. Each map moves for five seconds, then a public camera plays. Inspect the build, browser, WebGL and displayed-frame measurements before using **Copy results** or **Share results** where supported. The app sends no report automatically.
 
-**Try YouTube on this network** opens an optional single-camera test. Select a public source and press **Play stream**. If playback is blocked, the camera wall's **Try direct cameras** shows different locations and preserves your saved wall. See [playback and device checks](docs/qa/2026-12-26-playback/README.md) for measurements and limitations.
+**Try YouTube on this network** opens an optional single-camera test. Select a public source and press **Play stream**. In the camera wall, choose **Grid** and **Fit grid** to give the players the full window. Open a camera's title for its controls. **Edit wall** or Escape restores the editor without restarting the players.
+
+For different locations streamed by their operators, choose **Try direct cameras**. This keeps your saved wall intact. The preview starts with one feed on a phone or two on larger screens. Above 900 pixels wide, **Open all 16 feeds** shows the available set together. The count depends on the regional catalogue. This can use significant bandwidth. **View in pairs** or Escape returns to the previous pair. See [the playback and flight checks](docs/qa/2026-12-28/README.md).
 
 If a Caltrans video in the direct preview falls back to a snapshot, **Try video stream** retries the same location. **Try another camera** shows the name and distance of the closest unused stream in the current operator feed. Selecting it changes only that preview tile. You can also choose another location if the snapshot fails. Returning to your saved wall clears these temporary choices.
 
@@ -114,9 +116,10 @@ python3 scripts/browser_suite.py all --endurance
 python3 scripts/browser_suite.py --webkit
 python3 scripts/browser_suite.py youtube
 python3 scripts/browser_suite.py direct
+python3 scripts/browser_suite.py wall
 ```
 
-The [flight map verification](docs/qa/2026-12-26-flight-map/README.md) includes paired layout measurements, WebKit checks and screenshots. Use `--webkit --list` for the focused cases. That selection includes exports created in Chromium and played in WebKit. The provider-dependent YouTube and direct camera checks run separately with `youtube` and `direct`. Both accept `--webkit`. The `cameras` group includes a controlled outage test. The [follow-up checks](docs/qa/2026-12-27/camera-recovery.md) distinguish this test from real video playback.
+The [flight map verification](docs/qa/2026-12-26-flight-map/README.md) includes paired layout measurements, WebKit checks and screenshots. Use `--webkit --list` for the focused cases. That selection includes exports created in Chromium and played in WebKit. The provider-dependent groups `youtube` (YouTube grid), `direct` (direct cameras in pairs) and `wall` (simultaneous HLS feeds) run separately from `all`. Each accepts `--webkit`. The `cameras` group includes controlled outage and layout checks. See [the recovery checks](docs/qa/2026-12-27/camera-recovery.md) for the distinction between a fallback and a verified stream.
 
 The [22 December checks](docs/qa/2026-12-22/README.md) cover the public release and an earlier local build. Catalogue validation found 323,540 records, 486,321 aliases and 2,039 buckets. The [21 December audit](docs/qa/2026-12-21-audit/README.md) preserves the earlier results.
 
