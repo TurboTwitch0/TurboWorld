@@ -1,3 +1,20 @@
+// Limit the captured copy when a device has little encoding headroom. A
+// frame rate ceiling leaves the source, audio track and pixel size intact.
+/** @param {MediaTrackSettings} settings
+ *  @param {number} cores
+ *  @param {Pick<VideoPlaybackQuality,"totalVideoFrames"|"droppedVideoFrames">} [quality] */
+export function captureRateLimit(settings, cores, quality) {
+  const { width, height, frameRate } = settings;
+  if (!width || !height || !frameRate || width * height < 1280 * 720) return;
+  const underLoad = quality && quality.totalVideoFrames >= 20 &&
+    quality.droppedVideoFrames <= quality.totalVideoFrames &&
+    quality.droppedVideoFrames > quality.totalVideoFrames * 0.1;
+  const fewCores = Number.isInteger(cores) && cores > 0 && cores <= 4;
+  if (!underLoad && !fewCores) return;
+  const limit = (fewCores && cores <= 2) || underLoad ? 20 : 24;
+  return frameRate > limit ? limit : undefined;
+}
+
 /**
  * Sample the browser's displayed-frame counter. On browsers without usable
  * quality statistics, request one compositor reading per poll. No animation

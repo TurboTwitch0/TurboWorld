@@ -1,6 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { videoFrames } from "../src/videoFrames.js";
+import { captureRateLimit, videoFrames } from "../src/videoFrames.js";
+
+test("limit only a demanding HD recording on a constrained or dropping player", () => {
+  const hd = { width:1280, height:720, frameRate:30 };
+  const dropping = { totalVideoFrames:100, droppedVideoFrames:11 };
+  assert.equal(captureRateLimit(hd, 2), 20);
+  assert.equal(captureRateLimit(hd, 4), 24);
+  assert.equal(captureRateLimit(hd, 8, dropping), 20);
+  assert.equal(captureRateLimit(hd, 8), undefined);
+  assert.equal(captureRateLimit(hd, 8, {totalVideoFrames:4,droppedVideoFrames:3}), undefined);
+  assert.equal(captureRateLimit(hd, 8, {totalVideoFrames:40,droppedVideoFrames:41}), undefined);
+  assert.equal(captureRateLimit({...hd,frameRate:15}, 1, dropping), undefined);
+  assert.equal(captureRateLimit({width:640,height:360,frameRate:30}, 2), undefined);
+  assert.equal(captureRateLimit({}, 1), undefined);
+});
 
 test("only displayed frames count and working quality stats need no extra callbacks", () => {
   const tracker = videoFrames({

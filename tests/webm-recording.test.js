@@ -68,7 +68,7 @@ function simpleBlock(track, relative, key = false) {
   return element(0xa3, [...payload]);
 }
 function buildWebm({ video = true, alpha = 1, blocks, knownClusterSize = false, extraClusterElement = false,
-                     extraInfo = [], beforeInfo = [], timecode = 0 }) {
+                     extraInfo = [], beforeInfo = [], timecode = 0, scale = 1000000 }) {
   const header = element(0x1a45dfa3, [
     ...element(0x4286, uint(1)),
     ...element(0x4282, ascii("webm")),
@@ -76,7 +76,7 @@ function buildWebm({ video = true, alpha = 1, blocks, knownClusterSize = false, 
     ...element(0x4285, uint(2)),
   ]);
   const info = element(0x1549a966, [
-    ...element(0x2ad7b1, uint(1000000, 3)),
+    ...element(0x2ad7b1, uint(scale, 3)),
     ...element(0x4d80, ascii("tests")),
     ...extraInfo,
   ]);
@@ -228,6 +228,20 @@ test("a streaming WebM declares its end in segment ticks, including a repaired f
   assert.deepEqual(readOutput(await source.arrayBuffer()).durations, []);
   const again = await prepareRecordingBlob(fixed, { opaqueSource: true });
   assert.deepEqual(await again.arrayBuffer(), await fixed.arrayBuffer());
+});
+
+test("report only the measured video duration in milliseconds, independent of trailing audio", async () => {
+  const measured = [];
+  const opts = { onDuration: ms => measured.push(ms) };
+  const source = buildWebm({ blocks: [[2,0,true],[2,1249],[1,3500]],scale:2000000 });
+  const clip = await prepareRecordingBlob(source, opts);
+  assert.deepEqual(measured, [2500]);
+  assert.deepEqual(readOutput(await clip.arrayBuffer()).durations, [1250]);
+  await prepareRecordingBlob(clip, opts);
+  await prepareRecordingBlob(new Blob(["no timing"], { type:"video/mp4" }), opts);
+  const invalid = buildWebm({blocks:standardBlocks,scale:0});
+  assert.equal(await prepareRecordingBlob(invalid, opts), invalid);
+  assert.deepEqual(measured,[2500]);
 });
 
 test("retain existing duration and avoid growing indexed or checksummed WebM headers", async () => {

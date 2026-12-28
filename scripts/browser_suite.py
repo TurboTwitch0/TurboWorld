@@ -54,7 +54,7 @@ GROUPS = {
                   direct-camera-recovery-check direct-camera-recovery-check:webkit
                   stream-stall-check stream-stall-check:webkit
                   camera-wall-check camera-wall-check:webkit camera-wall-check:canvas
-                  camera-recording-check camera-recording-check:phone""",
+                  recording-pressure-check camera-recording-check camera-recording-check:phone""",
     "media": """camera-playback-recovery-check youtube-player-check youtube-player-check:webkit camera-refresh-check
                 camera-refresh-check:webkit camera-provider-audit camera-provider-audit:webkit""",
     "performance": """atlas-rest-check atlas-rest-check:webkit map-motion-proof

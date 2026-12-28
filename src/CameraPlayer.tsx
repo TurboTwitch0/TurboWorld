@@ -200,7 +200,7 @@ function DirectCameraPlayer({
   const [recording, setRecording] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [recordingMessage, setRecordingMessage] = useState("");
+  const [recordingMessage, setRecordingMessage] = useState<string | { warning: string }>("");
   const [elapsed, setElapsed] = useState(0);
   const playerRef = useRef<HTMLVideoElement>(null);
   const pictureRef = useRef<HTMLDivElement>(null);
@@ -214,6 +214,7 @@ function DirectCameraPlayer({
   const stopRef = useRef<HTMLButtonElement>(null);
   const goLive = useRef<(() => void) | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingClock = useRef({ start: 0, end: 0 });
   const capturedRef = useRef<ReturnType<typeof captureVideo> | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const saveRequested = useRef(false);
@@ -613,7 +614,7 @@ function DirectCameraPlayer({
 
   useEffect(() => {
     if (!recording) return;
-    const started = performance.now();
+    const started = recordingClock.current.start;
     const timer = finishing ? undefined : window.setInterval(
       () => setElapsed(Math.floor((performance.now() - started) / 1000)), 1000,
     );
@@ -1281,14 +1282,23 @@ function DirectCameraPlayer({
           }
           const name = camera.title.replace(/[^a-z0-9_-]+/gi, "-").slice(0, 70) || "camera";
           const extension = raw.type.includes("mp4") ? "mp4" : "webm";
-          const blob = await prepareRecordingBlob(raw, { opaqueSource: true });
+          const { start, end } = recordingClock.current;
+          const requested = (end || performance.now()) - start;
+          let measured = 0;
+          const blob = await prepareRecordingBlob(raw, {
+            opaqueSource: true,
+            onDuration: ms => { measured = ms; },
+          });
           download(`turboworld-${name}-${Date.now()}.${extension}`, blob, blob.type);
-          if (mounted.current && saveRequested.current) setRecordingMessage(
-            "Clip downloaded. Nothing was uploaded or stored in the cloud.",
-          );
+          if (mounted.current && saveRequested.current) {
+            const short = measured > 0 && requested - measured > Math.max(750, Math.min(2000, requested * 0.1));
+            setRecordingMessage(short
+              ? { warning: `Partial clip downloaded. The video covers ${(measured / 1000).toFixed(1)} of ${(requested / 1000).toFixed(1)} seconds.` }
+              : "Clip downloaded. Nothing was uploaded or stored in the cloud.");
+          }
         } catch {
           if (mounted.current && saveRequested.current)
-            setRecordingMessage("Could not save this clip. Check available storage and try again.");
+            setRecordingMessage({ warning: "Could not save this clip. Check available storage and try again." });
         } finally {
           if (mounted.current && recorderRef.current === recorder) {
             recorderRef.current = null;
@@ -1309,6 +1319,7 @@ function DirectCameraPlayer({
           setFinishing(false);
         }
       };
+      recordingClock.current = { start: performance.now(), end: 0 };
       recorder.start(1000);
       setElapsed(0);
       setRecording(true);
@@ -1335,6 +1346,7 @@ function DirectCameraPlayer({
   function stopRecording() {
     const recorder = recorderRef.current;
     if (!recorder || recorder.state !== "recording") return;
+    recordingClock.current.end = performance.now();
     saveRequested.current = true;
     setFinishing(true);
     finishVideoCapture(recorder);
@@ -1448,6 +1460,9 @@ function DirectCameraPlayer({
       </div>
       {!playbackOnly && media && video && (!failed || recording || finishing) && (
         <div className="tw-camera-controls">
+          {typeof recordingMessage !== "string" && !finishing && (
+            <div className="tw-camera-save-warning" role="alert">{recordingMessage.warning}</div>
+          )}
           <div className="tw-camera-record-actions">
             {recording ? (
               <button
@@ -1504,7 +1519,7 @@ function DirectCameraPlayer({
               </button>
             )}
           </div>
-          <p aria-live="polite">
+          {typeof recordingMessage === "string" && <p aria-live="polite">
             {finishing ? "Capture stopped. Keep this tab open until the download starts." : recordingMessage ||
               (!recordingSupported
                 ? "This browser doesn’t support camera recording."
@@ -1514,7 +1529,7 @@ function DirectCameraPlayer({
                     ? "Recording is available once the camera plays."
                     : directVideoCapture ? "Download clips to your device."
                       : "This browser records video only, without sound.")}
-          </p>
+          </p>}
         </div>
       )}
       {snapshotFallback && (

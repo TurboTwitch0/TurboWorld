@@ -1299,6 +1299,15 @@
   color: #99b7c7;
   margin: 8px 0 0;
 }
+.tw-camera-save-warning {
+  margin-bottom: 10px;
+  padding-left: 10px;
+  border-left: 3px solid #ffbe72;
+  color: #ffe1ad;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 .tw-ext-dialog .tw-camera-refresh {
   display: flex;
   flex-direction: row;

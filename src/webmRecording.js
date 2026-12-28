@@ -35,6 +35,7 @@ const VIDEO_ID = 0xe0;
 const ALPHA_MODE_ID = 0x53c0;
 const CLUSTER_ID = 0x1f43b675;
 const TIMECODE_ID = 0xe7;
+const TIMESTAMP_SCALE_ID = 0x2ad7b1;
 const SIMPLE_BLOCK_ID = 0xa3;
 const LEVEL_ONE_IDS = new Set([
   CLUSTER_ID,
@@ -55,18 +56,24 @@ async function addDuration(reader, info, ticks) {
   if (size >= 0x3fff || !Number.isSafeInteger(ticks) || ticks <= 1) return null;
   const bytes = await reader.read(info.dataStart, info.size);
   if (!bytes) return null;
+  let nanosPerTick = 1_000_000; // Matroska default
   for (let pos = 0; pos < bytes.length;) {
     const child = readHeader(bytes, pos);
     if (!child || child.unknown || child.id === DURATION_ID || child.id === CRC32_ID) return null;
     pos = child.dataStart + child.size;
     if (pos > bytes.length) return null;
+    if (child.id === TIMESTAMP_SCALE_ID) {
+      nanosPerTick = readUintElement(bytes, child);
+      if (!Number.isSafeInteger(nanosPerTick) || nanosPerTick <= 0)
+        throw new Error("Invalid WebM timestamp scale");
+    }
   }
   const length = size < 0x7f ? [0x80 | size] : [0x40 | (size >> 8), size & 0xff];
   const header = new Uint8Array([0x15, 0x49, 0xa9, 0x66, ...length]);
   const duration = new Uint8Array(11);
   duration.set([0x44, 0x89, 0x88]);
   new DataView(duration.buffer).setFloat64(3, ticks);
-  return new Blob([header, bytes, duration]);
+  return { header: new Blob([header, bytes, duration]), durationMs: ticks * nanosPerTick / 1_000_000 };
 }
 
 // Put the index before the first Cluster so a player can seek immediately.
@@ -297,7 +304,7 @@ async function rebuildCluster(reader, cluster, videoTracks, parts, state) {
   return pos;
 }
 
-async function rebuildWebm(blob, opaqueSource) {
+async function rebuildWebm(blob, opaqueSource, onDuration) {
   const reader = new BlobReader(blob);
   const first = await reader.header(0);
   if (!first || first.id !== EBML_ID || first.unknown) return blob;
@@ -371,10 +378,11 @@ async function rebuildWebm(blob, opaqueSource) {
     // tick past that frame, without assuming a frame rate for a variable feed.
     const replacement = await addDuration(reader, info, state.lastVideoTime + 1);
     if (replacement) {
-      const growth = replacement.size - parts[info.slot].size;
-      parts[info.slot] = replacement;
+      const growth = replacement.header.size - parts[info.slot].size;
+      parts[info.slot] = replacement.header;
       const cues = seekTable(state.cues, segment.dataStart, growth);
       if (cues) parts.splice(firstClusterSlot, 0, cues);
+      onDuration?.(replacement.durationMs);
     }
   }
   if (segmentEnd < blob.size) parts.push(blob.slice(segmentEnd));
@@ -383,8 +391,9 @@ async function rebuildWebm(blob, opaqueSource) {
 
 /**
  * @param {Blob} blob raw MediaRecorder output
- * @param {{opaqueSource?: boolean}} [options] set opaqueSource only when the
+ * @param {{opaqueSource?: boolean, onDuration?: (ms:number)=>void}} [options] set opaqueSource only when the
  *   captured canvas had alpha disabled or the source was a plain video track.
+ *   onDuration receives milliseconds only for an indexed stream we timed.
  * @returns {Promise<Blob>} repaired Blob, or the original Blob when no safe
  *   repair applies
  */
@@ -394,7 +403,7 @@ export async function prepareRecordingBlob(blob, options = {}) {
   if (type.includes("mp4")) return blob;
   if (type && !type.includes("webm")) return blob;
   try {
-    return await rebuildWebm(blob, options.opaqueSource === true);
+    return await rebuildWebm(blob, options.opaqueSource === true, options.onDuration);
   } catch {
     return blob;
   }
