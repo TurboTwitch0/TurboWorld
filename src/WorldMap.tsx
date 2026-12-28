@@ -4,7 +4,8 @@ import { addLayerCredits } from "./atlasCredits";
 import { atlasControlBounds, atlasFocusOffset } from "./atlasLayout";
 import { routeLongitude, showReferenceRoute } from "./atlasRoute";
 import type { FlightRoute } from "./flightRoutes.js";
-import { flightReadings, isRotorcraft } from "./flightReadings.js";
+import { flightReadings } from "./flightReadings.js";
+import { airframes, airframeFor, type Airframe } from "./airframes.js";
 import { atlasTileRecovery, type TileProblem } from "./atlasTileRecovery";
 import { corridorHitLayer, updateCorridors, updateVessels, vesselHitLayers } from "./atlasRegional";
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSprite } from "./aircraftSprite";
@@ -194,10 +195,10 @@ function mapPixelRatio(
 function registerAircraftIcon(m: maplibregl.Map, density: number) {
   const size = aircraftRasterSize(density);
   const key = `plane-marker-${size}`;
-  for (const rotorcraft of [false, true]) {
-    const name = rotorcraft ? key + "-rotor" : key;
+  for (const airframe of airframes) {
+    const name = key + "-" + airframe;
     if (m.hasImage(name)) continue;
-    const icon = aircraftSprite(size, false, "#fff1ad", rotorcraft);
+    const icon = aircraftSprite(size, false, "#fff1ad", airframe);
     m.addImage(name, icon.getContext("2d")!.getImageData(0, 0, size, size), { pixelRatio: size / 32 });
   }
   return key;
@@ -214,7 +215,7 @@ function aircraftIcons(
   ];
   return {
     "icon-image": ["case", ["==", ["get", "locatedOnly"], true], "aircraft-position",
-      ["==", ["get", "rotorcraft"], true], sprite + "-rotor", sprite],
+      ["concat", sprite, "-", ["coalesce", ["get", "airframe"], "plane"]]],
     "icon-size": [
       "interpolate",
       ["linear"],
@@ -341,7 +342,7 @@ type PointProperties = {
   color: string;
   heading?: number;
   locatedOnly?: boolean;
-  rotorcraft?: boolean;
+  airframe?: Airframe;
   mode?: string;
   liveCamera?: boolean;
 };
@@ -817,7 +818,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       else if (track.current.sourceTimeMs !== null)
         flightBatchCanStillChange = true;
       const locatedOnly = position.heading === null;
-      const rotorcraft = isRotorcraft(observationsById.current.get(id));
+      const airframe = airframeFor(observationsById.current.get(id));
       const heading = position.heading ?? 0;
       const feature: PointFeature = {
         type: "Feature",
@@ -829,13 +830,13 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           color: "#38dfd1",
           heading,
           locatedOnly,
-          rotorcraft,
+          airframe,
           mode: position.mode,
         },
       };
       const old = renderedAircraft.current.get(id);
       let shouldUpdate = full || !old || old.properties.mode !== position.mode ||
-        old.properties.locatedOnly !== locatedOnly || old.properties.rotorcraft !== rotorcraft;
+        old.properties.locatedOnly !== locatedOnly || old.properties.airframe !== airframe;
       if (!shouldUpdate && old) {
         const headingDelta = Math.abs(
           ((heading - Number(old.properties.heading) + 540) % 360) - 180,
@@ -860,7 +861,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
             addOrUpdateProperties: [
               { key: "heading", value: heading },
               { key: "locatedOnly", value: locatedOnly },
-              { key: "rotorcraft", value: rotorcraft },
+              { key: "airframe", value: airframe },
               { key: "mode", value: position.mode },
             ],
           });

@@ -31,7 +31,9 @@ GROUPS = {
                 reference-search-check regional-layers-check imported-points-check workspace-restore-check
                 workspace-restore-check:webkit""",
     "globe": """aircraft-density-check aircraft-density-check:webkit globe-tools-check globe-route-check globe-route-check:webkit
-                rotorcraft-check rotorcraft-check:webkit parked-aircraft-check parked-aircraft-check:webkit
+                rotorcraft-check rotorcraft-check:webkit airframes-check airframes-check:webkit
+                air-data-check air-data-check:webkit
+                parked-aircraft-check parked-aircraft-check:webkit
                 globe-navigation-check globe-navigation-check:webkit
                 tracking-visual-check director-edit-record-check""",
     "recovery": """graphics-recovery-check startup-recovery-check visibility-polling-check flight-cadence-check

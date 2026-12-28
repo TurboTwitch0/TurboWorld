@@ -1,5 +1,6 @@
 """Identify painted airframes and bearings from pixels, independent of the map layer properties."""
 import base64
+import math
 from functools import lru_cache
 from io import BytesIO
 import re
@@ -68,6 +69,25 @@ def capture_templates(page):
 def silhouette_matchers(page):
     sprites = page.evaluate("""Object.fromEntries(Object.entries(window.__planeTextures)
         .map(([name,c]) => [name,c.toDataURL()]))""")
-    assert sorted(sprites) == ["plane", "rotorcraft"], list(sprites)
+    assert sorted(sprites) == ["highwing", "plane", "quadjet", "rearjet", "rotorcraft", "singleprop", "twinprop"], list(sprites)
     return {name: fit_angles(Image.open(BytesIO(base64.b64decode(url.split(',')[1]))))
             for name, url in sprites.items()}
+
+
+def painted_model(path, sample):
+    # In the fixed Follow view the jet wings and the rotor extend beyond
+    # the 48px fallback symbol. Check the steel body and both outer edges,
+    # and reject an amber selection ring even if the GLB request succeeded.
+    x, y = round(sample["screenX"]), round(sample["screenY"])
+    with Image.open(path) as shot:
+        image = shot.convert("RGB")
+        colors = [(dx, dy, *image.getpixel((x + dx, y + dy)))
+                  for dx in range(-45, 46) for dy in range(-30, 31)]
+    ring = sum(17 < math.hypot(dx, dy) < 25 and r > 145 and g > 118 and r > 1.4*b and g > 1.25*b
+               for dx, dy, r, g, b in colors)
+    body = sum(abs(dx) < 20 and abs(dy) < 16 and g > 70 and g > r+6 and b > r+9
+               for dx, dy, r, g, b in colors)
+    edges = [sum(dx*side > 25 and b > g+2 and b > 75 and g > r+6
+                 for dx, dy, r, g, b in colors) for side in (-1, 1)]
+    assert ring < 40 and body > 100 and min(edges) >= 3, (path, ring, body, edges)
+    return {"body": body, "edges": edges, "ring": ring}

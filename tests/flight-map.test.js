@@ -5,6 +5,7 @@ import { greatCircleArc, mercatorArc, mercatorLimit, splitAtDateline } from "../
 import { airlineCallsign, airportPair, routeUrl } from "../lib/flightRoute.js";
 import { parseFlightRoute, referenceDirection, routeCallsign, routeNearReport } from "../src/flightRoutes.js";
 import { flightReadings, flightField, isRotorcraft } from "../src/flightReadings.js";
+import { airframes, airframeFor, followRange, hasPropeller } from "../src/airframes.js";
 import { atlasFlightPaths } from "../src/atlasFlightPaths.js";
 import { haversineKm } from "../src/workspace.js";
 
@@ -156,7 +157,7 @@ test("aircraft readings preserve zeroes and differentiate ground track, heading 
   assert.equal(flightField("altitude", "ground").value, "ground");
 });
 
-test("only an explicit ADS-B rotorcraft category changes the airframe", () => {
+test("only an explicit ADS-B rotorcraft category selects a helicopter", () => {
   const aircraft = { kind: "flights", title: "N136KY", details: { category: "A7" } };
   assert.ok(isRotorcraft(aircraft));
   assert.equal(flightReadings(aircraft).identity, "Rotorcraft");
@@ -165,6 +166,21 @@ test("only an explicit ADS-B rotorcraft category changes the airframe", () => {
   assert.equal(isRotorcraft({ ...aircraft, kind: "places" }), false);
   for (const category of ["A1", "A3", "A5", "A70", null, undefined])
     assert.equal(isRotorcraft({ ...aircraft, details: { category, speed: 90, aircraftType: "EC35" } }), false);
+});
+
+test("known ICAO codes select a fixed local family without guessing from speed, category or identity", () => {
+  const item = {kind:"flights", title:"C172", details:{altitude:600, speed:85, category:"A1", callsign:"PC12"}};
+  const type = aircraftType => airframeFor({ ...item, details:{...item.details, aircraftType} });
+  for (const [family, codes] of Object.entries({
+    rearjet:["CRJ9","CRJX","E145","E45X","CL60","C68A","B712"],
+    quadjet:["A343","A388","B744","B748"], twinprop:["DH8D","AT76"],
+    highwing:["C172","C182","C208"], singleprop:["PC12","TBM9","S22T"],
+    plane:[null,undefined,0,"CRJ","../C172","B738","A21N","C172F","B77W","EC35","FA7X","constructor"],
+  })) for (const code of codes) assert.equal(type(code),family);
+  assert.equal(airframeFor({...item,kind:"airports",details:{aircraftType:"CRJ9"}}), "plane");
+  assert.equal(airframeFor({...item,details:{category:"A7",aircraftType:"B744"}}), "rotorcraft");
+  assert.equal(airframeFor(undefined), "plane");
+  assert.deepEqual(airframes.filter(hasPropeller),["rotorcraft","twinprop","highwing","singleprop"]);
 });
 
 test("the route feed reuses one bounded, per-callsign cache without publishing a live observation", async () => {
@@ -223,14 +239,9 @@ function readModel(name) {
   return { json, data };
 }
 
-test("the Follow twinjet faces +Z, has its fin aft and engines under both wings, and uses a single glTF primitive", () => {
-  const { json, data } = readModel("aircraft");
-  const traffic = readModel("traffic");
-  assert.ok(traffic.data.length < data.length);
-  assert.ok(traffic.data.length < 12000);
-  assert.equal(json.meshes.length, 1);
-  assert.equal(json.meshes[0].primitives.length, 1);
-  const primitive = json.meshes[0].primitives[0];
+function positions({json,data}, mesh = 0) {
+  assert.equal(json.meshes[mesh].primitives.length, 1);
+  const primitive = json.meshes[mesh].primitives[0];
   assert.ok(Number.isInteger(primitive.attributes.COLOR_0));
   const pos = json.accessors[primitive.attributes.POSITION];
   assert.equal(pos.componentType, 5126);
@@ -240,12 +251,70 @@ test("the Follow twinjet faces +Z, has its fin aft and engines under both wings,
   const vertices = Array.from({ length: pos.count }, (_, i) =>
     [0, 4, 8].map(d => data.readFloatLE(offset + i * (view.byteStride || 12) + d)));
   assert.ok(vertices.flat().every(Number.isFinite));
+  return vertices;
+}
+
+test("the Follow twinjet faces +Z, has its fin aft and engines under both wings, and uses a single glTF primitive", () => {
+  const { json, data } = readModel("aircraft");
+  const traffic = readModel("traffic");
+  assert.ok(traffic.data.length < data.length);
+  assert.ok(traffic.data.length < 12000);
+  assert.equal(json.meshes.length, 1);
+  const vertices = positions({json,data});
   assert.ok(vertices.some(([x, y, z]) => Math.abs(x) < 0.15 && y < 0 && z > 20.9));
   assert.ok(vertices.some(([x, y, z]) => Math.abs(x) < 0.2 && y > 8 && z < -17));
   for (const side of [-1, 1]) {
     assert.ok(vertices.some(([x, y]) => side*x > 18 && y > 2));
     assert.ok(vertices.some(([x, y, z]) => Math.abs(side*x-6.33) < 0.3 && y < -4 && z > 4));
   }
+});
+
+test("Follow models face +Z with correctly placed engines, high or low wings and separate spinning blades", () => {
+  for (const [type, length, span, props, above] of [
+    ["rearjet",33,25.8,0,false], ["quadjet",71,66,0,false],
+    ["highwing",8.48,11.13,1,true], ["singleprop",14.12,16.26,1,false], ["twinprop",29,28.5,2,true],
+  ]) {
+    const model = readModel(type);
+    assert.ok(model.data.length < 82000);
+    const {json} = model;
+    assert.equal(json.meshes.length, props + 1);
+    const body = positions(model);
+    assert.ok(body.some(([x,,z]) => Math.abs(x)<length*.03 && z>length*.47), type);
+    assert.ok(body.some(([x,y,z]) => Math.abs(x)<.25 && y>length*.18 && z< -length*.4), type);
+    for (const side of [-1,1]) {
+      assert.ok(body.some(([x]) => x*side>span*.49));
+      assert.ok(body.some(([x,y]) => x*side>span*.24 && x*side<span*.27 && (above ? y>0 : y<0)), type);
+      if (type === "rearjet")
+        assert.ok(body.some(([x,y,z]) => Math.abs(side*x-2.65)<.1 && y>1.7 && z< -6));
+      if (type === "quadjet")
+        for (const engine of [10.7,20.34])
+          assert.ok(body.some(([x,y,z]) => Math.abs(side*x-engine)<.1 && y< -3 && z>0));
+    }
+    const blades = json.nodes.filter(node => /propeller/i.test(node.name));
+    assert.equal(blades.length, props);
+    for (const prop of blades) {
+      assert.ok(prop.translation[2] > 0);
+      assert.ok(json.animations.some(clip => clip.channels.some(({target}) =>
+        json.nodes[target.node] === prop && target.path === "rotation")));
+      positions(model, prop.mesh);
+    }
+  }
+});
+
+test("the physical Follow range keeps large and small aircraft visible in portrait and on large screens", () => {
+  for (const [w,h] of [[320,568], [390,844], [844,390], [1120,800], [1920,1080], [3840,2160]]) {
+    const fovy = 2*Math.atan(Math.tan(Math.PI/6)*Math.min(1,h/w));
+    const projection = Math.cos(24*Math.PI/180)*h/(2*Math.tan(fovy/2));
+    for (const [name, span] of [["highwing",11.13],["singleprop",16.26],["rearjet",25.8],
+      ["twinprop",28.5],["plane",37],["quadjet",66]]) {
+      const distance = followRange(name,w,h,fovy);
+      const pixels = projection*span/distance;
+      assert.ok(pixels > 80 && pixels < 117, {w,h,name,pixels});
+      assert.ok(distance > 50 && distance < 4000);
+    }
+  }
+  assert.equal(followRange("plane",0,0,NaN),380);
+  assert.equal(followRange("plane",320,568,Math.PI),380);
 });
 
 test("the rotorcraft is self-contained and faces forward in the same Cesium frame as the jet", () => {

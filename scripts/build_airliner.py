@@ -5,7 +5,6 @@ From the repository root run
 An argument after -- overrides the output path. Uses Blender 4.3. Dimensions
 are metres. No textures, airline markings or external models are used.
 """
-import math
 from pathlib import Path
 import sys
 
@@ -13,45 +12,9 @@ import bpy
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
-# Author in Blender's coordinates. X goes across the span, Y runs from
-# nose to tail and Z is height. Each loft has a closed cross-section.
-pearl = (0.94, 0.98, 1.0)
-metal = (0.52, 0.65, 0.75)
-slate = (0.20, 0.28, 0.36)
-glass = (0.014, 0.05, 0.08)
-teal = (0.013, 0.46, 0.40)
-deep = (0.006, 0.15, 0.19)
-amber = (1, 0.48, 0.055)
-vertices, faces, colors, smooth = [], [], [], []
-
-
-def face(indices, paint, rounded=False):
-    faces.append(indices)
-    colors.append((*paint, 1))
-    smooth.append(rounded)
-
-
-def loft(rings, color, rounded=True, reverse=False):
-    start = len(vertices)
-    n = len(rings[0])
-    for ring in rings:
-        assert len(ring) == n
-        vertices.extend(ring)
-    for row in range(len(rings) - 1):
-        for i in range(n):
-            a, b = start + row*n+i, start + row*n+(i+1) % n
-            f = (a, a+n, b+n, b)
-            face(f[::-1] if reverse else f, color(row, i), rounded)
-    for row in (0, len(rings) - 1):
-        cap = [start + row*n+i for i in range(n)]
-        if bool(row) != reverse:
-            cap.reverse()
-        face(cap, color(row-1 if row else 0, 0))
-
-
-def section(y, radius, center, height, x=0, count=20):
-    return [(x + radius*math.cos(math.tau*i/count), y,
-             center + height*math.sin(math.tau*i/count)) for i in range(count)]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from airframe_parts import (amber, assemble, deep, fin, foil, glass, loft,
+                            metal, pearl, section, slate, teal)
 
 
 def body_color(row, side):
@@ -78,24 +41,11 @@ loft([section(*s) for s in [
     (18.5, .81, .96, .85), (20.75, .2, 1.22, .24),
 ]], body_color)
 
-# Tapered fin. The light diagonal band is visible from either side.
-def fin(z, front, back, w):
-    return [(w, front, z), (w, back, z), (-w, back, z), (-w, front, z)]
-
-
 loft([fin(*s) for s in [
     (1.3, 10, 19, .31), (3.2, 13.35, 19.3, .24),
     (6, 15.9, 19.8, .16), (6.8, 16.52, 19.95, .13),
     (8.35, 17.68, 20.2, .09), (8.65, 17.9, 20.2, .07)
 ]], lambda row, i: (deep, teal, pearl, deep, amber)[row], False, True)
-
-
-def foil(x, front, chord, z, thickness):
-    # Rounded leading edge and a thin trailing edge.
-    return [(x, front + t*chord, z + h*thickness) for t, h in [
-        (0, 0), (.07, .41), (.34, .6), (.74, .35), (1, .025),
-        (1, -.025), (.55, -.32), (.18, -.4), (.025, -.24)
-    ]]
 
 
 def wing_color(row, i):
@@ -141,21 +91,7 @@ for side in (-1, 1):
              lambda row, i: metal)
 
 # Vertex colors let Cesium draw the entire airliner in a single primitive.
-mesh = bpy.data.meshes.new('Twinjet')
-mesh.from_pydata(vertices, [], faces)
-assert not mesh.validate()
-paint = mesh.color_attributes.new(name='Paint', type='BYTE_COLOR', domain='CORNER')
-for polygon, color, curved in zip(mesh.polygons, colors, smooth, strict=True):
-    polygon.use_smooth = curved
-    for index in polygon.loop_indices:
-        paint.data[index].color = color
-mesh.color_attributes.active_color = paint
-material = bpy.data.materials.new('Aircraft finish')
-material.diffuse_color = (1, 1, 1, 1)
-material.metallic, material.roughness = .12, .38
-mesh.materials.append(material)
-jet = bpy.data.objects.new('Twinjet', mesh)
-bpy.context.scene.collection.objects.link(jet)
+assemble("Twinjet")
 out = Path(sys.argv[sys.argv.index('--')+1]) if '--' in sys.argv else Path('public/models/turboworld-aircraft.glb')
 bpy.ops.export_scene.gltf(filepath=str(out.resolve()), export_format='GLB', export_yup=True,
     export_vertex_color='ACTIVE', export_animations=False, export_copyright='TurboWorld, original twinjet')

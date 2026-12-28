@@ -98,7 +98,8 @@ with sync_playwright() as playwright:
     assert page.evaluate("window.planeTextureUploads") == 2
     # Each of the same two uploads now contains two 48 × 48 symbols.
     # Changing airframe or scan must never re-upload the sheet.
-    assert page.evaluate("window.planeVariants") == [["ordinary", 96, 48], ["selected", 96, 48]]
+    # Seven 48px airframes, still exactly one upload per selection state.
+    assert page.evaluate("window.planeVariants") == [["ordinary", 336, 48], ["selected", 336, 48]]
     assert not errors, errors
     print(json.dumps({"initialAircraft": first_count, "londonAircraft": len(result["items"]),
                       "textureUploads": 2, "tabletDrawerClosesOnSelection": True}))

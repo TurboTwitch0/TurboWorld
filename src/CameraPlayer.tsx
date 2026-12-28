@@ -642,7 +642,7 @@ function DirectCameraPlayer({
     // working native Safari session. Check the actual codec on import.
     const canUseHls = isHls && ("MediaSource" in window || "ManagedMediaSource" in window);
     const preferNative = canPlayNative && nativeHlsFirst({
-      compact, mse: "MediaSource" in window, managed: "ManagedMediaSource" in window,
+      mse: "MediaSource" in window, managed: "ManagedMediaSource" in window,
       platform: navigator.platform, userAgent: navigator.userAgent, touchPoints: navigator.maxTouchPoints,
     });
     type Transport = "native" | "hls" | "uncaptured";

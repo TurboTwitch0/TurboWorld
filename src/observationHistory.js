@@ -97,5 +97,13 @@ export function historyCSV(rows) {
     trackDegrees: row.kind === "flights" ? row.details?.track : "",
     altitudeKm: row.kind === "iss" ? row.details?.altitude : "",
     speedKmh: row.kind === "iss" ? row.details?.velocity : "",
-  })), ["id", "title", "kind", "receivedUTC", "reportUTC", "lat", "lon", "altitudeFt", "speedKt", "trackDegrees", "source", "altitudeKm", "speedKmh"]);
+    aircraftType: row.kind === "flights" ? row.details?.aircraftType : "",
+    headingDegrees: row.kind === "flights" && row.details?.headingSource === "true" ? row.details.heading : "",
+    bankDegrees: row.kind === "flights" ? row.details?.roll : "",
+    indicatedAirspeedKt: row.kind === "flights" ? row.details?.indicatedAirspeed : "",
+    trueAirspeedKt: row.kind === "flights" ? row.details?.trueAirspeed : "",
+    mach: row.kind === "flights" ? row.details?.mach : "",
+  })), ["id", "title", "kind", "receivedUTC", "reportUTC", "lat", "lon", "altitudeFt",
+    "speedKt", "trackDegrees", "source", "altitudeKm", "speedKmh", "aircraftType", "headingDegrees",
+    "bankDegrees", "indicatedAirspeedKt", "trueAirspeedKt", "mach"]);
 }

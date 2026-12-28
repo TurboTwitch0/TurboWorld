@@ -16,7 +16,8 @@ import { imageryForDate } from "./satelliteImagery";
 import { adaptiveTerrainMonitor, effectiveGlobeQuality, globePixelRatio } from "./globeQuality.js";
 import { aircraftScreenRotation, clearAircraftTarget, trafficOrder, clusterCameras, cockpitPitch, densityLimits, inFrontOfCamera, portraitTrackingFrame, validGlobeView } from "./globeVisibility.js";
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSheet } from "./aircraftSprite";
-import { flightDirection, flightReadings, isRotorcraft } from "./flightReadings.js";
+import { flightDirection, flightReadings, isRotorcraft, reportedRoll } from "./flightReadings.js";
+import { airframeFor, airframes, followRange, hasPropeller, type Airframe } from "./airframes.js";
 import type { FlightRoute } from "./flightRoutes.js";
 import { frameFreeView, globeNavigation, pickMapCenter } from "./globeNavigation";
 import { showGlobeRoute, usesWholeEarth } from "./globeRoute";
@@ -104,7 +105,7 @@ type AircraftMarker = {
   kind: "aircraft";
   observation: Observation;
   primitive: Cesium.Billboard;
-  rotorSprite?: boolean;
+  sprite?: Airframe;
   sampledObservation?: Observation;
   sampledTrack?: FlightTrack;
   policy?: MotionPolicy;
@@ -113,7 +114,8 @@ type AircraftMarker = {
 type Marker = PointMarker | AircraftMarker;
 type AircraftModel = {
   entity: Cesium.Entity;
-  rotorcraft?: boolean;
+  airframe?: Airframe;
+  bank?: number;
   position: Cesium.ConstantPositionProperty;
   orientation: Cesium.ConstantProperty;
   sample?: PositionSample;
@@ -121,20 +123,19 @@ type AircraftModel = {
 const elevationService =
   "https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer";
 const modelUrl = "/models/turboworld-aircraft.glb";
-// Follow gets a detailed twinjet. Retain the small, single-colour mesh for
+// Follow gets a detailed representative model. Retain the small mesh for
 // the up to 16 other aircraft rendered at short range.
 const trafficModelUrl = "/models/turboworld-traffic.glb";
-const rotorModelUrl = "/models/turboworld-rotorcraft.glb";
 function setAircraftImage(marker: AircraftMarker, selected: boolean, oriented: boolean, size: number) {
   const billboard = marker.primitive;
-  const rotorcraft = isRotorcraft(marker.observation);
+  const airframe = airframeFor(marker.observation);
   const key = !oriented ? "aircraft-position" : `${selected ? "selected-" : ""}aircraft-plane-${size}`;
-  if (billboard.image === key && marker.rotorSprite === rotorcraft) return false;
+  if (billboard.image === key && marker.sprite === airframe) return false;
   // Named textures are shared across the entire scan and subsequent regions.
-  marker.rotorSprite = rotorcraft;
+  marker.sprite = airframe;
   billboard.setImage(key, !oriented ? aircraftPositionSprite : () => aircraftSheet(size, selected));
   if (oriented)
-    billboard.setImageSubRegion(key, new Cesium.BoundingRectangle(rotorcraft ? size : 0, 0, size, size));
+    billboard.setImageSubRegion(key, new Cesium.BoundingRectangle(airframes.indexOf(airframe) * size, 0, size, size));
   return true;
 }
 const kindColors: Record<string, string> = {
@@ -653,7 +654,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             showBackground: true,
             backgroundColor: Cesium.Color.fromCssColorString("#091b2b").withAlpha(0.85),
             backgroundPadding: new Cesium.Cartesian2(7, 4),
-            pixelOffset: new Cesium.Cartesian2(0, -46),
+            pixelOffset: new Cesium.Cartesian2(0, -54),
             distanceDisplayCondition: new Cesium.DistanceDisplayCondition(
               0,
               250000,
@@ -1063,25 +1064,33 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             renderModelChanges = true;
           }
           if (!marker || !sample) return;
-          const rotorcraft = isRotorcraft(marker.observation);
-          if (Boolean(model.rotorcraft) !== rotorcraft && model.entity.model) {
-            model.rotorcraft = rotorcraft;
-            const selected = model === selectedModel.current;
-            const jet = selected ? modelUrl : trafficModelUrl;
-            model.entity.model.uri = new Cesium.ConstantProperty(rotorcraft ? rotorModelUrl : jet);
+          const selected = model === selectedModel.current;
+          const airframe = selected ? airframeFor(marker.observation)
+            : isRotorcraft(marker.observation) ? "rotorcraft" : "plane";
+          if ((model.airframe ?? "plane") !== airframe && model.entity.model) {
+            model.airframe = airframe;
+            // No remote or arbitrary file name can come from a provider.
+            const url = airframe === "plane" ? (selected ? modelUrl : trafficModelUrl)
+              : `/models/turboworld-${airframe}.glb`;
+            model.entity.model.uri = new Cesium.ConstantProperty(url);
             if (selected) {
               mesh = undefined;
               nextMeshCheck = 0;
             }
             renderModelChanges = true;
           }
-          if (samePose(model.sample, sample)) return;
+          const bank = reportedRoll(marker.observation);
+          if (samePose(model.sample, sample) && bank === model.bank) return;
           model.sample = sample;
+          model.bank = bank;
           const position = marker.primitive.position;
           model.position.setValue(position);
           modelAngles.heading = Cesium.Math.toRadians(
             (sample.heading ?? 0) - 90,
           );
+          // Roll about the forward (+X) axis, leaving the cockpit horizon
+          // and map projection alone. A new report may omit the old bank.
+          modelAngles.roll = Cesium.Math.toRadians(bank ?? 0);
           model.orientation.setValue(
             Cesium.Transforms.headingPitchRollQuaternion(
               position,
@@ -1220,11 +1229,16 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           ) {
             lastModelSelection = elapsed;
             const candidates: { id: string; distance: number }[] = [];
+            // lookAt runs below, after this pass. On a jump the camera can
+            // still be over the previous plane. Never load its traffic for
+            // a frame at the new location.
+            const nearbyCenter = mode !== "orbit" && selected?.kind === "aircraft"
+              ? selected.primitive.position : viewer.camera.positionWC;
             for (const [id, marker] of aircraftMarkers.current) {
               if (id === selectedId || !visibleAircraft.has(id) || !marker.sample?.height ||
                   !Number.isFinite(marker.sample.heading)) continue;
               const distance = Cesium.Cartesian3.distanceSquared(
-                viewer.camera.positionWC,
+                nearbyCenter,
                 marker.primitive.position,
               );
               if (distance < 25000 * 25000) candidates.push({ id, distance });
@@ -1256,10 +1270,11 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               }
             }
           }
-          // Cesium reuses the selected entity. On a helicopter ↔ jet switch,
+          // Cesium reuses the selected entity. On an airframe change,
           // its old mesh can still be ready until the new URI is rendered.
           // Keep the new aircraft's icon visible through that transition.
-          const changingType = Boolean(selectedModel.current?.rotorcraft) !== isRotorcraft(selected?.observation);
+          const family = airframeFor(selected?.observation);
+          const changingType = (selectedModel.current?.airframe ?? "plane") !== family;
           if (mesh?.isDestroyed() || changingType) mesh = undefined;
           if (!adaptiveModel && mode === "follow" && !changingType && !mesh &&
               selectedModel.current && elapsed >= nextMeshCheck) {
@@ -1315,9 +1330,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               renderModelChanges = true;
             }
           }
-          // Only run the model's rotor clip on existing Follow frames.
+          // Only run a rotor or propeller clip on existing Follow frames.
           // Report positions and timestamps use their own source clock.
-          const spin = mode === "follow" && !showSelectedIcon && model?.rotorcraft === true &&
+          const spin = mode === "follow" && !showSelectedIcon && hasPropeller(family) &&
             !latest.current.paused && !reducedMotion.matches &&
             (selectedPosition?.mode === "estimated" || selectedPosition?.mode === "interpolated");
           if (clock.shouldAnimate !== spin) clock.shouldAnimate = spin;
@@ -1328,7 +1343,8 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           if (
             trackable &&
             mode !== "orbit" &&
-            (selectedMoved || modeChanged || selectionChanged || sizeChanged)
+            (selectedMoved || modeChanged || selectionChanged || sizeChanged ||
+              (mode === "follow" && changingType && Number.isFinite(selectedPosition.heading)))
           ) {
             if (modeChanged || selectionChanged) viewer.camera.cancelFlight();
             const target = Cesium.Cartesian3.fromDegrees(
@@ -1352,6 +1368,10 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               });
             } else {
               followOffset.heading = heading + (Number.isFinite(selectedPosition.heading) ? quarterView : 0);
+              const frustum = viewer.camera.frustum;
+              followOffset.range = !adaptiveModel && Number.isFinite(selectedPosition.heading)
+                && frustum instanceof Cesium.PerspectiveFrustum
+                ? followRange(family, canvas.clientWidth, canvas.clientHeight, frustum.fovy) : 380;
               viewer.camera.lookAt(target, followOffset);
               if (frame.lift) viewer.camera.lookDown(frame.lift);
             }
@@ -1374,6 +1394,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             dataset.tilesLoaded = String(viewer.scene.globe.tilesLoaded);
             dataset.aircraft = String(tracks.current.size);
             dataset.cameraMode = mode;
+            dataset.selectedAirframe = selected?.kind === "aircraft" ? family : "";
             dataset.selectedVisual = !selected || selected.kind !== "aircraft" || mode === "cockpit"
               ? "none" : showSelectedIcon ? "symbol" : "model";
             const selectedTrack = selectedId && tracks.current.get(selectedId);

@@ -434,7 +434,12 @@ def reconnect(page):
     connect(page,"live-wlng-studio")
     video=page.locator("video")
     status=page.locator(".tw-camera-playback-status")
+    linux_webkit = engine == "webkit" and page.evaluate("""() =>
+        /^Linux/.test(navigator.platform) && !/Android|CrOS/.test(navigator.userAgent)
+        && !!(window.MediaSource || window.ManagedMediaSource)""")
     assert_video_advances(video,timeout=55000)
+    if linux_webkit:
+        assert video.evaluate("v=>v.currentSrc.startsWith('blob:')"), "Linux WebKit used the blocking native pipeline"
     expect(status).to_have_text("Live HLS")
     page.evaluate("twNetwork(false)")
     expect(status).to_have_text("Offline")
@@ -455,6 +460,8 @@ def reconnect(page):
     expect(status).to_have_text("Paused")
     video.evaluate("v=>v.play()")
     assert_video_advances(video,timeout=45000)
+    if linux_webkit:
+        assert video.evaluate("v=>v.currentSrc.startsWith('blob:')"), "Resume changed transport"
     expect(status).to_have_text("Live HLS")
     note("HLS waits for visible reconnection, proves new frames and preserves a manual pause across an outage")
 

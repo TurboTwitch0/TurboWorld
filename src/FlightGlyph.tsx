@@ -1,8 +1,9 @@
-import { aircraftPath, rotorcraftPath } from "./aircraftSprite";
+import { airframePath } from "./aircraftSprite";
+import { airframeFor } from "./airframes.js";
 import { memo, useEffect, useState } from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { subscribeVisibleTime } from "./useVisibleTime";
-import { flightDirection, flightReadings, isRotorcraft } from "./flightReadings.js";
+import { flightDirection, flightReadings } from "./flightReadings.js";
 import type { Observation } from "./types";
 
 export default function FlightGlyph({ item, size = 24 }: { item: Observation; size?: number }) {
@@ -13,7 +14,7 @@ export default function FlightGlyph({ item, size = 24 }: { item: Observation; si
       {bearing === null ? <>
         <circle cx="32" cy="32" r="16" fill="none" stroke="currentColor" strokeWidth="5" />
         <circle cx="32" cy="32" r="6" />
-      </> : <path d={isRotorcraft(item) ? rotorcraftPath : aircraftPath} transform={`rotate(${bearing} 32 32)`} />}
+      </> : <path d={airframePath[airframeFor(item)]} transform={`rotate(${bearing} 32 32)`} />}
     </svg>
   );
 }

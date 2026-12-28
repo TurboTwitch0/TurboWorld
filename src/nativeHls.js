@@ -1,14 +1,14 @@
 /**
  * Apple devices keep native HLS first. The Linux WebKit GStreamer player
- * can stall the whole page when a playing tile repeatedly leaves and enters
- * a scrollport. Prefer MediaSource there when available.
- * @param {{compact:boolean, mse:boolean, managed:boolean, platform:string, userAgent:string, touchPoints:number}} options
+ * can block the main thread resuming a stream after an outage or scrolling
+ * a wall tile back into view. Prefer MediaSource there when available.
+ * @param {{mse:boolean, managed:boolean, platform:string, userAgent:string, touchPoints:number}} options
  */
-export function nativeHlsFirst({compact, mse, managed, platform, userAgent, touchPoints}) {
+export function nativeHlsFirst({mse, managed, platform, userAgent, touchPoints}) {
   if (!mse && !managed) return true;
   if (/iPad|iPhone|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1 && /^Mac/.test(platform)))
     return true;
-  if (compact && /^Linux\b/.test(platform) && !/Android|CrOS/.test(userAgent)) return false;
+  if (/^Linux\b/.test(platform) && !/Android|CrOS/.test(userAgent)) return false;
   return managed || (/Safari\//.test(userAgent) && !/Chrome|Chromium|Edg|OPR/.test(userAgent));
 }
 

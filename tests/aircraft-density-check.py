@@ -141,7 +141,7 @@ def record(mode, label, scans):
     bottom = round(bounds["y"] + bounds["height"])
     path = out / (mode + "-" + label + ".png")
     page.screenshot(path=path, scale="css", timeout=45000)
-    # Keep both north-up templates. Identify the closer silhouette from
+    # Keep all north-up templates. Identify the closest silhouette from
     # pixels before consulting nearby aircraft reports or their bearings.
     compare = silhouette_matchers(page)
     def measure(crop):

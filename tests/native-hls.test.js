@@ -2,15 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { nativeHlsFirst, nativeLiveWindow } from "../src/nativeHls.js";
 
-test("scrolling Linux WebKit tiles prefer MSE without changing Safari or native-only playback", () => {
+test("Linux WebKit uses MSE for reconnections without changing Safari or native-only playback", () => {
   const webkit = {userAgent:"Macintosh Version/26.5 Safari/605.1.15", platform:"Linux x86_64",
-    managed:true, mse:true, compact:true, touchPoints:0};
+    managed:true, mse:true, touchPoints:0};
   assert.equal(nativeHlsFirst(webkit),false);
-  assert.equal(nativeHlsFirst({...webkit, compact:false}),true);
+  assert.equal(nativeHlsFirst({...webkit, managed:false}),false);
+  assert.equal(nativeHlsFirst({...webkit, mse:false}),false);
+  assert.equal(nativeHlsFirst({...webkit, platform:"Linux aarch64"}),false);
   assert.equal(nativeHlsFirst({...webkit, managed:false, mse:false}),true);
   assert.equal(nativeHlsFirst({...webkit, platform:"MacIntel", managed:false}),true);
   assert.equal(nativeHlsFirst({...webkit, platform:"MacIntel", touchPoints:5}),true);
   assert.equal(nativeHlsFirst({...webkit, platform:"iPhone", userAgent:"iPhone"}),true);
+  assert.equal(nativeHlsFirst({...webkit, platform:"MacIntel", userAgent:"Macintosh Mobile Safari/605", managed:false, touchPoints:5}),true);
+  assert.equal(nativeHlsFirst({...webkit, platform:"MacIntel", userAgent:"Chrome/150 Safari/537.36", managed:false}),false);
   assert.equal(nativeHlsFirst({...webkit, userAgent:"Android Chrome/150 Safari/537.36", managed:false}),false);
 });
 

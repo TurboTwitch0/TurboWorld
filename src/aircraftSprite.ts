@@ -1,3 +1,5 @@
+import { airframes, type Airframe } from "./airframes.js";
+
 // An atlas texture is bilinearly sampled when rotated. A 128–256 px
 // source minified to 24 px skips the coverage pixels along the wing edges.
 // Keep one shared texture near the displayed density on each screen.
@@ -22,12 +24,46 @@ export const rotorcraftPath = [
   "L60 12 L57 7 L41 18 C41 10 38 4 32 4 Z",
 ].join(" ");
 
+// At marker size the positions of the wing roots, nacelles and tail are
+// more legible than surface details. The nose always faces straight up.
+export const airframePath: Record<Airframe, string> = {
+  plane: aircraftPath,
+  rotorcraft: rotorcraftPath,
+  rearjet: [
+    "M32 3 Q27 5 28 21 L28 25 L6 37 L6 43 L28 36 L28 42 L25 42 L25 40",
+    "Q22 37 20 40 L20 48 Q22 51 25 48 L28 47 L29 51 L20 56 L20 60 L32 57",
+    "L44 60 L44 56 L35 51 L36 47 L39 48 Q42 51 44 48 L44 40 Q42 37 39 40",
+    "L39 42 L36 42 L36 36 L58 43 L58 37 L36 25 L36 21 Q37 5 32 3 Z",
+  ].join(" "),
+  quadjet: [
+    "M32 3 Q26 4 26 21 L22 24 L22 21 Q19 18 16 21 L16 28 L13 30 L13 27",
+    "Q10 24 8 28 L8 33 L3 37 L3 43 L26 36 L28 49 L18 55 L18 60 L32 57",
+    "L46 60 L46 55 L36 49 L38 36 L61 43 L61 37 L56 33 L56 28 Q54 24 51 27",
+    "L51 30 L48 28 L48 21 Q45 18 42 21 L42 24 L38 21 Q38 4 32 3 Z",
+  ].join(" "),
+  twinprop: [
+    "M32 4 Q27 4 27 15 L27 22 L24 22 L24 16 L20 12 L16 16 L16 24 L4 27 L4 33",
+    "L17 34 L19 39 L22 39 L24 34 L27 34 L29 49 L20 54 L20 59 L32 57 L44 59",
+    "L44 54 L35 49 L37 34 L40 34 L42 39 L45 39 L47 34 L60 33 L60 27 L48 24",
+    "L48 16 L44 12 L40 16 L40 22 L37 22 L37 15 Q37 4 32 4 Z",
+  ].join(" "),
+  highwing: [
+    "M32 6 Q26 6 26 14 L26 18 L6 19 Q3 20 3 23 L3 29 L26 30 L29 47 L20 51",
+    "L20 56 L32 54 L44 56 L44 51 L35 47 L38 30 L61 29 L61 23 Q61 20 58 19",
+    "L38 18 L38 14 Q38 6 32 6 Z",
+  ].join(" "),
+  singleprop: [
+    "M32 3 Q28 4 26 22 L26 25 L4 31 L4 38 L27 36 L29 50 L20 54 L20 59 L32 57",
+    "L44 59 L44 54 L35 50 L37 36 L60 38 L60 31 L38 25 L38 22 Q36 4 32 3 Z",
+  ].join(" "),
+};
+
 /** North-facing. Keep the dark outline outside the illuminated fuselage. */
-export function aircraftSprite(size: number, selected = false, tint = "#ffffff", rotorcraft = false) {
+export function aircraftSprite(size: number, selected = false, tint = "#ffffff", airframe: Airframe = "plane") {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   canvas.dataset.aircraftSprite = selected ? "selected" : "ordinary";
-  canvas.dataset.airframe = rotorcraft ? "rotorcraft" : "plane";
+  canvas.dataset.airframe = airframe;
   const context = canvas.getContext("2d");
   if (!context) return canvas;
   context.scale(size / 64, size / 64);
@@ -44,7 +80,7 @@ export function aircraftSprite(size: number, selected = false, tint = "#ffffff",
     context.scale(0.67, 0.67);
     context.translate(-32, -32);
   }
-  const shape = new Path2D(rotorcraft ? rotorcraftPath : aircraftPath);
+  const shape = new Path2D(airframePath[airframe]);
   context.fillStyle = tint;
   context.strokeStyle = "#03111e";
   context.lineWidth = 5;
@@ -57,12 +93,13 @@ export function aircraftSprite(size: number, selected = false, tint = "#ffffff",
 /** One upload per density and selection state in the Cesium atlas. */
 export function aircraftSheet(size: number, selected: boolean) {
   const sheet = document.createElement("canvas");
-  sheet.width = size * 2;
+  sheet.width = size * airframes.length;
   sheet.height = size;
   sheet.dataset.aircraftSprite = selected ? "selected" : "ordinary";
   const context = sheet.getContext("2d");
-  context?.drawImage(aircraftSprite(size, selected), 0, 0);
-  context?.drawImage(aircraftSprite(size, selected, "#ffffff", true), size, 0);
+  airframes.forEach((family, index) => {
+    context?.drawImage(aircraftSprite(size, selected, "#ffffff", family), index*size, 0);
+  });
   return sheet;
 }
 

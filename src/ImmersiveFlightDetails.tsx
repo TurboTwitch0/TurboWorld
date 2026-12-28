@@ -8,6 +8,7 @@ import {
 import type { Observation } from "./types";
 import FlightRoutePanel from "./FlightRoutePanel";
 import { useFlightRoute } from "./useFlightRoute";
+import { flightField } from "./flightReadings.js";
 import type { FlightRoute } from "./flightRoutes.js";
 import "./immersive-flight-details.css";
 
@@ -129,6 +130,12 @@ export default function ImmersiveFlightDetails({
               <dt>Vertical rate</dt>
               <dd>{reportedRate}</dd>
             </div>
+            {["roll", "indicatedAirspeed", "trueAirspeed", "mach"].map(key => {
+              const value = aircraft.details?.[key];
+              if (typeof value !== "number" || !Number.isFinite(value)) return null;
+              const field = flightField(key, value);
+              return <div key={key}><dt>{field.label}</dt><dd>{field.value}</dd></div>;
+            })}
             <div>
               <dt>Squawk</dt>
               <dd>{reportedText(aircraft.details?.squawk)}</dd>
