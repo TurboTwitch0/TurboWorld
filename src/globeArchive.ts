@@ -18,6 +18,21 @@ export function attachGlobeArchive(
 ) {
   const days = new Map<string, Day>();
   let dates: string[] = [];
+  let cancelPaint: (() => void) | undefined;
+
+  // WebKit can leave the penultimate frame on screen if Cesium becomes
+  // idle immediately after a split or layer change. Coalesce one final
+  // draw across both controls, without rebuilding or reloading any layers.
+  function paint() {
+    const scene = viewer.scene;
+    cancelPaint ??= scene.postRender.addEventListener(() => {
+      cancelPaint?.();
+      cancelPaint = undefined;
+      scene.requestRender();
+    });
+    scene.requestRender();
+  }
+
   function publish() {
     const status: ArchiveStatus = {};
     for (const [date, day] of days) {
@@ -83,7 +98,7 @@ export function attachGlobeArchive(
         : index === 0 ? Cesium.SplitDirection.LEFT : Cesium.SplitDirection.RIGHT;
     });
     publish();
-    viewer.scene.requestRender();
+    paint();
   }
 
   function retry() {
@@ -91,6 +106,13 @@ export function attachGlobeArchive(
   }
   window.addEventListener("online", retry);
   return {
+    setSplit(position: number) {
+      if (viewer.isDestroyed()) return;
+      const split = Math.max(0, Math.min(1, position));
+      if (viewer.scene.splitPosition === split) return;
+      viewer.scene.splitPosition = split;
+      if (dates.length === 2) paint();
+    },
     setDates(left?: string, right?: string) {
       if (!left && !dates.length) return;
       dates = left ? (right && right !== left ? [left, right] : [left]) : [];
@@ -99,6 +121,7 @@ export function attachGlobeArchive(
     retry,
     dispose() {
       window.removeEventListener("online", retry);
+      cancelPaint?.();
       for (const [date, day] of days) remove(date, day);
     },
   };

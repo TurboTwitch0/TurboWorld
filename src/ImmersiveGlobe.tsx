@@ -687,17 +687,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           },
         });
         let renderCount = 0;
-        let lastSplit = viewer.scene.splitPosition;
         viewer.scene.postRender.addEventListener(() => {
           renderCount++;
           framePacer?.submitted();
-          // WebKit can leave the penultimate split on screen when a drag
-          // ends just as request-render mode goes idle. Coalesce one more
-          // draw with any pending work, only if the rendered split changed.
-          if (lastSplit !== viewer.scene.splitPosition) {
-            lastSplit = viewer.scene.splitPosition;
-            if (latest.current.imageryCompareDate) viewer.scene.requestRender();
-          }
         });
         basemap.current = attachGlobeBasemap(viewer, (status) => {
           if (disposed) return;
@@ -1883,14 +1875,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
     }, [props.radarOpacity]);
 
     useEffect(() => {
-      const viewer = viewerRef.current;
-      if (viewer && ready) {
-        viewer.scene.splitPosition = Math.min(
-          1,
-          Math.max(0, props.imagerySplit ?? 0.5),
-        );
-        viewer.scene.requestRender();
-      }
+      if (ready) archive.current?.setSplit(props.imagerySplit ?? 0.5);
     }, [props.imagerySplit, ready]);
 
     useEffect(() => {
