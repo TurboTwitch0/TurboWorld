@@ -1,6 +1,7 @@
 """Compiled app. Interrupt individual assets and exercise visible recovery actions."""
 import json
 import os
+import re
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from browser_helpers import BASE, OUTPUT, by_button, launch, new_page, wait_for_globe
@@ -62,20 +63,26 @@ def atlas_ready(page):
     expect(page.locator(".workspace-recovery")).to_have_count(0)
 
 
+def engines(paths):
+    return [path for path in paths if re.fullmatch(r"/cesium/(?:Cesium|engine-[\w-]+)\.js",path)]
+
+
 def engine_recovery():
-    route="**/cesium/Cesium.js"
+    route="**/cesium/engine-*.js*"
     page,paths=setup("engine","3d",route)
     retry=by_button(page,"Retry 3D globe")
     try:
         expect(retry).to_be_visible(timeout=35000)
         expect(by_button(page,"Atlas & tools")).to_be_enabled()
         shot(page,"cesium-failure")
-        failed=paths.count("/cesium/Cesium.js")
+        failed=len(engines(paths))
         assert 1<=failed<=2,paths
+        assert "/cesium/Cesium.js" not in paths
         page.unroute(route)
         retry.click()
         wait_for_globe(page,120000)
-        assert paths.count("/cesium/Cesium.js")==failed+1
+        assert len(engines(paths))==failed+1 and len(set(engines(paths)))==1
+        assert page.evaluate("typeof window.Cesium?.Viewer === 'function'")
         assert not any(all(part in path for part in ("/assets/",word)) for path in paths
                        for word in ("WorldMap-","hls-","atlasTools-","deckFlightTrails-",
                                     "featuredCameras-","catalog-","CameraPlayer-")),paths
@@ -85,7 +92,7 @@ def engine_recovery():
         assert paths.count("/catalog-metadata.json")==1
         by_button(page.get_by_role("navigation",name="TurboWorld sections"),"3D").click()
         wait_for_globe(page,120000)
-        assert paths.count("/cesium/Cesium.js")==failed+1
+        assert len(engines(paths))==failed+1
         note("Retry downloads Cesium after a deliberate asset failure. Atlas assets wait for Atlas. The round trip reuses Cesium")
     except Exception:
         page.screenshot(path=out/"unexpected-engine.png",scale="css")
@@ -114,7 +121,7 @@ def chunk_recovery(mode,asset):
             note("3D renderer module can recover with an explicit reload")
             return
         if mode=="atlas":
-            assert "/cesium/Cesium.js" not in paths
+            assert not engines(paths)
             page.evaluate("""localStorage.setItem("turboworld.note","Recovery check")""")
             with page.expect_event("domcontentloaded", timeout=45000):
                 by_button(message,"Reload").click()
@@ -122,7 +129,7 @@ def chunk_recovery(mode,asset):
             assert page.evaluate('localStorage.getItem("turboworld.note")')=="Recovery check"
             if asset=="atlasTools":
                 assert page.evaluate('sessionStorage.getItem("canceledRead")')=="yes"
-            assert "/cesium/Cesium.js" not in paths
+            assert not engines(paths)
         else:
             by_button(message,"Open Atlas").click()
             atlas_ready(page)

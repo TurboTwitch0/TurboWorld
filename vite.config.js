@@ -31,6 +31,17 @@ export default defineConfig({
   server: { host: "0.0.0.0", port: 4173, allowedHosts: ["terminal.local"] },
   preview: { host: "0.0.0.0", port: 4173 },
   build: {
+    rollupOptions: {
+      output: {
+        // Keep the versioned, official ES module next to its workers. The
+        // existing Cesium.js file remains available to older app bundles.
+        assetFileNames(asset) {
+          return asset.originalFileNames.some(path => path.endsWith("cesium/Build/Cesium/index.js"))
+            ? "cesium/engine-[hash][extname]"
+            : "assets/[name]-[hash][extname]";
+        },
+      },
+    },
     chunkSizeWarningLimit: 1200,
   },
 });
