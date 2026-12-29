@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FeedResult } from "./types";
 import { requestFeed } from "./feedRequest.js";
 import { missedRefresh, olderSnapshot, retryDelayMs } from "./feed-state.js";
-import { isOnline, useOnline } from "./useOnline";
+import { isOnline, useOnline, useResumeVersion } from "./useOnline";
 
 export type Report<T = FeedResult> = {
   data?: T;
@@ -22,6 +22,8 @@ export function useReport<T = FeedResult>(
 ): Report<T> {
   const [state, setState] = useState<State<T>>();
   const online = useOnline();
+  // Re-evaluate missedRefresh even while automatic updates are paused.
+  useResumeVersion();
   const lastGood = useRef<{ key: string; result: T } | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const cooldowns = useRef(new Map<string, number>());

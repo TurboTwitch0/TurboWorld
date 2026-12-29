@@ -15,6 +15,8 @@ errors = []
 probe = """(() => {
   const real = window.fetch;
   const p = window.wakeTest = { pending:[], reports:{}, calls:[], hidden:false, cache:false };
+  // Use the browser's frame scheduler even when the wall clock changes.
+  p.frame = window.requestAnimationFrame.bind(window);
   Object.defineProperty(document,'hidden',{configurable:true,get:()=>p.hidden});
   Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>p.hidden?'hidden':'visible'});
   p.rest = v => {
@@ -56,7 +58,24 @@ def run():
     expect(weather).not_to_contain_text("Last known")
     page.evaluate("wakeTest.cache=true; wakeTest.rest(true)")
     page.clock.set_fixed_time(datetime.now(timezone.utc)+timedelta(hours=12))
-    page.evaluate("wakeTest.rest(false); window.dispatchEvent(new Event('pageshow'))")
+    # A busy map can defer normal React updates. The previous readings must
+    # already be marked as held when the browser paints the resumed tab.
+    first_frame = page.evaluate("""() => new Promise(resolve => {
+        // Queue both callbacks for the same paint. Waiting another frame
+        // here would allow a stale report to flash as current.
+        let started;
+        wakeTest.frame(t => {
+            started = t;
+            wakeTest.rest(false);
+            window.dispatchEvent(new Event('pageshow'));
+        });
+        wakeTest.frame(t => resolve({
+            sameFrame: t === started,
+            weather: document.querySelector('.observation-card .weather-hero')?.textContent.includes('Last known'),
+            air: document.querySelector('.observation-card .env-air')?.textContent.includes('Last known data.'),
+        }));
+    })""")
+    assert first_frame == {"sameFrame": True, "weather": True, "air": True}, first_frame
     page.wait_for_function("wakeTest.pending.length===2")
     for phase in ("pending", "cached"):
         if phase == "cached":
@@ -76,7 +95,7 @@ def run():
     calls = page.evaluate("wakeTest.calls")
     assert sorted(calls)==sorted([["weather",False],["airQuality",False]]*3), calls
     assert not errors, errors
-    print("PASS overdue reports stay labelled until each source responds, no hidden or duplicate requests")
+    print("PASS overdue reports are labelled from first paint until each source responds, no hidden or duplicate requests")
 
 
 with sync_playwright() as pw:

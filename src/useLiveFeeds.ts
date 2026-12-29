@@ -1,5 +1,5 @@
 import { pollInterval } from "../lib/feedTiming.js";
-import { isOnline, useOnline } from "./useOnline";
+import { isOnline, useOnline, useResumeVersion } from "./useOnline";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FeedResult } from "./types";
 import { requestFeed } from "./feedRequest.js";
@@ -58,7 +58,7 @@ export function useLiveFeeds(
     : (globeCameras ? GLOBE_CAMERAS : GLOBE);
   const scheduledTasks = atlasVisible ? enabledTasks : globeTasks;
   const [received, setFeeds] = useState<Record<string, FeedResult>>({});
-  const [resumed, setResumed] = useState(0);
+  const resumed = useResumeVersion();
   // Filter before the next effect or network response can run. All consumers
   // (including the desk, source counters and alerts) see the same region.
   const feeds = useMemo(() => {
@@ -309,14 +309,13 @@ export function useLiveFeeds(
       clearTimeout(timers.get(task.key));
       timers.set(task.key, window.setTimeout(() => void cycle(task), delay));
     }
-    function resume(event?: Event) {
+    function resume() {
       if (document.hidden || !isOnline()) {
         for (const timer of timers.values()) clearTimeout(timer);
         timers.clear();
         for (const request of requests.current.values()) request.controller.abort();
         return;
       }
-      if (event) setResumed(value => value + 1);
       for (const task of tasks) void cycle(task);
     }
     // Defer the first request until the effect survives setup. Short-lived
