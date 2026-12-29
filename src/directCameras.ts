@@ -3,6 +3,7 @@ import { featuredCameras } from "./featuredCameras";
 import { isVerifiedLiveCamera } from "./cameras";
 import { haversineKm } from "./workspace.js";
 import { previewRoads } from "./previewRoads.js";
+import { iowaReserves } from "./iowaCameras.js";
 
 const featured = featuredCameras.filter(
   camera => camera.details?.mediaType === "hls" && isVerifiedLiveCamera(camera),
@@ -26,8 +27,10 @@ export function nearbyDirect(camera: Camera, occupied?: ReadonlySet<string>) {
     .slice(0, 3);
 }
 
-// Prefer the verified built-in sources across operators, then fill any
-// remaining slots from Caltrans. Never start a saved custom URL here.
+// Preserve room for the regional catalogue. A missing or partial list
+// should still leave a full set of built-in choices. No extra probes.
 export function directCameras(catalogue: Camera[]) {
-  return [...featured.slice(0, 16), ...previewRoads(catalogue, 16 - featured.length)];
+  const primary = featured.filter(camera => !iowaReserves.has(camera.id));
+  const reserves = featured.filter(camera => iowaReserves.has(camera.id));
+  return [...primary, ...previewRoads(catalogue, 16 - primary.length), ...reserves].slice(0, 16);
 }

@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Minimize2, Scan, X } from "luci
 import type { Camera } from "./types";
 import CameraPlayer, { type CameraPlaybackStatus } from "./CameraPlayer";
 import { nearestPreviewRoad } from "./previewRoads.js";
+import { nearbyDirect } from "./directCameras";
 
 export { YouTubeWall } from "./YouTubePlayer";
 
@@ -127,7 +128,7 @@ export function CameraTile({
   );
 }
 
-function RoadAlternative({ camera, catalogue, used, disabled, onChoose }: {
+function DirectAlternatives({ camera, catalogue, used, disabled, onChoose }: {
   camera: Camera;
   catalogue: Camera[];
   used: Camera[];
@@ -135,13 +136,21 @@ function RoadAlternative({ camera, catalogue, used, disabled, onChoose }: {
   onChoose: (next: Camera) => void;
 }) {
   const next = useMemo(() => nearestPreviewRoad(camera, catalogue, used), [camera, catalogue, used]);
-  if (!next) return null;
+  const other = useMemo(() => nearbyDirect(camera, new Set(used.map(item => item.id)))
+    .find(item => item.camera.details?.operator !== camera.details?.operator), [camera, used]);
   return (
-    <button type="button" className="tw-road-alternative" disabled={disabled}
-      onClick={() => onChoose(next.camera)}>
-      Try another camera · {next.km < 1 ? "<1" : Math.round(next.km)} km away
-      <strong>{next.camera.title}</strong>
-    </button>
+    <>
+      {next && <button type="button" className="tw-road-alternative" disabled={disabled}
+        onClick={() => onChoose(next.camera)}>
+        Try another camera · {next.km < 1 ? "<1" : Math.round(next.km)} km away
+        <strong>{next.camera.title}</strong>
+      </button>}
+      {other && <button type="button" className="tw-other-operator" disabled={disabled}
+        onClick={() => onChoose(other.camera)}>
+        Try {other.camera.source} · {Math.round(other.distance).toLocaleString()} km away
+        <strong>{other.camera.title}</strong>
+      </button>}
+    </>
   );
 }
 
@@ -212,7 +221,7 @@ export function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onR
             onStatus={status => setStatuses(previous => previous[camera.id] === status
               ? previous : { ...previous, [camera.id]: status })}
             onRecordingChange={value => onRecordingChange(camera.id, value)}>
-            <RoadAlternative camera={camera} catalogue={catalogue} used={used}
+            <DirectAlternatives camera={camera} catalogue={catalogue} used={used}
               disabled={recording} onChoose={next => {
                 if (recording) return;
                 setUsed(previous => [...previous, next]);

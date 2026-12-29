@@ -1,5 +1,5 @@
 // Iowa DOT's CC0 Traffic Cameras dataset includes each camera's coordinates,
-// image and HLS URLs. Only these three verified entries are built in.
+// image and HLS URLs. Use only entries checked in both browser engines.
 // https://iowadot.gov/travel-tools/iowa-511/511-data-feeds
 const catalogue = "https://data.iowadot.gov/datasets/c4063f200a7b4da5826e2ac86c677cf5_0/explore";
 const stations = [
@@ -15,9 +15,24 @@ const stations = [
     code: "dmtv014", server: "ankeny", lat: 41.591749, lon: -93.681601,
     title: "Des Moines · Polk Boulevard", road: "I-235 at Polk Boulevard",
   },
+  {
+    code: "d2tv02", server: "ames", lat: 43.148179, lon: -93.356222, reserve: true,
+    title: "Clear Lake · I-35", road: "I-35 at US 18 near Clear Lake",
+  },
+  {
+    code: "d4tv03", server: "siouxcity", lat: 41.550951, lon: -96.099711, reserve: true,
+    title: "US 30 · Missouri River", road: "US 30 at the Missouri River crossing near Blair",
+  },
+  {
+    code: "ictv17", server: "cedarrapids", lat: 41.818836, lon: -91.654408, reserve: true,
+    title: "I-380 · Iowa River", road: "I-380 at the Iowa River crossing north of North Liberty",
+  },
 ];
 
-export const iowaCameras = stations.map(({ code, server, lat, lon, title, road }) => {
+// Keep a few options in a separate operator network for a road feed outage.
+export const iowaReserves = new Set(stations.filter(s => s.reserve).map(s => "iowa-" + s.code));
+
+export const iowaCameras = stations.map(({ code, server, lat, lon, title, road, reserve }) => {
   const url = `https://511ia.org/@${lon},${lat},14?show=normalCameras`;
   return {
     id: "iowa-" + code, kind: "cameras", source: "Iowa DOT", title, lat, lon, url,
@@ -27,7 +42,8 @@ export const iowaCameras = stations.map(({ code, server, lat, lon, title, road }
       streamUrl: `https://video.iowadot.gov/hls/${server}/${code}lb/playlist.m3u8`,
       snapshotUrl: `https://atmsqf.iowadot.gov/SNAPSHOTS/PUBLIC/Metro/${code}hd.jpeg`,
       operator: "Iowa Department of Transportation", providerUrl: url, metadataUrl: catalogue,
-      livePlaybackVerified: true, liveVerifiedAt: "2026-12-29T19:17:02Z",
+      livePlaybackVerified: true,
+      liveVerifiedAt: reserve ? "2026-12-29T20:12:07Z" : "2026-12-29T19:17:02Z",
       verificationMethod: "Advancing displayed frames and media clocks in Chromium and WebKit",
       country: "United States", continent: "North America", region: "iowa",
       autoRefresh: true, refreshSeconds: 90,

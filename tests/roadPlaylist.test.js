@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
 import { roadPlaylistWindow, studioPlaylistWindow } from "../src/roadPlaylist.js";
-import { iowaCameras, isIowaRoad } from "../src/iowaCameras.js";
+import { iowaCameras, iowaReserves, isIowaRoad } from "../src/iowaCameras.js";
 
 const url = "https://wzmedia.dot.ca.gov/D3/test.stream/playlist.m3u8";
 const master = (target = "chunklist_w789.m3u8") =>
@@ -28,7 +28,9 @@ function mock(t, responses, create = () => roadPlaylistWindow(url)) {
 }
 
 test("Iowa road video and fallback must belong to the same published camera", () => {
-  assert.equal(new Set(iowaCameras.map(camera => camera.id)).size, 3);
+  assert.equal(new Set(iowaCameras.map(camera => camera.id)).size, 6);
+  assert.deepEqual([...iowaReserves], ["iowa-d2tv02", "iowa-d4tv03", "iowa-ictv17"]);
+  assert.equal(iowaCameras.filter(camera => !iowaReserves.has(camera.id)).length, 3);
   for (const camera of iowaCameras) {
     assert.equal(isIowaRoad(camera), true);
     const code = camera.id.slice("iowa-".length);
