@@ -27,8 +27,9 @@ export function nearbyDirect(camera: Camera, occupied?: ReadonlySet<string>) {
     .slice(0, 3);
 }
 
-// Preserve room for the regional catalogue. A missing or partial list
-// should still leave a full set of built-in choices. No extra probes.
+// Start with playback-verified cameras. When the viewer chooses the
+// California mix, fill the last slots from the current operator list.
+// Unused built-ins stay available as explicit alternatives.
 export function directCameras(catalogue: Camera[]) {
   const primary = featured.filter(camera => !iowaReserves.has(camera.id));
   const reserves = featured.filter(camera => iowaReserves.has(camera.id));

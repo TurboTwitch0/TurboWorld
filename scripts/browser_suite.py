@@ -105,6 +105,8 @@ def execute(name, dest, args):
     url = args.dev if script in DEV else args.preview
     env = {key: val for key, val in os.environ.items() if not key.startswith("TW_")}
     env.update(TURBOWORLD_TEST_URL=url, TURBOWORLD_TEST_OUTPUT=str(dest), TURBOWORLD_PERF_OUTPUT=str(dest))
+    if script in {"direct-camera-preview-check", "direct-wall-audit"}:
+        env["TW_CAMERA_SET"] = getattr(args, "camera_set", "caltrans")
     for key in ("CINEMA", "4K", "HANDOFF", "FALLBACK"):
         env["TW_" + key + "_URL"] = url
         env["TW_" + key + "_OUT"] = str(dest)
@@ -152,6 +154,8 @@ def main():
     parser.add_argument("--dev", type=server, default="http://127.0.0.1:4175")
     parser.add_argument("--out", type=Path, help="New output directory, defaults to a timestamp under playwright-results")
     parser.add_argument("--endurance", action="store_true", help="Use twelve longer round trips in session-check")
+    parser.add_argument("--camera-set", choices=("caltrans", "built-in", "alternatives"), default="caltrans",
+                        help="Direct preview and wall sources. Only wall supports switching to alternatives.")
     parser.add_argument("--webkit", action="store_true",
                         help="Exercise WebKit including cross-browser playback. Defaults to the all group.")
     parser.add_argument("--list", action="store_true")
@@ -160,6 +164,8 @@ def main():
     unknown = set(choices).difference(GROUPS, {"all"})
     if unknown:
         parser.error("Unknown group " + ", ".join(sorted(unknown)))
+    if args.camera_set == "alternatives" and "direct" in choices:
+        parser.error("Use --camera-set alternatives with wall only")
     if "all" in choices:
         choices = [key for key in GROUPS if key not in ("youtube", "direct", "wall") or key in choices]
     if args.list:

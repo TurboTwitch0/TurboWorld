@@ -10,12 +10,14 @@ from playwright.sync_api import expect, sync_playwright
 from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
 
 engine = os.environ.get("TW_ENGINE", "chromium")
+camera_set = os.getenv("TW_CAMERA_SET", "caltrans")
+assert camera_set in ("built-in", "caltrans")
 out = OUTPUT / ("direct-preview-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 catalog = (Path(__file__).resolve().parents[1]/"src/featuredCameras.ts").read_text()
 ids = re.findall(r'id: "(live-[^"]+)"', catalog.split('const youtubeLiveSources')[1].split('function publicYouTubeCamera')[0])
 assert len(ids) == len(set(ids)) == 16
-report = {"engine": engine, "pages": [], "errors": [], "failures": []}
+report = {"engine": engine, "cameraSet": camera_set, "pages": [], "errors": [], "failures": []}
 youtube_requests = []
 
 
@@ -60,6 +62,10 @@ def check():
     by_button(dialog, "Try direct cameras").click()
     expect(preview).to_be_visible()
     expect(by_button(preview, "Back to my wall")).to_be_focused()
+    region = preview.get_by_role("checkbox", name="Include California traffic cameras", exact=True)
+    expect(region).not_to_be_checked()
+    if camera_set == "caltrans":
+        region.check()
     seen = set()
     verified = set()
     for i in range(8):
@@ -177,6 +183,10 @@ def check():
     assert not youtube_requests and wall_settings() == before
     assert not report["errors"], report["errors"]
     assert len(seen) == len(verified) == 16, sorted(seen - verified)
+    if camera_set == "caltrans":
+        assert any(key.startswith("caltrans-") for key in seen), seen
+    else:
+        assert sum(key.startswith("iowa-") for key in seen) == 6, seen
 
 
 with sync_playwright() as p:

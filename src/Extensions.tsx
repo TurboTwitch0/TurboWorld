@@ -1046,7 +1046,7 @@ export default function Extensions(props: Props) {
                     <button className="tw-ext-primary tw-wall-edit" ref={previewButton} disabled={isRecording}
                       onClick={() => {
                         setWallStatuses({});
-                        setPreview(directCameras(previewRoads));
+                        setPreview(directCameras([]));
                       }}>
                       <Radio size={14} /> Try direct cameras
                     </button>

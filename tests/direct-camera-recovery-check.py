@@ -107,6 +107,11 @@ with sync_playwright() as p:
         next_page = by_button(preview, "Next cameras")
         player = preview.locator(".tw-camera-player")
         expect(player).to_have_count(1)
+        region = preview.get_by_role("checkbox", name="Include California traffic cameras", exact=True)
+        expect(region).not_to_be_checked()
+        expect(region).to_be_enabled()
+        assert region.locator("..").bounding_box()["height"] >= 44
+        region.check()
         for _ in range(16):
             if player.get_attribute("data-camera-id") == "caltrans-3-1":
                 break
@@ -159,6 +164,9 @@ with sync_playwright() as p:
         expect(player).to_have_attribute("data-camera-id", "iowa-d2tv02")
         expect(next_page).to_be_disabled()
         assert not any("/ictv17lb/" in path for path in iowa), iowa
+        region.uncheck()
+        expect(player).to_have_attribute("data-camera-id", "iowa-ictv17")
+        expect(next_page).to_be_disabled()
         print("PASS explicit different operator, unused until chosen, independent of other pages", engine)
         by_button(preview, "Back to my wall").click()
         expect(by_button(dialog, "Try direct cameras")).to_be_focused()
@@ -232,6 +240,7 @@ with sync_playwright() as p:
         next_page = by_button(preview, "Next cameras")
         player = preview.locator(".tw-camera-player")
         expect(preview.locator(".tw-direct-pages")).to_contain_text("1 of 16")
+        expect(preview.get_by_role("checkbox", name="Include California traffic cameras")).to_have_count(0)
         assert not iowa and not playlists
         choices = []
         for n in range(16):

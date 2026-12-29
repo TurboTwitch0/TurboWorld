@@ -2,8 +2,8 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Minimize2, Scan, X } from "lucide-react";
 import type { Camera } from "./types";
 import CameraPlayer, { type CameraPlaybackStatus } from "./CameraPlayer";
-import { nearestPreviewRoad } from "./previewRoads.js";
-import { nearbyDirect } from "./directCameras";
+import { isPreviewRoad, nearestPreviewRoad } from "./previewRoads.js";
+import { directCameras, nearbyDirect } from "./directCameras";
 
 export { YouTubeWall } from "./YouTubePlayer";
 
@@ -167,6 +167,7 @@ export function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onR
   const [start, setStart] = useState(0);
   const [cameras, setCameras] = useState(initial);
   const [used, setUsed] = useState(initial);
+  const [withRoads, setWithRoads] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, CameraPlaybackStatus>>({});
   const grid = useRef<HTMLDivElement>(null);
   // Open one row by default. WebKit can suspend an offscreen
@@ -200,8 +201,26 @@ export function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onR
           </button>
         </div>
       </div>
-      <p>Different locations, streamed by their operators. Your saved wall stays unchanged.
+      <p>Your saved wall stays unchanged.
         {pageSize > 1 && cameras.length > pageSize && " Opening all feeds uses more data and may slow your device."}</p>
+      {!inStage && (withRoads || catalogue.some(isPreviewRoad)) && (
+        <label className="tw-direct-region">
+          <input type="checkbox" checked={withRoads} disabled={recording}
+            onChange={event => {
+              if (recording) return;
+              const checked = event.target.checked;
+              const next = checked ? directCameras(catalogue) : initial;
+              setWithRoads(checked);
+              setCameras(next);
+              setUsed(next);
+              // Keep evidence only from players that stay mounted.
+              setStatuses(previous => Object.fromEntries(visible
+                .filter((item, i) => next[start + i]?.id === item.id && previous[item.id])
+                .map(item => [item.id, previous[item.id]])));
+            }}/>
+          Include California traffic cameras
+        </label>
+      )}
       <div className="tw-direct-pages">
         <button className="tw-ext-secondary" aria-label="Previous cameras"
           disabled={recording || !start} onClick={() => setStart(start - pageSize)}>

@@ -575,6 +575,22 @@
   color: #b9d2db;
   font-size: 14px;
   line-height: 1.5;
+  margin-bottom: 0;
+}
+.tw-direct-preview .tw-direct-region {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: #deefef;
+  font: 500 14px/1.4 Inter, sans-serif;
+  cursor: pointer;
+}
+.tw-direct-preview .tw-direct-region input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: #32d9bb;
 }
 .tw-direct-preview .tw-ext-wall > :only-child { grid-column: 1 / -1 }
 :is(.tw-road-alternative, .tw-other-operator, .tw-wall-restore) {

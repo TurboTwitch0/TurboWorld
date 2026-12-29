@@ -1,6 +1,6 @@
 """Opt-in. Require 16 distinct direct camera feeds moving over one common interval.
 
-Set TW_OTHER_OPERATORS=1 for a separate run where a person chooses a named
+Set TW_CAMERA_SET=alternatives for a separate run where a person chooses a named
 alternative after an outage. The default run always checks the original 16.
 """
 import json
@@ -15,10 +15,12 @@ from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
 from wall_helpers import advanced, assert_fitted, youtube_ids
 
 engine = os.getenv("TW_ENGINE", "chromium")
-allow_switch = os.getenv("TW_OTHER_OPERATORS") == "1"
+camera_set = os.getenv("TW_CAMERA_SET", "caltrans")
+assert camera_set in ("built-in", "caltrans", "alternatives")
+allow_switch = camera_set == "alternatives"
 out = OUTPUT / ("direct-wall-" + engine)
 out.mkdir(parents=True, exist_ok=True)
-report = {"errors": [], "engine": engine, "best": 0, "counts": [], "failures": [],
+report = {"errors": [], "engine": engine, "cameraSet": camera_set, "best": 0, "counts": [], "failures": [],
           "allowSwitch": allow_switch, "choices": []}
 
 
@@ -69,11 +71,19 @@ def check():
     expect(dialog.locator(".tw-wall-picker option[value=california]")).to_have_count(1, timeout=45000)
     by_button(dialog, "Try direct cameras").click()
     expect(preview.locator(".tw-camera-player")).to_have_count(2)
+    region = preview.get_by_role("checkbox", name="Include California traffic cameras", exact=True)
+    expect(region).not_to_be_checked()
+    if camera_set != "built-in":
+        region.check()
     by_button(preview, "Open all 16 feeds").click()
     expect(preview.locator(".tw-camera-player")).to_have_count(16)
     expect(preview.locator("iframe")).to_have_count(0)
     report["original"] = [row["id"] for row in sample()]
     assert len(set(report["original"])) == 16
+    if camera_set == "built-in":
+        assert sum(key.startswith("iowa-") for key in report["original"]) == 6, report["original"]
+    else:
+        assert any(key.startswith("caltrans-") for key in report["original"]), report["original"]
     start = time.monotonic()
     while time.monotonic() - start < 60:
         rows = sample()
