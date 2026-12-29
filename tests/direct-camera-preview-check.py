@@ -40,6 +40,41 @@ def sample():
     })""")
 
 
+def verify_rotation():
+    """Keep the same real video on screen and require fresh frames in each orientation."""
+    video = preview.locator("video")
+    expect(video).to_have_count(1)
+    original = video.element_handle()
+    report["viewportPlayback"] = {}
+    for w, h in [(320, 568), (844, 390)]:
+        page.set_viewport_size({"width": w, "height": h})
+        expect(preview.locator(".tw-direct-pages")).to_contain_text("2 of 16")
+        expect(video).to_be_in_viewport(ratio=0.98)
+        first = None
+        deadline = time.monotonic() + 55
+        while True:
+            row, = sample()
+            assert video.evaluate("(el, original) => el === original", original)
+            if not row["playing"] or row["ended"]:
+                first = None
+            elif not first or row["method"] != first["method"] or (
+                row["seconds"] < first["seconds"] or row["frames"] < first["frames"]
+            ):
+                first = row
+            elif (row["status"] == "Live HLS" and row["seconds"] > first["seconds"] + 1
+                  and row["frames"] > first["frames"] + 5):
+                expect(video).to_be_in_viewport(ratio=0.98)
+                report["viewportPlayback"][str(w)] = {
+                    "id": row["id"], "frames": row["frames"] - first["frames"],
+                    "seconds": round(row["seconds"] - first["seconds"], 3),
+                    "method": row["method"], "picture": video.bounding_box(),
+                }
+                page.screenshot(path=out/f"playing-{w}.png")
+                break
+            assert time.monotonic() < deadline, (w, first, row)
+            page.wait_for_timeout(800)
+
+
 def check():
     page.add_init_script(f"""if (window === window.top) {{
       localStorage.setItem('turboworld.wallIds', JSON.stringify({json.dumps(ids)}));
@@ -183,6 +218,8 @@ def check():
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert preview.evaluate("node => node.scrollWidth <= node.clientWidth + 1")
     page.screenshot(path=out/"phone.png")
+    if camera_set == "built-in":
+        verify_rotation()
     by_button(preview, "Back to my wall").click()
     expect(dialog.locator(".tw-youtube-idle")).to_have_count(16)
     assert not youtube_requests and wall_settings() == before

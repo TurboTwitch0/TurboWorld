@@ -633,6 +633,30 @@
   opacity: .5;
   cursor: default;
 }
+/* Keep the first picture in view. An offscreen player can be suspended
+   before its first frame, particularly after rotating a phone. */
+.tw-direct-preview[data-page-size="1"] .tw-wall-toolbar {
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.tw-direct-preview[data-page-size="1"] .tw-wall-actions { width: auto; max-width: 100% }
+.tw-direct-preview[data-page-size="1"] .tw-wall-edit { padding-inline: 9px; flex-basis: auto }
+.tw-direct-preview[data-page-size="1"] .tw-direct-pages { margin: 6px 0 8px }
+@media (min-width: 630px) and (max-height: 500px) {
+  .tw-direct-preview[data-page-size="1"] {
+    display: grid;
+    grid-template-columns: minmax(0, 296px) minmax(0, 1fr);
+    grid-template-rows: repeat(5, max-content) 1fr;
+    align-items: start;
+    column-gap: 16px;
+  }
+  .tw-direct-preview[data-page-size="1"] > .tw-ext-wall { grid-area: 1 / 2 / 7 / 3 }
+  .tw-direct-preview[data-page-size="1"] .tw-camera-picture:not(.tw-camera-picture-unavailable) {
+    width: 100%;
+    max-height: max(140px, calc(100dvh - 210px));
+  }
+}
 .tw-camera-tile {
   background: #0b141b;
   border: 1px solid #283d48;

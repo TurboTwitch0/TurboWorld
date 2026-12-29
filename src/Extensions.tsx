@@ -805,7 +805,7 @@ export default function Extensions(props: Props) {
             </div>
           </nav>
           <main className="tw-ext-main">
-            <div className="tw-ext-heading">
+            <div className={mode === "cameras" && preview && players ? "sr-only" : "tw-ext-heading"}>
               <h2 aria-live="polite">{current.title}</h2>
               <p>{current.description}</p>
             </div>

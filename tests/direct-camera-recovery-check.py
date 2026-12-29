@@ -18,6 +18,31 @@ limited = []
 no_catalogue = False
 
 
+def check_preview_size(page, dialog, picture):
+    # A phone may suspend a video if repeated headings push it offscreen.
+    # Measure at the top of the sheet, before any scrolling to player controls.
+    main = dialog.locator(".tw-ext-main")
+    sizes = [(320, 568), (360, 800), (390, 844), (430, 932), (768, 1024), (844, 390)]
+    measurements = []
+    for w, h in sizes:
+        page.set_viewport_size({"width": w, "height": h})
+        main.evaluate("el => el.scrollTop = 0")
+        page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        box = picture.bounding_box()
+        area = main.bounding_box()
+        player = picture.locator("..").bounding_box()
+        assert box and area and player
+        assert abs(box["width"] - player["width"]) <= 2, (w, box, player)
+        assert main.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        top = box["y"] - area["y"]
+        room = area["height"] - top - box["height"]
+        measurements.append((w, round(top), round(box["height"]), round(room)))
+        page.screenshot(path=out/f"picture-{w}.png")
+    print("Picture positions (width, top, height, room below)", measurements)
+    assert all(top >= 0 and height >= 140 and room >= -1 for _, top, height, room in measurements)
+    page.set_viewport_size({"width": 320, "height": 568})
+
+
 def road(number, name, lat):
     return {
         "id": f"caltrans-3-{number}", "source": "Caltrans", "kind": "cameras",
@@ -126,6 +151,7 @@ with sync_playwright() as p:
         expect(preview.locator(".tw-direct-pages")).to_contain_text("of 16")
         expect(player.get_by_role("status")).to_have_text("Snapshot", timeout=35000)
         expect(player.locator("img")).to_be_visible()
+        check_preview_size(page, dialog, player.locator(".tw-camera-picture"))
         expect(player.locator(".tw-camera-source-switch")).to_contain_text("Snapshot fallback")
         expect(player.locator(".tw-camera-playback-message")).to_contain_text("not serving this stream")
         expect(by_button(player, "Try video stream")).to_be_enabled()

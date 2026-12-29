@@ -203,7 +203,7 @@ export function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onR
       .map(item => [item.id, previous[item.id]])));
   }
   return (
-    <section className="tw-direct-preview" aria-label="Direct camera preview">
+    <section className="tw-direct-preview" data-page-size={pageSize} aria-label="Direct camera preview">
       <div className="tw-wall-toolbar">
         <h3><span>Direct cameras</span>{inStage && <small>{live} of {visible.length} live</small>}</h3>
         <div className="tw-wall-actions">
