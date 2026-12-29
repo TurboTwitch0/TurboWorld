@@ -53,6 +53,10 @@
 }
 .tw-wall-stage .tw-wall-actions { width: auto; flex-wrap: nowrap; flex-shrink: 0 }
 .tw-wall-stage .tw-wall-actions button { height: 44px; padding: 0 10px }
+.tw-wall-stage .tw-blocked-grid,
+.tw-wall-stage .tw-blocked-grid .tw-wall-actions { flex-wrap: wrap }
+.tw-wall-stage .tw-blocked-grid .tw-wall-actions { max-width: 100% }
+.tw-wall-stage .tw-blocked-grid .tw-wall-actions .tw-ext-primary { flex: none }
 .tw-wall-stage .tw-fit-grid { color: #a5fff3; border-color: #297469; background: #103a39 }
 .tw-wall-stage .tw-ext-dialog .tw-ext-wall.wall-grid {
   --cols: 4;

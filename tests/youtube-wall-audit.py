@@ -139,6 +139,10 @@ def check():
           len(report["simultaneous"]),"live in a common window",report["summary"],flush=True)
     if not samples:
         expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("0 playing · 0 live")
+    if "16 unavailable" in report["summary"]:
+        expect(dialog.get_by_role("button", name="Try direct cameras", exact=True)).to_be_in_viewport()
+        expect(dialog.locator("video")).to_have_count(0)
+        report["offeredDirectPreview"] = True
     page.keyboard.press("Escape")
     expect(dialog.get_by_role("button", name="Fit grid", exact=True)).to_be_focused()
     expect(tiles.locator("iframe")).to_have_count(16)

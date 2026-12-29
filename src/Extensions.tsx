@@ -185,7 +185,7 @@ export default function Extensions(props: Props) {
   const [cameraPicker, setCameraPicker] = useState(false);
   const [fitGrid, setFitGrid] = useState(false);
   const gridButton = useRef<HTMLButtonElement>(null);
-  const [preview, setPreview] = useState<Camera[] | null>(null);
+  const [preview, setPreview] = useState<{ cameras: Camera[]; fromGrid: boolean } | null>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   // The general directory includes custom and imported cameras. Direct
   // playback must only use the operator feed, even when IDs collide.
@@ -419,7 +419,7 @@ export default function Extensions(props: Props) {
   const needsPlayers = mode === "cameras" && (!!preview || wallCameras.length > 0);
   const { module: players, notice: playerNotice } = usePlayers(loadWall, needsPlayers);
   const inStage = fitGrid && mode === "cameras" &&
-    (preview ? preview.length > 0 : wallLayout === "grid" && wallCameras.length > 0);
+    (preview ? preview.cameras.length > 0 : wallLayout === "grid" && wallCameras.length > 0);
   useLayoutEffect(() => {
     if (fitGrid && !inStage) setFitGrid(false);
     if (!inStage) return;
@@ -483,6 +483,14 @@ export default function Extensions(props: Props) {
   const lastImages = visibleStatuses.filter(status => status === "staleSnapshot").length;
   const temporaryCount = visibleCameras.filter(camera => temporary.has(camera.id)).length;
   const unavailable = visibleStatuses.filter(status => status === "unavailable").length;
+  const blockedGrid = inStage && !preview && !temporaryCount && unavailable > 0 &&
+    unavailable === visibleCameras.length && visibleCameras.every(camera => camera.details?.mediaType === "youtube");
+  function returnToWall() {
+    setPreview(null);
+    setFitGrid(Boolean(preview?.fromGrid));
+    // The grid restores focus to Edit wall in its layout effect.
+    if (!preview?.fromGrid) requestAnimationFrame(() => previewButton.current?.focus());
+  }
   const wallSummary = !online ? "Offline" : [
     (!visibleStatuses.length || snapshots + lastImages < visibleStatuses.length)
       && `${playingCount} playing · ${liveStreamCount} live`,
@@ -1013,20 +1021,17 @@ export default function Extensions(props: Props) {
             )}
             {mode === "cameras" && preview && !players && <>
               {playerNotice}
-              <button className="tw-ext-secondary" onClick={() => setPreview(null)}>Back to my wall</button>
+              <button className="tw-ext-secondary" onClick={returnToWall}>Back to my wall</button>
             </>}
             {mode === "cameras" && preview && players && (
-              <players.DirectCameraPreview cameras={preview} catalogue={previewRoads} recording={isRecording}
+              <players.DirectCameraPreview cameras={preview.cameras} catalogue={previewRoads} recording={isRecording}
                 inStage={inStage} onToggleStage={() => setFitGrid(value => !value)}
                 onRecordingChange={updateRecording}
-                onReturn={() => {
-                  setPreview(null);
-                  requestAnimationFrame(() => previewButton.current?.focus());
-                }} />
+                onReturn={returnToWall} />
             )}
             {mode === "cameras" && !preview && (
               <>
-                <div className="tw-wall-toolbar">
+                <div className={blockedGrid ? "tw-wall-toolbar tw-blocked-grid" : "tw-wall-toolbar"}>
                   <div>
                     <h3>
                       <span>{wallCameras.length} / 16 sources</span>{" "}
@@ -1043,10 +1048,15 @@ export default function Extensions(props: Props) {
                         {inStage ? "Edit wall" : "Fit grid"}
                       </button>
                     )}
-                    <button className="tw-ext-primary tw-wall-edit" ref={previewButton} disabled={isRecording}
+                    <button className={blockedGrid ? "tw-ext-primary" : "tw-ext-primary tw-wall-edit"}
+                      title="Preview other locations without changing your saved wall"
+                      ref={previewButton} disabled={isRecording}
                       onClick={() => {
+                        // Only start the visible pair (one camera on phones).
+                        // Loading all 16 other feeds needs a separate user action.
+                        setFitGrid(false);
                         setWallStatuses({});
-                        setPreview(directCameras([]));
+                        setPreview({ cameras: directCameras([]), fromGrid: inStage });
                       }}>
                       <Radio size={14} /> Try direct cameras
                     </button>

@@ -109,6 +109,55 @@ def check_local_recovery(dialog, tiles):
     print("PASS opt-in change of one failed tile preserves peers, saved wall and manual restart", engine)
 
 
+def check_blocked_grid(dialog, tiles):
+    """All embeds fail. Switching operators must still need a deliberate action."""
+    shortcut = by_button(dialog, "Try direct cameras")
+    expect(shortcut).to_be_hidden()
+    for tile in tiles.all():
+        if tile.locator(".tw-youtube-idle").count():
+            by_button(tile, "Play stream").click()
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("16 playing · 16 live")
+    for handle in tiles.locator("iframe").element_handles():
+        handle.content_frame().evaluate("parent.postMessage({event:'onError',info:150}, '*')")
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("16 unavailable")
+    expect(dialog.locator("video")).to_have_count(0)
+    expect(shortcut).to_be_visible()
+    for w, h in [(1440, 960), (844, 390), (320, 568)]:
+        page.set_viewport_size({"width":w, "height":h})
+        expect(shortcut).to_be_in_viewport(ratio=0.99)
+        assert shortcut.bounding_box()["height"] >= 44
+        assert dialog.locator(".tw-ext-main").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        expect(dialog.locator("iframe")).to_have_count(16)
+        page.screenshot(path=out/f"blocked-{w}.png")
+
+    def unavailable(route):
+        if route.request.url.startswith(BASE):
+            route.continue_()
+        else:
+            route.fulfill(status=503, headers={"Access-Control-Allow-Origin": "*"}, body="Offline")
+
+    page.route("**/*", unavailable)
+    try:
+        shortcut.focus()
+        page.keyboard.press("Enter")
+        preview = dialog.get_by_role("region", name="Direct camera preview")
+        back = by_button(preview, "Back to my wall")
+        expect(back).to_be_focused()
+        expect(dialog.locator("iframe")).to_have_count(0)
+        expect(preview.locator(".tw-camera-player")).to_have_count(1)
+        back.click()
+        expect(by_button(dialog, "Edit wall")).to_be_focused()
+        expect(tiles.locator(".tw-youtube-idle")).to_have_count(16)
+        expect(dialog.locator("video, iframe")).to_have_count(0)
+        expect(shortcut).to_be_hidden()
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallLayout'))") == "grid"
+    finally:
+        page.unroute("**/*", unavailable)
+        page.set_viewport_size({"width":1440, "height":960})
+    print("PASS blocked grid offers a separate preview, restores all idle tiles and focus", engine)
+
+
 def check_rotation():
     page.evaluate("""() => {
       let online=true, hidden=false;
@@ -181,6 +230,7 @@ def test_grid():
     first = frames.first.element_handle().content_frame()
     first.evaluate("parent.postMessage({event:'onError',info:5}, '*')")
     expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("15 playing · 15 live")
+    expect(by_button(dialog, "Try direct cameras")).to_be_hidden()
     top = tiles.first
     caption = top.locator(".tw-tile-caption")
     expect(caption).to_contain_text("Unavailable")
@@ -241,6 +291,7 @@ def test_grid():
     assert_single_start(frames, expected=2)
     print("PASS explicit single-player recovery, saved sources retained and next start is manual",engine)
     check_local_recovery(dialog, tiles)
+    check_blocked_grid(dialog, tiles)
     page.keyboard.press("Escape")
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
