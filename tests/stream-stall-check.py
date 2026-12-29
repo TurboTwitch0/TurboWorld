@@ -15,6 +15,7 @@ out = OUTPUT / ("stream-stall-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors, masters, playlists, segments = [], [], [], []
 drift_at = None
+window_size = 6
 drift_samples = []
 headers = {"Access-Control-Allow-Origin":"*", "Cache-Control":"no-store"}
 setup = """(() => {
@@ -75,9 +76,11 @@ def stream(route):
             # Release one extra fragment per four seconds for 24 seconds.
             # The player can keep decoding even after its footage expires.
             first += min(int((now - drift_at)//4), 6)
+        # Keep the same live edge when the operator shortens the history.
+        first += 6 - window_size
         playlists.append([round(elapsed,2),first])
         body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
-        body += "".join(f"#EXTINF:2.000,\ns{i}.ts\n" for i in range(first,first+6))
+        body += "".join(f"#EXTINF:2.000,\ns{i}.ts\n" for i in range(first,first+window_size))
     else:
         assert file.startswith("s") and file.endswith(".ts") and file[1:-3].isdigit()
         segments.append(int(file[1:-3]))
@@ -86,7 +89,7 @@ def stream(route):
 
 
 def check_moving_window(dialog, video, label):
-    global drift_at
+    global drift_at, window_size
     drift_at = time.monotonic()
     consecutive = 0
     while time.monotonic() - drift_at < 45:
@@ -102,7 +105,18 @@ def check_moving_window(dialog, video, label):
         if consecutive >= 3:
             break
     assert consecutive == 3 and len(masters) == 2, drift_samples[-6:]
+    check_replay(dialog, video, label, start)
 
+    # The normal short-window sync limit must not undo a manual seek.
+    window_size = 3
+    count = len(playlists)
+    page.wait_for_timeout(7000)
+    assert len(playlists) >= count + 2
+    expect(label).to_have_text("Live HLS", timeout=10000)
+    check_replay(dialog, video, label, (playlists[-1][1] - 2) * 2)
+
+
+def check_replay(dialog, video, label, start):
     # Deliberately replay part of the old buffer. Let at least two new
     # playlists arrive. Only the viewer's Go live action should catch up.
     before = video.evaluate("""(v, start) => {
@@ -112,6 +126,7 @@ def check_moving_window(dialog, video, label):
     }""", start)
     assert before < start - .5, (before, start)
     expect(label).to_have_text("Video playback", timeout=8000)
+    expect(dialog.locator(".tw-camera-playback-message")).to_contain_text("Go live")
     page.wait_for_timeout(6500)
     expect(label).to_have_text("Video playback")
     latest = (playlists[-1][1] - 2) * 2
@@ -121,7 +136,7 @@ def check_moving_window(dialog, video, label):
     expect(label).to_have_text("Live HLS", timeout=10000)
     page.wait_for_function("start => probe.time >= start", arg=latest)
     assert len(masters) == 2
-    print("PASS expired video rejoins without a reload, manual replay waits for Go live", flush=True)
+    print("PASS manual replay waits for Go live with", window_size, "segments", flush=True)
 
 
 def run():
@@ -179,7 +194,7 @@ def run():
 with TemporaryDirectory() as temp, sync_playwright() as pw:
     pattern = Path(temp)
     subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","testsrc2=size=320x180:rate=12",
-                    "-t","175","-an","-pix_fmt","yuv420p","-c:v","libx264","-threads","1",
+                    "-t","240","-an","-pix_fmt","yuv420p","-c:v","libx264","-threads","1",
                     "-preset","ultrafast","-g","24","-sc_threshold","0","-f","hls","-hls_time","2",
                     "-hls_list_size","0","-hls_segment_filename","s%d.ts","live.m3u8"], cwd=pattern,check=True)
     browser = launch(pw,engine)

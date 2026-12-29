@@ -775,8 +775,8 @@ function DirectCameraPlayer({
       }
       const target = bufferedLiveTarget(player.buffered, windowStart, hls.liveSyncPosition);
       if (target === undefined) return;
-      // Only rejoin after resuming a stopped loader. Preserve intentional
-      // seeks in a still-available DVR window and never seek a native player.
+      // Rejoin a resumed or persistently late stream using real buffered
+      // video. Leave deliberate replay and native playback alone.
       rejoinWindow = false;
       previouslyBehind = false;
       nextCatchUp = performance.now() + 15000;
@@ -785,10 +785,13 @@ function DirectCameraPlayer({
       player.currentTime = target;
     }
     function onSeeking() {
-      if (hls && liveManifest && lastTime !== undefined && player.currentTime < lastTime - 0.5) {
-        // The viewer rewound within the DVR buffer. Stay there until Go live.
+      if (hls && liveManifest && hasPlayed && lastTime !== undefined && player.currentTime < lastTime - 0.5) {
+        // Keep HLS.js from undoing the viewer's rewind on its next update
+        // of a short playlist, even if it arrives during this seek.
         replayByChoice = true;
+        hls.config.liveMaxLatencyDurationCount = Infinity;
         previouslyBehind = rejoinWindow = false;
+        if (!player.paused) setPlaybackStatus("video");
       }
       lastTime = lastFrame = undefined;
     }
@@ -808,11 +811,16 @@ function DirectCameraPlayer({
       lastProgressAt = Date.now();
       hasPlayed = true;
       autoplayBlocked = false;
-      if (liveManifest && hls && (checkingWindow || player.currentTime + 0.25 < windowStart)) {
+      if (replayByChoice && hls?.liveSyncPosition != null && !checkingWindow &&
+          player.currentTime + 0.25 >= Math.max(windowStart, hls.liveSyncPosition)) {
+        replayByChoice = false;
+      }
+      if (liveManifest && hls && (checkingWindow || replayByChoice || player.currentTime + 0.25 < windowStart)) {
         stableSince = 0;
         setReady(true);
         setPlaybackStatus("video");
-        setPlaybackMessage(checkingWindow ? "Checking the latest stream window."
+        setPlaybackMessage(replayByChoice ? "Playing earlier footage. Choose Go live to catch up."
+          : checkingWindow ? "Checking the latest stream window."
           : "Playing earlier footage while waiting for the current stream.");
         resumeExpiredWindow();
         return;
@@ -976,7 +984,8 @@ function DirectCameraPlayer({
           if (!hls || finished) return;
           const short = shortLiveWindow(details);
           hls.config.liveSyncDurationCount = short ? 2 : syncCount;
-          hls.config.liveMaxLatencyDurationCount = short && !recorderRef.current ? 3 : Infinity;
+          hls.config.liveMaxLatencyDurationCount = short && !recorderRef.current && !replayByChoice &&
+            !player.paused && !player.seeking && player.playbackRate === 1 ? 3 : Infinity;
           const start = details.live ? details.fragmentStart : 0;
           if (start !== windowStart) {
             // A busy decoder may keep advancing in buffered footage that
