@@ -4,6 +4,7 @@ Uses the archived ADS-B replay so results do not depend on live traffic.
 """
 import json
 import os
+from datetime import timedelta
 from playwright.sync_api import expect, sync_playwright
 
 from browser_helpers import BASE, OUTPUT, launch, new_page, by_button, wait_for_globe
@@ -144,7 +145,9 @@ def marker_clear_of_regions(marker, geometry, pad=28):
 def fresh_page(browser, width, height, mode):
     page = new_page(browser, width, height, mode, errors=errors)
     page.set_default_timeout(40000)
-    page.clock.install(time=when)
+    # The archived reports have fixed timestamps. Exercise their ages
+    # deliberately, independent of how long a software GPU takes to start.
+    page.clock.set_fixed_time(when)
     page.add_init_script(mixed_replay)
     page.goto(BASE, wait_until="domcontentloaded", timeout=90000)
     return page
@@ -238,7 +241,7 @@ def scene_3d_ground(browser):
 
 
 def scene_3d_airborne(browser):
-    # A fresh page keeps the report age below the 60 s Follow window.
+    # The report stays eligible for Follow for 60 seconds.
     page = fresh_page(browser, 390, 844, "3d")
     try:
         wait_for_globe(page)
@@ -302,6 +305,29 @@ def scene_3d_airborne(browser):
         assert after_return["tag"] == "SUMMARY" and "Reports" in (after_return["label"] or ""), after_return
         snap(page, "3d-route-return")
         note("Route takes focus on entry, and Escape returns focus to the Reports & aircraft info summary")
+
+        # Two missed polls expose Find aircraft. The new button must leave
+        # the full Reports target inside the card, without a manual scroll.
+        page.clock.set_fixed_time(when + timedelta(seconds=35))
+        page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+        expect(hud).to_contain_text("Last known report")
+        expect(by_button(hud, "Find aircraft")).to_be_visible()
+        for width, height in [(320, 568), (360, 800), (430, 932), (844, 390), (390, 844)]:
+            page.set_viewport_size({"width": width, "height": height})
+            check_hud_geometry(page, f"held-{width}")
+            targets = hud.evaluate("""card => {
+                const r = card.getBoundingClientRect();
+                return ['.find-aircraft button', '.cinema-flight-details > summary'].map(selector => {
+                    const el = card.querySelector(selector), b = el.getBoundingClientRect();
+                    const hit = document.elementFromPoint(b.x + b.width/2, b.y + b.height/2);
+                    return b.width >= 44 && b.height >= 44 && b.top >= r.top && b.bottom <= r.bottom &&
+                      b.left >= r.left && b.right <= r.right && el.contains(hit);
+                });
+            }""")
+            assert targets == [True, True], (width, height, targets)
+            if width in (320, 844):
+                snap(page, f"held-{width}")
+        note("Find aircraft and Reports remain fully tappable across five phone sizes after missed polls")
 
         page.keyboard.press("Escape")
         expect(hud).to_have_count(0, timeout=10000)
