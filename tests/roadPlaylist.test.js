@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
 import { roadPlaylistWindow, studioPlaylistWindow } from "../src/roadPlaylist.js";
+import { iowaCameras, isIowaRoad } from "../src/iowaCameras.js";
 
 const url = "https://wzmedia.dot.ca.gov/D3/test.stream/playlist.m3u8";
 const master = (target = "chunklist_w789.m3u8") =>
@@ -25,6 +26,42 @@ function mock(t, responses, create = () => roadPlaylistWindow(url)) {
   }
   return { calls, step, check };
 }
+
+test("Iowa road video and fallback must belong to the same published camera", () => {
+  assert.equal(new Set(iowaCameras.map(camera => camera.id)).size, 3);
+  for (const camera of iowaCameras) {
+    assert.equal(isIowaRoad(camera), true);
+    const code = camera.id.slice("iowa-".length);
+    const { streamUrl, snapshotUrl } = camera.details;
+    assert.equal(new URL(streamUrl).origin, "https://video.iowadot.gov");
+    assert.ok(streamUrl.endsWith("/" + code + "lb/playlist.m3u8"));
+    assert.equal(snapshotUrl, "https://atmsqf.iowadot.gov/SNAPSHOTS/PUBLIC/Metro/" + code + "hd.jpeg");
+    assert.equal(isIowaRoad({ ...camera, source: "Your camera" }), false);
+    assert.equal(isIowaRoad({ ...camera, details: { ...camera.details, snapshotUrl: "https://example.org/a.jpg" } }), false);
+    assert.equal(roadPlaylistWindow(streamUrl + "?other"), undefined);
+    assert.equal(roadPlaylistWindow(streamUrl.replace(code, "other")), undefined);
+  }
+});
+
+test("a native Iowa window requires the exact operator playlist and a rising sequence", async t => {
+  const source = iowaCameras[0].details.streamUrl;
+  const { calls, step, check } = mock(t, [master("stream.m3u8"), media(40), media(40), media(41)],
+    () => roadPlaylistWindow(source));
+  assert.equal(await step(0), false);
+  assert.equal(await step(3000), false);
+  assert.equal(await step(3000), false);
+  assert.equal(await step(1), true);
+  const child = new URL("stream.m3u8", source).href;
+  assert.deepEqual(calls.map(c => c.href), [source, child, child, child]);
+  check.dispose();
+});
+
+test("a substituted Iowa child playlist is never followed", async t => {
+  const { calls, step } = mock(t, [master("../stream.m3u8")],
+    () => roadPlaylistWindow(iowaCameras[0].details.streamUrl));
+  assert.equal(await step(0), false);
+  assert.equal(calls.length, 1);
+});
 
 test("a native Caltrans window needs a moving sequence on the same media playlist", async t => {
   const {calls, step, check} = mock(t, [master(), media(80), media(80), media(81)]);

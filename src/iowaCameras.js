@@ -1,0 +1,44 @@
+// Iowa DOT's CC0 Traffic Cameras dataset includes each camera's coordinates,
+// image and HLS URLs. Only these three verified entries are built in.
+// https://iowadot.gov/travel-tools/iowa-511/511-data-feeds
+const catalogue = "https://data.iowadot.gov/datasets/c4063f200a7b4da5826e2ac86c677cf5_0/explore";
+const stations = [
+  {
+    code: "cbtv20", server: "councilbluffs", lat: 41.259584, lon: -95.91985,
+    title: "Council Bluffs · Missouri River", road: "I-480 at the Missouri River bridge",
+  },
+  {
+    code: "qctv33", server: "quadcities", lat: 41.519321, lon: -90.512012,
+    title: "Quad Cities · Mississippi River", road: "I-74 at the Mississippi River bridge",
+  },
+  {
+    code: "dmtv014", server: "ankeny", lat: 41.591749, lon: -93.681601,
+    title: "Des Moines · Polk Boulevard", road: "I-235 at Polk Boulevard",
+  },
+];
+
+export const iowaCameras = stations.map(({ code, server, lat, lon, title, road }) => {
+  const url = `https://511ia.org/@${lon},${lat},14?show=normalCameras`;
+  return {
+    id: "iowa-" + code, kind: "cameras", source: "Iowa DOT", title, lat, lon, url,
+    description: `Traffic on ${road}. The operator can change the viewing direction.`,
+    details: {
+      mode: "video", mediaType: "hls", continuousLive: true,
+      streamUrl: `https://video.iowadot.gov/hls/${server}/${code}lb/playlist.m3u8`,
+      snapshotUrl: `https://atmsqf.iowadot.gov/SNAPSHOTS/PUBLIC/Metro/${code}hd.jpeg`,
+      operator: "Iowa Department of Transportation", providerUrl: url, metadataUrl: catalogue,
+      livePlaybackVerified: true, liveVerifiedAt: "2026-12-29T19:17:02Z",
+      verificationMethod: "Advancing displayed frames and media clocks in Chromium and WebKit",
+      country: "United States", continent: "North America", region: "iowa",
+      autoRefresh: true, refreshSeconds: 90,
+    },
+  };
+});
+
+/** @param {import("./types").Camera} camera */
+export function isIowaRoad(camera) {
+  return camera.source === "Iowa DOT" && camera.kind === "cameras" &&
+    iowaCameras.some(item => item.id === camera.id &&
+      item.details.streamUrl === camera.details?.streamUrl &&
+      item.details.snapshotUrl === camera.details?.snapshotUrl);
+}

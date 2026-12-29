@@ -26,8 +26,8 @@ export function nearbyDirect(camera: Camera, occupied?: ReadonlySet<string>) {
     .slice(0, 3);
 }
 
-// Only include operator streams from the built-in catalogue and current
-// Caltrans entries. A saved custom URL must never start in this preview.
+// Prefer the verified built-in sources across operators, then fill any
+// remaining slots from Caltrans. Never start a saved custom URL here.
 export function directCameras(catalogue: Camera[]) {
   return [...featured.slice(0, 16), ...previewRoads(catalogue, 16 - featured.length)];
 }

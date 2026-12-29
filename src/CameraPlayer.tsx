@@ -17,6 +17,7 @@ import { captureVideo, directVideoCapture, cameraRecordingAvailable, finishVideo
 import { atNativeLiveEnd, nativeHlsFirst, nativeLiveWindow } from "./nativeHls.js";
 import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
+import { isIowaRoad } from "./iowaCameras.js";
 import { roadPlaylistWindow, studioPlaylistWindow } from "./roadPlaylist.js";
 import { prepareRecordingBlob } from "./webmRecording.js";
 import { download } from "./download";
@@ -249,7 +250,7 @@ function DirectCameraPlayer({
     (declaredType === "hls" || /\.m3u8(?:$|[?#])/i.test(media));
   const verifiedContinuous = declaredType === "hls" &&
     camera.details?.continuousLive === true && camera.details?.livePlaybackVerified === true;
-  const roadStream = !fallbackSnapshot && camera.source === "Caltrans" && isPreviewRoad(camera);
+  const roadStream = !fallbackSnapshot && (isIowaRoad(camera) || isPreviewRoad(camera));
   const video =
     !fallbackSnapshot && (camera.details?.mode === "video" || isHls);
   const mediaType = isHls
@@ -999,7 +1000,7 @@ function DirectCameraPlayer({
             if (recorderRef.current?.state === "recording") stopRecording();
             hls?.stopLoad();
             setReady(false);
-            // The official Caltrans still lives on a separate image host.
+            // The official road camera stills use a separate image host.
             // Keep the view useful while the stream respects its deadline.
             // Never poll an arbitrary alternate or start an invisible video.
             if (roadStream && showSnapshotFallback("The video stream was interrupted.", true)) return;

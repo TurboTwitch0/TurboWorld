@@ -1,3 +1,5 @@
+import { iowaCameras } from "./iowaCameras.js";
+
 // Native WebKit can expose a growing HLS window as a finite video. Only
 // these known public playlists can supply independent evidence.
 // Never follow redirects, other origins, arbitrary variants, or media URLs.
@@ -14,6 +16,8 @@ async function playlist(url, signal) {
 
 /** @param {string} url */
 export function roadPlaylistWindow(url) {
+  if (iowaCameras.some(camera => camera.details.streamUrl === url))
+    return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(stream\.m3u8)\r?$/m);
   if (!master.test(url)) return;
   return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(chunklist_[\w-]+\.m3u8)\r?$/m);
 }

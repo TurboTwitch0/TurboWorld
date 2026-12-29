@@ -1,6 +1,7 @@
 import type { Camera } from "./types";
 import { starterCameras } from "./catalog";
 import { verifiedOutdoorCameras } from "./verifiedOutdoorCameras";
+import { iowaCameras } from "./iowaCameras.js";
 import { geonetCameras } from "./geonetCameras";
 import { hallasanCameras, polarCameras, hawaiiCameras, roadWeatherCameras } from "./observationCameras";
 import { providerCameras } from "./providerCameras";
@@ -393,6 +394,7 @@ export const featuredCameras: Camera[] = [
   ...providerCameras,
   ...youtubeLiveSources.map(publicYouTubeCamera),
   ...hallasanCameras,
+  ...iowaCameras,
   ...polarCameras,
   ...geonetCameras,
   ...hawaiiCameras,
