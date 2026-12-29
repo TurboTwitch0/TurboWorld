@@ -72,6 +72,18 @@ test("Only the matching failed operator list can retain an already open listing"
   assert.equal(missingRoadDistrict(road(1,38,{status:"offline",metadataUrl:url}),missing),false);
 });
 
+test("a small catalogue keeps one distinct road in reserve even if every preview slot could be filled", () => {
+  const first = road(1,38), second = road(209,38.001), next = road(1001,38.012);
+  const alias = road(602,38.003,{streamUrl:first.details.streamUrl});
+  for (const spare of [next, road(72,38.012)]) {
+    const rows = [alias, first, second, spare];
+    const picks = previewRoads(rows,3);
+    assert.deepEqual(picks,[first,second]);
+    assert.equal(nearestPreviewRoad(first,rows,picks).camera,spare);
+  }
+  assert.deepEqual(previewRoads([first],3),[first]);
+});
+
 test("A partial catalogue fills empty preview slots with distinct eligible streams", () => {
   const main = road(1,38), distant = road(650,40), nearest = road(651,38.005);
   const alias = road(601,41,{streamUrl:main.details.streamUrl});

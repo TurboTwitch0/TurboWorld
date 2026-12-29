@@ -47,22 +47,25 @@ export function previewRoads(catalogue, slots) {
   const picks = [];
   if (slots <= 0) return picks;
   const roads = new Map(catalogue.filter(isPreviewRoad).map(camera => [camera.id, camera]));
+  // A small district response can have exactly as many distinct streams
+  // as open slots. Keep a real alternative even when all are preferred.
+  const available = new Set(Array.from(roads.values(), camera => camera.details.streamUrl)).size;
+  const limit = Math.min(slots, Math.max(1, available - 1));
   const urls = new Set();
   for (const id of preferred) {
     const road = roads.get("caltrans-" + id);
     if (!road || urls.has(road.details.streamUrl)) continue;
     urls.add(road.details.streamUrl);
     picks.push(road);
-    if (picks.length >= slots) return picks;
+    if (picks.length >= limit) return picks;
   }
   const candidates = new Map();
   for (const camera of roads.values()) {
     const url = camera.details.streamUrl;
     if (!urls.has(url)) candidates.set(url, {camera, distance:Infinity});
   }
-  const reserve = picks.length + candidates.size < slots ? 2 : 0;
   let compared = 0;
-  while (picks.length < slots && candidates.size > (picks.length ? reserve : 0)) {
+  while (picks.length < limit && candidates.size) {
     let best;
     for (const row of candidates.values()) {
       const c = row.camera;
