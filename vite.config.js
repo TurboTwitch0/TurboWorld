@@ -33,11 +33,11 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        // Keep the versioned, official ES module next to its workers. The
-        // existing Cesium.js file remains available to older app bundles.
+        // Give the official ES module a distinct name in the immutable
+        // asset cache. Workers and support files keep their /cesium/ URLs.
         assetFileNames(asset) {
           return asset.originalFileNames.some(path => path.endsWith("cesium/Build/Cesium/index.js"))
-            ? "cesium/engine-[hash][extname]"
+            ? "assets/cesium-engine-[hash][extname]"
             : "assets/[name]-[hash][extname]";
         },
       },

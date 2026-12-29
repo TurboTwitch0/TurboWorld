@@ -64,11 +64,11 @@ def atlas_ready(page):
 
 
 def engines(paths):
-    return [path for path in paths if re.fullmatch(r"/cesium/(?:Cesium|engine-[\w-]+)\.js",path)]
+    return [path for path in paths if re.fullmatch(r"/(?:cesium/Cesium|assets/cesium-engine-[\w-]+)\.js",path)]
 
 
 def engine_recovery():
-    route="**/cesium/engine-*.js*"
+    route="**/assets/cesium-engine-*.js*"
     page,paths=setup("engine","3d",route)
     retry=by_button(page,"Retry 3D globe")
     try:
