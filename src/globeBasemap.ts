@@ -7,6 +7,7 @@ import {
   ImageryLayer,
   type Viewer,
 } from "cesium";
+import { recoverGlobeLayer } from "./globeLayerRecovery";
 
 const worldImagery =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer";
@@ -41,6 +42,7 @@ export function attachGlobeBasemap(
   let active = true;
   let visible = true;
   let generation = 0;
+  const recovery = recoverGlobeLayer(() => void retry());
   function showPreview() {
     preview.show = visible;
     if (!imageryLayers.contains(preview)) imageryLayers.add(preview, 0);
@@ -51,6 +53,8 @@ export function attachGlobeBasemap(
   }
 
   async function retry() {
+    if (!active || viewer.isDestroyed()) return;
+    recovery.reset();
     const attempt = ++generation;
     stopWaitingForPaint();
     onStatus("loading");
@@ -71,6 +75,7 @@ export function attachGlobeBasemap(
         stopWaitingForPaint();
         showPreview();
         onStatus("partial");
+        recovery.interrupted();
         scene.requestRender();
       });
       removePaintListener = scene.postRender.addEventListener(() => {
@@ -87,6 +92,7 @@ export function attachGlobeBasemap(
       if (active && attempt === generation && !viewer.isDestroyed()) {
         showPreview();
         onStatus(detail ? "partial" : "unavailable");
+        recovery.interrupted();
         scene.requestRender();
       }
     }
@@ -100,12 +106,14 @@ export function attachGlobeBasemap(
     setVisible(next: boolean) {
       if (!active || next === visible || viewer.isDestroyed()) return;
       visible = next;
+      recovery.setVisible(visible);
       preview.show = next;
       if (detail) detail.show = next;
       scene.requestRender();
     },
     dispose() {
       active = false;
+      recovery.dispose();
       stopWaitingForPaint();
       removeDetailError?.();
       if (viewer.isDestroyed()) return;

@@ -20,7 +20,8 @@ GROUPS = {
                browser-smoke expanded-browser-smoke""",
     "compat": """feed-compatibility-check polish-recovery-check product-polish-check
                  unified-site-check live-camera-smoke live-flight-ui-check safari-flight-check
-                 globe-texture-reuse-check globe-imagery-recovery-check safari-hosted-fallback-check""",
+                 globe-texture-reuse-check globe-imagery-recovery-check
+                 globe-reconnect-check globe-reconnect-check:webkit safari-hosted-fallback-check""",
     "atlas": """atlas-tiles-check atlas-tiles-check:webkit atlas-label-zoom-check:webkit
                 flight-navigation-check flight-navigation-check:webkit flight-hover-check flight-hover-check:webkit
                 route-refresh-check route-refresh-check:webkit

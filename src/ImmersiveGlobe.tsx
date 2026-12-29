@@ -14,6 +14,7 @@ import type { Observation } from "./types";
 import { createMotionTracks, sampleAircraft } from "./motion.js";
 import { attachGlobeArchive, type ArchiveStatus } from "./globeArchive";
 import { adaptiveTerrainMonitor, effectiveGlobeQuality, globePixelRatio, orbitSampleInterval } from "./globeQuality.js";
+import { recoverGlobeLayer } from "./globeLayerRecovery";
 import { aircraftScreenRotation, clearAircraftTarget, trafficOrder, clusterCameras, cockpitPitch, densityLimits, inFrontOfCamera, portraitTrackingFrame, validGlobeView } from "./globeVisibility.js";
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSheet } from "./aircraftSprite";
 import { flightDirection, flightReadings, isRotorcraft, reportedRoll } from "./flightReadings.js";
@@ -421,6 +422,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       let stopTileListener: (() => void) | undefined;
       let stopHover: (() => void) | undefined;
       let stopTerrainError: (() => void) | undefined;
+      let stopTerrainRecovery: (() => void) | undefined;
       let setTerrainQuality: ((quality: GlobeQuality) => void) | undefined;
       let reduceTerrain: (() => void) | undefined;
       let stopMoveStart: (() => void) | undefined;
@@ -690,11 +692,19 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           if (!disposed) latest.current.onArchiveStatus?.(status);
         }, visible => basemap.current?.setVisible(visible));
         const wholeEarth = viewer.terrainProvider;
-        Promise.all([
-          Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(elevationService),
-          softwareRenderer ? import("./softwareTerrain").catch(() => undefined) : undefined,
-        ]).then(([source, reduced]) => {
-            if (disposed) return;
+        let terrainGeneration = 0;
+        const recovery = recoverGlobeLayer(loadTerrain);
+        stopTerrainRecovery = recovery.dispose;
+        function loadTerrain() {
+          if (disposed || rendererStopped || viewer.isDestroyed()) return;
+          const attempt = ++terrainGeneration;
+          recovery.reset();
+          Promise.all([
+            Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(elevationService),
+            softwareRenderer ? import("./softwareTerrain").catch(() => undefined) : undefined,
+          ]).then(([source, reduced]) => {
+            if (disposed || rendererStopped || viewer.isDestroyed() || attempt !== terrainGeneration) return;
+            stopTerrainError?.();
             let light = reduced?.softwareTerrain(source);
             // A renderer can be anonymous. After sustained slow frames, try
             // the smaller ArcGIS grid once. Keep it across gestures to avoid
@@ -703,7 +713,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               reduceTerrain = function reduceForMotion() {
                 reduceTerrain = undefined;
                 import("./softwareTerrain").then(({ softwareTerrain }) => {
-                  if (disposed || rendererStopped || viewer.isDestroyed()) return;
+                  if (disposed || rendererStopped || viewer.isDestroyed() || attempt !== terrainGeneration) return;
                   // A route may have opened during this import. Its overview
                   // has no terrain, so wait for a new run of slow local frames.
                   if (usesWholeEarth(latest.current.referenceRoute)) {
@@ -732,15 +742,19 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             };
             setTerrainQuality(latest.current.quality ?? "auto");
             stopTerrainError = source.errorEvent.addEventListener(() => {
-              if (!disposed) setTerrainState("Partial elevation coverage");
+              if (disposed || rendererStopped || attempt !== terrainGeneration) return;
+              setTerrainState("Partial elevation coverage");
+              recovery.interrupted();
             });
             viewer.scene.requestRender();
             setTerrainState("3D terrain");
-          })
-          .catch(() => {
-            if (!disposed)
-              setTerrainState("Globe surface · elevation unavailable");
+          }).catch(() => {
+            if (disposed || rendererStopped || attempt !== terrainGeneration) return;
+            setTerrainState(setTerrainQuality ? "Partial elevation coverage" : "Globe surface · elevation unavailable");
+            recovery.interrupted();
           });
+        }
+        loadTerrain();
         const canvas = viewer.canvas;
         const occluder = new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid);
         const screenPoint = new Cesium.Cartesian2();
@@ -1470,6 +1484,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         resize?.disconnect();
         stopTileListener?.();
         stopTerrainError?.();
+        stopTerrainRecovery?.();
         stopHover?.();
         stopMoveStart?.();
         stopMoveEnd?.();
