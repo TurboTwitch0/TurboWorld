@@ -1,6 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adaptiveTerrainMonitor, effectiveGlobeQuality, globePixelRatio, motionUnderLoad } from "../src/globeQuality.js";
+import { adaptiveTerrainMonitor, effectiveGlobeQuality, globePixelRatio, motionUnderLoad, orbitSampleInterval } from "../src/globeQuality.js";
+
+test("distant globe motion respects pixel scale, aircraft speed and a quarter-second limit", () => {
+  const overview = orbitSampleInterval(1_050_000, 1280, 450);
+  assert.equal(overview, 250);
+  assert.equal(orbitSampleInterval(1_050_000, 1280, 0), overview);
+  const ultra = orbitSampleInterval(1_050_000, 3840, 450);
+  assert.ok(ultra > 140 && ultra < 150);
+  assert.ok(orbitSampleInterval(1_050_000, 3840, 1500) < ultra / 2);
+  assert.ok(orbitSampleInterval(80_000, 3840, 400) < 9);
+  assert.equal(orbitSampleInterval(25_000, 1280, 400), 0);
+  assert.equal(orbitSampleInterval(1_050_000, 0, 400), 0);
+  assert.equal(orbitSampleInterval(NaN, 1280, 400), 0);
+  assert.equal(orbitSampleInterval(1_050_000, 1280, Infinity), 0);
+});
 
 test("4K rendering uses a full 3840 by 2160 buffer at desktop sizes", () => {
   assert.equal(globePixelRatio(3840, 2160, 1), 1);

@@ -29,6 +29,21 @@ export function globePixelRatio(
 }
 
 /**
+ * A wide, stationary satellite view rarely needs to redraw the whole globe
+ * between reports. Budget about a fifth of a drawing-buffer pixel of travel
+ * per sample. Allow altitude clearance and at least 360 m/s even if the feed
+ * has no ground speed. Keep close views and unusual camera values unrestricted.
+ */
+export function orbitSampleInterval(height, longEdge, fastestKnots) {
+  if (!Number.isFinite(height) || height < 80_000 ||
+      !Number.isFinite(longEdge) || longEdge <= 0 ||
+      !Number.isFinite(fastestKnots) || fastestKnots < 0) return 0;
+  const metresPerPixel = (height - 30_000) / longEdge;
+  const speed = Math.max(360, fastestKnots * 1852 / 3600);
+  return Math.min(250, 200 * metresPerPixel / speed);
+}
+
+/**
  * Auto preserves native detail in a settled free view. Tracking views keep the
  * lighter framebuffer because the camera advances with each aircraft report.
  * @param {"4k" | "native" | "speed" | "auto"} preference

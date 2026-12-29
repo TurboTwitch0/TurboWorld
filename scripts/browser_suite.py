@@ -59,7 +59,7 @@ GROUPS = {
                   recording-pressure-check camera-recording-check camera-recording-check:phone""",
     "media": """camera-playback-recovery-check youtube-player-check youtube-player-check:webkit camera-refresh-check
                 camera-refresh-check:webkit camera-provider-audit camera-provider-audit:webkit""",
-    "performance": """atlas-rest-check atlas-rest-check:webkit map-motion-proof
+    "performance": """atlas-rest-check atlas-rest-check:webkit globe-rest-check globe-rest-check:webkit map-motion-proof
                      map-performance terrain-performance session-check""",
     "device": "device-check device-check:webkit youtube-device-check youtube-device-check:webkit",
     # Run separately. Availability depends on the provider and local network.

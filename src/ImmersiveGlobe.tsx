@@ -13,7 +13,7 @@ import type { FeatureCollection } from "geojson";
 import type { Observation } from "./types";
 import { createMotionTracks, sampleAircraft } from "./motion.js";
 import { attachGlobeArchive, type ArchiveStatus } from "./globeArchive";
-import { adaptiveTerrainMonitor, effectiveGlobeQuality, globePixelRatio } from "./globeQuality.js";
+import { adaptiveTerrainMonitor, effectiveGlobeQuality, globePixelRatio, orbitSampleInterval } from "./globeQuality.js";
 import { aircraftScreenRotation, clearAircraftTarget, trafficOrder, clusterCameras, cockpitPitch, densityLimits, inFrontOfCamera, portraitTrackingFrame, validGlobeView } from "./globeVisibility.js";
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSheet } from "./aircraftSprite";
 import { flightDirection, flightReadings, isRotorcraft, reportedRoll } from "./flightReadings.js";
@@ -966,6 +966,8 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         let frame = defaultFrame;
         let lastSelectedId: string | undefined;
         let lastDensityUpdate = -Infinity;
+        let lastMotionSample = -Infinity;
+        let fastestVisibleKnots = 0;
         let visibleAircraft = new Set<string>();
         let cameraTargets: DOMRect[] = [];
         revealAircraft.current = () => {
@@ -1024,6 +1026,11 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             selectedId: selectedFlightId,
           });
           const shown = candidates.reduce((n, {id}) => n + Number(visibleAircraft.has(id)), 0);
+          fastestVisibleKnots = 0;
+          for (const id of visibleAircraft) {
+            const speed = tracks.current.get(id)?.current.speedKnots;
+            if (speed != null && speed > fastestVisibleKnots) fastestVisibleKnots = speed;
+          }
           trafficSnapshot.current = () => ({
             shown,
             reports: trafficOrder(reports,visibleAircraft,width,height).flatMap(({id}) => {
@@ -1148,6 +1155,19 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           )) reduceTerrain();
           const selectionChanged = selectedId !== lastSelectedId;
           const modeChanged = mode !== lastMode.current;
+          // This runs after navigation and terrain monitoring. A new feed,
+          // visibility change or camera movement invalidates the layout, so
+          // those updates always go through on the next tick. Leave selected
+          // aircraft, near views and tracking cameras at full cadence.
+          if (mode === "orbit" && !selectedId && !selectionChanged && !modeChanged &&
+              !cameraMoving && !cameraMarkersDirty && !sizeChanged &&
+              !latest.current.paused && !reducedMotion.matches &&
+              elapsed - lastDensityUpdate < 250 && elapsed - lastMotionSample < orbitSampleInterval(
+                viewer.camera.positionCartographic.height,
+                Math.max(viewer.scene.drawingBufferWidth, viewer.scene.drawingBufferHeight),
+                fastestVisibleKnots,
+              )) return;
+          lastMotionSample = elapsed;
           renderModelChanges = false;
           let changed = false;
           let selectedMoved = false;
