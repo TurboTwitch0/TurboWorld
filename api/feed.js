@@ -354,14 +354,15 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
       description: fallbackUsed ? `Orbital estimate · ${summary}` : (summary || 'Current position from the public ISS tracker.'),
       time: iso(positionAt), source: provider.name, sourceUrl: provider.url,
       details: { altitude, velocity, visibility: raw.visibility, noradId: 25544, footprint: raw.footprint,
-        ...(fallbackUsed ? { modelBased: true, elementsEpoch: iso(reportedAt) } : {}) },
+        ...(fallbackUsed ? { modelBased: true, elementsEpoch: iso(reportedAt) } : {}),
+        ...(position.refreshFailed && { elementsRefreshFailed: true }) },
       url: 'https://www.nasa.gov/international-space-station/',
     })], {
       coverage: fallbackUsed ? 'Estimated current ISS orbit' : 'Current ISS position', source: provider.name, sourceUrl: provider.url,
       provider: provider.id, providerUpdatedAt: iso(reportedAt), fallbackUsed,
     });
   } else if (kind === 'issOrbit') {
-    const { orbitPath, epoch, provider, fallbackUsed } = await predictSpaceStationOrbit({ request, now });
+    const { orbitPath, epoch, provider, fallbackUsed, refreshFailed } = await predictSpaceStationOrbit({ request, now });
     const [start] = orbitPath;
     const elementsEpoch = iso(epoch);
     const attribution = fallbackUsed ? { source: provider.name, sourceUrl: provider.url } : {};
@@ -369,11 +370,12 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
       id: 'iss-orbit-25544', title: 'ISS predicted ground track',
       lat: start.lat, lon: start.lon, time: start.time,
       description: 'Predicted ground track for the next 45 minutes from published orbital elements.',
-      details: { orbitPath, elementsEpoch, modelBased: true },
+      details: { orbitPath, elementsEpoch, modelBased: true,
+        ...(fallbackUsed && { supplemental: true }), ...(refreshFailed && { elementsRefreshFailed: true }) },
       ...attribution,
     })], {
       coverage: 'ISS predicted ground track · next 45 minutes',
-      provider: provider.id, providerUpdatedAt: elementsEpoch, ...attribution,
+      provider: provider.id, providerUpdatedAt: elementsEpoch, fallbackUsed, ...attribution,
     });
   } else if (kind === 'airQuality') {
     const air = await loadAirQuality(lat, lon, request, now);

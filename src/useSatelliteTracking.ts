@@ -35,6 +35,8 @@ export type SatelliteTracking = {
   orbitPath?: OrbitPoint[];
   orbitEpoch?: number;
   orbitSourceUrl?: string;
+  orbitSupplemental?: boolean;
+  orbitRefreshFailed?: boolean;
   orbitState:
     | "idle"
     | "paused"
@@ -210,6 +212,8 @@ export function useSatelliteTracking(
     orbitPath: orbitCurrent ? orbit.record?.path : undefined,
     orbitEpoch: orbitCurrent ? orbit.record?.epoch : undefined,
     orbitSourceUrl: orbitCurrent ? orbit.record?.sourceUrl : undefined,
+    orbitSupplemental: orbitCurrent && orbit.record?.supplemental,
+    orbitRefreshFailed: orbitCurrent && orbit.record?.elementsRefreshFailed,
     orbitState,
   };
 }

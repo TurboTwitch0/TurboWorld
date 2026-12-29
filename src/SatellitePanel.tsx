@@ -74,6 +74,8 @@ export default function SatellitePanel({
     setOrbitEnabled,
     orbitEpoch,
     orbitSourceUrl,
+    orbitSupplemental,
+    orbitRefreshFailed,
     orbitState,
   } = tracking;
   const online = useOnline();
@@ -121,7 +123,8 @@ export default function SatellitePanel({
               ) : (
                 "CelesTrak"
               )}{" "}
-              orbit epoch <PositionTime timestamp={orbitEpoch} />
+              {orbitSupplemental && "supplemental "}orbit epoch <PositionTime timestamp={orbitEpoch} />
+              {orbitRefreshFailed && " · Using saved elements after a failed refresh"}
             </span>
           )}
         </p>
@@ -197,6 +200,8 @@ export default function SatellitePanel({
             ) : (
               source
             )}
+            {modeled && position.details?.elementsRefreshFailed === true &&
+              " · Using saved elements after a failed refresh"}
           </p>
         </>
       )}

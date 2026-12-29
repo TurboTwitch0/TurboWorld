@@ -520,6 +520,8 @@ test('stale GP uses the ISS-E segment covering each minute and attributes the su
   const { orbitPath, elementsEpoch } = item.details;
   assert.deepEqual(calls, [gpAddress, supGpAddress]);
   assert.equal(result.provider, 'celestrak-supgp');
+  assert.equal(result.fallbackUsed, true);
+  assert.equal(item.details.supplemental, true);
   assert.equal(result.providerUpdatedAt, '2026-12-08T06:00:00.000Z');
   assert.equal(elementsEpoch, result.providerUpdatedAt);
   assert.match(result.sourceUrl, /sup-gp-queries\.php$/);
@@ -542,6 +544,63 @@ test('stale GP uses the ISS-E segment covering each minute and attributes the su
   clock += 2 * 60 * 60_000;
   await loadFeed('issOrbit', {}, options);
   assert.deepEqual(calls, [gpAddress, supGpAddress, gpAddress, supGpAddress]);
+});
+
+test('an ISS model refresh failure retains the valid elements and their original epoch, never an old coordinate', async () => {
+  const start = Date.parse('2026-12-06T18:28:38Z');
+  let clock = start;
+  let attempts = 0;
+  const options = {
+    now: () => clock, storage: new Map(),
+    async request(address) {
+      if (address !== gpAddress) throw new Error('tracker unavailable');
+      attempts++;
+      if (attempts === 1) return issCsv(issElements);
+      if (attempts === 2) throw new Error('connection lost');
+      if (attempts === 3) return 'unexpected HTML';
+      return issCsv({ ...issElements, EPOCH: '2026-12-07T00:00:00Z' });
+    },
+  };
+  const original = await loadFeed('issOrbit', {}, options);
+  const hour = 3_600_000;
+  for (const elapsed of [2, 3, 4, 5]) {
+    clock = start + hour * elapsed;
+    const [orbit, position] = await Promise.all([
+      loadFeed('issOrbit', {}, options), loadFeed('iss', {}, options),
+    ]);
+    for (const result of [orbit, position]) {
+      assert.equal(result.items[0].details.modelBased, true);
+      assert.equal(result.items[0].details.elementsRefreshFailed, true);
+      assert.equal(result.providerUpdatedAt, original.providerUpdatedAt);
+      assert.equal(Date.parse(result.items[0].time), clock);
+      assert.notEqual(result.items[0].lon, original.items[0].lon);
+    }
+    assert.equal(orbit.items[0].lon, position.items[0].lon);
+  }
+  assert.equal(attempts, 3);
+  clock = start + 6 * hour;
+  const recovered = await loadFeed('issOrbit', {}, options);
+  assert.equal(attempts, 4);
+  assert.equal(recovered.items[0].details.elementsRefreshFailed, undefined);
+  assert.equal(recovered.providerUpdatedAt, '2026-12-07T00:00:00.000Z');
+});
+
+test('a failed ISS refresh never extends the validity of the last model', async () => {
+  const epoch = Date.parse(issElements.EPOCH + 'Z');
+  let clock = epoch + 23 * 3_600_000;
+  let calls = 0;
+  const options = {
+    storage: new Map(), now: () => clock,
+    async request(address) {
+      if (address === gpAddress && ++calls === 1) return issCsv(issElements);
+      throw new Error('Offline');
+    },
+  };
+  await loadFeed('issOrbit', {}, options);
+  clock += 2 * 3_600_000;
+  await assert.rejects(loadFeed('issOrbit', {}, options));
+  await assert.rejects(loadFeed('iss', {}, options));
+  assert.equal(calls, 2);
 });
 
 test('a gap or invalid supplemental segment never returns a partial prediction', async () => {

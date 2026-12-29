@@ -4,7 +4,7 @@ export const orbitEntityId = "turboworld-iss";
 const allowedClockSkewMs = 5_000;
 
 /** @typedef {{lat: number, lon: number, time: string}} OrbitPoint */
-/** @typedef {{path: OrbitPoint[], start: number, epoch: number, sourceUrl?: string}} OrbitReport */
+/** @typedef {{path: OrbitPoint[], start: number, epoch: number, sourceUrl?: string, supplemental: boolean, elementsRefreshFailed: boolean}} OrbitReport */
 
 const validCoordinates = ({ lat, lon }) =>
   Number.isFinite(lat) &&
@@ -70,7 +70,11 @@ export function readSatelliteOrbit(feed) {
   }
   const start = Date.parse(path[0].time);
   if (epoch > start || previous - start > 45 * 60_000) return undefined;
-  return { path, start, epoch, sourceUrl: feed.sourceUrl };
+  const supplemental = details.supplemental === true;
+  if (supplemental ? start - epoch >= 6 * 3600_000 : start - epoch > 24 * 3600_000)
+    return undefined;
+  return { path, start, epoch, sourceUrl: feed.sourceUrl, supplemental,
+    elementsRefreshFailed: details.elementsRefreshFailed === true };
 }
 
 /** @param {OrbitReport | undefined} orbit @param {number} now */
@@ -133,6 +137,10 @@ export function stationResult(previous, incoming) {
 /** @param {OrbitReport | undefined} previous @param {OrbitReport} next */
 export function orbitUpdate(previous, next) {
   if (!previous) return "new";
+  // A supplemental segment's start can be later than the epoch of a
+  // newly available standard solution. Only compare epochs within a series.
+  if (previous.supplemental !== next.supplemental)
+    return next.start > previous.start ? "new" : "rejected";
   if (next.start < previous.start || next.epoch < previous.epoch) return "rejected";
   return next.start === previous.start && next.epoch === previous.epoch ? "same" : "new";
 }

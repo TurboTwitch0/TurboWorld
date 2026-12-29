@@ -125,6 +125,8 @@ test("the predicted track requires ordered coordinates and a valid orbital epoch
     { modelBased: false },
     { elementsEpoch: "unknown" },
     { elementsEpoch: new Date(timestamp + 1).toISOString() },
+    { elementsEpoch: new Date(timestamp - 86_400_001).toISOString() },
+    { supplemental: true, elementsEpoch: new Date(timestamp - 21_600_000).toISOString() },
     { orbitPath: [...orbit.path].reverse() },
     { orbitPath: [orbit.path[0], { ...orbit.path[1], lon: 181 }] },
   ]) {
@@ -138,4 +140,18 @@ test("the predicted track requires ordered coordinates and a valid orbital epoch
       undefined,
     );
   }
+});
+
+test("the ISS can return from a supplemental segment to a newer forecast using valid standard elements", () => {
+  const standard = readSatelliteOrbit({ status: "live", items: [orbitItem] });
+  const segment = readSatelliteOrbit({ status: "live", items: [{
+    ...orbitItem, details: { ...orbitItem.details, supplemental: true, elementsRefreshFailed: true,
+      elementsEpoch: new Date(timestamp - 600_000).toISOString() },
+  }] });
+  assert.equal(segment.supplemental, true);
+  assert.equal(segment.elementsRefreshFailed, true);
+  assert.equal(orbitUpdate(segment, standard), "rejected");
+  assert.equal(orbitUpdate(segment, { ...standard, start: timestamp - 60_000 }), "rejected");
+  assert.equal(orbitUpdate(segment, { ...standard, start: timestamp + 60_000 }), "new");
+  assert.equal(orbitUpdate(standard, { ...standard, start: timestamp + 60_000, epoch: standard.epoch - 60_000 }), "rejected");
 });
