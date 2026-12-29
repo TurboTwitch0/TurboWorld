@@ -1,6 +1,6 @@
 import ImportedPoints from "./ImportedPoints";
 import AtlasSourceHealth from "./AtlasSourceHealth";
-import WorkspaceBackup from "./WorkspaceBackup";
+import WorkspaceBackup from "./WorkspaceBackupPanel";
 import { usePlayers } from "./PlayerLoader";
 import {readSetting, writeWorkspace, noteLimit, backupLimit, checkWorkspaceEdit, WorkspaceChanged} from "./workspaceBackup.js";
 import { download } from "./download";
