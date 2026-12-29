@@ -173,6 +173,14 @@ export function findReferences(rows, query, limit=8) {
   });
 }
 
+/** Use one identity for both the merge and React keys. A late online name
+ * must not replace the button under a pointer or discard keyboard focus.
+ * @param {Observation} item
+ */
+export function searchResultKey(item) {
+  return item.kind === "search" ? "geonames-" + String(item.id).replace(/^search-/, "") : item.id;
+}
+
 /** Preserve all other observations. GeoNames identifiers from Open-Meteo
  * match their static counterparts, even when local spellings differ.
  * @param {Observation[]} observations
@@ -186,7 +194,7 @@ export function combineMatches(observations, cities, references) {
   const codes = new Set(references.filter(item => item.kind==="airports").map(item=>item.details?.iata).filter(Boolean));
   for (const item of [...observations, ...cities, ...references]) {
     if (item.kind==="airports" && item.details?.code && codes.has(item.details.code)) continue;
-    const id = item.kind === "search" ? "geonames-"+String(item.id).replace(/^search-/,"") : item.id;
+    const id = searchResultKey(item);
     if (seen.has(id)) continue;
     seen.add(id);
     items.push(item);

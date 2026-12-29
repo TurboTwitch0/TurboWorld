@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { coordinateSearch, placeDescription } from "../src/placeSearch.js";
 import { combineMatches, findReferences, packReference, referenceBucket, referenceKey, referenceKeys,
-         referenceObservation, unpackReference } from "../src/referenceSearch.js";
+         referenceObservation, searchResultKey, unpackReference } from "../src/referenceSearch.js";
 
 const jfk = {kind:"airports",id:"ourairports-3622",name:"John F. Kennedy International Airport",
   country:"US",lat:40.639447,lon:-73.779317,airportType:"large_airport",municipality:"New York",
@@ -93,6 +93,9 @@ test("rank exact codes, population and closed status before limiting reference r
 test("a saved reference, online GeoNames result and curated airport have no duplicate matches",()=>{
   const field = referenceObservation(jfk), town = referenceObservation(place);
   const online = {...town,id:"3448439",kind:"search"};
+  assert.equal(searchResultKey(online), searchResultKey(town));
+  assert.equal(searchResultKey({...online,id:"search-3448439"}), searchResultKey(town));
+  assert.notEqual(searchResultKey(field), searchResultKey(town));
   const official = {kind:"airports",id:"airport-jfk",details:{code:"JFK"}};
   assert.deepEqual(combineMatches([official],[online],[field,town]),[online,field]);
   assert.deepEqual(combineMatches([town,official],[online], [town]),[town,official]);

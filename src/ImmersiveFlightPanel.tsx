@@ -1,6 +1,7 @@
 import FlightGlyph from "./FlightGlyph";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { placeDescription } from "./placeSearch.js";
+import { searchResultKey } from "./referenceSearch.js";
 import { subscribeVisibleTime } from "./useVisibleTime";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
@@ -534,6 +535,25 @@ export default function ImmersiveFlightPanel({
           ) : null}
         </div>
       )}
+      {searchMode === "places" && places.length > 0 && (
+        <div className="cinema-places">
+          {places.map((place) => (
+            <button
+              key={searchResultKey(place)}
+              type="button"
+              onClick={() => goToPlace(place, true)}
+            >
+              <MapPin size={15} />
+              <span>
+                {place.title}
+                <small>{placeDescription(place, places)}</small>
+              </span>
+              <ChevronRight size={14} />
+            </button>
+          ))}
+        </div>
+      )}
+      {/* Loading and retry messages must not shift an available result during a tap. */}
       {searchMode === "places" && searchMessage && <p className="cinema-muted" role="status">{searchMessage}</p>}
       {searchMode === "places" && searchBusy && (
         <p className="cinema-muted" role="status">
@@ -548,24 +568,6 @@ export default function ImmersiveFlightPanel({
           </button>
         </div>
       ))}
-      {searchMode === "places" && places.length > 0 && (
-        <div className="cinema-places">
-          {places.map((place) => (
-            <button
-              key={place.id}
-              type="button"
-              onClick={() => goToPlace(place, true)}
-            >
-              <MapPin size={15} />
-              <span>
-                {place.title}
-                <small>{placeDescription(place, places)}</small>
-              </span>
-              <ChevronRight size={14} />
-            </button>
-          ))}
-        </div>
-      )}
       {searchMode === "places" &&
         query.trim().length >= 2 &&
         !searchMessage &&

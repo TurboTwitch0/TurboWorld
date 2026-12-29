@@ -17,6 +17,10 @@ probe = """(()=>{
   window.fetch = async function(input,init) {
     const url = new URL(input instanceof Request?input.url:input,location.href);
     if(url.origin !== location.origin) return fetchOriginal(input,init);
+    if(url.pathname==="/api/feed" && url.searchParams.get("kind")==="search" && probe.holdGeocoder){
+      probe.holdGeocoder=false;
+      await new Promise(release=>probe.release=release);
+    }
     if(url.pathname==="/api/feed" && url.searchParams.get("kind")==="search" && probe.offline){
       return new Response(JSON.stringify({items:[],source:"Geocoding",status:"unavailable",error:"Injected geocoding outage"}),
         {status:503,headers:{"Content-Type":"application/json"}});
@@ -51,6 +55,23 @@ def photo(name):
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
     assert page.locator(".search-results").evaluate_all(
         "els=>els.every(e=>e.scrollWidth<=e.clientWidth+2 && e.getBoundingClientRect().right<=innerWidth+1)")
+
+
+def check_location_focus(field, first, view):
+    # GeoNames spells the same city differently in the catalogue and online.
+    # Release the real online request with the first result already focused.
+    page.evaluate("Object.assign(referenceProbe,{offline:false,holdGeocoder:true,release:null});void 0")
+    field.fill("New York")
+    expect(first).to_contain_text("New York City")
+    page.wait_for_function("!!referenceProbe.release")
+    field.press("ArrowDown")
+    expect(first).to_be_focused()
+    top = first.evaluate("b=>{window.cityButton=b; return b.getBoundingClientRect().top}")
+    page.evaluate("referenceProbe.release()")
+    expect(first).to_contain_text("United States",timeout=25000)
+    stable = first.evaluate("b=>({same:b===cityButton, focused:b===document.activeElement, top:b.getBoundingClientRect().top})")
+    assert stable["same"] and stable["focused"] and abs(stable["top"]-top)<2, (view,top,stable)
+    passed(view+" keeps the same focused city button in place as the online result arrives")
 
 
 def run():
@@ -137,6 +158,8 @@ def run():
     page.keyboard.press("Escape")
     expect(results).to_be_hidden()
     passed("A late airport lookup cannot replace a later city selection. Escape closes the results")
+    check_location_focus(field, rows.first, "Atlas")
+    page.keyboard.press("Escape")
 
     by_button(page.get_by_role("navigation",name="TurboWorld sections"),"3D").click()
     nav=page.get_by_role("navigation",name="3D workspace tools")
@@ -146,8 +169,10 @@ def run():
         by_button(nav,"Flights").click()
     by_button(controls,"Places").click()
     place=controls.get_by_role("textbox",name="Find a place")
-    place.fill("BGBW")
     first=controls.locator(".cinema-places button").first
+    check_location_focus(place, first, "Globe")
+    page.evaluate("referenceProbe.offline=true")
+    place.fill("BGBW")
     expect(first).to_contain_text("Narsarsuaq Airport")
     expect(first).to_contain_text("BGBW")
     expect(by_button(controls,"Retry place search")).to_be_visible(timeout=20000)

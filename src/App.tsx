@@ -14,6 +14,7 @@ import { resultNavigation } from "./resultNavigation";
 import { activitySourceKeys } from "./explorer.js";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { placeDescription } from "./placeSearch.js";
+import { searchResultKey } from "./referenceSearch.js";
 import {
   Fragment,
   lazy,
@@ -2336,7 +2337,7 @@ export default function App() {
                         </div>
                       )}
                       {searchMatches.map((o) => (
-                        <button key={o.kind + ":" + o.id} onClick={() => {
+                        <button key={searchResultKey(o)} onClick={() => {
                           if (o.kind === "search") {
                             location(o.lat, o.lon, o.title);
                           } else select(o);

@@ -155,7 +155,13 @@ export function rankMatches(items, query) {
       .map(key => normalize(item.details?.[key]).trim()).filter(Boolean);
     let score = 6;
     if (title === needle || codes.includes(needle)) score = 0;
-    else if (title.startsWith(needle + ' ')) score = 1;
+    else if (title.startsWith(needle + ' ')) {
+      // A populated place can have a longer catalogue name than the
+      // geocoder returns. Keep it ahead of venues starting with that city
+      // while preserving exact callsigns, airport codes and full names.
+      const city = (item.kind === 'places' || item.kind === 'search') && Number(item.details?.population) > 0;
+      score = city ? 0.5 : 1;
+    }
     else if (title.startsWith(needle) || codes.some(value => value.startsWith(needle))) score = 2;
     else if (title.includes(' ' + needle)) score = 3;
     else if (title.includes(needle)) score = 4;

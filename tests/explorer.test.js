@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { exploreItems, matchesFlightFilter, activitySourceKeys, nearestFlight } from '../src/explorer.js';
+import { exploreItems, matchesFlightFilter, activitySourceKeys, nearestFlight, rankMatches } from '../src/explorer.js';
 
 const now = Date.parse('2026-11-16T12:00:00Z');
 const report = (id, changes = {}) => ({
@@ -126,6 +126,13 @@ test('every explorer mode returns a new array and preserves frozen input records
     assert.equal(result.includes(second), true);
     assert.deepEqual(ids(reports), ['z', 'a']);
   }
+});
+
+test("world search prefers a populated city to a similarly named venue, after exact matches", () => {
+  const city = { title: "New York City", kind: "places", details: { population: 8804190 } };
+  const exchange = { title: "New York Stock Exchange", kind: "markets" };
+  const exact = { title: "New York", kind: "search" };
+  assert.deepEqual(rankMatches([exchange, city, exact], "new york"), [exact, city, exchange]);
 });
 
 test("rank exact callsigns, codes and titles before partial and descriptive matches", () => {
