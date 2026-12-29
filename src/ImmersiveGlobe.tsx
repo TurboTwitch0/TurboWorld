@@ -1,5 +1,6 @@
 import { cameraHalo } from "./cameraMarker";
 import { rendererInfo } from "./renderCapability.js";
+import { softwareFramePacer } from "./softwareFramePacer.js";
 import { clearTerrainBuffers } from "./terrainCleanup.js";
 import {
   forwardRef,
@@ -428,10 +429,12 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       let stopMoveStart: (() => void) | undefined;
       let stopMoveEnd: (() => void) | undefined;
       let rendererStopped = false;
+      let framePacer: ReturnType<typeof softwareFramePacer> | undefined;
       let stopContextListener: (() => void) | undefined;
       function stopRenderer(message: string, error?: unknown) {
         if (disposed || rendererStopped) return;
         rendererStopped = true;
+        framePacer?.cancel();
         updateMotion = undefined;
         let view: GlobeView | undefined;
         if (viewer && !viewer.isDestroyed()) {
@@ -450,6 +453,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       function visibilityChanged() {
         if (disposed || rendererStopped || !viewer || viewer.isDestroyed()) return;
         if (document.hidden) {
+          framePacer?.cancel();
           monitorTerrain(0, false, false, false, 0);
           navigation.current?.cancel();
           clock.shouldAnimate = false;
@@ -583,6 +587,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         };
         syncQuality();
         viewer.targetFrameRate = softwareRenderer ? 15 : 30;
+        if (softwareRenderer && gl && "fenceSync" in gl) {
+          framePacer = softwareFramePacer(viewer, gl);
+        }
         viewer.scene.globe.baseColor =
           Cesium.Color.fromCssColorString("#10212c");
         if (softwareRenderer) {
@@ -682,6 +689,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         let renderCount = 0;
         viewer.scene.postRender.addEventListener(() => {
           renderCount++;
+          framePacer?.submitted();
         });
         basemap.current = attachGlobeBasemap(viewer, (status) => {
           if (disposed) return;
@@ -1475,6 +1483,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       }
       return () => {
         disposed = true;
+        framePacer?.cancel();
         stopContextListener?.();
         archive.current?.dispose();
         archive.current = undefined;
