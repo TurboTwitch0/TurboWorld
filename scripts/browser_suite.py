@@ -37,7 +37,7 @@ GROUPS = {
                 workspace-restore-check:webkit""",
     "globe": """aircraft-density-check aircraft-density-check:webkit globe-tools-check globe-route-check globe-route-check:webkit
                 rotorcraft-check rotorcraft-check:webkit airframes-check airframes-check:webkit
-                air-data-check air-data-check:webkit
+                air-data-check air-data-check:webkit selection-paint-check selection-paint-check:webkit
                 parked-aircraft-check parked-aircraft-check:webkit
                 globe-navigation-check globe-navigation-check:webkit globe-resize-check globe-resize-check:webkit
                 tracking-visual-check director-edit-record-check""",
@@ -47,7 +47,7 @@ GROUPS = {
                  screen-awake-check screen-awake-check:webkit""",
     "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check
                  responsive-layout-check:webkit search-viewport-check search-viewport-check:webkit
-                  mobile-controls-check imagery-divider-check imagery-divider-check:webkit""",
+                  mobile-controls-check mobile-controls-check:webkit imagery-divider-check imagery-divider-check:webkit""",
     "access": """accessibility-browser-check:phone accessibility-browser-check:landscape accessibility-browser-check""",
     "cameras": """wall-loading-check wall-loading-check:webkit
                   temporary-camera-check temporary-camera-check:webkit

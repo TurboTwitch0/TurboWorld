@@ -829,12 +829,15 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           },
           Cesium.ScreenSpaceEventType.LEFT_CLICK,
         );
+        let selectedIcon: AircraftMarker | undefined;
         function nearestTouchTarget(position: Cesium.Cartesian2) {
           let closest: Observation | undefined;
           let bestDistance = 22 * 22;
           occluder.cameraPosition = viewer.camera.positionWC;
           for (const marker of markers.current.values()) {
-            const { primitive, observation } = marker;
+            const { observation } = marker;
+            const primitive = selectedIcon?.primitive.show && selectedIcon.observation.id === observation.id
+              ? selectedIcon.primitive : marker.primitive;
             if (!primitive.show && !(marker.kind === "point" && marker.halo?.show)) continue;
             if (!occluder.isPointVisible(primitive.position)) continue;
             const point = project(primitive.position);
@@ -1353,26 +1356,54 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           const showSelectedIcon = mode === "orbit" ||
             (mode === "follow" && (!mesh?.ready || !mesh.show ||
               !Number.isFinite(selected?.sample?.heading)));
+          // Changing a billboard's texture hides it until the atlas upload
+          // finishes. Keep the ready silhouette in place until the ring can
+          // take over. Reuse one selection billboard across the entire scan.
+          if (showSelectedIcon && selected?.kind === "aircraft" &&
+              Number.isFinite(selected.sample?.heading) && aircraftCollection.current) {
+            selectedIcon ??= {
+              kind: "aircraft",
+              observation: selected.observation,
+              primitive: aircraftCollection.current.add({
+                show: false, width: 48, height: 48,
+                position: selected.primitive.position,
+                disableDepthTestDistance: selected.primitive.disableDepthTestDistance,
+                scaleByDistance: selected.primitive.scaleByDistance,
+              }),
+            };
+            selectedIcon.observation = selected.observation;
+            selectedIcon.sample = selected.sample;
+            const ring = selectedIcon.primitive;
+            ring.id = selectedId;
+            ring.position = selected.primitive.position;
+            if (setAircraftImage(selectedIcon, true, true, spriteSize.current)) changed = true;
+            if (updateMarkerAppearance(selectedIcon, true, mode, ring.ready)) changed = true;
+          } else if (selectedIcon?.primitive.show) {
+            selectedIcon.primitive.show = false;
+            changed = true;
+          }
           for (const [id, marker] of aircraftMarkers.current) {
             const active = id === selectedId;
             const visible = active || visibleAircraft.has(id);
             const nearbyModel = nearbyAircraft.current.get(id);
             if (!visible && !marker.primitive.show && !nearbyModel) continue;
             const sprite = visible && (!active || showSelectedIcon);
-            if (updateMarkerAppearance(marker, active, mode, sprite)) changed = true;
+            const ring = active && selectedIcon?.primitive.show ? selectedIcon.primitive : undefined;
+            if (updateMarkerAppearance(marker, active, mode, sprite && !ring)) changed = true;
             if (sprite && marker.sample) {
-              if (setAircraftImage(marker, active, Number.isFinite(marker.sample.heading), spriteSize.current)) changed = true;
+              if (setAircraftImage(marker, false, Number.isFinite(marker.sample.heading), spriteSize.current)) changed = true;
               const rotation = aircraftScreenRotation(marker.sample, marker.primitive.position, viewer.camera);
               if (Math.abs(marker.primitive.rotation - rotation) > 0.002) {
                 marker.primitive.rotation = rotation;
                 changed = true;
               }
+              if (ring) ring.rotation = marker.primitive.rotation;
             }
             if (nearbyModel) updateModel(nearbyModel, visible ? marker : undefined);
             const size =
               id === selectedId
                 ? showSelectedIcon
-                  ? 48
+                  ? Number.isFinite(marker.sample?.heading) ? 32 : 48
                   : 14
                 : nearbyModel
                   ? 12
@@ -1457,9 +1488,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             dataset.bufferHeight = String(viewer.scene.drawingBufferHeight);
             dataset.quality = latest.current.quality || "auto";
             dataset.nearbyModels = String(nearbyAircraft.current.size);
-            dataset.aircraftIcons = String(
-              aircraftCollection.current?.length || 0,
-            );
+            dataset.aircraftIcons = String(aircraftMarkers.current.size);
             dataset.tilesLoaded = String(viewer.scene.globe.tilesLoaded);
             dataset.aircraft = String(tracks.current.size);
             dataset.cameraMode = mode;
