@@ -185,6 +185,19 @@ def run():
     assert first_live >= earliest - .25, (first_live, earliest, playlists[-4:])
     print("PASS resumed first live picture", first_live, "window starts at", earliest, flush=True)
     check_moving_window(dialog, video, label)
+    # Simulate a browser returning the same statistics forever. Count the
+    # real pictures independently and make sure a decoder isn't restarted.
+    before, position = page.evaluate("[probe.frames,probe.time]")
+    video.evaluate("""v => {
+        const frozen = v.getVideoPlaybackQuality();
+        v.getVideoPlaybackQuality = () => frozen;
+    }""")
+    page.wait_for_timeout(8600)
+    after, latest = page.evaluate("[probe.frames,probe.time]")
+    assert after > before + 20 and latest > position + 3, (before, position, after, latest)
+    expect(label).to_have_text("Live HLS")
+    assert len(masters) == 2
+    print("PASS camera keeps moving with frozen statistics", after - before, "new frames", flush=True)
     by_button(dialog,"Close extensions").click()
     expect(video).to_have_count(0)
     assert not errors, errors

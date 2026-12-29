@@ -80,3 +80,45 @@ test("a lower counter alone cannot confirm live playback without compositor supp
   });
   assert.deepEqual(counts.slice().map(() => counter.read()), [71, undefined, undefined, 72]);
 });
+
+test("a stationary count with a moving clock requires fresh compositor evidence", () => {
+  let deliver, requests = 0;
+  const player = {
+    currentTime: 10,
+    getVideoPlaybackQuality: () => ({ totalVideoFrames: 64, droppedVideoFrames: 2 }),
+    requestVideoFrameCallback(fn) { deliver = fn; return ++requests; },
+  };
+  const counter = videoFrames(player);
+  assert.equal(counter.read(), 62);
+  player.currentTime += 1;
+  assert.equal(counter.read(), 62);
+  assert.equal(requests, 0);
+  player.currentTime += 0.5;
+  assert.equal(counter.read(), 0);
+  assert.equal(counter.method, "requestVideoFrameCallback");
+  player.currentTime += 5;
+  assert.equal(counter.read(), 0);
+  assert.equal(requests, 1);
+  deliver(1000, {presentedFrames: 94});
+  assert.equal(counter.read(), 94);
+  counter.dispose();
+});
+
+test("a paused or seeking video doesn't treat a time jump as a broken counter", () => {
+  const player = {
+    currentTime: 10,
+    getVideoPlaybackQuality: () => ({ totalVideoFrames: 0, droppedVideoFrames: 0 }),
+    requestVideoFrameCallback() { assert.fail("unnecessary callback"); },
+  };
+  const counter = videoFrames(player);
+  assert.equal(counter.read(), 0);
+  for (const state of ["paused", "seeking"]) {
+    player[state] = true;
+    player.currentTime += 20;
+    assert.equal(counter.read(), 0);
+    player[state] = false;
+    player.currentTime += 0.1;
+    assert.equal(counter.read(), 0);
+  }
+  counter.dispose();
+});

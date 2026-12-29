@@ -24,6 +24,7 @@ export function captureRateLimit(settings, cores, quality) {
 export function videoFrames(video) {
   let pending;
   let displayed = 0;
+  let lastChange;
   let presented = 0;
   let callbacks = false;
   let disposed = false;
@@ -43,7 +44,14 @@ export function videoFrames(video) {
             // change. A rebound from that lower count is not proof that a
             // new picture was presented. Ask the compositor from now on.
             const count = q.totalVideoFrames - q.droppedVideoFrames;
-            if (count >= displayed) {
+            // A backend can also return valid but frozen statistics while
+            // it decodes. Media time only tells us when to switch methods.
+            // The next frame must still come from the compositor.
+            const time = video.currentTime;
+            if (count !== displayed || lastChange === undefined || time < lastChange ||
+                video.paused || video.seeking) lastChange = time;
+            const stuck = time - lastChange >= 1.5 && typeof video.requestVideoFrameCallback === "function";
+            if (count >= displayed && !stuck) {
               displayed = count;
               return count;
             }
