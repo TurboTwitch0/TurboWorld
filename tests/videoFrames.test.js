@@ -50,3 +50,33 @@ test("missing, broken and inconsistent counters use one outstanding compositor c
   }
   assert.equal(videoFrames({}).read(), undefined);
 });
+
+test("a regressing decoder counter switches to independent presentation evidence", () => {
+  const counts = [33, 71, 10, 14];
+  let callback;
+  const counter = videoFrames({
+    getVideoPlaybackQuality: () => ({ totalVideoFrames: counts.shift(), droppedVideoFrames: 0 }),
+    requestVideoFrameCallback(fn) { callback = fn; return 1; },
+    cancelVideoFrameCallback() {},
+  });
+  assert.equal(counter.read(), 33);
+  assert.equal(counter.read(), 71);
+  assert.equal(counter.read(), 0);
+  assert.equal(counter.method, "requestVideoFrameCallback");
+  assert.equal(counter.read(), 0);
+  assert.deepEqual(counts, [14]);
+  callback(1000, { presentedFrames: 92 });
+  assert.equal(counter.read(), 92);
+  assert.equal(counter.read(), 92);
+  callback(2000, { presentedFrames: 99 });
+  assert.equal(counter.read(), 99);
+  counter.dispose();
+});
+
+test("a lower counter alone cannot confirm live playback without compositor support", () => {
+  const counts = [71, 10, 14, 72];
+  const counter = videoFrames({
+    getVideoPlaybackQuality: () => ({ totalVideoFrames: counts.shift(), droppedVideoFrames: 0 }),
+  });
+  assert.deepEqual(counts.slice().map(() => counter.read()), [71, undefined, undefined, 72]);
+});

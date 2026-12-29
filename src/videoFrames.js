@@ -23,6 +23,7 @@ export function captureRateLimit(settings, cores, quality) {
  */
 export function videoFrames(video) {
   let pending;
+  let displayed = 0;
   let presented = 0;
   let callbacks = false;
   let disposed = false;
@@ -37,8 +38,16 @@ export function videoFrames(video) {
           const q = video.getVideoPlaybackQuality?.();
           if (Number.isInteger(q?.totalVideoFrames) && q.totalVideoFrames >= 0 &&
               Number.isInteger(q.droppedVideoFrames) && q.droppedVideoFrames >= 0 &&
-              q.droppedVideoFrames <= q.totalVideoFrames)
-            return q.totalVideoFrames - q.droppedVideoFrames;
+              q.droppedVideoFrames <= q.totalVideoFrames) {
+            // Some WebKit decoders reset statistics during a rendition
+            // change. A rebound from that lower count is not proof that a
+            // new picture was presented. Ask the compositor from now on.
+            const count = q.totalVideoFrames - q.droppedVideoFrames;
+            if (count >= displayed) {
+              displayed = count;
+              return count;
+            }
+          }
         } catch {
           // Some media backends expose the method but do not implement it.
         }
