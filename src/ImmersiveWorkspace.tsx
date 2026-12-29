@@ -86,6 +86,7 @@ import DirectorDurationInput from "./DirectorDurationInput";
 import { observedFlightSegments } from "./observedFlightTrail.js";
 import { sharedCameraUrl, sharedGlobeViewUrl } from "./sharedGlobeView.js";
 import { hasCameraPlayer, isContinuousWebcam } from "./cameras";
+import { useOptionalModule } from "./WorkspaceLoader";
 import type { BasemapStatus } from "./globeBasemap";
 import type { ArchiveStatus } from "./globeArchive";
 import {
@@ -96,6 +97,8 @@ import "./immersive-workspace.css";
 import "./immersive-local-weather.css";
 
 import PlayerLoader from "./PlayerLoader";
+const loadCameraDirectory = () => import("./featuredCameras");
+
 type Panel =
   | "flights"
   | "imagery"
@@ -146,7 +149,7 @@ export default function ImmersiveWorkspace({
   station,
   onStationLayerChange,
   onRefreshStation,
-  cameras,
+  cameras: regionalCameras,
   cameraCatalogs,
   onLoadCameraCatalogs,
   onCameraLayerChange,
@@ -303,6 +306,10 @@ export default function ImmersiveWorkspace({
   const [camera, setCamera] = useState<CameraSource>();
   const [cameraRecording, setCameraRecording] = useState(false);
   const [cameraPanelVisited, setCameraPanelVisited] = useState(false);
+  const directory = useOptionalModule(loadCameraDirectory,
+    cameraPanelVisited || !!sharedCameraId || entryItem?.kind === "cameras", "directory");
+  const cameras = useMemo(() => directory.module?.cameraDirectory(regionalCameras) ?? regionalCameras,
+    [directory.module, regionalCameras]);
   const [sharedCameraMissing, setSharedCameraMissing] = useState(false);
   const handledCameraLink = useRef(false);
   const requestedCameraLinkCatalogs = useRef(false);
@@ -435,20 +442,27 @@ export default function ImmersiveWorkspace({
       chooseCamera(pendingSharedCamera);
       return;
     }
+    // A local camera link should not depend on either road operator.
+    // A failed download is not evidence that the camera was removed.
+    if (!directory.module && !directory.failed) return;
     if (!cameraCatalogsResolved && !requestedCameraLinkCatalogs.current) {
       requestedCameraLinkCatalogs.current = true;
       loadCameraCatalogs();
       return;
     }
     if (cameraCatalogLoading || !cameraCatalogsResolved) return;
-    handledCameraLink.current = true;
-    setSharedCameraMissing(true);
+    if (directory.module) {
+      handledCameraLink.current = true;
+      setSharedCameraMissing(true);
+    }
     setPanel("cameras");
     setPanelOpen(true);
     setCameraPanelVisited(true);
   }, [
     sharedCameraId,
     pendingSharedCamera,
+    directory.module,
+    directory.failed,
     ready,
     cameraCatalogLoading,
     cameraCatalogsResolved,
@@ -813,6 +827,8 @@ export default function ImmersiveWorkspace({
   }
   function chooseCamera(item: CameraSource) {
     if (cameraRecording || recordingGlobe) return;
+    handledCameraLink.current = true;
+    setSharedCameraMissing(false);
     setShareLink("");
     setCameraRecording(false);
     setCamera(item);
@@ -1655,12 +1671,20 @@ export default function ImmersiveWorkspace({
               for another view.
             </p>
           )}
+          {!directory.module && directory.failed && (
+            <div className="cinema-notice cinema-search-retry" role="status">
+              <span>{!directory.online ? "Offline. Waiting for the camera directory."
+                : directory.retried ? "Camera directory unavailable. Save your work and reload to retry."
+                : "Built-in camera directory unavailable."}</span>
+              <button type="button" disabled={!directory.online} onClick={directory.retry}>Retry directory</button>
+            </div>
+          )}
           <ImmersiveCameraPanel
             cameras={cameras}
             watchIds={watchIds}
             onToggleSaved={onToggleSaved}
             selectedId={camera?.id}
-            catalogPending={cameraCatalogLoading}
+            catalogPending={cameraCatalogLoading || (!directory.module && !directory.failed)}
             onSelect={chooseCamera}
             onVisibleCameras={setVisibleCameras}
             getNearbyCenter={() => globe.current?.getMapCenter()}

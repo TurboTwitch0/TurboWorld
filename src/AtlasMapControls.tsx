@@ -1,35 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   Compass, Expand, LocateFixed, Minimize2, Minus, MoreHorizontal, Plus, Ruler, Target, X,
 } from "lucide-react";
 import type { MapHandle } from "./WorldMap";
-
-/** Keep overlays, dialogs and drawers in the same document as the fullscreen
- * map. Browsers without element fullscreen still get the full viewport. */
-export function useAtlasFullscreen() {
-  const [active, setActive] = useState(false);
-  const exit = useCallback(() => {
-    setActive(false);
-    if (document.fullscreenElement === document.documentElement)
-      void document.exitFullscreen().catch(() => setActive(true));
-  }, []);
-  useEffect(() => {
-    function changed() {
-      if (!document.fullscreenElement) setActive(false);
-    }
-    document.addEventListener("fullscreenchange", changed);
-    return () => document.removeEventListener("fullscreenchange", changed);
-  }, []);
-  function toggle() {
-    if (active) return exit();
-    setActive(true);
-    if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
-      // A denied browser request leaves an intentional in-page expanded view.
-      void document.documentElement.requestFullscreen().catch(() => setActive(true));
-    }
-  }
-  return { active, toggle, exit };
-}
 
 type Props = {
   map: RefObject<MapHandle | null>;

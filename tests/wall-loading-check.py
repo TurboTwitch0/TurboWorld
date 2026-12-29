@@ -78,6 +78,52 @@ def run():
     print("PASS all saved tiles return without starting any YouTube embeds or HLS engine")
 
 
+def camera_directory():
+    view = new_page(browser, 390, 844, "3d", errors)
+    assets = []
+    def inspect_directory(request):
+        path = urlsplit(request.url).path
+        if path.startswith("/assets/featuredCameras-") and path.endswith(".js"):
+            assets.append(path)
+    view.on("request", inspect_directory)
+    block = "**/assets/featuredCameras-*.js"
+    view.route(block, lambda route: route.fulfill(status=503, body="Directory unavailable"))
+    try:
+        view.goto(BASE, wait_until="domcontentloaded")
+        wait_for_globe(view, timeout=90000)
+        assert not assets, assets
+        canvas = view.locator(".cesium-widget canvas").first.element_handle()
+        by_button(view, "Cameras").tap()
+        retry = by_button(view, "Retry directory")
+        expect(retry).to_be_visible(timeout=25000)
+        assert assets
+        expect(view.locator(".workspace-recovery")).to_have_count(0)
+        retry.tap()
+        expect(view.get_by_text("Camera directory unavailable. Save your work", exact=False)).to_be_visible()
+        assert canvas.evaluate("canvas => canvas.isConnected")
+        view.screenshot(path=out/"directory-outage.png", scale="css")
+        # Don't tell visitors a valid shared camera is missing just because
+        # the directory could not be fetched.
+        link = BASE + "/?camera=live-wlng-studio"
+        view.goto(link, wait_until="domcontentloaded")
+        expect(retry).to_be_visible(timeout=90000)
+        expect(view.get_by_text("in the available listings", exact=False)).to_have_count(0)
+        expect(view.locator(".workspace-recovery")).to_have_count(0)
+        view.unroute(block)
+        view.reload(wait_until="domcontentloaded")
+        panel = view.get_by_role("complementary", name="Geolocated live camera")
+        expect(panel).to_contain_text("WLNG", timeout=90000)
+        expect(panel.locator("video")).to_have_count(1, timeout=30000)
+        expect(retry).to_have_count(0)
+        assert not errors, errors
+        print("PASS camera directory loads on demand, keeps the globe during outages and restores shared links")
+    except Exception:
+        view.screenshot(path=out/"directory-failure.png", scale="css")
+        raise
+    finally:
+        view.close()
+
+
 def one_player(mode):
     view = new_page(browser, 390, 844, mode, errors)
     block = "**/assets/CameraPlayer-*.js"
@@ -132,6 +178,7 @@ with sync_playwright() as pw:
     page = new_page(browser, 390, 844, "atlas", errors)
     try:
         run()
+        camera_directory()
         for mode in ("atlas", "3d"):
             one_player(mode)
     except Exception:

@@ -5,7 +5,7 @@ import { followContinuity } from "./automaticFlightScan.js";
 import { useSearchViewport } from "./useSearchViewport";
 import { useObservationHistory } from "./useObservationHistory";
 import { aircraftInScan } from "./observationHistory.js";
-import AtlasMapControls, { useAtlasFullscreen } from "./AtlasMapControls";
+import { useAtlasFullscreen } from "./useAtlasFullscreen";
 import { atlasFocusOffset } from "./atlasLayout";
 import { useFlightRoute } from "./useFlightRoute";
 import type { FlightRoute } from "./flightRoutes.js";
@@ -75,14 +75,10 @@ import { createId } from "./id";
 import type { MapHandle } from "./WorldMap";
 import { exploreItems, matchesFlightFilter } from "./explorer.js";
 import { useLiveFeeds } from "./useLiveFeeds";
-import { UtcClock, MotionReadout, NearestFlight, type MotionStatus } from "./LiveIndicators";
+import type { MotionStatus } from "./LiveIndicators";
 import { loadCesium } from "./loadCesium";
 import { OpeningTools, useAtlasTools, useOptionalModule, WorkspaceRecovery, WorkspaceBoundary } from "./WorkspaceLoader";
-import { featuredCameras, featuredStreams } from "./featuredCameras";
-import LiveFlightPanel, {
-  freshMovingFlights,
-  type FlightArea,
-} from "./LiveFlightPanel";
+import type { FlightArea } from "./LiveFlightPanel";
 import { localReportUrl, useReport } from "./useReport";
 import { readSharedCameraId, readSharedGlobeView } from "./sharedGlobeView.js";
 import { globeOverAtlas, type AtlasView } from "./mapViewHandoff.js";
@@ -102,12 +98,6 @@ const ImmersiveWorkspace = lazy(() => {
   return workspace;
 });
 const WorldMap = lazy(() => import("./WorldMap"));
-import {
-  layerGroups,
-  layers,
-  staticObservations,
-  starterCameras,
-} from "./catalog";
 import {
   answerQuestion,
   evaluateAlerts,
@@ -183,9 +173,6 @@ const iconByKind: Record<string, typeof Activity> = {
   radar: CloudSun,
   broadcasts: Radio,
 };
-const colorByKind: Record<string, string> = Object.fromEntries(
-  layers.map((l) => [l.id, l.color]),
-);
 function SignalIcon({ kind, size = 17 }: { kind: string; size?: number }) {
   const Icon = iconByKind[kind] || MapPin;
   return <Icon size={size} />;
@@ -575,18 +562,18 @@ export default function App() {
       c.abort();
     };
   }, [immersive, catalogMeta]);
-  const cameras = useMemo(
+  const regionalCameras = useMemo(
     () =>
       [
-        ...featuredCameras,
         ...(feeds.cameraLondon?.items || []),
         ...(feeds.cameraCalifornia?.items || []),
         ...cameraExtras,
-        ...starterCameras,
       ] as Camera[],
     [cameraExtras, feeds.cameraLondon, feeds.cameraCalifornia],
   );
-  const wallSources = useMemo(() => [...featuredStreams,...cameras], [cameras]);
+  const cameras = useMemo(() => board ? board.cameraDirectory(regionalCameras) : regionalCameras,
+    [board, regionalCameras]);
+  const wallSources = useMemo(() => board ? [...board.featuredStreams, ...cameras] : cameras, [board, cameras]);
   const liveCameras = useMemo(
     () => cameras.filter(isVerifiedLiveCamera),
     [cameras],
@@ -614,17 +601,17 @@ export default function App() {
         ["cameraLondon", "cameraCalifornia", "news", "quotes"].includes(key) ? [] :
           feed.items.filter(item => !["cameras", "news", "quotes", "search"].includes(item.kind))),
       ...(forecast ? [forecast] : []),
-      ...staticObservations,
+      ...board.staticObservations,
       ...(conflict.data?.items || []),
       ...(cables.data?.items || []),
       ...board.countryObservations,
-      ...featuredStreams,
+      ...board.featuredStreams,
       ...cameras,
       ...imported,
       ...Object.values(watchRecords).filter(
         (o) =>
           ["places", "airports"].includes(o.kind) &&
-          !staticObservations.some((r) => r.id === o.id),
+          !board.staticObservations.some((r) => r.id === o.id),
       ),
     ],
     [immersive, board, feeds, cameras, imported, watchRecords, forecast, cables.data, conflict.data],
@@ -1283,9 +1270,9 @@ export default function App() {
   const { items:searchMatches, online:remotePlaces, catalog:references, loading:searchingPlaces, message:searchMessage } =
     usePlaceSearch(search,!immersive && searchOpen,"atlas",matchingObservations);
   const prioritizedFlights = useMemo(() => {
-    if (immersive || rightTab !== "flights") return [];
+    if (immersive || !board || rightTab !== "flights") return [];
     const all = currentFlightFeed?.items || [];
-    const fresh = new Set(freshMovingFlights(all));
+    const fresh = new Set(board.freshMovingFlights(all));
     // One distance per record, not two trigonometric calculations per
     // comparison. Preserve the existing priority and stable ordering.
     return all.map(item => ({
@@ -1294,7 +1281,7 @@ export default function App() {
       distance: haversineKm(item.lat,item.lon,flightCenter.lat,flightCenter.lon),
     })).sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.distance - b.distance)
       .map(row => row.item);
-  }, [immersive, rightTab, currentFlightFeed, flightCenter.lat, flightCenter.lon]);
+  }, [immersive, board, rightTab, currentFlightFeed, flightCenter.lat, flightCenter.lon]);
   const cameraCandidates = useMemo(
     () => immersive ? [] :
       cameras.filter(
@@ -1399,7 +1386,7 @@ export default function App() {
           station={feeds.iss}
           onStationLayerChange={setGlobeStation}
           onRefreshStation={() => refreshSources(["iss"])}
-          cameras={cameras}
+          cameras={regionalCameras}
           onLoadCameraCatalogs={loadCameraCatalogs}
           onCameraLayerChange={setGlobeCameras}
           cameraCatalogs={[feeds.cameraLondon, feeds.cameraCalifornia]}
@@ -1433,7 +1420,8 @@ export default function App() {
     ? <WorkspaceRecovery view="Atlas" switchView={() => openGlobe()} />
     : <div className="map-renderer-loading" role="status">Opening Atlas…</div>;
   const { AnalystDesk, DetailCard, HistoryCard, SourceDetailCard, ExplorerControls, CameraNavigator,
-    AlertPanel, countryObservations } = board;
+    AlertPanel, countryObservations, AtlasMapControls, UtcClock, MotionReadout, NearestFlight,
+    LiveFlightPanel, layerGroups, colorByKind, featuredStreams } = board;
   const notice = toast && (
     <div className="toast" role="status">
       <Info size={16} aria-hidden="true" />

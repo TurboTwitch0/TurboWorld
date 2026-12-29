@@ -20,10 +20,8 @@ import { exploreItems, matchesFlightFilter } from "./explorer.js";
 import { useAircraftLookup } from "./useAircraftLookup";
 import { currentLookupReport } from "./aircraftLookup.js";
 import FlightSourceStatus from "./FlightSourceStatus";
-import {
-  flightRegions,
-  type FlightArea,
-} from "./LiveFlightPanel";
+import { flightRegions } from "./flightRegions";
+import type { FlightArea } from "./LiveFlightPanel";
 import type { FeedResult, Observation } from "./types";
 import { haversineKm } from "./workspace.js";
 import "./immersive-flight-panel.css";

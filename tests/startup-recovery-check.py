@@ -77,7 +77,8 @@ def engine_recovery():
         wait_for_globe(page,120000)
         assert paths.count("/cesium/Cesium.js")==failed+1
         assert not any(all(part in path for part in ("/assets/",word)) for path in paths
-                       for word in ("WorldMap-","hls-","atlasTools-","deckFlightTrails-")),paths
+                       for word in ("WorldMap-","hls-","atlasTools-","deckFlightTrails-",
+                                    "featuredCameras-","catalog-","CameraPlayer-")),paths
         assert "/catalog-metadata.json" not in paths
         by_button(page,"Atlas & tools").click()
         atlas_ready(page)

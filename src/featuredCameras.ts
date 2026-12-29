@@ -1,8 +1,13 @@
 import type { Camera } from "./types";
+import { starterCameras } from "./catalog";
 import { verifiedOutdoorCameras } from "./verifiedOutdoorCameras";
 import { geonetCameras } from "./geonetCameras";
 import { hallasanCameras, polarCameras, hawaiiCameras, roadWeatherCameras } from "./observationCameras";
 import { providerCameras } from "./providerCameras";
+
+export function cameraDirectory(regional: Camera[]): Camera[] {
+  return [...featuredCameras, ...regional, ...starterCameras];
+}
 
 type YouTubeLiveCamera = {
   id: string;

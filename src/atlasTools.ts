@@ -8,6 +8,15 @@ export { default as CameraNavigator } from "./CameraNavigator";
 export { default as AnalystDesk } from "./AnalystDesk";
 export { default as AlertPanel } from "./AlertPanel";
 export { countryObservations } from "./countries";
+export { default as AtlasMapControls } from "./AtlasMapControls";
+export { UtcClock, MotionReadout, NearestFlight } from "./LiveIndicators";
+export { default as LiveFlightPanel, freshMovingFlights } from "./LiveFlightPanel";
+export { cameraDirectory, featuredStreams } from "./featuredCameras";
+export { layerGroups, staticObservations } from "./catalog";
+import { layers } from "./catalog";
+export const colorByKind: Record<string, string> = Object.fromEntries(
+  layers.map(layer => [layer.id, layer.color]),
+);
 
 // Apply layout rules after each tool's own default styles.
 import "./readability.css";
