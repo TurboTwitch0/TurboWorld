@@ -1295,6 +1295,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     let hoverReportTimer: ReturnType<typeof setTimeout> | undefined;
     let hoverPoint: maplibregl.Point | null = null;
     let awaitingHover = false;
+    let hoverAfterPaint = false;
     let lastHoverAt = 0;
     let styleVersion = 0;
     function setCountryHover(id: string | number | null) {
@@ -1961,18 +1962,22 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         latest.current.onCountry(String(country.properties.id));
       else latest.current.onLocation(e.lngLat.lat, e.lngLat.lng);
     });
+    function scheduleHover() {
+      if (hoverTimer) return;
+      const wait = Math.max(0, 60 - (performance.now() - lastHoverAt));
+      hoverTimer = setTimeout(updateHover, wait);
+    }
     m.on("mousemove", (e) => {
       clearTimeout(hoverReportTimer);
       hoverPoint = e.point;
       awaitingHover = true;
-      if (hoverTimer) return;
-      const wait = Math.max(0, 60 - (performance.now() - lastHoverAt));
-      hoverTimer = setTimeout(updateHover, wait);
+      scheduleHover();
     });
     m.on("mouseout", () => {
       clearTimeout(hoverReportTimer);
       hoverPoint = null;
       awaitingHover = false;
+      hoverAfterPaint = false;
       if (hoverTimer) {
         clearTimeout(hoverTimer);
         hoverTimer = null;
@@ -2092,6 +2097,16 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     }
     m.on("render", () => {
       diagnostics.current.renderCount++;
+      // The first worker reply can be an empty neighbouring tile. Coalesce
+      // replies per paint and keep checking until the aircraft layer has
+      // settled or the pointer has already found its target.
+      if (hoverAfterPaint && !m.isMoving()) {
+        hoverAfterPaint = false;
+        if (awaitingHover && hoverPoint && !document.hidden && m.getSource("aircraft")) {
+          if (m.isSourceLoaded("aircraft")) awaitingHover = false;
+          scheduleHover();
+        }
+      }
       // A WebKit compositor can keep showing the old viewport (or miss
       // the held symbol) even after the projection and hit test changed.
       // A repaint in the resize itself is coalesced with that first draw.
@@ -2116,13 +2131,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     m.on("sourcedata", (e) => {
       if (e.sourceId === "labels" && e.isSourceLoaded) restoreLabels();
       if (e.sourceId === "selected" && e.tile && e.isSourceLoaded) markNewLayout();
-      // A pointer can arrive after moveend but before the symbol worker
-      // supplies the destination tile. Recheck once, after its first paint.
-      if (e.sourceId === "aircraft" && e.tile && awaitingHover && hoverPoint &&
-          !hoverTimer && !m.isMoving() && !document.hidden) {
-        awaitingHover = false;
-        hoverTimer = setTimeout(updateHover, 60);
-      }
+      if (e.sourceId === "aircraft" && e.tile && awaitingHover && hoverPoint)
+        hoverAfterPaint = true;
       if (e.sourceId === "base" || e.sourceId === "labels" || e.sourceId === "weather-radar") {
         if (e.tile) tiles.finished(e.tile);
         return;

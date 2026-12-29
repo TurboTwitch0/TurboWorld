@@ -22,7 +22,8 @@ GROUPS = {
                  unified-site-check live-camera-smoke live-flight-ui-check safari-flight-check
                  globe-texture-reuse-check globe-imagery-recovery-check safari-hosted-fallback-check""",
     "atlas": """atlas-tiles-check atlas-tiles-check:webkit atlas-label-zoom-check:webkit
-                flight-navigation-check flight-navigation-check:webkit route-refresh-check route-refresh-check:webkit
+                flight-navigation-check flight-navigation-check:webkit flight-hover-check flight-hover-check:webkit
+                route-refresh-check route-refresh-check:webkit
                 nearest-flight-check nearest-flight-check:webkit
                 flight-state-check flight-state-check:webkit scan-continuity-check scan-continuity-check:webkit
                 recover-aircraft-check recover-aircraft-check:webkit
