@@ -183,7 +183,25 @@ export function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onR
     wasInStage.current = inStage;
   }, [inStage]);
   const visible = inStage ? cameras : cameras.slice(start, start + pageSize);
+  const roadIndex = withRoads ? cameras.findIndex(isPreviewRoad) : -1;
   const live = visible.filter(camera => statuses[camera.id] === "live").length;
+  function focusTile(index: number) {
+    requestAnimationFrame(() => {
+      const tile = grid.current?.children.item(index);
+      if (tile instanceof HTMLElement) tile.focus();
+    });
+  }
+  function changeRegion(checked: boolean) {
+    if (recording) return;
+    const next = checked ? directCameras(catalogue) : initial;
+    setWithRoads(checked);
+    setCameras(next);
+    setUsed(next);
+    // Keep evidence only from players that stay mounted.
+    setStatuses(previous => Object.fromEntries(visible
+      .filter((item, i) => next[start + i]?.id === item.id && previous[item.id])
+      .map(item => [item.id, previous[item.id]])));
+  }
   return (
     <section className="tw-direct-preview" aria-label="Direct camera preview">
       <div className="tw-wall-toolbar">
@@ -204,22 +222,22 @@ export function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onR
       <p>Your saved wall stays unchanged.
         {pageSize > 1 && cameras.length > pageSize && " Opening all feeds uses more data and may slow your device."}</p>
       {!inStage && (withRoads || catalogue.some(isPreviewRoad)) && (
-        <label className="tw-direct-region">
-          <input type="checkbox" checked={withRoads} disabled={recording}
-            onChange={event => {
-              if (recording) return;
-              const checked = event.target.checked;
-              const next = checked ? directCameras(catalogue) : initial;
-              setWithRoads(checked);
-              setCameras(next);
-              setUsed(next);
-              // Keep evidence only from players that stay mounted.
-              setStatuses(previous => Object.fromEntries(visible
-                .filter((item, i) => next[start + i]?.id === item.id && previous[item.id])
-                .map(item => [item.id, previous[item.id]])));
-            }}/>
-          Include California traffic cameras
-        </label>
+        <div className="tw-direct-options">
+          <label className="tw-direct-region">
+            <input type="checkbox" checked={withRoads} disabled={recording}
+              onChange={event => changeRegion(event.target.checked)} />
+            Include California traffic cameras
+          </label>
+          {roadIndex >= 0 && !visible.some(isPreviewRoad) && (
+            <button type="button" className="tw-ext-secondary" disabled={recording} onClick={() => {
+              const slot = roadIndex % pageSize;
+              setStart(roadIndex - slot);
+              focusTile(slot);
+            }}>
+              Go to camera {roadIndex + 1} <ChevronRight size={16} />
+            </button>
+          )}
+        </div>
       )}
       <div className="tw-direct-pages">
         <button className="tw-ext-secondary" aria-label="Previous cameras"
@@ -245,10 +263,7 @@ export function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onR
                 if (recording) return;
                 setUsed(previous => [...previous, next]);
                 setCameras(previous => previous.map(item => item.id === camera.id ? next : item));
-                requestAnimationFrame(() => {
-                  const tile = grid.current?.children.item(index);
-                  if (tile instanceof HTMLElement) tile.focus();
-                });
+                focusTile(index);
               }} />
           </CameraTile>
         ))}

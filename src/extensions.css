@@ -577,8 +577,15 @@
   line-height: 1.5;
   margin-bottom: 0;
 }
+.tw-direct-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
 .tw-direct-preview .tw-direct-region {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 9px;
   min-height: 44px;

@@ -164,7 +164,7 @@ def main():
     unknown = set(choices).difference(GROUPS, {"all"})
     if unknown:
         parser.error("Unknown group " + ", ".join(sorted(unknown)))
-    if args.camera_set == "alternatives" and "direct" in choices:
+    if args.camera_set == "alternatives" and ("direct" in choices or "wall" not in choices):
         parser.error("Use --camera-set alternatives with wall only")
     if "all" in choices:
         choices = [key for key in GROUPS if key not in ("youtube", "direct", "wall") or key in choices]

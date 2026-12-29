@@ -67,13 +67,14 @@ def check():
             if r.status >= 400 else None)
     page.goto(BASE, wait_until="domcontentloaded")
     dialog = extension(page, "Camera wall")
-    by_button(dialog, "Choose cameras").click()
-    expect(dialog.locator(".tw-wall-picker option[value=california]")).to_have_count(1, timeout=45000)
+    if camera_set != "built-in":
+        by_button(dialog, "Choose cameras").click()
+        expect(dialog.locator(".tw-wall-picker option[value=california]")).to_have_count(1, timeout=45000)
     by_button(dialog, "Try direct cameras").click()
     expect(preview.locator(".tw-camera-player")).to_have_count(2)
     region = preview.get_by_role("checkbox", name="Include California traffic cameras", exact=True)
-    expect(region).not_to_be_checked()
     if camera_set != "built-in":
+        expect(region).not_to_be_checked()
         region.check()
     by_button(preview, "Open all 16 feeds").click()
     expect(preview.locator(".tw-camera-player")).to_have_count(16)

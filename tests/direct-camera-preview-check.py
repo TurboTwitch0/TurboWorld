@@ -55,16 +55,17 @@ def check():
     expect(dialog.locator("iframe")).to_have_count(0)
     before = wall_settings()
     assert json.loads(before[0]) == ids and json.loads(before[1]) == "hero"
-    by_button(dialog, "Choose cameras").click()
-    expect(dialog.locator(".tw-wall-picker option[value=california]")).to_have_count(1, timeout=45000)
-    by_button(dialog, "Hide chooser").click()
+    if camera_set == "caltrans":
+        by_button(dialog, "Choose cameras").click()
+        expect(dialog.locator(".tw-wall-picker option[value=california]")).to_have_count(1, timeout=45000)
+        by_button(dialog, "Hide chooser").click()
     page.screenshot(path=out/"saved-wall.png")
     by_button(dialog, "Try direct cameras").click()
     expect(preview).to_be_visible()
     expect(by_button(preview, "Back to my wall")).to_be_focused()
     region = preview.get_by_role("checkbox", name="Include California traffic cameras", exact=True)
-    expect(region).not_to_be_checked()
     if camera_set == "caltrans":
+        expect(region).not_to_be_checked()
         region.check()
     seen = set()
     verified = set()
@@ -147,6 +148,10 @@ def check():
                 expect(stop).to_be_visible(timeout=10000)
                 for button in ("Back to my wall", "Previous cameras", "Next cameras"):
                     expect(by_button(preview, button)).to_be_disabled()
+                if region.count():
+                    expect(region).to_be_disabled()
+                    if camera_set == "caltrans":
+                        expect(by_button(preview, "Go to camera 14")).to_be_disabled()
                 page.keyboard.press("Escape")
                 expect(dialog.get_by_role("alert")).to_contain_text("Stop and download")
                 page.wait_for_timeout(2400)

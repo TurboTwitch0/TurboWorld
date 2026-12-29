@@ -111,7 +111,13 @@ with sync_playwright() as p:
         expect(region).not_to_be_checked()
         expect(region).to_be_enabled()
         assert region.locator("..").bounding_box()["height"] >= 44
+        assert region.locator("..").evaluate("el => getComputedStyle(el).flexDirection") == "row"
         region.check()
+        jump = by_button(preview, "Go to camera 14")
+        expect(jump).to_be_visible()
+        assert jump.bounding_box()["height"] >= 44
+        assert preview.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        page.screenshot(path=out/"choose-california.png")
         for _ in range(16):
             if player.get_attribute("data-camera-id") == "caltrans-3-1":
                 break
@@ -167,6 +173,14 @@ with sync_playwright() as p:
         region.uncheck()
         expect(player).to_have_attribute("data-camera-id", "iowa-ictv17")
         expect(next_page).to_be_disabled()
+        expect(jump).to_have_count(0)
+        region.check()
+        jump.focus()
+        page.keyboard.press("Enter")
+        expect(preview.get_by_role("article", name="Test junction")).to_be_focused()
+        expect(preview.locator(".tw-direct-pages")).to_contain_text("14 of 16")
+        expect(player).to_have_attribute("data-camera-id", "caltrans-3-1")
+        expect(jump).to_have_count(0)
         print("PASS explicit different operator, unused until chosen, independent of other pages", engine)
         by_button(preview, "Back to my wall").click()
         expect(by_button(dialog, "Try direct cameras")).to_be_focused()
@@ -174,6 +188,26 @@ with sync_playwright() as p:
         assert before == saved()
         assert not errors, errors
         print("PASS explicit replacement, identity, focus, page history and unchanged saved wall", engine)
+        # On desktop the first road camera is the right tile in a pair.
+        # Taking the shortcut must not briefly load the intervening pages.
+        page.set_viewport_size({"width": 1280, "height": 860})
+        playlists.clear()
+        iowa.clear()
+        by_button(dialog, "Try direct cameras").click()
+        expect(player).to_have_count(2)
+        expect(region).not_to_be_checked()
+        region.check()
+        assert not playlists and not iowa
+        jump.click()
+        expect(preview.locator(".tw-direct-pages")).to_contain_text("13–14 of 16")
+        expect(player.nth(1)).to_have_attribute("data-camera-id", "caltrans-3-1")
+        expect(preview.get_by_role("article", name="Test junction")).to_be_focused()
+        expect(player.nth(1).get_by_role("status")).to_have_text("Snapshot", timeout=35000)
+        assert playlists and all("/test_1.stream/" in path for path in playlists), playlists
+        page.screenshot(path=out/"paired-jump.png")
+        by_button(preview, "Back to my wall").click()
+        assert before == saved() and not errors, errors
+        print("PASS desktop shortcut loads the requested pair and focuses its road camera", engine)
         page.close()
         page = new_page(browser, 390, 844, "atlas", errors)
         page.route("**/*", intercept)
