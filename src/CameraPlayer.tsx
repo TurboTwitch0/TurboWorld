@@ -974,11 +974,13 @@ function DirectCameraPlayer({
           for (const number of failed) {
             if (number < details.startSN || number > details.endSN) failed.delete(number);
           }
-          if (!clips.length || (!short && !failed.size)) return;
+          if (!clips.length) return;
           // HLS.js already computed its initial load position before this
           // event. Set that position once, using the actual segment times.
           const target = short ? 1 : Math.max(0, clips.length - 3);
-          const next = clips.filter(frag => typeof frag.sn === "number" && !failed.has(frag.sn))
+          const newer = current?.afterReplay(details, target, failed);
+          if (!newer && !short && !failed.size) return;
+          const next = newer ?? clips.filter(frag => typeof frag.sn === "number" && !frag.gap && !failed.has(frag.sn))
             .sort((a,b) => Math.abs(a.start - clips[target].start) - Math.abs(b.start - clips[target].start))[0];
           if (next) hls.startLoad(next.start + Math.min(0.1, next.duration / 2));
         });

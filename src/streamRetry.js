@@ -4,6 +4,12 @@ import { retryDelayMs } from "./feed-state.js";
 // reopening tiles. No camera address or permission is written to storage.
 const deadlines = new Map();
 
+/** @param {{sn:number|string, cc:number, programDateTime?:number|null}} fragment */
+function segmentKey({ sn, cc, programDateTime }) {
+  if (typeof sn === "number")
+    return Number.isFinite(programDateTime) ? String(programDateTime) : `${cc}/${sn}`;
+}
+
 // Remember only fragment numbers or program times. An HLS reconnect can
 // play the same few seconds again while a frozen playlist still says live.
 // Keep the comparison per player and avoid holding URLs, keys or buffers.
@@ -15,9 +21,26 @@ export function recentSegments() {
       let key;
       return {
         /** @param {{sn:number|string, cc:number, programDateTime?:number|null}} fragment */
-        select({ sn, cc, programDateTime }) {
-          if (typeof sn === "number")
-            key = Number.isFinite(programDateTime) ? String(programDateTime) : `${cc}/${sn}`;
+        select(fragment) {
+          key = segmentKey(fragment) ?? key;
+        },
+        // On a quick reconnect, the default HLS start can still be a
+        // segment we just watched. Advance only within an overlapping
+        // window and honour an operator's start position or hold-back.
+        /** @param {import("hls.js").LevelDetails} details
+         *  @param {number} start @param {Set<number>} failed */
+        afterReplay(details, start, failed) {
+          if (!previous.size || !details.live || details.partTarget || details.holdBack ||
+              details.startTimeOffset != null) return;
+          const clips = details.fragments;
+          let last = clips.length - 1;
+          while (last >= start && !previous.has(segmentKey(clips[last]))) last--;
+          if (last < start) return;
+          for (let index = last + 1; index < clips.length; index++) {
+            const clip = clips[index];
+            if (!clip.gap && typeof clip.sn === "number" && !failed.has(clip.sn) &&
+                Number.isFinite(clip.start) && clip.duration > 0) return clip;
+          }
         },
         // Called only after actual frame and media clock progression.
         progressed() {

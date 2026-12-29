@@ -56,6 +56,40 @@ test("a reconnect cannot turn repeated HLS segments into new live footage", () =
   assert.equal(restart.progressed(), true);
 });
 
+test("quick reconnect skips played segments, gaps and failed starts without declaring playback", () => {
+  const session = recentSegments();
+  const playing = session.begin();
+  const fragments = Array.from({ length: 6 }, (_, i) => ({ sn: 100 + i, cc: 1, start: i*4, duration: 4 }));
+  const window = { live: true, fragments };
+  const failed = new Set();
+  assert.equal(playing.afterReplay(window, 3, failed), undefined);
+  playing.select(fragments[3]);
+  assert.equal(playing.progressed(), true);
+  const resumed = session.begin();
+  assert.equal(resumed.afterReplay(window, 3, failed), fragments[4]);
+  assert.equal(resumed.afterReplay(window, 4, failed), undefined);
+  assert.equal(resumed.progressed(), false);
+  fragments[4].gap = true;
+  assert.equal(resumed.afterReplay(window, 3, failed), fragments[5]);
+  failed.add(105);
+  assert.equal(resumed.afterReplay(window, 3, failed), undefined);
+  resumed.select(fragments[3]);
+  assert.equal(resumed.progressed(), false);
+});
+
+test("reconnect respects program time, explicit offsets and operator latency", () => {
+  const session = recentSegments();
+  const playing = session.begin();
+  playing.select({sn:88, cc:0, programDateTime:now});
+  assert.equal(playing.progressed(), true);
+  const check = session.begin();
+  const fragments = [0,1,2].map(i => ({sn:i, cc:2, start:i*3, duration:3, programDateTime:now+i*3000}));
+  const window = {live:true, fragments};
+  assert.equal(check.afterReplay(window, 0, new Set()), fragments[1]);
+  for (const rule of [{live:false},{holdBack:3},{partTarget:.4},{startTimeOffset:0},{startTimeOffset:-5}])
+    assert.equal(check.afterReplay({...window,...rule}, 0, new Set()), undefined);
+});
+
 test("a paused player can rejoin only a buffered range inside the latest live window", () => {
   const old = { length:1, start:()=>60, end:()=>92 };
   const gap = { length:2, start:i=>i===0?60:171, end:i=>i===0?92:183 };
