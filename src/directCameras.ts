@@ -8,9 +8,10 @@ const featured = featuredCameras.filter(
   camera => camera.details?.mediaType === "hls" && isVerifiedLiveCamera(camera),
 );
 
-export function nearbyDirect(camera: Camera) {
+export function nearbyDirect(camera: Camera, occupied?: ReadonlySet<string>) {
   const regions = new Set();
   return featured
+    .filter(other => other.id !== camera.id && !occupied?.has(other.id))
     .map(other => ({
       camera: other,
       distance: haversineKm(camera.lat, camera.lon, other.lat, other.lon),

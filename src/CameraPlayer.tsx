@@ -72,6 +72,8 @@ type CameraPlayerProps = {
   preferSnapshot?: boolean;
   playbackOnly?: boolean;
   onSelectAlternative?: (camera: Camera) => void;
+  occupied?: ReadonlySet<string>;
+  startButtonRef?: (button: HTMLButtonElement | null) => void;
   onStatus?: (status: CameraPlaybackStatus) => void;
   onRecordingChange?: (recording: boolean) => void;
 };

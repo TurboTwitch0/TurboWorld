@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Minimize2, Scan, X } from "lucide-react";
 import type { Camera } from "./types";
 import CameraPlayer, { type CameraPlaybackStatus } from "./CameraPlayer";
@@ -14,7 +14,10 @@ const tileLabels: Record<CameraPlaybackStatus, string> = {
 };
 
 export function CameraTile({
-  camera,
+  camera: savedCamera,
+  temporary,
+  onSwap,
+  occupied,
   stageStatus,
   lastListing,
   onRemove,
@@ -24,6 +27,9 @@ export function CameraTile({
   onRecordingChange,
 }: {
   camera: Camera;
+  temporary?: Camera;
+  onSwap?: (alternative?: Camera) => void;
+  occupied?: ReadonlySet<string>;
   stageStatus?: CameraPlaybackStatus;
   lastListing?: boolean;
   onRemove?: () => void;
@@ -36,6 +42,20 @@ export function CameraTile({
   const [offerAlternative, setOfferAlternative] = useState(false);
   const [showTools, setShowTools] = useState(false);
   const expanded = showTools || recording;
+  const camera = temporary ?? savedCamera;
+  const changed = useRef(false);
+  function swap(alternative?: Camera) {
+    if (!onSwap || recording) return;
+    changed.current = true;
+    onSwap(alternative);
+  }
+  // The privacy player can't show Play until its ResizeObserver confirms
+  // there is room for an embed. Restore focus when the button actually mounts.
+  const focusAfterSwap = useCallback((button: HTMLButtonElement | null) => {
+    if (!button || !changed.current) return;
+    changed.current = false;
+    if (document.activeElement === document.body) button.focus();
+  }, []);
   return (
     <article className={`tw-camera-tile${stageStatus && !expanded ? " tw-tile-compact" : ""}`}
       tabIndex={direct ? -1 : undefined}
@@ -46,7 +66,7 @@ export function CameraTile({
           title={lastListing ? `${camera.title} · Last known listing` : camera.title}
           aria-expanded={expanded} disabled={recording}
           onClick={() => setShowTools(value => !value)}>
-          <strong>{camera.title}</strong>
+          <strong>{temporary && "Temporary · "}{camera.title}</strong>
           <span className={recording ? "recording" : stageStatus}>
             {recording ? "Recording" : tileLabels[stageStatus]}
           </span>
@@ -65,7 +85,7 @@ export function CameraTile({
               : ""}
           </small>
         </span>
-        {onRemove && (
+        {onRemove && !temporary && (
           <button
             className="tw-ext-icon"
             aria-label={`Remove ${camera.title} from wall`}
@@ -76,9 +96,17 @@ export function CameraTile({
           </button>
         )}
       </div>
+      {temporary && <button ref={focusAfterSwap} type="button" className="tw-wall-restore"
+        onClick={() => swap()} disabled={recording}>
+        Temporary camera
+        <strong>Return to {savedCamera.title}</strong>
+      </button>}
       <CameraPlayer
         camera={camera}
         compact
+        occupied={occupied}
+        startButtonRef={focusAfterSwap}
+        onSelectAlternative={onSwap && !temporary ? swap : undefined}
         preferSnapshot={
           !direct &&
           camera.details?.region === "california" &&

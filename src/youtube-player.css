@@ -55,6 +55,7 @@
   border-top: 1px solid #28414c;
 }
 .tw-youtube-other small { font-size: 12px; color: #b0c6d2 }
+.tw-youtube-other p { margin: 0 0 10px; font-size: 14px; color: #c9dfe9; line-height: 1.5 }
 .tw-youtube-start,
 .tw-youtube-controls .tw-camera-record-actions > button {
   display: inline-flex;

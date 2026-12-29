@@ -108,12 +108,16 @@ export default function YouTubePlayer({
   onStatus,
   onRecordingChange,
   onSelectAlternative,
+  occupied,
+  startButtonRef,
 }: {
   camera: Camera;
   compact?: boolean;
   onStatus?: (status: CameraPlaybackStatus, issue?: YouTubeIssue) => void;
   onRecordingChange?: (recording: boolean) => void;
   onSelectAlternative?: (camera: Camera) => void;
+  occupied?: ReadonlySet<string>;
+  startButtonRef?: (button: HTMLButtonElement | null) => void;
 }) {
   const id =
     youtubeVideoId(camera.details?.youtubeVideoId) ||
@@ -494,7 +498,7 @@ export default function YouTubePlayer({
       <div ref={host} className="tw-camera-player tw-youtube-player tw-youtube-idle"
         data-camera-id={camera.id} data-live-confirmed="false">
         {fits ? (
-          <button className="tw-youtube-start" onClick={() => setRequested(target)}>
+          <button ref={startButtonRef} className="tw-youtube-start" onClick={() => setRequested(target)}>
             <Play size={17} /> Play stream
           </button>
         ) : <span>Expand this panel to play here.</span>}
@@ -504,6 +508,8 @@ export default function YouTubePlayer({
       </div>
     );
 
+  const alternatives = status === "unavailable" && online && onSelectAlternative
+    ? nearbyDirect(camera, occupied) : [];
   const label =
     !online ? "Offline" : status === "live"
       ? "Live YouTube"
@@ -573,10 +579,11 @@ export default function YouTubePlayer({
           </a>
         )}
       </div>
-      {status === "unavailable" && !compact && onSelectAlternative && (
+      {alternatives.length > 0 && onSelectAlternative && (
         <details className="tw-youtube-other">
           <summary>Try cameras at other locations</summary>
-          {nearbyDirect(camera).map(({ camera: other, distance }) =>
+          {compact && <p>Change just this tile. Your saved wall stays the same.</p>}
+          {alternatives.map(({ camera: other, distance }) =>
             <button type="button" key={other.id} onClick={() => onSelectAlternative(other)}>
               <span>{other.title}</span>
               <small>{Math.round(distance).toLocaleString()} km away · Direct stream</small>

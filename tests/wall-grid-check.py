@@ -47,6 +47,68 @@ def assert_single_start(frames, expected=16):
         assert element.content_frame().evaluate("window.plays") == 1
 
 
+def check_local_recovery(dialog, tiles):
+    """Only the failed tile may change. No direct media is served by this test."""
+    failed, healthy = tiles.nth(1), tiles.nth(2)
+    sibling = healthy.locator("iframe").element_handle()
+    original = failed.locator(".tw-camera-meta strong").text_content()
+    failed.locator("iframe").element_handle().content_frame().evaluate(
+        "parent.postMessage({event:'onError',info:150}, '*')")
+    choices = failed.locator(".tw-youtube-other")
+    expect(choices.locator("summary")).to_be_visible()
+    choices.locator("summary").click()
+    option = choices.locator("button").first
+    expect(option).to_contain_text("km away")
+    title = option.locator("span").text_content()
+    expect(dialog.locator("video")).to_have_count(0)
+    expect(dialog.locator("iframe")).to_have_count(2)
+    page.screenshot(path=out / "alternative-choice.png")
+
+    # Exercise an outage of the alternative too, without contacting an operator.
+    def deny(route):
+        if route.request.url.startswith(BASE):
+            route.continue_()
+        else:
+            route.fulfill(status=503, headers={"Access-Control-Allow-Origin": "*"}, body="Offline")
+
+    page.route("**/*", deny)
+    try:
+        option.click()
+        restore = failed.locator(".tw-wall-restore")
+        expect(restore).to_contain_text("Return to " + original)
+        expect(restore).to_be_focused()
+        expect(failed.locator(".tw-camera-meta strong")).to_have_text(title)
+        expect(failed.locator("iframe")).to_have_count(0)
+        expect(failed.locator("video")).to_have_count(1)
+        expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("1 temporary")
+        expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("1 playing · 1 live")
+        expect(tiles).to_have_count(16)
+        assert sibling.evaluate("node => node.isConnected")
+        assert sibling.content_frame().evaluate("window.plays") == 1
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+        caption = failed.locator(".tw-tile-caption")
+        caption.click()
+        expect(caption).to_contain_text("Temporary")
+        expect(restore).to_be_hidden()
+        assert_fitted(tiles)
+        page.screenshot(path=out / "temporary-grid.png")
+        caption.click()
+        restore.click()
+        expect(by_button(failed, "Play stream")).to_be_focused()
+        expect(failed.locator(".tw-camera-player")).to_have_attribute("data-camera-id", ids[1])
+        expect(dialog.locator("video")).to_have_count(0)
+        expect(dialog.locator("iframe")).to_have_count(1)
+        expect(dialog.locator(".tw-wall-toolbar")).not_to_contain_text("temporary")
+        assert sibling.evaluate("node => node.isConnected")
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+    finally:
+        page.unroute("**/*", deny)
+    by_button(failed, "Play stream").click()
+    expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("2 playing · 2 live")
+    assert_single_start(dialog.locator("iframe"), expected=2)
+    print("PASS opt-in change of one failed tile preserves peers, saved wall and manual restart", engine)
+
+
 def check_rotation():
     page.evaluate("""() => {
       let online=true, hidden=false;
@@ -178,6 +240,7 @@ def test_grid():
     expect(dialog.locator(".tw-wall-toolbar")).to_contain_text("2 playing · 2 live")
     assert_single_start(frames, expected=2)
     print("PASS explicit single-player recovery, saved sources retained and next start is manual",engine)
+    check_local_recovery(dialog, tiles)
     page.keyboard.press("Escape")
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)

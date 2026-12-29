@@ -198,6 +198,8 @@ export default function Extensions(props: Props) {
     Record<string, CameraPlaybackStatus>
   >({});
   const [recordingIds, setRecordingIds] = useState<Record<string, boolean>>({});
+  // Temporary choices belong to the open wall, never to the user's saved IDs.
+  const [temporary, setTemporary] = useState(() => new Map<string, Camera>());
   const [note, setNote] = useState<string>(
     () => readSetting("note", ""),
   );
@@ -437,7 +439,30 @@ export default function Extensions(props: Props) {
     const next = mode === "cameras" && !preview ? visibleCameras : [];
     if (next.length !== openCameras.length || next.some((c, i) => c !== openCameras[i]))
       setOpenCameras(next);
-  }, [mode, preview, visibleCameras, openCameras]);
+    // A returning tile needs a fresh status. Don't accumulate old status
+    // entries as users rotate through sources or edit a long-running wall.
+    const mounted = new Set(next.map(camera => camera.id));
+    if (Object.keys(wallStatuses).some(id => !mounted.has(id)))
+      setWallStatuses(previous => Object.fromEntries(
+        Object.entries(previous).filter(([id]) => mounted.has(id)),
+      ));
+    if (temporary.size) {
+      const keep = new Map([...temporary].filter(([id, other]) => recordingIds[id] ||
+        (mode === "cameras" && !preview && selectedWallIds.includes(id) && !selectedWallIds.includes(other.id))));
+      if (keep.size !== temporary.size) setTemporary(keep);
+    }
+  }, [mode, preview, visibleCameras, openCameras, wallStatuses, temporary, recordingIds, selectedWallIds]);
+  const occupied = new Set([...selectedWallIds, ...Array.from(temporary.values(), other => other.id)]);
+  function swapTile(id: string, alternative?: Camera) {
+    if (recordingIds[id] || (alternative && occupied.has(alternative.id))) return;
+    setTemporary(previous => {
+      const next = new Map(previous);
+      if (alternative) next.set(id, alternative);
+      else next.delete(id);
+      return next;
+    });
+    setWallStatuses(previous => ({ ...previous, [id]: "idle" }));
+  }
   const visibleStatuses = visibleCameras.map(
     (camera) => online ? wallStatuses[camera.id] : "offline",
   );
@@ -452,11 +477,13 @@ export default function Extensions(props: Props) {
   ).length;
   const snapshots = visibleStatuses.filter(status => status === "snapshot").length;
   const lastImages = visibleStatuses.filter(status => status === "staleSnapshot").length;
+  const temporaryCount = visibleCameras.filter(camera => temporary.has(camera.id)).length;
   const wallSummary = !online ? "Offline" : [
     (!visibleStatuses.length || snapshots + lastImages < visibleStatuses.length)
       && `${playingCount} playing · ${liveStreamCount} live`,
     snapshots && `${snapshots} snapshot${snapshots === 1 ? "" : "s"}`,
     lastImages && `${lastImages} last known`,
+    temporaryCount && `${temporaryCount} temporary`,
     providerPlayerCount && `${providerPlayerCount} operator ${providerPlayerCount === 1 ? "player" : "players"}`,
   ].filter(Boolean).join(" · ");
   const isRecording = Object.values(recordingIds).some(Boolean);
@@ -464,9 +491,13 @@ export default function Extensions(props: Props) {
     if (!isRecording) setFormError(error => error === recordingWarning || error === pairsWarning ? "" : error);
   }, [isRecording]);
   function updateRecording(id: string, value: boolean) {
-    setRecordingIds(previous =>
-      Boolean(previous[id]) === value ? previous : { ...previous, [id]: value },
-    );
+    setRecordingIds(previous => {
+      if (Boolean(previous[id]) === value) return previous;
+      const next = { ...previous };
+      if (value) next[id] = true;
+      else delete next[id];
+      return next;
+    });
   }
   useEffect(() => setCameraLimit(100), [cameraRegion, cameraQuery]);
   const matchingCameras = useMemo(() => !cameraPicker || mode !== "cameras" ? [] : mergedCameras.filter((camera) => {
@@ -1182,6 +1213,7 @@ export default function Extensions(props: Props) {
                     <div className="tw-wall-picker-list">
                       {matchingCameras.slice(0, cameraLimit).map((camera) => {
                         const chosen = selectedWallIds.includes(camera.id);
+                        const inUse = !chosen && occupied.has(camera.id);
                         const mediaType = String(
                           camera.details?.mediaType ||
                             (camera.details?.mode === "video"
@@ -1194,9 +1226,11 @@ export default function Extensions(props: Props) {
                           <button
                             key={camera.id}
                             className={chosen ? "selected" : ""}
+                            disabled={inUse}
                             onClick={() => toggleWall(camera.id)}
                             aria-pressed={chosen}
-                            aria-label={`${chosen ? "Remove" : "Add"} ${camera.title} ${chosen ? "from" : "to"} wall`}
+                            aria-label={inUse ? `${camera.title} in temporary use` :
+                              `${chosen ? "Remove" : "Add"} ${camera.title} ${chosen ? "from" : "to"} wall`}
                           >
                             <span className="tw-wall-check">
                               {chosen ? (
@@ -1214,7 +1248,7 @@ export default function Extensions(props: Props) {
                                 )}
                               </small>
                             </span>
-                            <em>{mediaType}</em>
+                            <em>{inUse ? "Temporary" : mediaType}</em>
                           </button>
                         );
                       })}
@@ -1236,7 +1270,10 @@ export default function Extensions(props: Props) {
                       <players.CameraTile
                         key={camera.id}
                         camera={camera}
-                        lastListing={cameraById.get(camera.id) !== camera}
+                        temporary={temporary.get(camera.id)}
+                        occupied={occupied}
+                        onSwap={other => swapTile(camera.id, other)}
+                        lastListing={!temporary.has(camera.id) && cameraById.get(camera.id) !== camera}
                         stageStatus={inStage ? online ? wallStatuses[camera.id] ?? "idle" : "offline" : undefined}
                         onRemove={() => toggleWall(camera.id)}
                         onStatus={(status) =>

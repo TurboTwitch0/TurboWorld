@@ -49,6 +49,7 @@ GROUPS = {
                   mobile-controls-check imagery-divider-check imagery-divider-check:webkit""",
     "access": """accessibility-browser-check:phone accessibility-browser-check:landscape accessibility-browser-check""",
     "cameras": """wall-loading-check wall-loading-check:webkit
+                  temporary-camera-check temporary-camera-check:webkit
                   wall-grid-check wall-grid-check:webkit
                   wall-snapshot-check wall-snapshot-check:webkit
                   wall-catalogue-check wall-catalogue-check:webkit
