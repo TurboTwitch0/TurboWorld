@@ -13,8 +13,9 @@ from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
 engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("direct-recovery-" + engine)
 out.mkdir(parents=True, exist_ok=True)
-errors, playlists = [], []
+errors, playlists, iowa = [], [], []
 limited = []
+no_catalogue = False
 
 
 def road(number, name, lat):
@@ -35,6 +36,11 @@ def intercept(route):
     if url.scheme == "blob" and url.path.startswith(BASE + "/"):
         return route.continue_()
     if url.path == "/api/feed" and "region=california" in url.query:
+        if no_catalogue:
+            return route.fulfill(status=503, json={
+                "source": "Controlled camera catalogue", "status":"unavailable",
+                "updatedAt": datetime.now(timezone.utc).isoformat(), "items": [],
+            })
         return route.fulfill(json={
             "source": "Controlled camera catalogue", "status": "live",
             "updatedAt": datetime.now(timezone.utc).isoformat(),
@@ -49,6 +55,14 @@ def intercept(route):
                 return route.fulfill(status=503, headers={"Access-Control-Allow-Origin":"*",
                     "Access-Control-Expose-Headers":"Retry-After","Retry-After":"6"})
         return route.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"})
+    if url.hostname == "video.iowadot.gov":
+        iowa.append(url.path)
+        return route.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"})
+    if url.hostname == "atmsqf.iowadot.gov":
+        return route.fulfill(content_type="image/svg+xml",
+            headers={"Access-Control-Allow-Origin":"*"}, body=(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160">'
+                '<text x="72" y="82">Second operator test</text></svg>'))
     if url.hostname == "cwwp2.dot.ca.gov":
         if url.path.endswith("/1001.jpg"):
             return route.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"})
@@ -98,6 +112,7 @@ with sync_playwright() as p:
                 break
             next_page.click()
         expect(player).to_have_attribute("data-camera-id", "caltrans-3-1")
+        expect(preview.locator(".tw-direct-pages")).to_contain_text("of 16")
         expect(player.get_by_role("status")).to_have_text("Snapshot", timeout=35000)
         expect(player.locator("img")).to_be_visible()
         expect(player.locator(".tw-camera-source-switch")).to_contain_text("Snapshot fallback")
@@ -122,6 +137,29 @@ with sync_playwright() as p:
         expect(player).to_have_attribute("data-camera-id", "caltrans-3-209")
         by_button(preview, "Previous cameras").click()
         expect(player).to_have_attribute("data-camera-id", "caltrans-3-1001")
+        # Both Caltrans options failed. The unused camera is in another
+        # state, so show its name and distance and wait for explicit input.
+        backup = preview.get_by_role("button", name=re.compile("Try Iowa DOT.*km away.*Missouri River"))
+        expect(backup).to_be_visible(timeout=35000)
+        backup.scroll_into_view_if_needed()
+        assert backup.bounding_box()["height"] >= 44
+        assert preview.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        assert not any("/d4tv03lb/" in path for path in iowa), iowa
+        assert saved() == before
+        page.screenshot(path=out/"other-operator.png")
+        backup.focus()
+        page.keyboard.press("Enter")
+        expect(player).to_have_attribute("data-camera-id", "iowa-d4tv03")
+        expect(preview.get_by_role("article", name="US 30 · Missouri River")).to_be_focused()
+        expect(player.get_by_role("status")).to_have_text("Snapshot", timeout=35000)
+        assert any("/d4tv03lb/" in path for path in iowa)
+        next_page.click()
+        expect(player).to_have_attribute("data-camera-id", "caltrans-3-209")
+        next_page.click()
+        expect(player).to_have_attribute("data-camera-id", "iowa-d2tv02")
+        expect(next_page).to_be_disabled()
+        assert not any("/ictv17lb/" in path for path in iowa), iowa
+        print("PASS explicit different operator, unused until chosen, independent of other pages", engine)
         by_button(preview, "Back to my wall").click()
         expect(by_button(dialog, "Try direct cameras")).to_be_focused()
         expect(dialog.locator(".tw-youtube-idle")).to_have_count(1)
@@ -174,6 +212,40 @@ with sync_playwright() as p:
             expect(player.get_by_role("status")).to_have_text("Snapshot")
             assert not errors, errors
         print("PASS the same road snapshot remains visible during a 503, cancellation blocks restart", engine)
+        # A district data outage must not strand the preview at 13 feeds,
+        # include imported URLs, or start any hidden page.
+        no_catalogue = True
+        page.close()
+        page = new_page(browser, 390, 844, "atlas", errors)
+        page.route("**/*", intercept)
+        page.add_init_script(f"""if (window === window.top) {{
+            localStorage.setItem('turboworld.wallIds', JSON.stringify(['live-sydney-harbour']));
+            localStorage.setItem('turboworld.cameras', JSON.stringify([{json.dumps(saved_camera)}]));
+        }}""")
+        page.goto(BASE, wait_until="domcontentloaded")
+        dialog = extension(page, "Camera wall")
+        before = saved()
+        iowa.clear()
+        playlists.clear()
+        by_button(dialog, "Try direct cameras").click()
+        preview = dialog.get_by_role("region", name="Direct camera preview")
+        next_page = by_button(preview, "Next cameras")
+        player = preview.locator(".tw-camera-player")
+        expect(preview.locator(".tw-direct-pages")).to_contain_text("1 of 16")
+        assert not iowa and not playlists
+        choices = []
+        for n in range(16):
+            if n:
+                next_page.click()
+            expect(player).to_have_count(1)
+            choices.append(player.get_attribute("data-camera-id"))
+        expect(next_page).to_be_disabled()
+        assert all(key and not key.startswith("caltrans-") for key in choices)
+        assert len(set(choices)) == 16 and sum(key.startswith("iowa-") for key in choices) == 6
+        assert not playlists, playlists
+        by_button(preview, "Back to my wall").click()
+        assert before == saved() and not errors, errors
+        print("PASS 16 distinct built-ins during a regional catalogue outage", engine)
     finally:
         page.screenshot(path=out/"last.png")
         browser.close()

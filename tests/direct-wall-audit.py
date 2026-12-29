@@ -1,4 +1,8 @@
-"""Opt-in. Require 16 distinct direct camera feeds moving over one common interval."""
+"""Opt-in. Require 16 distinct direct camera feeds moving over one common interval.
+
+Set TW_OTHER_OPERATORS=1 for a separate run where a person chooses a named
+alternative after an outage. The default run always checks the original 16.
+"""
 import json
 import os
 import re
@@ -11,9 +15,11 @@ from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
 from wall_helpers import advanced, assert_fitted, youtube_ids
 
 engine = os.getenv("TW_ENGINE", "chromium")
+allow_switch = os.getenv("TW_OTHER_OPERATORS") == "1"
 out = OUTPUT / ("direct-wall-" + engine)
 out.mkdir(parents=True, exist_ok=True)
-report = {"errors": [], "engine": engine, "best": 0, "counts": [], "failures": []}
+report = {"errors": [], "engine": engine, "best": 0, "counts": [], "failures": [],
+          "allowSwitch": allow_switch, "choices": []}
 
 
 def sample():
@@ -23,6 +29,30 @@ def sample():
         frames:q && q.totalVideoFrames-q.droppedVideoFrames, time:v?.currentTime,
         width:v?.videoWidth, playing:!!(q && v.videoWidth && !v.paused && !v.seeking && v.readyState >= 2)};
     })""")
+
+
+def choose_alternative(rows):
+    for i, row in enumerate(rows):
+        if row["status"] not in ("Feed unavailable", "Snapshot", "Last image"):
+            continue
+        tile = preview.locator(".tw-camera-tile").nth(i)
+        button = tile.locator(".tw-other-operator")
+        if not button.count():
+            continue
+        tile.locator(".tw-tile-caption").click()
+        expect(button).to_be_visible()
+        target = button.locator("strong").inner_text()
+        before = [p["id"] for p in rows]
+        button.click()
+        expect(tile.locator(".tw-camera-player")).not_to_have_attribute("data-camera-id", before[i])
+        expect(tile).to_have_accessible_name(target)
+        after = [p["id"] for p in sample()]
+        assert len(set(after)) == 16 and after[i] not in before
+        assert before[:i] + before[i+1:] == after[:i] + after[i+1:]
+        report["choices"].append({"from": before[i], "to": after[i], "status": row["status"]})
+        print("Explicit alternative", before[i], "to", after[i], flush=True)
+        return True
+    return False
 
 
 def check():
@@ -42,10 +72,18 @@ def check():
     by_button(preview, "Open all 16 feeds").click()
     expect(preview.locator(".tw-camera-player")).to_have_count(16)
     expect(preview.locator("iframe")).to_have_count(0)
+    report["original"] = [row["id"] for row in sample()]
+    assert len(set(report["original"])) == 16
     start = time.monotonic()
     while time.monotonic() - start < 60:
-        first = {r["id"]: r for r in sample()}
+        rows = sample()
+        if allow_switch and choose_alternative(rows):
+            # Keep a common measurement interval for every displayed tile.
+            continue
+        first = {r["id"]: r for r in rows}
         assert len(first) == 16
+        if not allow_switch:
+            assert list(first) == report["original"]
         page.wait_for_timeout(2400)
         last = {r["id"]: r for r in sample()}
         moving = [k for k, r in first.items() if r["playing"] and last[k]["playing"] and
