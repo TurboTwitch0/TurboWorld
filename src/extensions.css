@@ -677,12 +677,11 @@
 }
 .tw-camera-meta strong {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: #b9d1db;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .tw-camera-meta small {
   display: block;
@@ -691,9 +690,7 @@
     12px "IBM Plex Mono",
     monospace;
   color: #99b7c7;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .tw-ext-stats {
   display: flex;
@@ -1166,12 +1163,6 @@
   }
   .tw-camera-meta {
     padding: 11px 14px;
-  }
-  .tw-camera-meta strong {
-    font-size: 13px;
-  }
-  .tw-camera-meta small {
-    font-size: 12px;
   }
   .tw-ext-list > article {
     padding: 14px 12px;

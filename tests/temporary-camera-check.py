@@ -36,6 +36,7 @@ def run(page):
       localStorage.setItem("turboworld.wallLayout", '"grid"');
     }}""")
     page.goto(BASE, wait_until="domcontentloaded")
+    page.wait_for_function("Number(document.querySelector('.world-map')?.dataset.renderCount) > 0")
     dialog = extension(page, "Camera wall")
     tiles = dialog.locator(".tw-camera-tile")
     expect(tiles).to_have_count(2, timeout=30000)
@@ -47,6 +48,8 @@ def run(page):
     page.screenshot(path=out / "choice.png", scale="css")
     option.tap()
     expect(first.locator(".tw-camera-meta strong")).to_have_text(studio)
+    assert first.locator(".tw-camera-meta :is(strong, small)").evaluate_all(
+        "nodes => nodes.length === 2 && nodes.every(el=>el.scrollWidth <= el.clientWidth+1)")
     back = first.locator(".tw-wall-restore")
     expect(back).to_contain_text("Return to Toronto")
     video = first.locator("video")

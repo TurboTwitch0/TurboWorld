@@ -27,7 +27,7 @@ GROUPS = {
                 nearest-flight-check nearest-flight-check:webkit
                 flight-state-check flight-state-check:webkit scan-continuity-check scan-continuity-check:webkit
                 recover-aircraft-check recover-aircraft-check:webkit
-                workspace-actions-check
+                workspace-opening-check workspace-opening-check:webkit workspace-actions-check
                 workspace-actions-check:webkit observation-history-check observation-history-check:webkit
                 history-storage-check history-storage-check:webkit
                 atlas-interactions-check environment-browser-check environment-browser-check:webkit atlas-recovery-check
@@ -67,7 +67,8 @@ GROUPS = {
     "direct": "direct-camera-preview-check direct-camera-preview-check:webkit",
     "wall": "direct-wall-audit direct-wall-audit:webkit",
 }
-DEV = {"camera-playback-recovery-check", "youtube-player-check", "camera-refresh-check", "camera-provider-audit"}
+DEV = {"camera-playback-recovery-check", "youtube-player-check", "camera-refresh-check",
+       "camera-provider-audit", "workspace-opening-check"}
 VIEWPORTS = {"phone": (320, 568), "landscape": (844, 390)}
 
 

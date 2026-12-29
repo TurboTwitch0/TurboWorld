@@ -274,9 +274,13 @@ export default function Extensions(props: Props) {
   const dialog = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const importInput = useRef<HTMLInputElement>(null);
-  // Sync the requested tab and focus before the first interaction. On
-  // WebKit a deferred mount effect can overwrite an immediate selection.
+  // Initial state already reflects the requested tab. Replaying mount
+  // effects in Strict Mode can happen after the first keyboard/tap change.
+  // Only a new request from the parent may replace that selection.
+  const requestedMode = useRef(props.mode);
   useLayoutEffect(() => {
+    if (requestedMode.current === props.mode) return;
+    requestedMode.current = props.mode;
     setMode(props.mode);
   }, [props.mode]);
   useLayoutEffect(() => {
@@ -478,12 +482,14 @@ export default function Extensions(props: Props) {
   const snapshots = visibleStatuses.filter(status => status === "snapshot").length;
   const lastImages = visibleStatuses.filter(status => status === "staleSnapshot").length;
   const temporaryCount = visibleCameras.filter(camera => temporary.has(camera.id)).length;
+  const unavailable = visibleStatuses.filter(status => status === "unavailable").length;
   const wallSummary = !online ? "Offline" : [
     (!visibleStatuses.length || snapshots + lastImages < visibleStatuses.length)
       && `${playingCount} playing · ${liveStreamCount} live`,
     snapshots && `${snapshots} snapshot${snapshots === 1 ? "" : "s"}`,
     lastImages && `${lastImages} last known`,
     temporaryCount && `${temporaryCount} temporary`,
+    unavailable && `${unavailable} unavailable`,
     providerPlayerCount && `${providerPlayerCount} operator ${providerPlayerCount === 1 ? "player" : "players"}`,
   ].filter(Boolean).join(" · ");
   const isRecording = Object.values(recordingIds).some(Boolean);
