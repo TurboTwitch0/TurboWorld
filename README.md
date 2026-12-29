@@ -1,6 +1,6 @@
 # TurboWorld
 
-[Open TurboWorld](https://turboworld.vercel.app/) · [Long-session tests and screenshots](docs/qa/2026-12-28-endurance/README.md) · [Release status](docs/deployment.md) · [Design QA](design-qa.md) · [Data sources](docs/catalog-sources.md) · [Map performance](docs/map-performance.md)
+[Open TurboWorld](https://turboworld.vercel.app/) · [Reliability checks and screenshots](docs/qa/2026-12-29-reliability/README.md) · [Release status](docs/deployment.md) · [Design QA](design-qa.md) · [Data sources](docs/catalog-sources.md) · [Map performance](docs/map-performance.md)
 
 TurboWorld is a free global observation workspace. Follow a reported aircraft, explore a region in 3D, compare satellite images, watch public cameras, or use Atlas to investigate a place. The application has no sign-in, premium tiers, paid API keys or hosted account storage. This README describes the working tree. See [deployment status](docs/deployment.md) for what has reached the public site.
 
@@ -94,7 +94,9 @@ Open **Space** in 3D to start receiving station reports. Both views share the IS
 - **Aircraft** come from real community ADS-B reports in a 250 nautical mile scan. A marker uses reported true heading when available, otherwise ground track. A position without a direction uses a nondirectional mark. Movement between reports is display-only. Forward estimates require valid speed, track and time, and stop after 15 seconds of source age. A failed refresh keeps the last known reports for that region and stops the estimate. With reduced motion enabled, the map shows received positions directly. The moving count covers reports above 80 kt in the last 15 seconds. A fresh ground report still counts as a connected feed. Saved paths and alerts use received positions. Wide views deliberately show a spaced subset. The searchable list retains the reports.
 - **Cameras** include public HLS streams, approved operator players, [official YouTube embeds](docs/youtube-player.md), periodically updated stills and recent traffic clips. A catalogue listing or a previous successful test cannot guarantee current playback. Source availability, CORS, codecs, location restrictions and device capacity affect video and recording. TV broadcasts are identified separately.
 - **Environment** uses Open-Meteo forecasts and CAMS air-quality models. US and European AQI have different scales. The chart includes an hourly forecast, particles, gases and UV where available. NOAA SWPC data separates observations, estimates and predictions. Radar times refer to actual scans. Historical storm examples remain labelled as archives.
-- **Space** uses the public ISS tracker with a labelled orbital estimate when needed. Ground-track predictions use dated CelesTrak elements and satellite.js. When the standard elements are stale, the ground track can use supplemental ISS ephemeris segments that cover the full prediction. Predictions are excluded from observation history.
+- **Space** shows the ISS position with its source and observation time. If the tracker is unavailable, an **Orbit estimate** uses published orbital elements and satellite.js. **Predicted track** shows the next 45 minutes. The panel links to the source and shows the orbit epoch. Predictions stay out of observation history.
+  - CelesTrak supplies the primary orbital elements. The prediction can also use supplemental ISS ephemeris segments. Each predicted point must fall within six hours of its own segment's epoch.
+  - If CelesTrak cannot supply a usable solution, [SatNOGS DB](https://db.satnogs.org/satellite/XSKZ-5603-1870-9019-3066/) supplies a second source of orbital elements for the ISS. The server checks the catalogue number and both TLE checksums. Standard elements from either service expire after 24 hours. After a failed refresh the server can recalculate from still-valid elements, with a warning in the panel.
 - **Countries** combine Natural Earth boundaries with World Bank metadata and six national indicators. Each value retains its own year. Partial results and dated Natural Earth population or GDP estimates are identified in the card.
 - **Reference data** includes 237,174 GeoNames places and 86,366 OurAirports records. The 323,540 locations include closed airfields and heliports. Other optional layers comprise regional Fintraffic AIS reports, annual conflict statistics by country and generalized European cable routes. [Read their coverage and licensing](docs/catalog-sources.md).
 - **Freshness** depends on the source. When a refresh fails, the UI can show the last successful response for the same selection with a warning. A different location starts a separate request. Updates pause when hidden. The Sources panel distinguishes a catalogue, a model and a live observation.
@@ -105,13 +107,21 @@ Data can be missing, delayed or approximate. Use official services for aviation,
 
 Open **Sources** on the globe or **Data sources** in Atlas and follow **Check map performance and video on this device**. You can also open `/?check=device`. For iPhone Safari results, open the page directly in Safari. Press **Start checks** and keep the tab visible. Each map moves for five seconds, then a public camera plays. Inspect the build, browser, WebGL and displayed-frame measurements before using **Copy results** or **Share results** where supported. The app sends no report automatically.
 
-**Try YouTube on this network** opens an optional single-camera test. Select a public source and press **Play stream**. In the camera wall, choose **Grid** and **Fit grid** to give the players the full window. Open a camera's title for its controls. **Edit wall** or Escape restores the editor without restarting the players.
+**Try YouTube on this network** tests the 16 public embeds individually. Select a source, press **Play stream** and wait for a result. **Next unchecked** selects the next camera and waits for your tap. **Review results** shows the latest completed check per camera. The report distinguishes player time moving, confirmed live metadata and errors. It cannot inspect pixels inside an embed or confirm all 16 can play at once. Checking cameras leaves your saved wall intact.
+
+In the camera wall, choose **Grid** and **Fit grid** to give the players the full window. Open a camera's title for its controls. **Edit wall** or Escape restores the editor without restarting the players.
+
+If a YouTube tile fails, open its controls and choose **Try cameras at other locations**. Each choice shows the location and distance. Picking a direct stream changes only this tile and marks it **Temporary**. The original stays in your saved wall. Finish any recording, then use **Return to** and press **Play stream** to restart the original.
 
 When multiple YouTube players are open and one fails, **Stop other YouTube players and retry** closes the other embeds and retries the selected one once. Your saved cameras stay in place. This can reduce load on the device. Availability still depends on the operator, YouTube and your network.
 
-For different locations streamed by their operators, choose **Try direct cameras**. This keeps your saved wall intact. The preview starts with one feed on a phone or two on larger screens. Above 900 pixels wide, **Open all 16 feeds** shows the available set together. The count depends on the regional catalogue. This can use significant bandwidth. **View in pairs** or Escape returns to the previous pair. See [the playback and flight checks](docs/qa/2026-12-28/README.md).
+For different locations streamed by their operators, choose **Try direct cameras**. This keeps your saved wall intact. The preview starts with one feed on a phone or two on larger screens. All 16 choices are built in. When a current regional list is available, **Include California traffic cameras** replaces up to three of the last cameras with Caltrans feeds. Clear it to return to the built-in list. Above 900 pixels wide, **Open all 16 feeds** shows the set together. This can use significant bandwidth. **View in pairs** or Escape returns to the previous pair. The live count depends on actual playback.
 
-If a Caltrans video in the direct preview falls back to a snapshot, **Try video stream** retries the same location. **Try another camera** shows the name and distance of the closest unused stream in the current operator feed. Selecting it changes only that preview tile. You can also choose another location if the snapshot fails. Returning to your saved wall clears these temporary choices.
+If an entire YouTube grid is unavailable, **Try direct cameras** also appears beside **Edit wall**. It opens the same preview of other locations. **Back to my wall** restores the grid with its original cameras ready for manual playback. On phones, rotating the device moves the controls beside the active picture without replacing the player.
+
+The built-in directory includes six [Iowa DOT](https://iowadot.gov/travel-tools/iowa-511/511-data-feeds) traffic views. Search for **Council Bluffs**, **Quad Cities**, **Polk Boulevard**, **Clear Lake**, **US 30** or **Iowa River**. The [open dataset](https://data.iowadot.gov/datasets/c4063f200a7b4da5826e2ac86c677cf5_0/explore) lists their coordinates and media links. A failed video can display a still from the same camera. Only advancing video with evidence of a live stream contributes to the wall’s live count.
+
+If a Caltrans video in the direct preview falls back to a snapshot, **Try video stream** retries the same location. **Try another camera** offers the closest unused camera in that feed. When a different operator is available, a separate button shows its name, location and distance. Choose a different location to change just that tile. No alternative starts automatically. Returning to your saved wall clears these temporary choices.
 
 Unverified Caltrans streams in a saved wall can open as snapshots to limit bandwidth. Choose **Try video stream** to play one. **Use snapshot instead** switches back to the same location. **Snapshot fallback** means an attempted stream failed.
 
@@ -128,6 +138,14 @@ On a scrolling camera wall, muted videos that stay out of view for eight seconds
 ### Interrupted connections
 
 An offline browser pauses automatic requests and treats displayed readings as last known. After reconnection, sources confirm their own status. A provider’s retry delay still applies. Changing location clears unrelated readings.
+
+When connectivity returns, the globe retries interrupted Esri imagery and elevation separately. Your view stays in place. Imagery waits until the basemap is visible if you are comparing NASA dates. Healthy layers stay loaded.
+
+If native playback of a previously live Caltrans or built-in Iowa DOT camera stalls, the player tries to reconnect. After the available playback methods fail, a recoverable interruption can show the same operator’s **Snapshot** while waiting for up to two retries. Select **Cancel retry** to stay on the still. A camera that has never shown live frames does not qualify for these retries.
+
+If a stream falls behind, **Video playback** means you may be watching older footage. The HLS.js player checks the latest playlist before restoring the live label. It can catch up using video already in the buffer when the operator’s available window has moved past the playhead. If you rewind, use **Go live** when you want to catch up. The browser controls native HLS timing.
+
+Some browsers stop updating their video frame count while the picture continues to move. Where supported, the player asks the compositor for fresh frame counts. A moving clock alone cannot establish that a camera is live.
 
 If a snapshot refresh fails, the last complete image keeps its original timestamp. The wall marks the tile **Last image** and counts it separately from successfully refreshed snapshots. A camera can retry a transient failure before the first image arrives. A paused stream stays paused through a network interruption. Automatic wall rotation waits while the browser is offline or the page is hidden. Returning to the wall or choosing a different camera starts a full viewing interval.
 
@@ -162,7 +180,7 @@ Large logs use compressed local storage. Existing history arrays still load. Ver
 | `/api/feed?kind=flightLookup` | Exact callsign in `q`, 2–8 letters or digits |
 | `/api/feed?kind=flightRoute` | Selected airline callsign in `q`. [Virtual Radar Server](https://www.virtualradarserver.co.uk/Credits.aspx) standing data via adsb.lol. An available response with `route: null` means there is no single airport pair. |
 | `/api/feed?kind=weather`, `airQuality`, `search` | Open-Meteo. Use coordinates for weather and air quality, or `q` for geocoding. |
-| `/api/feed?kind=iss`, `issOrbit`, `spaceWeather` | Where the ISS at?, CelesTrak and NOAA SWPC |
+| `/api/feed?kind=iss`, `issOrbit`, `spaceWeather` | Where the ISS at?, CelesTrak, SatNOGS DB and NOAA SWPC |
 | `/api/feed?kind=earthquakes`, `events`, `news`, `ships` | USGS, NASA EONET, BBC World and Fintraffic |
 | `/api/feed?kind=cameras` | `region=london` or `region=california` for TfL or Caltrans. Additional sources are curated in the client. |
 | `/api/country?code=USA` | World Bank indicators and country metadata |

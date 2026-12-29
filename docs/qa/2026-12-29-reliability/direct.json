@@ -1,0 +1,1756 @@
+{
+  "scope": [
+    "Pairs are individual evidence for each stream. A wall requires a common interval.",
+    "Frame counts subtract dropped frames. The wall records [frames, media seconds] over its best shared interval.",
+    "Page errors include WebKit cross-origin transport failures. The HTTP list is limited to responses the browser exposed.",
+    "The layout test uses a controlled still from a simulated traffic camera. Negative roomBelow is clipping at the bottom of the view when scrolled to the top."
+  ],
+  "layout": {
+    "before": {
+      "commit": "08843d7c31c66ba7158720970d99055d1f266b14",
+      "run": {
+        "total": 2,
+        "successes": 0,
+        "exit": 1,
+        "seconds": 48.1,
+        "failures": [
+          "direct-camera-recovery-check",
+          "direct-camera-recovery-check:webkit"
+        ],
+        "tests": {
+          "direct-camera-recovery-check": [
+            1,
+            26.2
+          ],
+          "direct-camera-recovery-check:webkit": [
+            1,
+            21.9
+          ]
+        }
+      },
+      "chromium": [
+        {
+          "width": 320,
+          "top": 430,
+          "pictureHeight": 163,
+          "roomBelow": -84
+        },
+        {
+          "width": 360,
+          "top": 430,
+          "pictureHeight": 186,
+          "roomBelow": 126
+        },
+        {
+          "width": 390,
+          "top": 430,
+          "pictureHeight": 202,
+          "roomBelow": 153
+        },
+        {
+          "width": 430,
+          "top": 409,
+          "pictureHeight": 225,
+          "roomBelow": 240
+        },
+        {
+          "width": 768,
+          "top": 401,
+          "pictureHeight": 308,
+          "roomBelow": 252
+        },
+        {
+          "width": 844,
+          "top": 367,
+          "pictureHeight": 456,
+          "roomBelow": -491
+        }
+      ],
+      "webkit": [
+        {
+          "width": 320,
+          "top": 430,
+          "pictureHeight": 163,
+          "roomBelow": -84
+        },
+        {
+          "width": 360,
+          "top": 430,
+          "pictureHeight": 186,
+          "roomBelow": 126
+        },
+        {
+          "width": 390,
+          "top": 430,
+          "pictureHeight": 202,
+          "roomBelow": 153
+        },
+        {
+          "width": 430,
+          "top": 409,
+          "pictureHeight": 225,
+          "roomBelow": 240
+        },
+        {
+          "width": 768,
+          "top": 401,
+          "pictureHeight": 308,
+          "roomBelow": 252
+        },
+        {
+          "width": 844,
+          "top": 367,
+          "pictureHeight": 456,
+          "roomBelow": -491
+        }
+      ]
+    },
+    "after": {
+      "commit": "d8a7dab7823831f462f5fd997efd213a684a34a9",
+      "run": {
+        "total": 2,
+        "successes": 2,
+        "exit": 0,
+        "seconds": 120.0,
+        "failures": [],
+        "tests": {
+          "direct-camera-recovery-check": [
+            0,
+            60.3
+          ],
+          "direct-camera-recovery-check:webkit": [
+            0,
+            59.7
+          ]
+        }
+      },
+      "chromium": [
+        {
+          "width": 320,
+          "top": 299,
+          "pictureHeight": 163,
+          "roomBelow": 48
+        },
+        {
+          "width": 360,
+          "top": 299,
+          "pictureHeight": 186,
+          "roomBelow": 257
+        },
+        {
+          "width": 390,
+          "top": 299,
+          "pictureHeight": 202,
+          "roomBelow": 284
+        },
+        {
+          "width": 430,
+          "top": 299,
+          "pictureHeight": 225,
+          "roomBelow": 350
+        },
+        {
+          "width": 768,
+          "top": 309,
+          "pictureHeight": 308,
+          "roomBelow": 344
+        },
+        {
+          "width": 844,
+          "top": 116,
+          "pictureHeight": 180,
+          "roomBelow": 36
+        }
+      ],
+      "webkit": [
+        {
+          "width": 320,
+          "top": 299,
+          "pictureHeight": 163,
+          "roomBelow": 48
+        },
+        {
+          "width": 360,
+          "top": 299,
+          "pictureHeight": 186,
+          "roomBelow": 257
+        },
+        {
+          "width": 390,
+          "top": 299,
+          "pictureHeight": 202,
+          "roomBelow": 284
+        },
+        {
+          "width": 430,
+          "top": 299,
+          "pictureHeight": 225,
+          "roomBelow": 350
+        },
+        {
+          "width": 768,
+          "top": 309,
+          "pictureHeight": 308,
+          "roomBelow": 344
+        },
+        {
+          "width": 844,
+          "top": 116,
+          "pictureHeight": 180,
+          "roomBelow": 36
+        }
+      ]
+    }
+  },
+  "media": {
+    "previousMix": {
+      "commit": "1c50b3b1f09b74dac36995ba64a98466ced217a1",
+      "run": {
+        "total": 2,
+        "successes": 0,
+        "exit": 1,
+        "seconds": 259.3,
+        "failures": [
+          "direct-camera-preview-check",
+          "direct-camera-preview-check:webkit"
+        ],
+        "tests": {
+          "direct-camera-preview-check": [
+            1,
+            143.3
+          ],
+          "direct-camera-preview-check:webkit": [
+            1,
+            116.0
+          ]
+        }
+      },
+      "chromium": {
+        "cameraSet": "caltrans",
+        "pageErrors": 0,
+        "httpResponses": {
+          "wzmedia.dot.ca.gov 403": 3
+        },
+        "recordingProtected": true,
+        "savedWallUnchanged": true,
+        "verified": 14,
+        "cameras": {
+          "live-jeju-witseoreum": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 71,
+            "seconds": 3.23
+          },
+          "live-douarnenez-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 38,
+            "seconds": 1.86
+          },
+          "live-penestin-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 2688,
+            "frames": 55,
+            "seconds": 2.73
+          },
+          "live-tybee-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 20,
+            "seconds": 1.29
+          },
+          "live-holwerd-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1284,
+            "frames": 23,
+            "seconds": 1.64
+          },
+          "live-earnewald-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 18,
+            "seconds": 1.71
+          },
+          "live-wlng-studio": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 34,
+            "seconds": 1.77
+          },
+          "live-jeju-wanggwalleung": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 9,
+            "seconds": 1.07
+          },
+          "live-jeju-eoseungsaengak": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 67,
+            "seconds": 3.6
+          },
+          "live-jeju-road1100": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 40,
+            "seconds": 1.12
+          },
+          "iowa-cbtv20": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 16,
+            "seconds": 1.67
+          },
+          "iowa-qctv33": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 18,
+            "seconds": 1.67
+          },
+          "iowa-dmtv014": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 16,
+            "seconds": 1.87
+          },
+          "caltrans-3-1": {
+            "lastStatus": "Snapshot",
+            "retryFrom": "Snapshot"
+          },
+          "caltrans-7-1": {
+            "lastStatus": "Snapshot",
+            "retryFrom": "Snapshot"
+          },
+          "caltrans-3-209": {
+            "lastStatus": "Live HLS",
+            "method": "direct",
+            "status": "Live HLS",
+            "width": 853,
+            "frames": 7,
+            "seconds": 1.7
+          }
+        }
+      },
+      "webkit": {
+        "cameraSet": "caltrans",
+        "pageErrors": 8,
+        "httpResponses": {},
+        "savedWallUnchanged": true,
+        "verified": 15,
+        "cameras": {
+          "live-jeju-witseoreum": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 85,
+            "seconds": 4.1
+          },
+          "live-douarnenez-beach": {
+            "lastStatus": "Connecting",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 30,
+            "seconds": 1.67
+          },
+          "live-penestin-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 2688,
+            "frames": 40,
+            "seconds": 1.72
+          },
+          "live-tybee-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 6,
+            "seconds": 1.2
+          },
+          "live-holwerd-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1284,
+            "frames": 32,
+            "seconds": 1.69
+          },
+          "live-earnewald-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 34,
+            "seconds": 1.69
+          },
+          "live-wlng-studio": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 17,
+            "seconds": 1.34
+          },
+          "live-jeju-wanggwalleung": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 44,
+            "seconds": 1.93
+          },
+          "live-jeju-eoseungsaengak": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 31,
+            "seconds": 1.09
+          },
+          "live-jeju-road1100": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 26,
+            "seconds": 1.25
+          },
+          "iowa-cbtv20": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 10,
+            "seconds": 1.06
+          },
+          "iowa-qctv33": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 12,
+            "seconds": 1.06
+          },
+          "iowa-dmtv014": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 51,
+            "seconds": 4.08
+          },
+          "caltrans-3-1": {
+            "lastStatus": "Live HLS",
+            "retryFrom": "Snapshot",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 640,
+            "frames": 21,
+            "seconds": 2.22
+          },
+          "caltrans-7-1": {
+            "lastStatus": "Snapshot",
+            "retryFrom": "Snapshot"
+          },
+          "caltrans-3-209": {
+            "lastStatus": "Video playback",
+            "method": "direct",
+            "status": "Video playback",
+            "width": 640,
+            "frames": 17,
+            "seconds": 1.7
+          }
+        }
+      }
+    },
+    "firstBuiltIn": {
+      "commit": "0d79f35b29de2db2c02acdc67d44934f3bcf369f",
+      "run": {
+        "total": 2,
+        "successes": 2,
+        "exit": 0,
+        "seconds": 291.4,
+        "failures": [],
+        "tests": {
+          "direct-camera-preview-check": [
+            0,
+            127.0
+          ],
+          "direct-camera-preview-check:webkit": [
+            0,
+            164.4
+          ]
+        }
+      },
+      "chromium": {
+        "cameraSet": "built-in",
+        "pageErrors": 0,
+        "httpResponses": {},
+        "recordingProtected": true,
+        "savedWallUnchanged": true,
+        "verified": 16,
+        "cameras": {
+          "live-jeju-witseoreum": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 16,
+            "seconds": 1.67
+          },
+          "live-douarnenez-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 32,
+            "seconds": 1.78
+          },
+          "live-penestin-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 2688,
+            "frames": 33,
+            "seconds": 3.61
+          },
+          "live-tybee-beach": {
+            "lastStatus": "Live HLS",
+            "method": "direct",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 50,
+            "seconds": 2.78
+          },
+          "live-holwerd-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1284,
+            "frames": 26,
+            "seconds": 1.7
+          },
+          "live-earnewald-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 19,
+            "seconds": 1.75
+          },
+          "live-wlng-studio": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 41,
+            "seconds": 1.59
+          },
+          "live-jeju-wanggwalleung": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 37,
+            "seconds": 4.8
+          },
+          "live-jeju-eoseungsaengak": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 142,
+            "seconds": 7.33
+          },
+          "live-jeju-road1100": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 45,
+            "seconds": 2.52
+          },
+          "iowa-cbtv20": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 16,
+            "seconds": 1.16
+          },
+          "iowa-qctv33": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 15,
+            "seconds": 1.16
+          },
+          "iowa-dmtv014": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 14,
+            "seconds": 1.73
+          },
+          "iowa-d2tv02": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 13,
+            "seconds": 1.73
+          },
+          "iowa-d4tv03": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 13,
+            "seconds": 1.69
+          },
+          "iowa-ictv17": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 13,
+            "seconds": 1.69
+          }
+        }
+      },
+      "webkit": {
+        "cameraSet": "built-in",
+        "pageErrors": 0,
+        "httpResponses": {},
+        "savedWallUnchanged": true,
+        "verified": 16,
+        "cameras": {
+          "live-jeju-witseoreum": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 75,
+            "seconds": 5.07
+          },
+          "live-douarnenez-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 30,
+            "seconds": 1.84
+          },
+          "live-penestin-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 2688,
+            "frames": 7,
+            "seconds": 1.8
+          },
+          "live-tybee-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 16,
+            "seconds": 1.26
+          },
+          "live-holwerd-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1284,
+            "frames": 22,
+            "seconds": 1.23
+          },
+          "live-earnewald-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 27,
+            "seconds": 1.11
+          },
+          "live-wlng-studio": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 51,
+            "seconds": 1.72
+          },
+          "live-jeju-wanggwalleung": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 128,
+            "seconds": 9.05
+          },
+          "live-jeju-eoseungsaengak": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 34,
+            "seconds": 2.07
+          },
+          "live-jeju-road1100": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 8,
+            "seconds": 1.2
+          },
+          "iowa-cbtv20": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 11,
+            "seconds": 1.71
+          },
+          "iowa-qctv33": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 11,
+            "seconds": 1.67
+          },
+          "iowa-dmtv014": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 14,
+            "seconds": 2.13
+          },
+          "iowa-d2tv02": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 17,
+            "seconds": 2.67
+          },
+          "iowa-d4tv03": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 16,
+            "seconds": 1.73
+          },
+          "iowa-ictv17": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 16,
+            "seconds": 1.73
+          }
+        }
+      }
+    },
+    "builtInRotation": {
+      "commit": "d8a7dab7823831f462f5fd997efd213a684a34a9",
+      "run": {
+        "total": 2,
+        "successes": 2,
+        "exit": 0,
+        "seconds": 211.7,
+        "failures": [],
+        "tests": {
+          "direct-camera-preview-check": [
+            0,
+            95.6
+          ],
+          "direct-camera-preview-check:webkit": [
+            0,
+            116.1
+          ]
+        }
+      },
+      "chromium": {
+        "cameraSet": "built-in",
+        "pageErrors": 0,
+        "httpResponses": {},
+        "recordingProtected": true,
+        "savedWallUnchanged": true,
+        "viewportPlayback": {
+          "320": {
+            "id": "live-douarnenez-beach",
+            "frames": 32,
+            "seconds": 1.773,
+            "method": "MediaSource",
+            "picture": {
+              "x": 15,
+              "y": 374.671875,
+              "width": 290,
+              "height": 163.125
+            }
+          },
+          "844": {
+            "id": "live-douarnenez-beach",
+            "frames": 33,
+            "seconds": 1.874,
+            "method": "MediaSource",
+            "picture": {
+              "x": 329,
+              "y": 174.28125,
+              "width": 498,
+              "height": 180
+            }
+          }
+        },
+        "verified": 16,
+        "cameras": {
+          "live-jeju-witseoreum": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 41,
+            "seconds": 4.6
+          },
+          "live-douarnenez-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 16,
+            "seconds": 1.64
+          },
+          "live-penestin-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 2688,
+            "frames": 13,
+            "seconds": 1.66
+          },
+          "live-tybee-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 25,
+            "seconds": 2.47
+          },
+          "live-holwerd-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1284,
+            "frames": 37,
+            "seconds": 3.08
+          },
+          "live-earnewald-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 22,
+            "seconds": 1.77
+          },
+          "live-wlng-studio": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 23,
+            "seconds": 1.54
+          },
+          "live-jeju-wanggwalleung": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 27,
+            "seconds": 2.56
+          },
+          "live-jeju-eoseungsaengak": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 14,
+            "seconds": 1.13
+          },
+          "live-jeju-road1100": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 16,
+            "seconds": 1.81
+          },
+          "iowa-cbtv20": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 20,
+            "seconds": 1.29
+          },
+          "iowa-qctv33": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 20,
+            "seconds": 1.29
+          },
+          "iowa-dmtv014": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 20,
+            "seconds": 1.69
+          },
+          "iowa-d2tv02": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 23,
+            "seconds": 1.69
+          },
+          "iowa-d4tv03": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 16,
+            "seconds": 1.78
+          },
+          "iowa-ictv17": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 21,
+            "seconds": 1.78
+          }
+        }
+      },
+      "webkit": {
+        "cameraSet": "built-in",
+        "pageErrors": 0,
+        "httpResponses": {},
+        "savedWallUnchanged": true,
+        "viewportPlayback": {
+          "320": {
+            "id": "live-douarnenez-beach",
+            "frames": 37,
+            "seconds": 1.877,
+            "method": "MediaSource",
+            "picture": {
+              "x": 15,
+              "y": 371.671875,
+              "width": 290,
+              "height": 163.125
+            }
+          },
+          "844": {
+            "id": "live-douarnenez-beach",
+            "frames": 26,
+            "seconds": 1.705,
+            "method": "MediaSource",
+            "picture": {
+              "x": 329,
+              "y": 171.28125,
+              "width": 498,
+              "height": 180
+            }
+          }
+        },
+        "verified": 16,
+        "cameras": {
+          "live-jeju-witseoreum": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 41,
+            "seconds": 2.17
+          },
+          "live-douarnenez-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 22,
+            "seconds": 1.19
+          },
+          "live-penestin-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 2688,
+            "frames": 27,
+            "seconds": 1.86
+          },
+          "live-tybee-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 40,
+            "seconds": 1.94
+          },
+          "live-holwerd-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1284,
+            "frames": 47,
+            "seconds": 2.66
+          },
+          "live-earnewald-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 16,
+            "seconds": 1.08
+          },
+          "live-wlng-studio": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 56,
+            "seconds": 2.03
+          },
+          "live-jeju-wanggwalleung": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 49,
+            "seconds": 1.67
+          },
+          "live-jeju-eoseungsaengak": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 63,
+            "seconds": 2.1
+          },
+          "live-jeju-road1100": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 32,
+            "seconds": 1.71
+          },
+          "iowa-cbtv20": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 14,
+            "seconds": 1.07
+          },
+          "iowa-qctv33": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 15,
+            "seconds": 1.07
+          },
+          "iowa-dmtv014": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 27,
+            "seconds": 2.2
+          },
+          "iowa-d2tv02": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 27,
+            "seconds": 2.2
+          },
+          "iowa-d4tv03": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 22,
+            "seconds": 1.68
+          },
+          "iowa-ictv17": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 25,
+            "seconds": 1.68
+          }
+        }
+      }
+    },
+    "californiaMix": {
+      "commit": "d8a7dab7823831f462f5fd997efd213a684a34a9",
+      "run": {
+        "total": 2,
+        "successes": 1,
+        "exit": 1,
+        "seconds": 193.1,
+        "failures": [
+          "direct-camera-preview-check:webkit"
+        ],
+        "tests": {
+          "direct-camera-preview-check": [
+            0,
+            99.5
+          ],
+          "direct-camera-preview-check:webkit": [
+            1,
+            93.6
+          ]
+        }
+      },
+      "chromium": {
+        "cameraSet": "caltrans",
+        "pageErrors": 0,
+        "httpResponses": {
+          "wzmedia.dot.ca.gov 403": 1
+        },
+        "recordingProtected": true,
+        "savedWallUnchanged": true,
+        "verified": 16,
+        "cameras": {
+          "live-jeju-witseoreum": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 19,
+            "seconds": 1.71
+          },
+          "live-douarnenez-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 34,
+            "seconds": 1.83
+          },
+          "live-penestin-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 2688,
+            "frames": 14,
+            "seconds": 1.69
+          },
+          "live-tybee-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 23,
+            "seconds": 1.67
+          },
+          "live-holwerd-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1284,
+            "frames": 21,
+            "seconds": 2.0
+          },
+          "live-earnewald-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 24,
+            "seconds": 1.24
+          },
+          "live-wlng-studio": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 22,
+            "seconds": 1.22
+          },
+          "live-jeju-wanggwalleung": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 82,
+            "seconds": 3.43
+          },
+          "live-jeju-eoseungsaengak": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 67,
+            "seconds": 3.02
+          },
+          "live-jeju-road1100": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 22,
+            "seconds": 1.65
+          },
+          "iowa-cbtv20": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 17,
+            "seconds": 1.7
+          },
+          "iowa-qctv33": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 15,
+            "seconds": 1.7
+          },
+          "iowa-dmtv014": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 27,
+            "seconds": 2.17
+          },
+          "caltrans-3-1": {
+            "lastStatus": "Live HLS",
+            "method": "direct",
+            "status": "Live HLS",
+            "width": 853,
+            "frames": 23,
+            "seconds": 1.63
+          },
+          "caltrans-7-1": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 26,
+            "seconds": 2.79
+          },
+          "caltrans-3-209": {
+            "lastStatus": "Live HLS",
+            "retryFrom": "Snapshot",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 853,
+            "frames": 11,
+            "seconds": 1.78
+          }
+        }
+      },
+      "webkit": {
+        "cameraSet": "caltrans",
+        "pageErrors": 6,
+        "httpResponses": {},
+        "savedWallUnchanged": true,
+        "verified": 16,
+        "cameras": {
+          "live-jeju-witseoreum": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 30,
+            "seconds": 1.01
+          },
+          "live-douarnenez-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 33,
+            "seconds": 1.68
+          },
+          "live-penestin-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 2688,
+            "frames": 44,
+            "seconds": 1.77
+          },
+          "live-tybee-beach": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1920,
+            "frames": 47,
+            "seconds": 1.84
+          },
+          "live-holwerd-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1284,
+            "frames": 42,
+            "seconds": 1.7
+          },
+          "live-earnewald-waterfront": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 30,
+            "seconds": 1.72
+          },
+          "live-wlng-studio": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 39,
+            "seconds": 1.78
+          },
+          "live-jeju-wanggwalleung": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 50,
+            "seconds": 1.73
+          },
+          "live-jeju-eoseungsaengak": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 91,
+            "seconds": 3.08
+          },
+          "live-jeju-road1100": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 32,
+            "seconds": 1.68
+          },
+          "iowa-cbtv20": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 25,
+            "seconds": 1.67
+          },
+          "iowa-qctv33": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 24,
+            "seconds": 1.67
+          },
+          "iowa-dmtv014": {
+            "lastStatus": "Live HLS",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 480,
+            "frames": 40,
+            "seconds": 2.67
+          },
+          "caltrans-3-1": {
+            "lastStatus": "Live HLS",
+            "retryFrom": "Snapshot",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 640,
+            "frames": 15,
+            "seconds": 1.05
+          },
+          "caltrans-7-1": {
+            "lastStatus": "Live HLS",
+            "retryFrom": "Snapshot",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 1280,
+            "frames": 19,
+            "seconds": 1.69
+          },
+          "caltrans-3-209": {
+            "lastStatus": "Live HLS",
+            "retryFrom": "Snapshot",
+            "method": "MediaSource",
+            "status": "Live HLS",
+            "width": 640,
+            "frames": 16,
+            "seconds": 1.68
+          }
+        }
+      }
+    },
+    "initialWallAttempt": {
+      "commit": "7418ae38837255bf94a350ba662471bf2c4749b1",
+      "run": {
+        "total": 2,
+        "successes": 0,
+        "exit": 1,
+        "seconds": 53.7,
+        "failures": [
+          "direct-wall-audit",
+          "direct-wall-audit:webkit"
+        ],
+        "tests": {
+          "direct-wall-audit": [
+            1,
+            31.6
+          ],
+          "direct-wall-audit:webkit": [
+            1,
+            22.1
+          ]
+        }
+      },
+      "chromium": {
+        "cameraSet": "built-in",
+        "pageErrors": 0,
+        "httpResponses": {},
+        "choices": [],
+        "best": 0,
+        "counts": [],
+        "advancing": {}
+      },
+      "webkit": {
+        "cameraSet": "built-in",
+        "pageErrors": 0,
+        "httpResponses": {},
+        "choices": [],
+        "best": 0,
+        "counts": [],
+        "advancing": {}
+      }
+    },
+    "allBuiltIn": {
+      "commit": "7418ae38837255bf94a350ba662471bf2c4749b1",
+      "run": {
+        "total": 2,
+        "successes": 1,
+        "exit": 1,
+        "seconds": 165.4,
+        "failures": [
+          "direct-wall-audit"
+        ],
+        "tests": {
+          "direct-wall-audit": [
+            1,
+            112.4
+          ],
+          "direct-wall-audit:webkit": [
+            0,
+            53.0
+          ]
+        }
+      },
+      "chromium": {
+        "cameraSet": "built-in",
+        "pageErrors": 0,
+        "httpResponses": {},
+        "recordedBytes": 350251,
+        "choices": [],
+        "best": 15,
+        "counts": [
+          0,
+          4,
+          11,
+          8,
+          14,
+          14,
+          15,
+          15,
+          14,
+          9,
+          6,
+          12,
+          11,
+          12,
+          8,
+          7,
+          12,
+          11,
+          10,
+          11,
+          10,
+          9
+        ],
+        "original": [
+          "live-jeju-witseoreum",
+          "live-douarnenez-beach",
+          "live-penestin-beach",
+          "live-tybee-beach",
+          "live-holwerd-waterfront",
+          "live-earnewald-waterfront",
+          "live-wlng-studio",
+          "live-jeju-wanggwalleung",
+          "live-jeju-eoseungsaengak",
+          "live-jeju-road1100",
+          "iowa-cbtv20",
+          "iowa-qctv33",
+          "iowa-dmtv014",
+          "iowa-d2tv02",
+          "iowa-d4tv03",
+          "iowa-ictv17"
+        ],
+        "lastStatuses": {
+          "live-jeju-witseoreum": "Connecting",
+          "live-douarnenez-beach": "Connecting",
+          "live-penestin-beach": "Connecting",
+          "live-tybee-beach": "Connecting",
+          "live-holwerd-waterfront": "Connecting",
+          "live-earnewald-waterfront": "Connecting",
+          "live-wlng-studio": "Live HLS",
+          "live-jeju-wanggwalleung": "Connecting",
+          "live-jeju-eoseungsaengak": "Connecting",
+          "live-jeju-road1100": "Live HLS",
+          "iowa-cbtv20": "Live HLS",
+          "iowa-qctv33": "Live HLS",
+          "iowa-dmtv014": "Live HLS",
+          "iowa-d2tv02": "Live HLS",
+          "iowa-d4tv03": "Live HLS",
+          "iowa-ictv17": "Live HLS"
+        },
+        "advancing": {
+          "live-jeju-witseoreum": [
+            30,
+            2.434
+          ],
+          "live-douarnenez-beach": [
+            27,
+            2.438
+          ],
+          "live-penestin-beach": [
+            26,
+            2.438
+          ],
+          "live-tybee-beach": [
+            31,
+            2.438
+          ],
+          "live-holwerd-waterfront": [
+            27,
+            2.438
+          ],
+          "live-earnewald-waterfront": [
+            27,
+            2.438
+          ],
+          "live-wlng-studio": [
+            29,
+            2.149
+          ],
+          "live-jeju-wanggwalleung": [
+            32,
+            4.148
+          ],
+          "live-jeju-eoseungsaengak": [
+            30,
+            2.438
+          ],
+          "iowa-cbtv20": [
+            25,
+            2.439
+          ],
+          "iowa-qctv33": [
+            21,
+            2.438
+          ],
+          "iowa-dmtv014": [
+            21,
+            2.439
+          ],
+          "iowa-d2tv02": [
+            21,
+            2.439
+          ],
+          "iowa-d4tv03": [
+            21,
+            2.438
+          ],
+          "iowa-ictv17": [
+            21,
+            2.438
+          ]
+        }
+      },
+      "webkit": {
+        "cameraSet": "built-in",
+        "pageErrors": 0,
+        "httpResponses": {},
+        "choices": [],
+        "best": 16,
+        "counts": [
+          0,
+          0,
+          11,
+          10,
+          13,
+          12,
+          15,
+          15,
+          14,
+          14,
+          16
+        ],
+        "original": [
+          "live-jeju-witseoreum",
+          "live-douarnenez-beach",
+          "live-penestin-beach",
+          "live-tybee-beach",
+          "live-holwerd-waterfront",
+          "live-earnewald-waterfront",
+          "live-wlng-studio",
+          "live-jeju-wanggwalleung",
+          "live-jeju-eoseungsaengak",
+          "live-jeju-road1100",
+          "iowa-cbtv20",
+          "iowa-qctv33",
+          "iowa-dmtv014",
+          "iowa-d2tv02",
+          "iowa-d4tv03",
+          "iowa-ictv17"
+        ],
+        "lastStatuses": {
+          "live-jeju-witseoreum": "Live HLS",
+          "live-douarnenez-beach": "Live HLS",
+          "live-penestin-beach": "Live HLS",
+          "live-tybee-beach": "Live HLS",
+          "live-holwerd-waterfront": "Live HLS",
+          "live-earnewald-waterfront": "Live HLS",
+          "live-wlng-studio": "Live HLS",
+          "live-jeju-wanggwalleung": "Live HLS",
+          "live-jeju-eoseungsaengak": "Live HLS",
+          "live-jeju-road1100": "Live HLS",
+          "iowa-cbtv20": "Live HLS",
+          "iowa-qctv33": "Live HLS",
+          "iowa-dmtv014": "Live HLS",
+          "iowa-d2tv02": "Live HLS",
+          "iowa-d4tv03": "Live HLS",
+          "iowa-ictv17": "Live HLS"
+        },
+        "advancing": {
+          "live-jeju-witseoreum": [
+            54,
+            2.483
+          ],
+          "live-douarnenez-beach": [
+            33,
+            2.484
+          ],
+          "live-penestin-beach": [
+            30,
+            2.476
+          ],
+          "live-tybee-beach": [
+            46,
+            2.476
+          ],
+          "live-holwerd-waterfront": [
+            38,
+            2.476
+          ],
+          "live-earnewald-waterfront": [
+            49,
+            2.476
+          ],
+          "live-wlng-studio": [
+            54,
+            2.483
+          ],
+          "live-jeju-wanggwalleung": [
+            59,
+            2.475
+          ],
+          "live-jeju-eoseungsaengak": [
+            19,
+            3.031
+          ],
+          "live-jeju-road1100": [
+            51,
+            2.475
+          ],
+          "iowa-cbtv20": [
+            36,
+            2.483
+          ],
+          "iowa-qctv33": [
+            36,
+            2.476
+          ],
+          "iowa-dmtv014": [
+            36,
+            2.476
+          ],
+          "iowa-d2tv02": [
+            31,
+            2.476
+          ],
+          "iowa-d4tv03": [
+            36,
+            2.476
+          ],
+          "iowa-ictv17": [
+            36,
+            2.476
+          ]
+        }
+      }
+    }
+  }
+}

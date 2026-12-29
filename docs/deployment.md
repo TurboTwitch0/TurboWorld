@@ -2,6 +2,10 @@
 
 The canonical site is **[turboworld.vercel.app](https://turboworld.vercel.app/)**. The existing Vercel project is `turboworld` under `turbo-twitch` (project ID `prj_KFd1zTDL2tlp281rnchs4AYsAbSG`).
 
+## Branch verification on 29 December 2026
+
+The [latest checks](qa/2026-12-29-reliability/README.md) cover the review branch through application commit `7418ae3`. The public site returned HTTP 200 with `index-D3WtwVVJ.js` at 21:46 UTC. The local build produced `index-BZcFezPj.js`. This work did not change the production deployment.
+
 ## Local verification on 28 December 2026
 
 The [long-session results](qa/2026-12-28-endurance/README.md) cover the existing `fix/playback-and-globe-readiness` branch. At 03:12 UTC the public site still served `index-D3WtwVVJ.js`. This review made no Vercel changes. Publish the client, server handlers and new aircraft models together on the existing project when authorized. Validate direct camera playback, both map views and `/?check=device` on the release before treating a device result as production evidence.

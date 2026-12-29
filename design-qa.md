@@ -1,16 +1,38 @@
 # TurboWorld design and browser QA
 
+See the [29 December verification](docs/qa/2026-12-29-reliability/README.md) for real camera results, screen comparisons and partial long-session observations.
+
 [Endurance checks](docs/qa/2026-12-28-endurance/README.md) · [Flight map checks](docs/qa/2026-12-26-flight-map/README.md) · [22 December results](docs/qa/2026-12-22/README.md) · [Previous audit](docs/verification-2026-12-21.md) · [Performance](docs/map-performance.md) · [Provider coverage](docs/catalog-sources.md) · [Release status](docs/deployment.md)
 
 The December 2026 audit checks the free TurboWorld application on a local production build. The public Argos Atlas references informed the map-first hierarchy and information density. Its private workspace was outside the comparison. The screenshots and measurements in the current record come from TurboWorld.
 
 ## Device and playback checks
 
+`tests/report-resume-check.py` holds the last real weather and air-quality results while moving the clock forward twelve hours. Both readings must be labelled **Last known** at the first paint on return. Releasing an old HTTP 200 response must keep the labels. Each manual refresh clears only its own label.
+
+The ISS outage tests in `tests/feed.test.js` compare predictions from two independently retrieved representations of the same elements. The comparison measures consistency between calculations. To check the UI, open **Space**, select **Predicted track** and check the source link and orbit epoch. A backup estimate must be labelled **Orbit estimate** even if the operator returned HTTP 200.
+
+The device check at `/?check=device` measures moving map frames and video in the browser that opens it. The optional YouTube check tests one player per tap. Verify that visiting the page alone makes no embed requests. Try an interrupted player, then a working one. Check that each result belongs to the right camera, **Next unchecked** waits for another tap, and clearing the results leaves saved cameras unchanged. Reports contain no signed stream addresses. A browser's generic GPU name does not prove hardware acceleration.
+
+In a camera wall with two running players, open the controls of an unavailable YouTube tile. Temporarily change that tile to a listed direct stream. Confirm the new location and label, the original saved camera ID, the neighbouring player's continuity, and keyboard focus on return. Finish any recording before returning to the original embed. The original should remain idle until you press **Play stream**.
+
+`tests/native-camera-recovery-check.py` exercises a real native WebKit decoder with a local H.264 pattern and injected media failures. It checks that the fallback stays visible offline, the resumed picture advances, cancellation prevents later stream requests and HLS.js stays unloaded. Report the public operator checks separately.
+
+### Follow and imagery on a phone
+
+`tests/selection-paint-check.py` delays the model download and inspects the actual WebGL buffer on the first frames of Follow. Each frame needs exactly one visible aircraft with a usable texture and painted pixels. The test ends when the selection ring is visible. The rotorcraft and air-data checks exercise the detailed models separately.
+
+`tests/mobile-controls-check.py` selects a fresh archived flight, follows it, opens Route and returns by keyboard. It then advances the report age to 35 seconds. **Find aircraft** and **Reports & aircraft info** must be fully inside the flight card with a clear touch target at 320, 360, 390 and 430 pixels wide and in 844×390 landscape.
+
+`tests/imagery-divider-check.py` checks the colour of the rendered central area when dragging from 5% to 95%. This catches a stale image even if the control value and the split reported by Cesium are correct. Use `TW_REAL_GIBS=1` for a separate run with NASA imagery.
+
 ### Extended viewing
 
 Tap the selected callsign on the globe. Confirm that the folded card leaves the report age visible and keeps Follow active. Rotate to a short landscape view, expand the card and reach **Reports & aircraft info** with a single tap. Restore the portrait view. A parked aircraft in Free view should sit in the middle of the uncovered area after a rotation.
 
 The controlled stream test serves a locally generated moving pattern. It freezes a playlist, sends the same segments after the reconnect, then advances the source. Check that repeated footage stays out of the live count. Pause for more than eight seconds and confirm that requests stop until Play. Verify public video separately using the stream endurance test described in the [README](README.md).
+
+In `tests/stream-stall-check.py` the available video then moves ahead faster than playback. Check for three successive advancing pictures inside the current window without a reload. After a deliberate rewind, **Video playback** must remain visible through playlist updates with six and three segments. Press **Go live** to return. The last step holds the browser’s frame statistics constant and checks that the compositor still presents new pictures.
 
 While recording, interrupt the request for the workspace tools module. Closing the failure dialog must leave the original video and stop control connected. Check the saved duration against the interval from Start to Pause or Stop. Verify that a seek works, that the clip has no audio beyond the last video frame and that the browser did not capture extra footage while preparing the download.
 
@@ -35,6 +57,8 @@ Check these transitions on both maps with a narrow viewport.
 See [the playback and rendering results](docs/qa/2026-12-28/README.md). Use `python3 scripts/browser_suite.py device` for the local check. Run `TW_ENGINE=webkit TW_FRAME_CALLBACK=1 WEBKIT_GST_ENABLE_HLS_SUPPORT=1 python3 tests/device-check.py` directly to exercise the compositor callback without playback quality statistics. The share tests intercept the browser API locally. Check the native share sheet separately on an actual phone.
 
 The `youtube`, `direct` and `wall` groups contact public operators and run separately from `all`. The first checks official YouTube embeds. The second tests direct feeds in pairs. The third requires all 16 direct streams to advance during a common interval. Compare each of these with the controlled `wall-grid-check` in the `cameras` group, which uses player messages and contains no real YouTube video. Check the tile controls, retained recordings, Escape, focus, narrow portrait scrolling and the saved wall after returning.
+
+Run `python3 scripts/browser_suite.py direct wall --camera-set built-in` for the default selection. The original command without the flag still checks the California mix. Check `wall --camera-set alternatives` separately to measure a user choosing named replacements after a failure. Keep the original results with any retry. A snapshot, an idle player or a different location cannot prove the original video works.
 
 ## Flight map regression checks
 
@@ -107,7 +131,17 @@ python scripts/browser_suite.py atlas globe recovery
 python scripts/browser_suite.py mobile access
 python scripts/browser_suite.py media cameras
 python scripts/browser_suite.py performance --endurance
+python scripts/browser_suite.py all --endurance
+python scripts/browser_suite.py direct wall
 python scripts/browser_suite.py youtube
+python scripts/browser_suite.py youtube --webkit
+```
+
+Use `all --endurance` for a complete run of the standard groups. The separate `direct`, `wall` and `youtube` checks depend on public stream availability. The long camera tests use local numbered frames. Their real-time duration includes a manual pause, a network interruption and a check for requests after closing the wall.
+
+```sh
+python tests/wall-video-endurance.py --engine chromium --minutes 360 --tiles 4 --segments 6
+python tests/wall-video-endurance.py --engine webkit --minutes 360 --tiles 4 --segments 3
 ```
 
 On Linux, install the Playwright system dependencies, including the TLS backend, fonts and GStreamer codecs. Install FFmpeg for ffprobe verification of recorded files. The 22 December run used Debian 13, Chromium 156 and Playwright WebKit 26.5 with GStreamer 1.26.2. HTTPS verification stayed enabled. Linux WebKit leaves Safari on Apple hardware untested.

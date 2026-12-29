@@ -1,5 +1,19 @@
 # Map performance and catalogue validation
 
+The [29 December measurements](qa/2026-12-29-reliability/README.md) include entry sizes, a real ADS-B session and local HLS tests in both browsers.
+
+## Idle motion and on-demand data
+
+The production build imports Cesium's official prebuilt ES module on first use. Vite copies it without recompiling it and gives it a content hash under `assets/`. This lets the browser reuse it across visits. The application sets `CESIUM_BASE_URL` before import so workers, widget files and terrain support assets still resolve under `cesium/`. The compatibility bundle stays in the output for older clients. A manual retry uses a fresh module URL because a failed import can stay cached in the current document. An expired import cannot overwrite a later successful one.
+
+The 3D view loads the built-in camera catalogue when a camera is requested. Atlas controls, catalogues and the map renderer load on entry to Atlas. A failed directory download leaves the globe usable and shows recovery inside the camera panel. A shared link waits for the listing before reporting a missing camera.
+
+At rest with no selection, Cesium can skip redundant motion updates for distant aircraft. The interval uses camera height, the longer drawing-buffer edge and the fastest visible ground speed. It aims for about one fifth of a pixel of movement between samples and never exceeds 250 ms. The view keeps its original resolution. Fresh reports, camera movement, selection and layout changes bypass the interval. Follow, Cockpit and close views retain the renderer's regular cadence. `tests/globe-rest-check.py` advances archived report ages against the real renderer and counts draws during motion and after expiry.
+
+Atlas resolves aircraft hover after the map paints. Replies from adjacent tiles can precede the tile under the pointer. `tests/flight-hover-check.py` releases those replies in a controlled order without altering the aircraft reports.
+
+Each failed globe layer can retry once per connection return. The image and terrain handlers also catch failures reported up to five seconds after the browser goes online. A hidden document defers recovery until it becomes visible. A later provider attempt supersedes any pending earlier one. `tests/globe-reconnect-check.py` interrupts imagery and elevation, restores real network responses and checks the camera position, canvas identity and behaviour on a repeated online notification.
+
 [Long sessions and recovery](qa/2026-12-28-endurance/README.md) · [Flight map checks](qa/2026-12-26-flight-map/README.md) · [Previous verification](qa/2026-12-22/README.md) · [Earlier comparison](qa/2026-12-21-audit/README.md) · [Data and licensing](catalog-sources.md)
 
 The optional [device check](qa/2026-12-26-playback/README.md) runs the actual Cesium and MapLibre components in isolation. It counts rendered changes in camera position over a fixed move. The rate is the number of intervals divided by the time between the first and last samples. The 95th percentile uses the nearest rank. Instant jumps, incomplete moves and samples shorter than one second are rejected. Traffic, other live layers and the Analyst Desk are absent, so compare only runs of the same check at the same viewport, display scale and power settings. The reported rate measures rendered map changes. It does not measure physical display refresh or GPU execution time.
@@ -10,7 +24,15 @@ The PMTiles archive contains **323,540 unique records**, including 237,174 GeoNa
 
 Aircraft icons use observed positions, true heading when available and ground track otherwise. Short forward estimates use reported track and speed and stop after 15 seconds of source age. History and alerts use the observations. Flights and ISS target eight-second polls with five-second server caches. Inactive tabs suspend automatic work. Lighting, terrain and resolution depend on the renderer. Adaptive reduces geometry work on software renderers. Detail and 4K remain selectable.
 
+The flight layer keeps one reusable selection billboard in addition to its per-aircraft symbols. It appears when the shared ring texture is ready. Until then the existing aircraft silhouette remains visible. Once the 3D model takes over, both icons are hidden. The map’s aircraft counter counts unique reports in the marker collection.
+
+The imagery comparison requests one additional draw when a new split has rendered. This lets WebKit present the final divider position before Cesium returns to idle. Repainting an unchanged split schedules no further work.
+
 ## Keeping the map responsive during a long session
+
+When WebGL reports a software renderer, the globe inserts one WebGL 2 fence after a draw. If work is still pending on the next frame, Cesium briefly stops submitting more work. The browser can still process input. The check uses a zero timeout, gives up after 2.5 seconds and releases its fence on tab hide, context loss or teardown. The normal Cesium loop handles rendering at the selected resolution. Hardware and unidentified renderers bypass this check.
+
+To exercise rapid changes of aircraft, run `python3 tests/air-data-check.py`. The test compares both wings of the rendered models with archived roll readings and uses the normal browser screenshot deadline. Run timing comparisons in isolation. Concurrent software WebGL sessions compete for the same CPU cores.
 
 Atlas checks for visible position changes at intervals of at least 80 ms. A short timer now waits until just before the next check, then requests a browser frame. The renderer still uses the report clock for interpolation and expiry. A new report wakes the map. After the last position settles, only the one-second status clock runs. Hiding the page or opening a full-screen workspace dialog stops the flight animation.
 
