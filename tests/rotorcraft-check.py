@@ -1,5 +1,5 @@
 """Compare painted silhouettes and switch 3D models using two archived ADS-B reports."""
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import math
 import os
@@ -62,7 +62,10 @@ def check_atlas():
 
 def check_globe():
     page = new_page(browser, 1120, 800, "3d", result["errors"])
-    page.clock.install(time=when)
+    # The archived scan contains two immutable reports. Let the GPU take
+    # as long as needed to present each mesh, then explicitly age the scan
+    # across the Follow limit. Frame scheduling still runs in real time.
+    page.clock.set_fixed_time(when)
     page.add_init_script(flight_script(source))
     page.goto(BASE, wait_until="domcontentloaded")
     wait_for_globe(page)
@@ -73,6 +76,7 @@ def check_globe():
     assert models or engine == "chromium"
     flights = by_button(page.get_by_role("navigation", name="3D workspace tools"), "Flights")
     for n, item in enumerate([rotor, plane, rotor]):
+        page.clock.set_fixed_time(when + timedelta(seconds=4*n))
         if flights.get_attribute("aria-pressed") != "true":
             flights.click()
         row = page.locator(".cinema-flight-row-select").filter(has_text=item["title"])
@@ -97,9 +101,21 @@ def check_globe():
         page.screenshot(path=image, scale="css")
         sample = json.loads(globe.get_attribute("data-motion-sample"))
         assert sample["id"] == item["id"]
+        assert globe.get_attribute("data-camera-mode") == "follow", sample
+        assert 45 <= sample["screenX"] < 1120-45 and 30 <= sample["screenY"] < 800-30, sample
         pixels = painted_model(image, sample) if models else None
         result["selections"].append({"callsign": item["title"], "modelStatus": status,
                                      "rendered": visual, "pixels": pixels})
+    page.clock.set_fixed_time(when + timedelta(seconds=65))
+    expect(globe).to_have_attribute("data-camera-mode", "orbit", timeout=25000)
+    expect(by_button(page, "Follow")).to_be_disabled()
+    page.wait_for_function("""id => {
+      const p = JSON.parse(document.querySelector('.immersive-globe').dataset.motionSample || '{}');
+      return p.id === id && p.mode === 'stale' && p.lat === p.sourceLat && p.lon === p.sourceLon &&
+        p.screenX > 0 && p.screenX < innerWidth && p.screenY > 0 && p.screenY < innerHeight;
+    }""", arg=rotor["id"], timeout=40000)
+    result["expired"] = json.loads(globe.get_attribute("data-motion-sample"))
+    page.screenshot(path=out/"held.png", scale="css")
     assert rotor["title"] not in page.evaluate("window.references")
     page.close()
 

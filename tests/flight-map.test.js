@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { greatCircleArc, mercatorArc, mercatorLimit, splitAtDateline } from "../src/greatCircle.js";
 import { airlineCallsign, airportPair, routeUrl } from "../lib/flightRoute.js";
 import { parseFlightRoute, referenceDirection, routeCallsign, routeNearReport } from "../src/flightRoutes.js";
-import { flightReadings, flightField, isRotorcraft } from "../src/flightReadings.js";
+import { flightReadings, flightField, flightTracking, isRotorcraft } from "../src/flightReadings.js";
 import { airframes, airframeFor, followRange, hasPropeller } from "../src/airframes.js";
 import { atlasFlightPaths } from "../src/atlasFlightPaths.js";
 import { haversineKm } from "../src/workspace.js";
@@ -16,6 +16,20 @@ const report = {
   kind: "flights", title: "CPA840", lat: 40.610229, lon: -73.935364,
   details: { callsign: "CPA840", aircraftType: "A35K", registration: "B-LXB" },
 };
+
+test("Follow needs the same recent airborne fix on selection and while tracking", () => {
+  const now = Date.UTC(2026, 11, 26, 0, 30);
+  const at = (seconds, altitude = 2800) => flightTracking({
+    time: new Date(now - seconds * 1000).toISOString(), details: { altitude },
+  }, now);
+  assert.deepEqual(at(60), { age: 60, canTrack: true });
+  assert.deepEqual(at(61), { age: 61, canTrack: false });
+  assert.deepEqual(at(-5), { age: 0, canTrack: true });
+  assert.deepEqual(at(-6), { age: null, canTrack: false });
+  for (const altitude of [0, -5, null, "2800", Infinity, NaN])
+    assert.equal(at(2, altitude).canTrack, false);
+  assert.deepEqual(flightTracking({}, now), { age: null, canTrack: false });
+});
 
 test("only reported airline callsigns can generate a fixed-host route lookup", () => {
   assert.equal(routeCallsign({ ...report, details: { callsign: " cpa840 " } }), "CPA840");

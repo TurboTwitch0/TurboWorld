@@ -61,7 +61,7 @@ import ImmersiveEarthquakePanel from "./ImmersiveEarthquakePanel";
 import ImmersiveFlightDetails from "./ImmersiveFlightDetails";
 import FlightGlyph from "./FlightGlyph";
 import { routeNearReport, type FlightRoute } from "./flightRoutes.js";
-import { flightReadings } from "./flightReadings.js";
+import { flightReadings, flightTracking } from "./flightReadings.js";
 import { formatReportAge } from "./flightSourceState.js";
 import { supportsEstimate } from "./motion.js";
 import { useReducedMotion } from "./useReducedMotion";
@@ -554,8 +554,7 @@ export default function ImmersiveWorkspace({
       queuedScan.current = undefined;
     };
   }, [autoScan, mode, panel, paused, playing, area.lat, area.lon]);
-  const selectedTime = selected?.time ? new Date(selected.time).getTime() : NaN;
-  const reportNow = useVisibleTime(!!selectedId, selectedTime);
+  const reportNow = useVisibleTime(!!selectedId, selected?.time);
   const reading = selected ? flightReadings(selected) : undefined;
   const reducedMotion = useReducedMotion();
   const flightsHeld = paused || feed?.status === "unavailable" || !!feed?.stale;
@@ -564,13 +563,7 @@ export default function ImmersiveWorkspace({
   const canSlideOnMap = panel === "imagery" && !selected && !playing && !recordingGlobe && !globeError;
   useEffect(() => setCompactHud(false), [selectedId]);
   const canOrient = reading?.bearing != null;
-  const reportAge = Number.isFinite(selectedTime) && selectedTime <= reportNow + 5000
-    ? Math.max(0, Math.floor((reportNow - selectedTime) / 1000)) : null;
-  const canTrack =
-    reportAge !== null && reportAge <= 60 &&
-    typeof selected?.details?.altitude === "number" &&
-    Number.isFinite(selected.details.altitude) &&
-    selected.details.altitude > 0;
+  const { age: reportAge, canTrack } = flightTracking(selected, reportNow);
   useEffect(() => {
     if (!selectedId || mode !== "orbit" || playing) setFreeTarget(undefined);
   }, [selectedId, mode, playing]);
@@ -627,11 +620,10 @@ export default function ImmersiveWorkspace({
     setPlaying(false);
     setSelectedId(flight.id);
     setSelectedSnapshot(flight);
-    const airborne = typeof flight.details?.altitude === "number" &&
-      Number.isFinite(flight.details.altitude) && flight.details.altitude > 0;
-    setMode(!airborne ? "orbit" : nextMode === "cockpit" && flightReadings(flight).bearing === null
+    const trackable = flightTracking(flight).canTrack;
+    setMode(!trackable ? "orbit" : nextMode === "cockpit" && flightReadings(flight).bearing === null
       ? "follow" : nextMode);
-    setFreeTarget(!airborne
+    setFreeTarget(!trackable
       ? { id: flight.id, lon: flight.lon, lat: flight.lat } : undefined);
     setCamera(undefined);
     if (window.innerWidth <= compactFlightWidth) setPanelOpen(false);

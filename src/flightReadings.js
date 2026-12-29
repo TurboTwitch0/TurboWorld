@@ -1,5 +1,15 @@
 import { reportBearing } from "./motion.js";
 
+// Apply the same age and altitude rules when the user first chooses a row
+// and when an already tracked report ages out.
+export function flightTracking(item, now = Date.now()) {
+  const time = item?.time ? new Date(item.time).getTime() : NaN;
+  const age = Number.isFinite(time) && time <= now + 5000
+    ? Math.max(0, Math.floor((now - time) / 1000)) : null;
+  const altitude = item?.details?.altitude;
+  return { age, canTrack: age !== null && age <= 60 && Number.isFinite(altitude) && altitude > 0 };
+}
+
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 /** ADS-B emitter category A7 explicitly denotes rotorcraft. Never infer
