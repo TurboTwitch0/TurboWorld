@@ -74,6 +74,7 @@ export default function SatellitePanel({
     setOrbitEnabled,
     orbitEpoch,
     orbitSourceUrl,
+    orbitSourceName,
     orbitSupplemental,
     orbitRefreshFailed,
     orbitState,
@@ -118,10 +119,10 @@ export default function SatellitePanel({
             <span>
               {orbitSourceUrl?.startsWith("https://") ? (
                 <a href={orbitSourceUrl} target="_blank" rel="noreferrer">
-                  CelesTrak
+                  {orbitSourceName}
                 </a>
               ) : (
-                "CelesTrak"
+                orbitSourceName
               )}{" "}
               {orbitSupplemental && "supplemental "}orbit epoch <PositionTime timestamp={orbitEpoch} />
               {orbitRefreshFailed && " · Using saved elements after a failed refresh"}

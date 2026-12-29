@@ -407,6 +407,14 @@ const issElements = {
 };
 const gpAddress = 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=CSV';
 const supGpAddress = 'https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?CATNR=25544&FORMAT=CSV';
+const satnogsAddress = 'https://db.satnogs.org/api/tle/?norad_cat_id=25544';
+// SatNOGS DB, Space-Track.org elements for ISS (25544), 29 December 2026.
+// Archived for the comparison with CelesTrak below, never used by the app.
+const satnogsPair = {
+  norad_cat_id: 25544,
+  tle1: '1 25544U 98067A   26363.44199439  .00005721  00000-0  10797-3 0  9995',
+  tle2: '2 25544  51.6327  53.6515 0006433 180.3438 179.7547 15.50043346602025',
+};
 function issCsv(...records) {
   const fields = [...Object.keys(issElements), 'DATA_SOURCE'];
   return [fields.join(','), ...records.map(record => fields.map(field => record[field]).join(','))].join('\r\n');
@@ -419,7 +427,7 @@ test('ISS falls back to a labeled estimate from fresh published elements and reu
     storage: new Map(), now: () => clock,
     async request(address, type, options) {
       paths.push(address);
-      assert.deepEqual(options, { timeoutMs: 3000, attempts: 1, redirect: 'error' });
+      assert.deepEqual(options, { timeoutMs: 6000, attempts: 1, redirect: 'error' });
       if (address.startsWith('https://api.wheretheiss.at/')) {
         assert.equal(type, 'json');
         return { ...issFixture(), timestamp: clock / 1000 - 60 };
@@ -619,7 +627,7 @@ test('a gap or invalid supplemental segment never returns a partial prediction',
   };
   await assert.rejects(loadFeed('issOrbit', {}, options), /do not cover the full ISS prediction/);
   await assert.rejects(loadFeed('issOrbit', {}, options), /do not cover the full ISS prediction/);
-  assert.deepEqual(calls, [gpAddress, supGpAddress]);
+  assert.deepEqual(calls, [gpAddress, supGpAddress, satnogsAddress]);
 });
 
 test('a GP HTTP error pauses new CelesTrak calls while the live ISS tracker stays independent', async () => {
@@ -635,6 +643,10 @@ test('a GP HTTP error pauses new CelesTrak calls while the live ISS tracker stay
           assert.equal(options.headers.Accept, 'text/csv');
           return new Response('', { status: 503 });
         }
+        if (address === satnogsAddress) {
+          assert.equal(options.headers.Accept, 'application/json');
+          return Response.json([]);
+        }
         assert.match(address, /^https:\/\/api\.wheretheiss\.at\//);
         return Response.json({ ...issFixture(), timestamp: start / 1000 });
       },
@@ -644,7 +656,96 @@ test('a GP HTTP error pauses new CelesTrak calls while the live ISS tracker stay
   await assert.rejects(loadFeed('issOrbit', {}, options), /Provider returned HTTP 503/);
   const current = await loadFeed('iss', {}, options);
   assert.equal(current.provider, 'wheretheissat');
-  assert.deepEqual(calls, [gpAddress, 'https://api.wheretheiss.at/v1/satellites/25544']);
+  assert.deepEqual(calls, [gpAddress, satnogsAddress, 'https://api.wheretheiss.at/v1/satellites/25544']);
+});
+
+test('an ISS tracker response arriving after four seconds still uses its observation time', async () => {
+  const start = Date.parse('2026-12-29T18:41:18Z');
+  let clock = start;
+  const calls = [];
+  const result = await loadFeed('iss', {}, {
+    storage: new Map(), now: () => clock,
+    async request(address, type, { timeoutMs }) {
+      calls.push(address);
+      clock += 4317;
+      if (clock - start > timeoutMs) throw new Error('Timeout');
+      return { ...issFixture(), timestamp: start / 1000 };
+    },
+  });
+  assert.deepEqual(calls, ['https://api.wheretheiss.at/v1/satellites/25544']);
+  assert.equal(result.provider, 'wheretheissat');
+  assert.equal(result.fallbackUsed, false);
+  assert.equal(Date.parse(result.items[0].time), start);
+});
+
+test('an independent ISS pair serves both estimates during an outage and agrees with the published GP', async () => {
+  const start = Date.parse('2026-12-29T18:41:18Z');
+  let clock = start;
+  const calls = [];
+  const options = {
+    storage: new Map(), now: () => clock,
+    async request(address, type, settings) {
+      calls.push(address);
+      assert.equal(settings.attempts, 1);
+      if (address === satnogsAddress) {
+        assert.equal(type, 'json');
+        return [satnogsPair];
+      }
+      throw new Error('Unavailable');
+    },
+  };
+  const [forecast, estimate] = await Promise.all(['issOrbit', 'iss'].map(kind => loadFeed(kind, {}, options)));
+  for (const result of [forecast, estimate]) {
+    assert.equal(result.provider, 'satnogs');
+    assert.match(result.source, /SatNOGS DB/);
+    assert.equal(new URL(result.sourceUrl).hostname, 'db.satnogs.org');
+    assert.equal(result.providerUpdatedAt, '2026-12-29T10:36:28.315Z');
+    assert.equal(result.fallbackUsed, true);
+    assert.equal(result.items[0].details.modelBased, true);
+    assert.equal(result.items[0].details.supplemental, undefined);
+    assert.equal(Date.parse(result.items[0].time), start);
+  }
+  assert.equal(estimate.items[0].lat, forecast.items[0].lat);
+  const reference = await loadFeed('issOrbit', {}, {
+    storage: new Map(), now: () => start, request: async () => issCsv({
+      ...issElements, EPOCH: '2026-12-29T10:36:28.315296', MEAN_MOTION: 15.50043346,
+      ECCENTRICITY: 0.0006433, INCLINATION: 51.6327, RA_OF_ASC_NODE: 53.6515,
+      ARG_OF_PERICENTER: 180.3438, MEAN_ANOMALY: 179.7547, BSTAR: 0.00010797,
+      MEAN_MOTION_DOT: 0.00005721,
+    }),
+  });
+  const points = forecast.items[0].details.orbitPath;
+  assert.equal(points.length, 46);
+  for (const [i, point] of points.entries()) {
+    const expected = reference.items[0].details.orbitPath[i];
+    assert.equal(point.time, expected.time);
+    assert.ok(Math.abs(point.lat - expected.lat) < 0.00005);
+    assert.ok(Math.abs(point.lon - expected.lon) < 0.00005);
+  }
+  clock += 300_000;
+  const next = await loadFeed('issOrbit', {}, options);
+  assert.notEqual(next.items[0].lon, forecast.items[0].lon);
+  assert.deepEqual(calls.sort(), [gpAddress, satnogsAddress, 'https://api.wheretheiss.at/v1/satellites/25544'].sort());
+});
+
+test('the ISS fallback rejects corrupted, wrong, future and expired TLE records', async () => {
+  const epoch = Date.parse('2026-12-29T10:36:28.315Z');
+  for (const [patch, age] of [
+    [{}, -1], [{}, 86_400_001], [{ norad_cat_id: 25545 }, 10_000],
+    [{ tle2: satnogsPair.tle2.replace('51.6327', '51.6328') }, 10_000],
+    [{ tle1: satnogsPair.tle1.slice(0, 68) }, 10_000],
+    [{ tle2: satnogsPair.tle2.replace('25544', '25454') }, 10_000],
+  ]) {
+    const options = {
+      storage: new Map(), now: () => epoch + age,
+      async request(address) {
+        if (address === satnogsAddress) return [{ ...satnogsPair, ...patch }];
+        throw new Error('Offline');
+      },
+    };
+    await assert.rejects(loadFeed('issOrbit', {}, options), /Offline/);
+    await assert.rejects(loadFeed('iss', {}, options), /Offline/);
+  }
 });
 
 test('concurrent polls for the same flight area share one provider request', async () => {

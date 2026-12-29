@@ -32,6 +32,7 @@ export type Camera = Observation & {
 export type FeedResult = {
   items: Observation[];
   source: string;
+  provider?: string;
   updatedAt: string;
   status: "live" | "available" | "unavailable";
   error?: string;

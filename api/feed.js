@@ -362,7 +362,7 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
       provider: provider.id, providerUpdatedAt: iso(reportedAt), fallbackUsed,
     });
   } else if (kind === 'issOrbit') {
-    const { orbitPath, epoch, provider, fallbackUsed, refreshFailed } = await predictSpaceStationOrbit({ request, now });
+    const { orbitPath, epoch, provider, fallbackUsed, supplemental, refreshFailed } = await predictSpaceStationOrbit({ request, now });
     const [start] = orbitPath;
     const elementsEpoch = iso(epoch);
     const attribution = fallbackUsed ? { source: provider.name, sourceUrl: provider.url } : {};
@@ -371,7 +371,7 @@ export async function loadFeed(kind, params = {}, { request = upstream, storage 
       lat: start.lat, lon: start.lon, time: start.time,
       description: 'Predicted ground track for the next 45 minutes from published orbital elements.',
       details: { orbitPath, elementsEpoch, modelBased: true,
-        ...(fallbackUsed && { supplemental: true }), ...(refreshFailed && { elementsRefreshFailed: true }) },
+        ...(supplemental && { supplemental: true }), ...(refreshFailed && { elementsRefreshFailed: true }) },
       ...attribution,
     })], {
       coverage: 'ISS predicted ground track · next 45 minutes',

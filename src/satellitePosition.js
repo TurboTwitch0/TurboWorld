@@ -4,7 +4,7 @@ export const orbitEntityId = "turboworld-iss";
 const allowedClockSkewMs = 5_000;
 
 /** @typedef {{lat: number, lon: number, time: string}} OrbitPoint */
-/** @typedef {{path: OrbitPoint[], start: number, epoch: number, sourceUrl?: string, supplemental: boolean, elementsRefreshFailed: boolean}} OrbitReport */
+/** @typedef {{path: OrbitPoint[], start: number, epoch: number, sourceUrl?: string, sourceName: string, supplemental: boolean, elementsRefreshFailed: boolean}} OrbitReport */
 
 const validCoordinates = ({ lat, lon }) =>
   Number.isFinite(lat) &&
@@ -74,6 +74,7 @@ export function readSatelliteOrbit(feed) {
   if (supplemental ? start - epoch >= 6 * 3600_000 : start - epoch > 24 * 3600_000)
     return undefined;
   return { path, start, epoch, sourceUrl: feed.sourceUrl, supplemental,
+    sourceName: feed.provider === "satnogs" ? "SatNOGS DB" : "CelesTrak",
     elementsRefreshFailed: details.elementsRefreshFailed === true };
 }
 

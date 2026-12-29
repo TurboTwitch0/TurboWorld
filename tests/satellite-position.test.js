@@ -142,6 +142,14 @@ test("the predicted track requires ordered coordinates and a valid orbital epoch
   }
 });
 
+test("the orbit panel credits the actual source of backup predictions", () => {
+  const standard = readSatelliteOrbit({ status: "live", items: [orbitItem] });
+  const backup = readSatelliteOrbit({ status: "live", provider: "satnogs", items: [orbitItem] });
+  assert.equal(standard.sourceName, "CelesTrak");
+  assert.equal(backup.sourceName, "SatNOGS DB");
+  assert.equal(backup.supplemental, false);
+});
+
 test("the ISS can return from a supplemental segment to a newer forecast using valid standard elements", () => {
   const standard = readSatelliteOrbit({ status: "live", items: [orbitItem] });
   const segment = readSatelliteOrbit({ status: "live", items: [{
