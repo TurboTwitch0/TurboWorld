@@ -1,4 +1,4 @@
-"""Decode a local H.264 pattern through the production wall, with a frozen live playlist."""
+"""Decode a local H.264 pattern through a frozen playlist and an advancing live window."""
 import json
 import os
 from pathlib import Path
@@ -14,6 +14,8 @@ engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("stream-stall-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors, masters, playlists, segments = [], [], [], []
+drift_at = None
+drift_samples = []
 headers = {"Access-Control-Allow-Origin":"*", "Cache-Control":"no-store"}
 setup = """(() => {
   const url = "https://camera.invalid/master.m3u8";
@@ -69,6 +71,10 @@ def stream(route):
         first = min(int(elapsed//2), 2)
         if len(masters) >= 2 and now - masters[1] >= 4:
             first = int(elapsed//2)
+        if drift_at is not None:
+            # Release one extra fragment per four seconds for 24 seconds.
+            # The player can keep decoding even after its footage expires.
+            first += min(int((now - drift_at)//4), 6)
         playlists.append([round(elapsed,2),first])
         body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
         body += "".join(f"#EXTINF:2.000,\ns{i}.ts\n" for i in range(first,first+6))
@@ -77,6 +83,45 @@ def stream(route):
         segments.append(int(file[1:-3]))
         return route.fulfill(path=str(pattern/file), content_type="video/mp2t", headers=headers)
     route.fulfill(body=body, content_type="application/vnd.apple.mpegurl", headers=headers)
+
+
+def check_moving_window(dialog, video, label):
+    global drift_at
+    drift_at = time.monotonic()
+    consecutive = 0
+    while time.monotonic() - drift_at < 45:
+        page.wait_for_timeout(1400)
+        age = time.monotonic() - drift_at
+        frames, picture = page.evaluate("[probe.frames, probe.time]")
+        start = (playlists[-1][1] - 2) * 2
+        status = label.inner_text()
+        advancing = bool(drift_samples) and frames > drift_samples[-1]["frames"] and picture > drift_samples[-1]["time"]
+        drift_samples.append(dict(age=round(age, 2), start=start, time=picture, frames=frames, status=status))
+        current = status == "Live HLS" and picture >= start - .25
+        consecutive = consecutive + 1 if age >= 26 and current and advancing else 0
+        if consecutive >= 3:
+            break
+    assert consecutive == 3 and len(masters) == 2, drift_samples[-6:]
+
+    # Deliberately replay part of the old buffer. Let at least two new
+    # playlists arrive. Only the viewer's Go live action should catch up.
+    before = video.evaluate("""(v, start) => {
+        const target = Math.max(v.buffered.start(v.buffered.length - 1) + .5, start - 4);
+        v.currentTime = target;
+        return target;
+    }""", start)
+    assert before < start - .5, (before, start)
+    expect(label).to_have_text("Video playback", timeout=8000)
+    page.wait_for_timeout(6500)
+    expect(label).to_have_text("Video playback")
+    latest = (playlists[-1][1] - 2) * 2
+    picture = page.evaluate("probe.time")
+    assert latest >= start + 4 and before + 1 < picture < latest, (start, latest, before, picture)
+    by_button(dialog, "Go live").click()
+    expect(label).to_have_text("Live HLS", timeout=10000)
+    page.wait_for_function("start => probe.time >= start", arg=latest)
+    assert len(masters) == 2
+    print("PASS expired video rejoins without a reload, manual replay waits for Go live", flush=True)
 
 
 def run():
@@ -124,6 +169,7 @@ def run():
     earliest = (playlists[held[0]][1] - 2) * 2
     assert first_live >= earliest - .25, (first_live, earliest, playlists[-4:])
     print("PASS resumed first live picture", first_live, "window starts at", earliest, flush=True)
+    check_moving_window(dialog, video, label)
     by_button(dialog,"Close extensions").click()
     expect(video).to_have_count(0)
     assert not errors, errors
@@ -133,7 +179,7 @@ def run():
 with TemporaryDirectory() as temp, sync_playwright() as pw:
     pattern = Path(temp)
     subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","testsrc2=size=320x180:rate=12",
-                    "-t","110","-an","-pix_fmt","yuv420p","-c:v","libx264","-threads","1",
+                    "-t","175","-an","-pix_fmt","yuv420p","-c:v","libx264","-threads","1",
                     "-preset","ultrafast","-g","24","-sc_threshold","0","-f","hls","-hls_time","2",
                     "-hls_list_size","0","-hls_segment_filename","s%d.ts","live.m3u8"], cwd=pattern,check=True)
     browser = launch(pw,engine)
@@ -143,5 +189,5 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
     finally:
         (out/"report.json").write_text(json.dumps({"engine":engine,"errors":errors,"playlists":playlists,
             "segments":segments,"loads":[round(t-masters[0],2) for t in masters],
-            "probe":page.evaluate("window.probe")},indent=2))
+            "drift":drift_samples,"probe":page.evaluate("window.probe")},indent=2))
         browser.close()

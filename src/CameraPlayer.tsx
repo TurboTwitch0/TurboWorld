@@ -670,6 +670,9 @@ function DirectCameraPlayer({
     let windowStart = 0;
     let checkingWindow = false;
     let rejoinWindow = false;
+    let previouslyBehind = false;
+    let replayByChoice = false;
+    let nextCatchUp = 0;
     let mediaRecoveryUsed = false;
     let finished = false;
     let hasPlayed = false;
@@ -764,7 +767,8 @@ function DirectCameraPlayer({
     }
     function resumeExpiredWindow() {
       if (finished || suspended || !hls || !rejoinWindow || checkingWindow ||
-          player.paused || player.seeking || recorderRef.current) return;
+          player.paused || player.seeking || recorderRef.current || replayByChoice ||
+          player.playbackRate !== 1 || !inView || document.hidden) return;
       if (player.currentTime + 0.25 >= windowStart) {
         rejoinWindow = false;
         return;
@@ -774,12 +778,22 @@ function DirectCameraPlayer({
       // Only rejoin after resuming a stopped loader. Preserve intentional
       // seeks in a still-available DVR window and never seek a native player.
       rejoinWindow = false;
+      previouslyBehind = false;
+      nextCatchUp = performance.now() + 15000;
       lastTime = lastFrame = undefined;
       setPlaybackStatus("connecting");
       player.currentTime = target;
     }
+    function onSeeking() {
+      if (hls && liveManifest && lastTime !== undefined && player.currentTime < lastTime - 0.5) {
+        // The viewer rewound within the DVR buffer. Stay there until Go live.
+        replayByChoice = true;
+        previouslyBehind = rejoinWindow = false;
+      }
+      lastTime = lastFrame = undefined;
+    }
     function showPlaying() {
-      if (finished || suspended || player.paused || player.readyState < 2 || !player.videoWidth) return;
+      if (finished || suspended || player.paused || player.seeking || player.readyState < 2 || !player.videoWidth) return;
       // A playing event can arrive with just one frame. Wait for progress
       // before calling the picture live, including after a stall.
       const method = counter.method;
@@ -908,6 +922,7 @@ function DirectCameraPlayer({
     player.addEventListener("error", onError);
     player.addEventListener("loadeddata", onLoaded);
     player.addEventListener("timeupdate", showPlaying);
+    player.addEventListener("seeking", onSeeking);
     player.addEventListener("pause", onPause);
     player.addEventListener("play", onPlay);
     player.addEventListener("waiting", onWaiting);
@@ -962,7 +977,20 @@ function DirectCameraPlayer({
           const short = shortLiveWindow(details);
           hls.config.liveSyncDurationCount = short ? 2 : syncCount;
           hls.config.liveMaxLatencyDurationCount = short && !recorderRef.current ? 3 : Infinity;
-          windowStart = details.live ? details.fragmentStart : 0;
+          const start = details.live ? details.fragmentStart : 0;
+          if (start !== windowStart) {
+            // A busy decoder may keep advancing in buffered footage that
+            // has expired at the source. Allow a transient delay, then
+            // rejoin after two distinct playlist advances. Never reload
+            // the player or jump through a recording or a manual rewind.
+            const behind = start > windowStart && hasPlayed && !replayByChoice &&
+              !player.paused && !player.seeking && player.playbackRate === 1 &&
+              !recorderRef.current && inView && !document.hidden && !suspended &&
+              player.currentTime + 0.25 < start;
+            if (behind && previouslyBehind && performance.now() >= nextCatchUp) rejoinWindow = true;
+            previouslyBehind = behind;
+          }
+          windowStart = start;
           checkingWindow = false;
           resumeExpiredWindow();
           if (adjustedStart || !details.live || firstSegment !== undefined) return;
@@ -1062,6 +1090,7 @@ function DirectCameraPlayer({
 
     goLive.current = () => {
       if (finished || suspended || player.seeking || liveManifest !== true || !player.seekable.length) return;
+      replayByChoice = previouslyBehind = false;
       const lastRange = player.seekable.length - 1;
       const start = player.seekable.start(lastRange);
       const end = player.seekable.end(lastRange);
@@ -1234,6 +1263,7 @@ function DirectCameraPlayer({
       player.removeEventListener("error", onError);
       player.removeEventListener("loadeddata", onLoaded);
       player.removeEventListener("timeupdate", showPlaying);
+      player.removeEventListener("seeking", onSeeking);
       player.removeEventListener("pause", onPause);
       player.removeEventListener("play", onPlay);
       player.removeEventListener("waiting", onWaiting);
