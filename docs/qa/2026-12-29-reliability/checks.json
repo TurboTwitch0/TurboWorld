@@ -1,0 +1,938 @@
+{
+  "start": {
+    "entry": "index-DRkuwKtJ.js",
+    "entryKb": 453.59,
+    "entryGzipKb": 151.18,
+    "node": {
+      "tests": 380,
+      "pass": 380,
+      "fail": 0,
+      "skipped": 0
+    },
+    "viteSeconds": 33.91,
+    "commit": "8d80898f21b1cd5738e81fb5b62c05a6c28c66bf",
+    "browser": {
+      "startedAt": "2026-12-29T16:39:24.159653+00:00",
+      "total": 123,
+      "successes": 103,
+      "exit": 1,
+      "seconds": 12697.7,
+      "failures": [
+        "4k-rendering-check",
+        "flight-navigation-check:webkit",
+        "coordinate-search-check:webkit",
+        "rotorcraft-check",
+        "air-data-check",
+        "director-edit-record-check",
+        "visibility-polling-check",
+        "flight-cadence-check",
+        "feed-lifecycle-check",
+        "report-resume-check:webkit",
+        "search-viewport-check",
+        "mobile-controls-check",
+        "imagery-divider-check:webkit",
+        "camera-wall-check",
+        "camera-wall-check:webkit",
+        "camera-wall-check:canvas",
+        "recording-pressure-check",
+        "camera-playback-recovery-check",
+        "camera-provider-audit:webkit",
+        "terrain-performance"
+      ],
+      "cases": {
+        "immersive-workspace-check": {
+          "seconds": 163.7,
+          "exit": 0
+        },
+        "4k-rendering-check": {
+          "seconds": 166.2,
+          "exit": 1
+        },
+        "globe-atlas-handoff-check": {
+          "seconds": 57.0,
+          "exit": 0
+        },
+        "browser-smoke": {
+          "seconds": 53.0,
+          "exit": 0
+        },
+        "expanded-browser-smoke": {
+          "seconds": 91.3,
+          "exit": 0
+        },
+        "feed-compatibility-check": {
+          "seconds": 16.1,
+          "exit": 0
+        },
+        "polish-recovery-check": {
+          "seconds": 39.6,
+          "exit": 0
+        },
+        "product-polish-check": {
+          "seconds": 56.0,
+          "exit": 0
+        },
+        "unified-site-check": {
+          "seconds": 68.1,
+          "exit": 0
+        },
+        "live-camera-smoke": {
+          "seconds": 61.7,
+          "exit": 0
+        },
+        "live-flight-ui-check": {
+          "seconds": 108.6,
+          "exit": 0
+        },
+        "safari-flight-check": {
+          "seconds": 49.6,
+          "exit": 0
+        },
+        "globe-texture-reuse-check": {
+          "seconds": 20.0,
+          "exit": 0
+        },
+        "globe-imagery-recovery-check": {
+          "seconds": 25.7,
+          "exit": 0
+        },
+        "safari-hosted-fallback-check": {
+          "seconds": 9.6,
+          "exit": 0
+        },
+        "atlas-tiles-check": {
+          "seconds": 38.8,
+          "exit": 0
+        },
+        "atlas-tiles-check:webkit": {
+          "seconds": 40.2,
+          "exit": 0
+        },
+        "atlas-label-zoom-check:webkit": {
+          "seconds": 25.1,
+          "exit": 0
+        },
+        "flight-navigation-check": {
+          "seconds": 150.3,
+          "exit": 0
+        },
+        "flight-navigation-check:webkit": {
+          "seconds": 23.2,
+          "exit": 1
+        },
+        "route-refresh-check": {
+          "seconds": 94.4,
+          "exit": 0
+        },
+        "route-refresh-check:webkit": {
+          "seconds": 57.5,
+          "exit": 0
+        },
+        "nearest-flight-check": {
+          "seconds": 26.5,
+          "exit": 0
+        },
+        "nearest-flight-check:webkit": {
+          "seconds": 22.1,
+          "exit": 0
+        },
+        "flight-state-check": {
+          "seconds": 49.7,
+          "exit": 0
+        },
+        "flight-state-check:webkit": {
+          "seconds": 32.6,
+          "exit": 0
+        },
+        "scan-continuity-check": {
+          "seconds": 116.5,
+          "exit": 0
+        },
+        "scan-continuity-check:webkit": {
+          "seconds": 68.3,
+          "exit": 0
+        },
+        "recover-aircraft-check": {
+          "seconds": 131.4,
+          "exit": 0
+        },
+        "recover-aircraft-check:webkit": {
+          "seconds": 81.0,
+          "exit": 0
+        },
+        "workspace-actions-check": {
+          "seconds": 33.0,
+          "exit": 0
+        },
+        "workspace-actions-check:webkit": {
+          "seconds": 34.8,
+          "exit": 0
+        },
+        "observation-history-check": {
+          "seconds": 55.5,
+          "exit": 0
+        },
+        "observation-history-check:webkit": {
+          "seconds": 53.9,
+          "exit": 0
+        },
+        "history-storage-check": {
+          "seconds": 41.9,
+          "exit": 0
+        },
+        "history-storage-check:webkit": {
+          "seconds": 39.2,
+          "exit": 0
+        },
+        "atlas-interactions-check": {
+          "seconds": 215.7,
+          "exit": 0
+        },
+        "environment-browser-check": {
+          "seconds": 51.0,
+          "exit": 0
+        },
+        "environment-browser-check:webkit": {
+          "seconds": 71.9,
+          "exit": 0
+        },
+        "atlas-recovery-check": {
+          "seconds": 39.0,
+          "exit": 0
+        },
+        "reference-search-check": {
+          "seconds": 69.4,
+          "exit": 0
+        },
+        "coordinate-search-check": {
+          "seconds": 42.5,
+          "exit": 0
+        },
+        "coordinate-search-check:webkit": {
+          "seconds": 147.2,
+          "exit": 1
+        },
+        "regional-layers-check": {
+          "seconds": 66.4,
+          "exit": 0
+        },
+        "imported-points-check": {
+          "seconds": 21.8,
+          "exit": 0
+        },
+        "workspace-restore-check": {
+          "seconds": 61.8,
+          "exit": 0
+        },
+        "workspace-restore-check:webkit": {
+          "seconds": 80.5,
+          "exit": 0
+        },
+        "aircraft-density-check": {
+          "seconds": 154.9,
+          "exit": 0
+        },
+        "aircraft-density-check:webkit": {
+          "seconds": 256.8,
+          "exit": 0
+        },
+        "globe-tools-check": {
+          "seconds": 269.9,
+          "exit": 0
+        },
+        "globe-route-check": {
+          "seconds": 68.2,
+          "exit": 0
+        },
+        "globe-route-check:webkit": {
+          "seconds": 45.0,
+          "exit": 0
+        },
+        "rotorcraft-check": {
+          "seconds": 77.4,
+          "exit": 1
+        },
+        "rotorcraft-check:webkit": {
+          "seconds": 62.1,
+          "exit": 0
+        },
+        "airframes-check": {
+          "seconds": 129.8,
+          "exit": 0
+        },
+        "airframes-check:webkit": {
+          "seconds": 101.7,
+          "exit": 0
+        },
+        "air-data-check": {
+          "seconds": 167.5,
+          "exit": 1
+        },
+        "air-data-check:webkit": {
+          "seconds": 74.2,
+          "exit": 0
+        },
+        "parked-aircraft-check": {
+          "seconds": 128.0,
+          "exit": 0
+        },
+        "parked-aircraft-check:webkit": {
+          "seconds": 133.9,
+          "exit": 0
+        },
+        "globe-navigation-check": {
+          "seconds": 163.4,
+          "exit": 0
+        },
+        "globe-navigation-check:webkit": {
+          "seconds": 242.6,
+          "exit": 0
+        },
+        "globe-resize-check": {
+          "seconds": 78.8,
+          "exit": 0
+        },
+        "globe-resize-check:webkit": {
+          "seconds": 99.4,
+          "exit": 0
+        },
+        "tracking-visual-check": {
+          "seconds": 191.8,
+          "exit": 0
+        },
+        "director-edit-record-check": {
+          "seconds": 105.7,
+          "exit": 1
+        },
+        "graphics-recovery-check": {
+          "seconds": 100.5,
+          "exit": 0
+        },
+        "startup-recovery-check": {
+          "seconds": 77.7,
+          "exit": 0
+        },
+        "visibility-polling-check": {
+          "seconds": 17.2,
+          "exit": 1
+        },
+        "flight-cadence-check": {
+          "seconds": 17.0,
+          "exit": 1
+        },
+        "feed-lifecycle-check": {
+          "seconds": 127.0,
+          "exit": 1
+        },
+        "feed-lifecycle-3d-check": {
+          "seconds": 159.8,
+          "exit": 0
+        },
+        "offline-recovery-check": {
+          "seconds": 27.5,
+          "exit": 0
+        },
+        "offline-recovery-check:webkit": {
+          "seconds": 13.1,
+          "exit": 0
+        },
+        "report-resume-check": {
+          "seconds": 28.6,
+          "exit": 0
+        },
+        "report-resume-check:webkit": {
+          "seconds": 17.8,
+          "exit": 1
+        },
+        "screen-awake-check": {
+          "seconds": 57.8,
+          "exit": 0
+        },
+        "screen-awake-check:webkit": {
+          "seconds": 77.4,
+          "exit": 0
+        },
+        "mobile-workflows-check": {
+          "seconds": 252.0,
+          "exit": 0
+        },
+        "mobile-workflows-check:webkit": {
+          "seconds": 269.8,
+          "exit": 0
+        },
+        "responsive-layout-check": {
+          "seconds": 458.0,
+          "exit": 0
+        },
+        "responsive-layout-check:webkit": {
+          "seconds": 597.2,
+          "exit": 0
+        },
+        "search-viewport-check": {
+          "seconds": 30.3,
+          "exit": 1
+        },
+        "search-viewport-check:webkit": {
+          "seconds": 73.2,
+          "exit": 0
+        },
+        "mobile-controls-check": {
+          "seconds": 79.6,
+          "exit": 1
+        },
+        "imagery-divider-check": {
+          "seconds": 149.7,
+          "exit": 0
+        },
+        "imagery-divider-check:webkit": {
+          "seconds": 50.6,
+          "exit": 1
+        },
+        "accessibility-browser-check:phone": {
+          "seconds": 82.0,
+          "exit": 0
+        },
+        "accessibility-browser-check:landscape": {
+          "seconds": 134.7,
+          "exit": 0
+        },
+        "accessibility-browser-check": {
+          "seconds": 228.9,
+          "exit": 0
+        },
+        "wall-loading-check": {
+          "seconds": 117.0,
+          "exit": 0
+        },
+        "wall-loading-check:webkit": {
+          "seconds": 97.3,
+          "exit": 0
+        },
+        "wall-grid-check": {
+          "seconds": 146.1,
+          "exit": 0
+        },
+        "wall-grid-check:webkit": {
+          "seconds": 90.6,
+          "exit": 0
+        },
+        "wall-snapshot-check": {
+          "seconds": 35.6,
+          "exit": 0
+        },
+        "wall-snapshot-check:webkit": {
+          "seconds": 23.9,
+          "exit": 0
+        },
+        "wall-catalogue-check": {
+          "seconds": 22.5,
+          "exit": 0
+        },
+        "wall-catalogue-check:webkit": {
+          "seconds": 12.2,
+          "exit": 0
+        },
+        "direct-camera-recovery-check": {
+          "seconds": 37.8,
+          "exit": 0
+        },
+        "direct-camera-recovery-check:webkit": {
+          "seconds": 32.4,
+          "exit": 0
+        },
+        "stream-stall-check": {
+          "seconds": 72.0,
+          "exit": 0
+        },
+        "stream-stall-check:webkit": {
+          "seconds": 53.8,
+          "exit": 0
+        },
+        "camera-wall-check": {
+          "seconds": 213.2,
+          "exit": 1
+        },
+        "camera-wall-check:webkit": {
+          "seconds": 22.8,
+          "exit": 1
+        },
+        "camera-wall-check:canvas": {
+          "seconds": 73.4,
+          "exit": 1
+        },
+        "recording-pressure-check": {
+          "seconds": 68.7,
+          "exit": 1
+        },
+        "camera-recording-check": {
+          "seconds": 342.0,
+          "exit": 0
+        },
+        "camera-recording-check:phone": {
+          "seconds": 202.3,
+          "exit": 0
+        },
+        "camera-playback-recovery-check": {
+          "seconds": 19.9,
+          "exit": 1
+        },
+        "youtube-player-check": {
+          "seconds": 21.9,
+          "exit": 0
+        },
+        "youtube-player-check:webkit": {
+          "seconds": 17.6,
+          "exit": 0
+        },
+        "camera-refresh-check": {
+          "seconds": 244.0,
+          "exit": 0
+        },
+        "camera-refresh-check:webkit": {
+          "seconds": 269.2,
+          "exit": 0
+        },
+        "camera-provider-audit": {
+          "seconds": 132.4,
+          "exit": 0
+        },
+        "camera-provider-audit:webkit": {
+          "seconds": 173.8,
+          "exit": 1
+        },
+        "atlas-rest-check": {
+          "seconds": 49.1,
+          "exit": 0
+        },
+        "atlas-rest-check:webkit": {
+          "seconds": 35.5,
+          "exit": 0
+        },
+        "map-motion-proof": {
+          "seconds": 82.6,
+          "exit": 0
+        },
+        "map-performance": {
+          "seconds": 57.5,
+          "exit": 0
+        },
+        "terrain-performance": {
+          "seconds": 98.1,
+          "exit": 1
+        },
+        "session-check": {
+          "seconds": 994.5,
+          "exit": 0
+        },
+        "device-check": {
+          "seconds": 51.9,
+          "exit": 0
+        },
+        "device-check:webkit": {
+          "seconds": 38.3,
+          "exit": 0
+        }
+      }
+    }
+  },
+  "end": {
+    "entry": "index-BZcFezPj.js",
+    "entryKb": 407.6,
+    "entryGzipKb": 136.28,
+    "node": {
+      "tests": 407,
+      "pass": 407,
+      "fail": 0,
+      "skipped": 0
+    },
+    "viteSeconds": 24.78,
+    "commit": "7418ae38837255bf94a350ba662471bf2c4749b1",
+    "catalogue": {
+      "uniqueRecords": 323540,
+      "bytes": 19314481,
+      "totals": [
+        {
+          "zoom": 0,
+          "tiles": 1,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 1,
+          "tiles": 4,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 2,
+          "tiles": 16,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 3,
+          "tiles": 52,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 4,
+          "tiles": 151,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 5,
+          "tiles": 413,
+          "places": 237174,
+          "airports": 86366
+        },
+        {
+          "zoom": 6,
+          "tiles": 1146,
+          "places": 237174,
+          "airports": 86366
+        }
+      ],
+      "lookup": {
+        "records": 323540,
+        "aliases": 486321,
+        "buckets": 2039,
+        "bytes": 52026308,
+        "medianBytes": 22694,
+        "maxBytes": 118602
+      },
+      "auditMs": 16312
+    }
+  },
+  "targeted": {
+    "handset-proof": {
+      "commit": "e59e7bcbb1d346f45cf5992cc00abf0d4cbb7b3f",
+      "total": 6,
+      "successes": 6,
+      "exit": 0,
+      "seconds": 790.7,
+      "failures": [],
+      "tests": {
+        "mobile-controls-check": [
+          0,
+          103.2
+        ],
+        "mobile-controls-check:webkit": [
+          0,
+          136.5
+        ],
+        "recover-aircraft-check": [
+          0,
+          231.8
+        ],
+        "recover-aircraft-check:webkit": [
+          0,
+          176.0
+        ],
+        "search-viewport-check": [
+          0,
+          59.5
+        ],
+        "search-viewport-check:webkit": [
+          0,
+          83.7
+        ]
+      }
+    },
+    "visible-proof": {
+      "commit": "428e3fdff4e6f2193072bc52fd1595b66fe0af35",
+      "total": 6,
+      "successes": 5,
+      "exit": 1,
+      "seconds": 531.4,
+      "failures": [
+        "imagery-divider-check:webkit"
+      ],
+      "tests": {
+        "selection-paint-check": [
+          0,
+          47.5
+        ],
+        "selection-paint-check:webkit": [
+          0,
+          29.2
+        ],
+        "imagery-divider-check:webkit": [
+          1,
+          135.4
+        ],
+        "imagery-divider-check": [
+          0,
+          172.1
+        ],
+        "globe-texture-reuse-check": [
+          0,
+          29.6
+        ],
+        "native-camera-recovery-check:webkit": [
+          0,
+          117.6
+        ]
+      }
+    },
+    "compare-proof": {
+      "commit": "08cabce445f3f3bbdb6e30a73b4d474d1f0bb8c3",
+      "total": 5,
+      "successes": 3,
+      "exit": 1,
+      "seconds": 523.2,
+      "failures": [
+        "stream-stall-check",
+        "stream-stall-check:webkit"
+      ],
+      "tests": {
+        "imagery-divider-check:webkit": [
+          0,
+          123.8
+        ],
+        "imagery-divider-check": [
+          0,
+          120.0
+        ],
+        "camera-playback-recovery-check": [
+          0,
+          35.0
+        ],
+        "stream-stall-check": [
+          1,
+          135.8
+        ],
+        "stream-stall-check:webkit": [
+          1,
+          108.6
+        ]
+      }
+    },
+    "rejoin-proof": {
+      "commit": "2c62ebe2a37f9791796a1f86b7d12ef28a7a4c56",
+      "total": 4,
+      "successes": 4,
+      "exit": 0,
+      "seconds": 188.8,
+      "failures": [],
+      "tests": {
+        "globe-reconnect-check:webkit": [
+          0,
+          51.0
+        ],
+        "globe-reconnect-check": [
+          0,
+          36.9
+        ],
+        "coordinate-search-check:webkit": [
+          0,
+          50.8
+        ],
+        "globe-imagery-recovery-check": [
+          0,
+          50.1
+        ]
+      }
+    },
+    "frozen-proof": {
+      "commit": "ef98689d3bcf85e3782d2f471bab728e10710719",
+      "total": 6,
+      "successes": 4,
+      "exit": 1,
+      "seconds": 457.8,
+      "failures": [
+        "direct-camera-recovery-check",
+        "direct-camera-recovery-check:webkit"
+      ],
+      "tests": {
+        "stream-stall-check": [
+          0,
+          144.8
+        ],
+        "stream-stall-check:webkit": [
+          0,
+          130.3
+        ],
+        "camera-playback-recovery-check": [
+          0,
+          34.8
+        ],
+        "native-camera-recovery-check:webkit": [
+          0,
+          109.9
+        ],
+        "direct-camera-recovery-check": [
+          1,
+          22.6
+        ],
+        "direct-camera-recovery-check:webkit": [
+          1,
+          15.4
+        ]
+      }
+    },
+    "phone-proof": {
+      "commit": "d8a7dab7823831f462f5fd997efd213a684a34a9",
+      "total": 2,
+      "successes": 2,
+      "exit": 0,
+      "seconds": 120.0,
+      "failures": [],
+      "tests": {
+        "direct-camera-recovery-check": [
+          0,
+          60.3
+        ],
+        "direct-camera-recovery-check:webkit": [
+          0,
+          59.7
+        ]
+      }
+    },
+    "blocked-proof": {
+      "commit": "7418ae38837255bf94a350ba662471bf2c4749b1",
+      "total": 4,
+      "successes": 4,
+      "exit": 0,
+      "seconds": 265.0,
+      "failures": [],
+      "tests": {
+        "wall-grid-check": [
+          0,
+          91.7
+        ],
+        "wall-grid-check:webkit": [
+          0,
+          98.9
+        ],
+        "temporary-camera-check": [
+          0,
+          44.5
+        ],
+        "temporary-camera-check:webkit": [
+          0,
+          29.9
+        ]
+      }
+    },
+    "primary-proof": {
+      "commit": "0d79f35b29de2db2c02acdc67d44934f3bcf369f",
+      "total": 2,
+      "successes": 2,
+      "exit": 0,
+      "seconds": 132.2,
+      "failures": [],
+      "tests": {
+        "direct-camera-recovery-check": [
+          0,
+          63.3
+        ],
+        "direct-camera-recovery-check:webkit": [
+          0,
+          68.9
+        ]
+      }
+    },
+    "native-proof": {
+      "commit": "5f189f8728faddc62912875909ccb9ad37c2938e",
+      "total": 4,
+      "successes": 3,
+      "exit": 1,
+      "seconds": 434.4,
+      "failures": [
+        "air-data-check"
+      ],
+      "tests": {
+        "native-camera-recovery-check:webkit": [
+          0,
+          109.6
+        ],
+        "rotorcraft-check": [
+          0,
+          127.5
+        ],
+        "rotorcraft-check:webkit": [
+          0,
+          73.3
+        ],
+        "air-data-check": [
+          1,
+          124.0
+        ]
+      }
+    },
+    "wake-proof": {
+      "commit": "80077920c6b52f1b66cf42b865c19218e847ffe8",
+      "total": 5,
+      "successes": 5,
+      "exit": 0,
+      "seconds": 519.4,
+      "failures": [],
+      "tests": {
+        "report-resume-check:webkit": [
+          0,
+          32.2
+        ],
+        "report-resume-check": [
+          0,
+          31.6
+        ],
+        "startup-recovery-check": [
+          0,
+          147.3
+        ],
+        "startup-recovery-check:webkit": [
+          0,
+          186.5
+        ],
+        "graphics-recovery-check": [
+          0,
+          121.8
+        ]
+      }
+    },
+    "choices-proof": {
+      "commit": "10d6220cd29df9f8a4e2ca118072b76f4b92e12a",
+      "total": 8,
+      "successes": 8,
+      "exit": 0,
+      "seconds": 399.9,
+      "failures": [],
+      "tests": {
+        "direct-camera-recovery-check": [
+          0,
+          69.5
+        ],
+        "direct-camera-recovery-check:webkit": [
+          0,
+          46.9
+        ],
+        "wall-grid-check:webkit": [
+          0,
+          91.9
+        ],
+        "wall-grid-check": [
+          0,
+          93.9
+        ],
+        "temporary-camera-check:webkit": [
+          0,
+          21.4
+        ],
+        "temporary-camera-check": [
+          0,
+          32.5
+        ],
+        "wall-catalogue-check": [
+          0,
+          28.7
+        ],
+        "wall-catalogue-check:webkit": [
+          0,
+          15.1
+        ]
+      }
+    }
+  }
+}

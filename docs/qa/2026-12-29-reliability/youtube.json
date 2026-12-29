@@ -1,0 +1,143 @@
+{
+  "scope": "Actual official player results on this network. Counts of failed media hosts are distinct host and reason pairs.",
+  "individual": {
+    "engine": "chromium",
+    "version": "156.0.8078.79",
+    "pageErrors": 0,
+    "mediaNetworkEvents": {
+      "ERR_TUNNEL_CONNECTION_FAILED": 98
+    },
+    "exit": 1,
+    "sources": 16,
+    "moving": 0,
+    "live": 0
+  },
+  "grids": {
+    "initialChromium": {
+      "appCommit": "d8a7dab7823831f462f5fd997efd213a684a34a9",
+      "run": {
+        "total": 1,
+        "successes": 0,
+        "exit": 1,
+        "seconds": 76.9,
+        "failures": [
+          "youtube-wall-audit"
+        ],
+        "tests": {
+          "youtube-wall-audit": [
+            1,
+            76.9
+          ]
+        }
+      },
+      "engine": "chromium",
+      "version": "156.0.8078.79",
+      "count": 16,
+      "attempted": 16,
+      "elapsed": 23.7,
+      "claimedLive": 0,
+      "summary": "16 / 16 sources 0 playing · 0 live · 16 unavailable",
+      "pageErrors": 0,
+      "playerMetadata": 16,
+      "verified": 0,
+      "simultaneous": 0,
+      "failuresAtMediaHosts": 28,
+      "tunnelErrorsAtMediaHosts": 28
+    },
+    "initialWebKit": {
+      "appCommit": "d8a7dab7823831f462f5fd997efd213a684a34a9",
+      "run": {
+        "total": 1,
+        "successes": 0,
+        "exit": 1,
+        "seconds": 80.0,
+        "failures": [
+          "youtube-wall-audit:webkit"
+        ],
+        "tests": {
+          "youtube-wall-audit:webkit": [
+            1,
+            80.0
+          ]
+        }
+      },
+      "engine": "webkit",
+      "version": "26.5",
+      "count": 16,
+      "attempted": 16,
+      "elapsed": 23.9,
+      "claimedLive": 0,
+      "summary": "16 / 16 sources 0 playing · 0 live · 16 unavailable",
+      "pageErrors": 119,
+      "playerMetadata": 16,
+      "verified": 0,
+      "simultaneous": 0,
+      "failuresAtMediaHosts": 29,
+      "tunnelErrorsAtMediaHosts": 0
+    },
+    "blockedChromium": {
+      "appCommit": "7418ae38837255bf94a350ba662471bf2c4749b1",
+      "run": {
+        "total": 1,
+        "successes": 0,
+        "exit": 1,
+        "seconds": 102.9,
+        "failures": [
+          "youtube-wall-audit"
+        ],
+        "tests": {
+          "youtube-wall-audit": [
+            1,
+            102.9
+          ]
+        }
+      },
+      "engine": "chromium",
+      "version": "156.0.8078.79",
+      "count": 16,
+      "attempted": 16,
+      "elapsed": 24.2,
+      "claimedLive": 0,
+      "summary": "16 / 16 sources 0 playing · 0 live · 16 unavailable",
+      "offeredDirectPreview": true,
+      "pageErrors": 0,
+      "playerMetadata": 16,
+      "verified": 0,
+      "simultaneous": 0,
+      "failuresAtMediaHosts": 32,
+      "tunnelErrorsAtMediaHosts": 32
+    },
+    "blockedWebKit": {
+      "appCommit": "7418ae38837255bf94a350ba662471bf2c4749b1",
+      "run": {
+        "total": 1,
+        "successes": 0,
+        "exit": 1,
+        "seconds": 139.6,
+        "failures": [
+          "youtube-wall-audit:webkit"
+        ],
+        "tests": {
+          "youtube-wall-audit:webkit": [
+            1,
+            139.6
+          ]
+        }
+      },
+      "engine": "webkit",
+      "version": "26.5",
+      "count": 16,
+      "attempted": 16,
+      "elapsed": 23.3,
+      "claimedLive": 0,
+      "summary": "16 / 16 sources 0 playing · 0 live · 16 unavailable",
+      "offeredDirectPreview": true,
+      "pageErrors": 141,
+      "playerMetadata": 16,
+      "verified": 0,
+      "simultaneous": 0,
+      "failuresAtMediaHosts": 32,
+      "tunnelErrorsAtMediaHosts": 0
+    }
+  }
+}

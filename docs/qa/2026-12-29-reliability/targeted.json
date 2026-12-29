@@ -1,0 +1,774 @@
+{
+  "scope": "Targeted diagnostics on builds made before the final verification. Node suites and browser recordings are separate.",
+  "system": {
+    "os": "Linux, software rendering on a four-core CPU quota. WebKit masks the renderer name.",
+    "test": {
+      "pillow": "13.0.0",
+      "fixtureFrames": 45,
+      "chromium": {
+        "version": "156.0.8078.79",
+        "webgl2": {
+          "green": true,
+          "reportedRenderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)"
+        },
+        "transport": {
+          "hls": "maybe",
+          "mediaSource": true
+        },
+        "displayedFrames": 18,
+        "https": 200
+      },
+      "webkit": {
+        "version": "26.5",
+        "webgl2": {
+          "green": true,
+          "reportedRenderer": "Apple GPU"
+        },
+        "transport": {
+          "hls": "maybe",
+          "mediaSource": true
+        },
+        "displayedFrames": 15,
+        "https": 200
+      }
+    }
+  },
+  "start": {
+    "sha": "8d80898f21b1cd5738e81fb5b62c05a6c28c66bf",
+    "entry": "index-DRkuwKtJ.js",
+    "entryKb": 453.59,
+    "entryGzipKb": 151.18,
+    "node": {
+      "tests": 380,
+      "pass": 380,
+      "fail": 0,
+      "skipped": 0
+    },
+    "viteSeconds": 33.91
+  },
+  "selection": {
+    "before": {
+      "source": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+      "trace": [
+        {
+          "visible": 1,
+          "ready": false,
+          "ring": true,
+          "lit": 0
+        },
+        {
+          "visible": 1,
+          "ready": false,
+          "ring": true,
+          "lit": 0
+        },
+        {
+          "visible": 1,
+          "ready": true,
+          "ring": true,
+          "lit": 437
+        }
+      ],
+      "heldRequests": 1,
+      "errors": []
+    },
+    "after": {
+      "sha": "428e3fdff4e6f2193072bc52fd1595b66fe0af35",
+      "chromium": {
+        "errors": [],
+        "engine": "chromium",
+        "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+        "frames": [
+          {
+            "visible": 1,
+            "ready": true,
+            "ring": false,
+            "lit": 340
+          },
+          {
+            "visible": 1,
+            "ready": true,
+            "ring": false,
+            "lit": 331
+          },
+          {
+            "visible": 1,
+            "ready": true,
+            "ring": true,
+            "lit": 437
+          }
+        ],
+        "delayedModels": 1
+      },
+      "webkit": {
+        "errors": [],
+        "engine": "webkit",
+        "replay": "Three in-flight and two stationary adsb.fi reports from the 2026-12-25 23:28 UTC New York scan. Original positions and timestamps. VRS standing data via vrs-standing-data.adsb.lol, CC0. For local Playwright replay only.",
+        "frames": [
+          {
+            "visible": 1,
+            "ready": true,
+            "ring": false,
+            "lit": 332
+          },
+          {
+            "visible": 1,
+            "ready": true,
+            "ring": false,
+            "lit": 334
+          },
+          {
+            "visible": 1,
+            "ready": true,
+            "ring": true,
+            "lit": 416
+          }
+        ],
+        "delayedModels": 1
+      }
+    }
+  },
+  "imagery": {
+    "source": "Local contrasting archive tiles in WebKit",
+    "original": {
+      "errors": [],
+      "pixels": {
+        "left": {
+          "red": 0.0,
+          "blue": 1.0,
+          "dark": 0.0
+        }
+      }
+    },
+    "splitOnly": {
+      "errors": [],
+      "pixels": {
+        "left": {
+          "red": 1.0,
+          "blue": 0.0,
+          "dark": 0.0
+        },
+        "swapped": {
+          "red": 1.0,
+          "blue": 0.0,
+          "dark": 0.0
+        }
+      }
+    },
+    "splitAndDates": {
+      "sha": "08cabce445f3f3bbdb6e30a73b4d474d1f0bb8c3",
+      "requestsOnSwap": 0,
+      "errors": [],
+      "pixels": {
+        "left": {
+          "red": 1.0,
+          "blue": 0.0,
+          "dark": 0.0
+        },
+        "swapped": {
+          "red": 0.0,
+          "blue": 1.0,
+          "dark": 0.0
+        },
+        "unavailable": {
+          "red": 0.0,
+          "blue": 0.0,
+          "dark": 1.0
+        },
+        "recovered": {
+          "red": 0.0,
+          "blue": 1.0,
+          "dark": 0.0
+        }
+      }
+    }
+  },
+  "reconnect": {
+    "sha": "2c62ebe2a37f9791796a1f86b7d12ef28a7a4c56",
+    "chromium": {
+      "failures": {
+        "imagery": 25,
+        "terrain": 1
+      },
+      "responses": {
+        "imagery": 141,
+        "terrain": 20
+      },
+      "errors": []
+    },
+    "webkit": {
+      "failures": {
+        "imagery": 50,
+        "terrain": 1
+      },
+      "responses": {
+        "imagery": 113,
+        "terrain": 24
+      },
+      "errors": []
+    }
+  },
+  "expiredHls": {
+    "source": "Local H.264 with a six-segment window. Subtract 0.25 seconds for fragment tolerance.",
+    "compare": {
+      "sha": "08cabce445f3f3bbdb6e30a73b4d474d1f0bb8c3",
+      "chromium": {
+        "lastSample": {
+          "age": 44.05,
+          "start": 104,
+          "time": 93.833333,
+          "frames": 324,
+          "status": "Video playback"
+        },
+        "windowStartMinusPlayhead": 10.17,
+        "inWindowLastThree": 0,
+        "openedAtSeconds": [
+          0.0,
+          19.14
+        ],
+        "labels": 18,
+        "errors": []
+      },
+      "webkit": {
+        "lastSample": {
+          "age": 45.4,
+          "start": 94,
+          "time": 84.5,
+          "frames": 329,
+          "status": "Video playback"
+        },
+        "windowStartMinusPlayhead": 9.5,
+        "inWindowLastThree": 0,
+        "openedAtSeconds": [
+          0.0,
+          19.33
+        ],
+        "labels": 13,
+        "errors": []
+      }
+    },
+    "drift": {
+      "sha": "d87747ad3718f20be00a104310020e5165dba480",
+      "chromium": {
+        "lastSample": {
+          "age": 29.2,
+          "start": 78,
+          "time": 79,
+          "frames": 306,
+          "status": "Live HLS"
+        },
+        "windowStartMinusPlayhead": -1,
+        "inWindowLastThree": 3,
+        "openedAtSeconds": [
+          0.0,
+          18.89
+        ],
+        "labels": 25,
+        "errors": []
+      },
+      "webkit": {
+        "lastSample": {
+          "age": 30.24,
+          "start": 82,
+          "time": 89.5,
+          "frames": 308,
+          "status": "Live HLS"
+        },
+        "windowStartMinusPlayhead": -7.5,
+        "inWindowLastThree": 3,
+        "openedAtSeconds": [
+          0.0,
+          20.95
+        ],
+        "labels": 18,
+        "errors": []
+      }
+    }
+  },
+  "operatorMedia": {
+    "studio": {
+      "sha": "2ca8825c1210249ebd9ed17721e24ae1540ce064",
+      "camera": "live-wlng-studio",
+      "minutes": 10,
+      "engine": "webkit",
+      "started": "2026-12-29T19:02:01.674983+00:00",
+      "nativeOnly": true,
+      "hlsChunks": 0,
+      "errors": [],
+      "requestsAtClose": 294,
+      "interruptions": [],
+      "responses": {
+        "play.video.serverroom.net 0": 1,
+        "play.video.serverroom.net 200": 293
+      },
+      "count": 21,
+      "status": {
+        "Live HLS": 21
+      },
+      "first": {
+        "label": "Live HLS",
+        "playing": true,
+        "t": 15.313541809,
+        "width": 1280,
+        "height": 720,
+        "displayed": 80,
+        "dropped": 0,
+        "bufferSeconds": 0,
+        "ready": 4,
+        "ahead": 0,
+        "at": 26.6,
+        "compositor": {
+          "count": 24,
+          "distinct": 24,
+          "longestGapMs": 4587,
+          "qualityResets": 0,
+          "mediaTime": 15.3,
+          "last": 26554,
+          "ageMs": 1
+        },
+        "transport": "native",
+        "seconds": 0.5
+      },
+      "last": {
+        "label": "Live HLS",
+        "playing": true,
+        "t": 615.25299086,
+        "width": 1280,
+        "height": 720,
+        "displayed": 14551,
+        "dropped": 130,
+        "bufferSeconds": 0,
+        "ready": 4,
+        "ahead": 0,
+        "at": 626.5,
+        "compositor": {
+          "count": 9537,
+          "distinct": 9537,
+          "longestGapMs": 4587,
+          "qualityResets": 0,
+          "mediaTime": 614.933,
+          "last": 626184,
+          "ageMs": 311
+        },
+        "transport": "native",
+        "seconds": 600.4
+      }
+    },
+    "iowa": {
+      "setup": "Decoded as custom URLs before cataloguing. Excluded SCTV44 after its WebKit playback stalled.",
+      "chromium": {
+        "started": "2026-12-29T19:13:56.995195+00:00",
+        "errors": [],
+        "engine": "chromium",
+        "samples": 4,
+        "first": [
+          {
+            "id": "camera-custom-CBTV20",
+            "label": "Live HLS",
+            "time": 11.5572,
+            "frames": 37,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          },
+          {
+            "id": "camera-custom-QCTV33",
+            "label": "Live HLS",
+            "time": 11.6243,
+            "frames": 41,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          },
+          {
+            "id": "camera-custom-DMTV014",
+            "label": "Live HLS",
+            "time": 11.5607,
+            "frames": 37,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          }
+        ],
+        "last": [
+          {
+            "id": "camera-custom-CBTV20",
+            "label": "Live HLS",
+            "time": 19.1707,
+            "frames": 134,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          },
+          {
+            "id": "camera-custom-QCTV33",
+            "label": "Live HLS",
+            "time": 19.2382,
+            "frames": 137,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          },
+          {
+            "id": "camera-custom-DMTV014",
+            "label": "Live HLS",
+            "time": 19.1743,
+            "frames": 136,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          }
+        ]
+      },
+      "webkit": {
+        "started": "2026-12-29T19:16:17.539276+00:00",
+        "errors": [],
+        "engine": "webkit",
+        "samples": 14,
+        "first": [
+          {
+            "id": "camera-custom-CBTV20",
+            "label": "Live HLS",
+            "time": 11.034236109,
+            "frames": 33,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          },
+          {
+            "id": "camera-custom-QCTV33",
+            "label": "Live HLS",
+            "time": 11.490979378,
+            "frames": 32,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          },
+          {
+            "id": "camera-custom-DMTV014",
+            "label": "Live HLS",
+            "time": 11.549797778,
+            "frames": 33,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          }
+        ],
+        "last": [
+          {
+            "id": "camera-custom-CBTV20",
+            "label": "Live HLS",
+            "time": 45.093721454,
+            "frames": 515,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          },
+          {
+            "id": "camera-custom-QCTV33",
+            "label": "Live HLS",
+            "time": 45.550800468,
+            "frames": 519,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          },
+          {
+            "id": "camera-custom-DMTV014",
+            "label": "Live HLS",
+            "time": 45.609582713,
+            "frames": 513,
+            "width": 480,
+            "height": 270,
+            "playing": true
+          }
+        ]
+      },
+      "media": [
+        {
+          "id": "CBTV20",
+          "time": "2026-12-29T19:29:51.971355+00:00",
+          "snapshot": true,
+          "seq": 240278,
+          "live": true,
+          "bytes": 22566,
+          "codec_name": "h264",
+          "width": 480,
+          "height": 270,
+          "nb_read_frames": "33"
+        },
+        {
+          "id": "QCTV33",
+          "time": "2026-12-29T19:29:51.974335+00:00",
+          "snapshot": true,
+          "seq": 4050,
+          "live": true,
+          "bytes": 25255,
+          "codec_name": "h264",
+          "width": 480,
+          "height": 270,
+          "nb_read_frames": "33"
+        },
+        {
+          "id": "DMTV014",
+          "time": "2026-12-29T19:29:54.603597+00:00",
+          "snapshot": true,
+          "seq": 240283,
+          "live": true,
+          "bytes": 20457,
+          "codec_name": "h264",
+          "width": 480,
+          "height": 270,
+          "nb_read_frames": "33"
+        }
+      ]
+    },
+    "caltrans": {
+      "road-direct": {
+        "at": "2026-12-29T17:43:37.898080+00:00",
+        "catalogue": 1666,
+        "cameras": {
+          "caltrans-3-1": {
+            "master": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "variant": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "seq": "100889",
+            "duration": "12",
+            "segments": 3,
+            "lastSegment": [
+              200,
+              "video/mp2t",
+              20
+            ]
+          },
+          "caltrans-3-209": {
+            "master": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "variant": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "seq": "2491",
+            "duration": "12",
+            "segments": 3,
+            "lastSegment": [
+              200,
+              "video/mp2t",
+              20
+            ]
+          }
+        }
+      },
+      "operator-stage": {
+        "at": "2026-12-29T18:54:07.508898+00:00",
+        "catalogue": 1666,
+        "cameras": {
+          "caltrans-3-1": {
+            "master": 403
+          },
+          "caltrans-3-209": {
+            "master": 403
+          }
+        }
+      },
+      "roads-first": {
+        "at": "2026-12-29T19:07:48.793694+00:00",
+        "catalogue": 1666,
+        "cameras": {
+          "caltrans-7-1": {
+            "snapshot": [
+              200,
+              "image/jpeg",
+              20
+            ],
+            "master": 403
+          },
+          "caltrans-7-268": {
+            "snapshot": [
+              200,
+              "image/jpeg",
+              20
+            ],
+            "master": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "variant": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "seq": "4123",
+            "duration": "12",
+            "segments": 3,
+            "lastSegment": 403
+          },
+          "caltrans-7-416": {
+            "snapshot": [
+              200,
+              "image/jpeg",
+              20
+            ],
+            "master": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "variant": 403
+          },
+          "caltrans-7-619": {
+            "snapshot": [
+              200,
+              "image/jpeg",
+              20
+            ],
+            "master": 403
+          },
+          "caltrans-4-204": {
+            "snapshot": [
+              200,
+              "image/jpeg",
+              20
+            ],
+            "master": 404
+          },
+          "caltrans-4-410": {
+            "snapshot": [
+              200,
+              "image/jpeg",
+              20
+            ],
+            "master": 403
+          },
+          "caltrans-3-1": {
+            "snapshot": [
+              200,
+              "image/jpeg",
+              20
+            ],
+            "master": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "variant": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "seq": "101395",
+            "duration": "12",
+            "segments": 3,
+            "lastSegment": [
+              200,
+              "video/mp2t",
+              20
+            ]
+          },
+          "caltrans-3-72": {
+            "snapshot": [
+              200,
+              "image/jpeg",
+              20
+            ],
+            "master": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "variant": 403
+          },
+          "caltrans-3-128": {
+            "snapshot": [
+              200,
+              "image/jpeg",
+              20
+            ],
+            "master": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "variant": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "seq": "2927",
+            "duration": "11",
+            "segments": 3,
+            "lastSegment": 403
+          },
+          "caltrans-3-209": {
+            "snapshot": [
+              200,
+              "image/jpeg",
+              20
+            ],
+            "master": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "variant": [
+              200,
+              "application/vnd.apple.mpegurl"
+            ],
+            "seq": "362",
+            "duration": "13",
+            "segments": 3,
+            "lastSegment": [
+              200,
+              "video/mp2t",
+              20
+            ]
+          }
+        }
+      }
+    }
+  },
+  "orbit": {
+    "sameEpochComparison": {
+      "start": "2026-12-29T18:41:18.303Z",
+      "epochs": {
+        "gp": "2026-12-29T10:36:28.315Z",
+        "satnogs": "2026-12-29T10:36:28.315Z"
+      },
+      "source": "Space-Track.org",
+      "ids": [
+        "25544",
+        "25544"
+      ],
+      "samples": 46,
+      "worstMetres": 2.1596690035737174
+    },
+    "backup": {
+      "at": "2026-12-29T18:43:46.018Z",
+      "gatewayFailures": "Induced on CelesTrak and Where the ISS at?",
+      "epoch": "2026-12-29T10:36:28.315Z",
+      "calls": [
+        {
+          "host": "celestrak.org",
+          "skipped": true
+        },
+        {
+          "host": "api.wheretheiss.at",
+          "skipped": true
+        },
+        {
+          "host": "db.satnogs.org",
+          "ms": 1551,
+          "recordCount": 1
+        }
+      ],
+      "km": 422.7899747820693,
+      "kmh": 27590.256623829697,
+      "points": 46,
+      "provider": "satnogs",
+      "independent": {
+        "ageMs": 898,
+        "ms": 879,
+        "provider": "wheretheissat"
+      }
+    }
+  }
+}

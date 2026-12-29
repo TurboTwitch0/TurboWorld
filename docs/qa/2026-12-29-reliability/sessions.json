@@ -1,0 +1,963 @@
+{
+  "scope": "Partial observations only. All three longer runs were ended early to wrap up. No final teardown assertions ran. The camera tests used generated numbered H.264 test cards. The flight test used live provider data.",
+  "walls": {
+    "chromium": {
+      "engine": "chromium",
+      "tiles": 4,
+      "segments": 6,
+      "started": "2026-12-29T16:39:23.757946+00:00",
+      "source": "Local 6 fps test cards",
+      "interruptions": [],
+      "scriptExit": 241,
+      "pageErrors": 0,
+      "samples": 308,
+      "statesByPhase": {
+        "playing": {
+          "Live": 624
+        },
+        "held": {
+          "Paused": 151,
+          "Live": 453
+        },
+        "offline": {
+          "Offline": 4
+        }
+      },
+      "maxBufferSeconds": 32,
+      "sampledLiveOutsideWindow": 0,
+      "checkpoints": [
+        {
+          "time": 1.4,
+          "phase": "playing",
+          "firstSegment": 2,
+          "heapMiB": 12.72,
+          "documents": 8,
+          "nodes": 2683,
+          "jsEventListeners": 647,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            19,
+            19,
+            19,
+            22
+          ],
+          "segments": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "requests": [
+            5,
+            5,
+            5,
+            5
+          ]
+        },
+        {
+          "time": 1800.0,
+          "phase": "playing",
+          "firstSegment": 451,
+          "heapMiB": 13.59,
+          "documents": 8,
+          "nodes": 2683,
+          "jsEventListeners": 655,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            9930,
+            9912,
+            9898,
+            9969
+          ],
+          "segments": [
+            454,
+            454,
+            454,
+            454
+          ],
+          "requests": [
+            454,
+            454,
+            454,
+            454
+          ]
+        },
+        {
+          "time": 3600.0,
+          "phase": "playing",
+          "firstSegment": 901,
+          "heapMiB": 13.83,
+          "documents": 8,
+          "nodes": 2683,
+          "jsEventListeners": 651,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            19451,
+            19417,
+            19374,
+            19560
+          ],
+          "segments": [
+            904,
+            904,
+            904,
+            904
+          ],
+          "requests": [
+            904,
+            904,
+            904,
+            904
+          ]
+        },
+        {
+          "time": 5403.2,
+          "phase": "held",
+          "firstSegment": 1352,
+          "heapMiB": 13.87,
+          "documents": 8,
+          "nodes": 2689,
+          "jsEventListeners": 655,
+          "states": [
+            "Paused",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            28518,
+            28481,
+            28448,
+            28700
+          ],
+          "segments": [
+            1354,
+            1355,
+            1355,
+            1355
+          ],
+          "requests": [
+            1355,
+            1355,
+            1355,
+            1355
+          ]
+        },
+        {
+          "time": 7200.1,
+          "phase": "held",
+          "firstSegment": 1801,
+          "heapMiB": 13.87,
+          "documents": 8,
+          "nodes": 2689,
+          "jsEventListeners": 647,
+          "states": [
+            "Paused",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            28518,
+            37101,
+            37057,
+            37378
+          ],
+          "segments": [
+            1354,
+            1804,
+            1804,
+            1804
+          ],
+          "requests": [
+            1356,
+            1804,
+            1804,
+            1804
+          ]
+        },
+        {
+          "time": 9000.1,
+          "phase": "held",
+          "firstSegment": 2251,
+          "heapMiB": 13.92,
+          "documents": 8,
+          "nodes": 2689,
+          "jsEventListeners": 647,
+          "states": [
+            "Paused",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            28518,
+            45937,
+            45877,
+            46280
+          ],
+          "segments": [
+            1354,
+            2254,
+            2254,
+            2254
+          ],
+          "requests": [
+            1356,
+            2254,
+            2254,
+            2254
+          ]
+        },
+        {
+          "time": 10802.2,
+          "phase": "offline",
+          "firstSegment": 2702,
+          "heapMiB": 13.81,
+          "documents": 8,
+          "nodes": 2693,
+          "jsEventListeners": 645,
+          "states": [
+            "Offline",
+            "Offline",
+            "Offline",
+            "Offline"
+          ],
+          "frames": [
+            28518,
+            54792,
+            54688,
+            55185
+          ],
+          "segments": [
+            1354,
+            2704,
+            2704,
+            2704
+          ],
+          "requests": [
+            1356,
+            2704,
+            2704,
+            2704
+          ]
+        },
+        {
+          "time": 10834.3,
+          "phase": "held",
+          "firstSegment": 2710,
+          "heapMiB": 15.64,
+          "documents": 8,
+          "nodes": 2836,
+          "jsEventListeners": 1492,
+          "states": [
+            "Paused",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            28518,
+            54798,
+            54694,
+            55192
+          ],
+          "segments": [
+            1354,
+            2712,
+            2712,
+            2712
+          ],
+          "requests": [
+            1356,
+            2707,
+            2707,
+            2707
+          ]
+        },
+        {
+          "time": 12600.0,
+          "phase": "held",
+          "firstSegment": 3151,
+          "heapMiB": 14.06,
+          "documents": 8,
+          "nodes": 2689,
+          "jsEventListeners": 647,
+          "states": [
+            "Paused",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            28518,
+            63501,
+            63343,
+            63834
+          ],
+          "segments": [
+            1354,
+            3154,
+            3154,
+            3154
+          ],
+          "requests": [
+            1356,
+            3149,
+            3149,
+            3149
+          ]
+        },
+        {
+          "time": 14401.7,
+          "phase": "playing",
+          "firstSegment": 3602,
+          "heapMiB": 14.06,
+          "documents": 8,
+          "nodes": 2689,
+          "jsEventListeners": 647,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            28527,
+            72515,
+            72308,
+            72775
+          ],
+          "segments": [
+            3604,
+            3604,
+            3604,
+            3604
+          ],
+          "requests": [
+            1359,
+            3600,
+            3600,
+            3600
+          ]
+        },
+        {
+          "time": 16200.0,
+          "phase": "playing",
+          "firstSegment": 4051,
+          "heapMiB": 14.4,
+          "documents": 8,
+          "nodes": 2689,
+          "jsEventListeners": 653,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            37998,
+            81929,
+            81697,
+            82144
+          ],
+          "segments": [
+            4053,
+            4054,
+            4054,
+            4054
+          ],
+          "requests": [
+            1809,
+            4049,
+            4049,
+            4049
+          ]
+        },
+        {
+          "time": 18000.0,
+          "phase": "playing",
+          "firstSegment": 4501,
+          "heapMiB": 14.69,
+          "documents": 8,
+          "nodes": 2689,
+          "jsEventListeners": 647,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            48106,
+            92010,
+            91771,
+            92198
+          ],
+          "segments": [
+            4503,
+            4504,
+            4504,
+            4504
+          ],
+          "requests": [
+            2259,
+            4499,
+            4499,
+            4499
+          ]
+        },
+        {
+          "time": 18240.0,
+          "phase": "playing",
+          "firstSegment": 4561,
+          "heapMiB": 15.27,
+          "documents": 8,
+          "nodes": 2717,
+          "jsEventListeners": 759,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            49436,
+            93329,
+            93093,
+            93516
+          ],
+          "segments": [
+            4563,
+            4564,
+            4564,
+            4564
+          ],
+          "requests": [
+            2319,
+            4559,
+            4559,
+            4559
+          ]
+        }
+      ],
+      "requestedMinutes": 360,
+      "lastSampleSeconds": 18240.0,
+      "commit": "8d80898f21b1cd5738e81fb5b62c05a6c28c66bf"
+    },
+    "webkit": {
+      "engine": "webkit",
+      "tiles": 4,
+      "segments": 3,
+      "started": "2026-12-29T17:20:46.694409+00:00",
+      "source": "Local 6 fps test cards",
+      "interruptions": [],
+      "scriptExit": 241,
+      "pageErrors": 0,
+      "samples": 266,
+      "statesByPhase": {
+        "playing": {
+          "Live": 456
+        },
+        "held": {
+          "Paused": 151,
+          "Live": 450,
+          "Starting": 3
+        },
+        "offline": {
+          "Offline": 4
+        }
+      },
+      "maxBufferSeconds": 24,
+      "sampledLiveOutsideWindow": 0,
+      "checkpoints": [
+        {
+          "time": 1.8,
+          "phase": "playing",
+          "firstSegment": 1,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            17,
+            16,
+            17,
+            17
+          ],
+          "segments": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "requests": [
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        {
+          "time": 1800.0,
+          "phase": "playing",
+          "firstSegment": 450,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            9584,
+            9516,
+            9530,
+            9523
+          ],
+          "segments": [
+            451,
+            451,
+            451,
+            451
+          ],
+          "requests": [
+            452,
+            452,
+            452,
+            452
+          ]
+        },
+        {
+          "time": 3600.0,
+          "phase": "playing",
+          "firstSegment": 900,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            18655,
+            18556,
+            18551,
+            18543
+          ],
+          "segments": [
+            901,
+            901,
+            901,
+            901
+          ],
+          "requests": [
+            902,
+            902,
+            902,
+            902
+          ]
+        },
+        {
+          "time": 5402.6,
+          "phase": "held",
+          "firstSegment": 1351,
+          "states": [
+            "Paused",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            27635,
+            27507,
+            27494,
+            27504
+          ],
+          "segments": [
+            1351,
+            1352,
+            1352,
+            1352
+          ],
+          "requests": [
+            1353,
+            1353,
+            1353,
+            1353
+          ]
+        },
+        {
+          "time": 7200.0,
+          "phase": "held",
+          "firstSegment": 1800,
+          "states": [
+            "Paused",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            27636,
+            35903,
+            35927,
+            35950
+          ],
+          "segments": [
+            1353,
+            1801,
+            1801,
+            1801
+          ],
+          "requests": [
+            1354,
+            1802,
+            1802,
+            1802
+          ]
+        },
+        {
+          "time": 9000.0,
+          "phase": "held",
+          "firstSegment": 2250,
+          "states": [
+            "Paused",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            27636,
+            44120,
+            44158,
+            44203
+          ],
+          "segments": [
+            1353,
+            2251,
+            2251,
+            2251
+          ],
+          "requests": [
+            1354,
+            2252,
+            2252,
+            2252
+          ]
+        },
+        {
+          "time": 10803.1,
+          "phase": "offline",
+          "firstSegment": 2701,
+          "states": [
+            "Offline",
+            "Offline",
+            "Offline",
+            "Offline"
+          ],
+          "frames": [
+            27636,
+            52779,
+            52836,
+            52890
+          ],
+          "segments": [
+            1353,
+            2701,
+            2701,
+            2701
+          ],
+          "requests": [
+            1354,
+            2702,
+            2702,
+            2702
+          ]
+        },
+        {
+          "time": 10833.7,
+          "phase": "held",
+          "firstSegment": 2709,
+          "states": [
+            "Paused",
+            "Starting",
+            "Starting",
+            "Starting"
+          ],
+          "frames": [
+            27636,
+            52779,
+            52836,
+            52890
+          ],
+          "segments": [
+            1353,
+            -1,
+            -1,
+            -1
+          ],
+          "requests": [
+            1354,
+            2703,
+            2703,
+            2703
+          ]
+        },
+        {
+          "time": 10860.1,
+          "phase": "held",
+          "firstSegment": 2715,
+          "states": [
+            "Paused",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            27636,
+            52889,
+            52945,
+            53000
+          ],
+          "segments": [
+            1353,
+            2715,
+            2715,
+            2715
+          ],
+          "requests": [
+            1354,
+            2711,
+            2711,
+            2711
+          ]
+        },
+        {
+          "time": 12600.1,
+          "phase": "held",
+          "firstSegment": 3150,
+          "states": [
+            "Paused",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            27636,
+            61574,
+            61606,
+            61689
+          ],
+          "segments": [
+            1353,
+            3151,
+            3151,
+            3151
+          ],
+          "requests": [
+            1354,
+            3146,
+            3146,
+            3146
+          ]
+        },
+        {
+          "time": 14401.7,
+          "phase": "playing",
+          "firstSegment": 3601,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            27642,
+            71099,
+            71111,
+            71215
+          ],
+          "segments": [
+            3601,
+            3602,
+            3602,
+            3601
+          ],
+          "requests": [
+            1356,
+            3597,
+            3597,
+            3597
+          ]
+        },
+        {
+          "time": 15720.0,
+          "phase": "playing",
+          "firstSegment": 3930,
+          "states": [
+            "Live",
+            "Live",
+            "Live",
+            "Live"
+          ],
+          "frames": [
+            35251,
+            78706,
+            78711,
+            78810
+          ],
+          "segments": [
+            3930,
+            3931,
+            3931,
+            3931
+          ],
+          "requests": [
+            1686,
+            3926,
+            3926,
+            3926
+          ]
+        }
+      ],
+      "requestedMinutes": 360,
+      "lastSampleSeconds": 15720.0,
+      "commit": "9ac4c8fa261f84f9aeca1fd5b6ef8349055392bf"
+    }
+  },
+  "aircraft": {
+    "commit": "7418ae38837255bf94a350ba662471bf2c4749b1",
+    "exit": 241,
+    "errors": 0,
+    "scanAreas": 2,
+    "sampleCount": 34,
+    "source": "adsb.fi community ADS-B network",
+    "checkpoints": [
+      {
+        "scans": 10,
+        "created": 3,
+        "stopped": 3,
+        "writes": 3,
+        "longestWriteMs": 29.800000000745058,
+        "unreadable": null,
+        "following": true,
+        "feed": "8 feeds connected",
+        "state": "Recent report · 6s ago",
+        "elapsed": 60.1,
+        "heapMiB": 21.2,
+        "documents": 1,
+        "nodes": 1544,
+        "jsEventListeners": 385,
+        "chars": 751801,
+        "plainChars": 3924151,
+        "rows": 5000,
+        "received": 10,
+        "stored": 9,
+        "span": 58.4
+      },
+      {
+        "scans": 77,
+        "created": 29,
+        "stopped": 29,
+        "writes": 25,
+        "longestWriteMs": 124.80000000074506,
+        "unreadable": null,
+        "following": true,
+        "feed": "8 feeds connected",
+        "state": "Recent report · 8s ago",
+        "elapsed": 600.0,
+        "heapMiB": 25.9,
+        "documents": 1,
+        "nodes": 1544,
+        "jsEventListeners": 382,
+        "chars": 743361,
+        "plainChars": 3912035,
+        "rows": 5000,
+        "received": 78,
+        "stored": 77,
+        "span": 603.8
+      },
+      {
+        "scans": 152,
+        "created": 54,
+        "stopped": 54,
+        "writes": 50,
+        "longestWriteMs": 133.69999999925494,
+        "unreadable": null,
+        "following": true,
+        "feed": "8 feeds connected",
+        "state": "Recent report · 6s ago",
+        "elapsed": 1200.0,
+        "heapMiB": 29.7,
+        "documents": 1,
+        "nodes": 1550,
+        "jsEventListeners": 473,
+        "chars": 735605,
+        "plainChars": 3901688,
+        "rows": 5000,
+        "received": 152,
+        "stored": 151,
+        "span": 1202.3
+      },
+      {
+        "scans": 227,
+        "created": 79,
+        "stopped": 78,
+        "writes": 74,
+        "longestWriteMs": 199.69999999925494,
+        "unreadable": null,
+        "following": true,
+        "feed": "8 feeds connected",
+        "state": "Recent report · 6s ago",
+        "elapsed": 1800.0,
+        "heapMiB": 30.1,
+        "documents": 1,
+        "nodes": 1546,
+        "jsEventListeners": 481,
+        "chars": 730565,
+        "plainChars": 3898848,
+        "rows": 5000,
+        "received": 227,
+        "stored": 156,
+        "span": 1772.6
+      },
+      {
+        "scans": 257,
+        "created": 90,
+        "stopped": 89,
+        "writes": 84,
+        "longestWriteMs": 199.69999999925494,
+        "unreadable": null,
+        "following": true,
+        "feed": "8 feeds connected",
+        "state": "Recent report · 4s ago",
+        "elapsed": 2040.1,
+        "heapMiB": 30.6,
+        "documents": 1,
+        "nodes": 1548,
+        "jsEventListeners": 401,
+        "chars": 731489,
+        "plainChars": 3896988,
+        "rows": 5000,
+        "received": 257,
+        "stored": 158,
+        "span": 2012.9
+      }
+    ]
+  }
+}
