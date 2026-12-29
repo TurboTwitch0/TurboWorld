@@ -102,7 +102,14 @@ export function streamRetry(url, error, session, now = Date.now()) {
   }
   // Allow the decoder to recover ordinary nonfatal errors. Only a stream
   // that previously proved live gets further attempts after a network loss.
-  if (!error.fatal || !session.live || session.attempts >= 2 ||
+  if (!error.fatal ||
       (code && code !== 408 && (code < 500 || code > 599))) return;
+  return interruptedLiveRetry(session, now);
+}
+
+/** Shared by native and MediaSource after a verified live stream stops.
+ * @param {{live:boolean, attempts:number}} session */
+export function interruptedLiveRetry(session, now = Date.now()) {
+  if (!session.live || session.attempts >= 2) return;
   return { until:now + (session.attempts ? 60_000 : 15_000), operator:false, auto:true };
 }

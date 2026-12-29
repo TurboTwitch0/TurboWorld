@@ -683,6 +683,7 @@ function DirectCameraPlayer({
     let pauseTimer: number | undefined;
     let resumeTimer: number | undefined;
     let autoplayBlocked = false;
+    let userPaused = false;
     let lastProgressAt = Date.now();
     let lastTime: number | undefined;
     let lastFrame: number | undefined;
@@ -704,16 +705,18 @@ function DirectCameraPlayer({
       }
       finished = true;
       setReady(false);
+      // A late network error must not undo a pause or autoplay decision.
+      const canRetry = !userPaused && !autoplayBlocked && !refused;
       if (recorderRef.current?.state === "recording") {
         stopRecording();
-      } else if (!refused && isHls && hasPlayed && !resumedLiveAttempt.current) {
+      } else if (canRetry && isHls && hasPlayed && !resumedLiveAttempt.current) {
         resumedLiveAttempt.current = true;
         setPlaybackStatus("connecting");
         setPlaybackMessage("Reconnecting to the live camera…");
         setRetry((value) => value + 1);
         return;
       } else if (
-        transport === "hls" && !hasPlayed && decodeFailure &&
+        canRetry && transport === "hls" && !hasPlayed && decodeFailure &&
         decodeRetries.current < 3
       ) {
         // Some operators publish segments without a decodable initial keyframe.
@@ -724,10 +727,20 @@ function DirectCameraPlayer({
         setPlaybackMessage("Waiting for a decodable video segment…");
         resumeTimer = window.setTimeout(() => setRetry(value => value + 1), 900);
         return;
-      } else if (!refused && transport && attempt + 1 < transports.length) {
+      } else if (canRetry && transport && attempt + 1 < transports.length) {
         setPlaybackStatus("connecting");
         setPlaybackMessage("Trying another playback method…");
         setAttempt(attempt + 1);
+        return;
+      } else if (canRetry && roadStream && snapshotFallback && transport && transport !== "hls" &&
+          !recorderRef.current &&
+          (!player.error || player.error.code === MediaError.MEDIA_ERR_NETWORK) &&
+          recovery.nativeInterrupted()) {
+        // Native HLS has no HLS.js network event. A timed-out or disconnected
+        // camera that proved live can use the same bounded, cancellable retry.
+        // Keep the operator's still visible and restore the preferred decoder.
+        setAttempt(0);
+        showSnapshotFallback("The video stream was interrupted.", true);
         return;
       }
       if (showSnapshotFallback(message + " Showing the operator’s snapshot."))
@@ -807,6 +820,7 @@ function DirectCameraPlayer({
       if (frames !== undefined && isHls && transport !== "hls" && !liveManifest) {
         if (hasNativeLiveWindow(player) || (!document.hidden && inView && evidence?.advancing())) {
           liveManifest = true;
+          targetSeconds = evidence?.targetSeconds ?? 0;
           evidence?.dispose();
         }
       }
@@ -843,6 +857,7 @@ function DirectCameraPlayer({
       stableSince = 0;
       if (suspended) return;
       if (!inView && !document.hidden && (!player.ended || liveManifest === true)) pausedOffscreen = true;
+      if (!finished && hasPlayed && !pausedOffscreen && !player.ended && !player.error) userPaused = true;
       if (!finished && hasPlayed) {
         setPlaybackStatus("paused");
         setPlaybackMessage("");
@@ -1075,6 +1090,7 @@ function DirectCameraPlayer({
       setPlaybackStatus("paused");
     }
     function onPlay() {
+      userPaused = false;
       window.clearTimeout(pauseTimer);
       if (finished || suspended || !loadOnPlay) return;
       loadOnPlay = false;
@@ -1186,7 +1202,7 @@ function DirectCameraPlayer({
           }
           if (stalledFor <= 5000) return;
           stableSince = 0;
-          const canReopen = hls && liveManifest && hasPlayed && !resumedLiveAttempt.current &&
+          const canReopen = liveManifest && hasPlayed && !resumedLiveAttempt.current &&
             !recorderRef.current && !player.seeking && inView && !autoplayBlocked;
           const deadline = canReopen ? exhaustedStreamDelay(player.buffered, player.currentTime, targetSeconds)
             : mediaRecoveryUsed && !hasPlayed ? 6500 : 20000;

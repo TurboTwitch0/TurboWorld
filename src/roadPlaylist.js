@@ -35,6 +35,7 @@ export function studioPlaylistWindow(url) {
 function playlistWindow(url, variantPattern) {
   let media = "";
   let sequence;
+  let targetSeconds = 0;
   let next = 0;
   let attempts = 0;
   let busy = false;
@@ -56,6 +57,7 @@ function playlistWindow(url, variantPattern) {
           !/^#EXTINF:[\d.]+,/m.test(text || "")) return;
       if (sequence !== undefined && value > sequence) live = true;
       sequence = value;
+      targetSeconds = duration;
       next = Date.now() + duration * 1000;
     } catch {
       // A network, CORS or parsing failure cannot establish a live window.
@@ -65,6 +67,8 @@ function playlistWindow(url, variantPattern) {
     }
   }
   return {
+    // Only trust a segment duration once the live sequence has advanced.
+    get targetSeconds() { return live ? targetSeconds : 0; },
     advancing() {
       if (abort.signal.aborted) return false;
       if (!live && !busy && attempts < 3 && Date.now() >= next) {

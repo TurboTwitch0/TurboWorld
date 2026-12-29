@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bufferedLiveTarget, exhaustedStreamDelay, recentSegments, shortLiveWindow, streamDeadline, streamRetry } from "../src/streamRetry.js";
+import { bufferedLiveTarget, exhaustedStreamDelay, interruptedLiveRetry, recentSegments, shortLiveWindow, streamDeadline, streamRetry } from "../src/streamRetry.js";
+
+test("an interrupted native stream needs live evidence and gets at most two delayed attempts", () => {
+  assert.equal(interruptedLiveRetry({live:false, attempts:0}, 0), undefined);
+  for (const [attempts, delay] of [[0,15000], [1,60000]]) {
+    const state = {live:true, attempts};
+    const plan = interruptedLiveRetry(state, 1000);
+    assert.deepEqual(plan, {until: 1000+delay, operator:false, auto:true});
+    assert.deepEqual(streamRetry("road", {fatal:true}, state, 1000), plan);
+  }
+  assert.equal(interruptedLiveRetry({live:true, attempts:2}, 1000), undefined);
+});
 
 test("only ordinary three-segment live windows need an extra segment behind the playhead", () => {
   const fragments = [0,2,4].map(start=>({start, duration:2}));

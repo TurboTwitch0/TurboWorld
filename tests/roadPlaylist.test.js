@@ -29,11 +29,13 @@ function mock(t, responses, create = () => roadPlaylistWindow(url)) {
 test("a native Caltrans window needs a moving sequence on the same media playlist", async t => {
   const {calls, step, check} = mock(t, [master(), media(80), media(80), media(81)]);
   assert.equal(await step(0), false);
+  assert.equal(check.targetSeconds, 0);
   assert.equal(await step(2999), false);
   assert.equal(calls.length, 2);
   assert.equal(await step(1), false);
   assert.equal(await step(3000), false);
   assert.equal(await step(1), true);
+  assert.equal(check.targetSeconds, 3);
   assert.equal(await step(30000), true);
   const child = url.replace("playlist.m3u8", "chunklist_w789.m3u8");
   assert.deepEqual(calls.map(c => c.href), [url, child, child, child]);

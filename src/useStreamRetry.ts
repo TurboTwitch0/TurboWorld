@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { ErrorData } from "hls.js";
-import { streamDeadline, streamRetry } from "./streamRetry.js";
+import { interruptedLiveRetry, streamDeadline, streamRetry } from "./streamRetry.js";
 import { isOnline } from "./useOnline";
 
 type Wait = { url:string; until:number; operator:boolean; auto:boolean };
@@ -69,6 +69,12 @@ export function useStreamRetry(url: string, picture: RefObject<HTMLElement | nul
       const until = streamDeadline(url);
       if (!until) return false;
       setPlan({ url, until, operator:true, auto:true });
+      return true;
+    },
+    nativeInterrupted() {
+      const next = interruptedLiveRetry(session.current);
+      if (!next) return false;
+      setPlan({ ...next, url });
       return true;
     },
     interrupt(error: ErrorData, mayResume: boolean) {
