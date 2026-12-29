@@ -30,7 +30,7 @@ GROUPS = {
                 workspace-actions-check:webkit observation-history-check observation-history-check:webkit
                 history-storage-check history-storage-check:webkit
                 atlas-interactions-check environment-browser-check environment-browser-check:webkit atlas-recovery-check
-                reference-search-check coordinate-search-check coordinate-search-check:webkit
+                reference-search-check reference-search-check:webkit coordinate-search-check coordinate-search-check:webkit
                 regional-layers-check imported-points-check workspace-restore-check
                 workspace-restore-check:webkit""",
     "globe": """aircraft-density-check aircraft-density-check:webkit globe-tools-check globe-route-check globe-route-check:webkit
@@ -59,7 +59,7 @@ GROUPS = {
                 camera-refresh-check:webkit camera-provider-audit camera-provider-audit:webkit""",
     "performance": """atlas-rest-check atlas-rest-check:webkit map-motion-proof
                      map-performance terrain-performance session-check""",
-    "device": "device-check device-check:webkit",
+    "device": "device-check device-check:webkit youtube-device-check youtube-device-check:webkit",
     # Run separately. Availability depends on the provider and local network.
     "youtube": "youtube-wall-audit",
     "direct": "direct-camera-preview-check direct-camera-preview-check:webkit",

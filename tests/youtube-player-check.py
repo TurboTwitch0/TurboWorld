@@ -66,6 +66,24 @@ with sync_playwright() as p:
  event({'event':'infoDelivery','info':{'currentTime':11.5}})
  expect(player.locator('[role=status]')).to_have_text('Live YouTube')
  checks.append('A paused stream must show new progress before displaying Live again')
+ # A seek, timestamp reset or jump to the live edge is a new baseline.
+ event({'event':'infoDelivery','info':{'currentTime':671}})
+ expect(player.locator('[role=status]')).to_have_text('Connecting to YouTube')
+ event({'event':'infoDelivery','info':{'currentTime':671.3}})
+ expect(player.locator('[role=status]')).to_have_text('Live YouTube')
+ event({'event':'infoDelivery','info':{'currentTime':0}})
+ expect(player.locator('[role=status]')).to_have_text('Connecting to YouTube')
+ event({'event':'infoDelivery','info':{'currentTime':0.3}})
+ expect(player.locator('[role=status]')).to_have_text('Live YouTube')
+ page.evaluate("""() => {
+   Object.defineProperty(document,'hidden',{value:true, configurable:true});
+   document.dispatchEvent(new Event('visibilitychange'));
+ }""")
+ event({'event':'infoDelivery','info':{'playerState':1,'currentTime':0.6,'videoData':{'isLive':True}}})
+ expect(player.locator('[role=status]')).to_have_text('Paused')
+ page.evaluate("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))")
+ expect(player.locator('[role=status]')).to_have_text('Paused')
+ checks.append('Seeks, restarts and late messages while hidden never count as current playback')
  event({'event':'onError','info':150});expect(player.locator('[role=status]')).to_have_text('Stream unavailable');expect(player).to_contain_text('YouTube did not allow this stream to play here');checks.append('Provider refusal is disclosed with a user-operated official source link')
  options=player.locator(".tw-youtube-other")
  expect(options).to_be_visible()

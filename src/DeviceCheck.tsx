@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, Check, Copy, Globe2, Map as MapIcon, Play, Share2, Square, Video } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Copy, Globe2, Map as MapIcon, Play, Share2, Square, Video } from "lucide-react";
 import type { MapHandle } from "./WorldMap";
 import type { ImmersiveGlobeHandle } from "./ImmersiveGlobe";
 import type { Observation } from "./types";
@@ -10,6 +10,7 @@ import { frameTiming, rendererInfo } from "./renderCapability.js";
 import { nativeLiveWindow } from "./nativeHls.js";
 import { videoFrames } from "./videoFrames.js";
 import CameraPlayer from "./CameraPlayer";
+import YouTubePlayer, { type YouTubeIssue } from "./YouTubePlayer";
 import "./device-check.css";
 
 const Atlas = lazy(() => import("./WorldMap"));
@@ -172,22 +173,75 @@ function VideoCheck({ finish }: { finish: Finish }) {
   </div>;
 }
 
-// Cross-origin policy permits player events here, not iframe frame counters.
-// Keep this separate from the measurements so it cannot certify a decode.
-function NetworkCheck() {
+type NetworkResult = {
+  camera: string;
+  checkedAt: string;
+  result: "live reported" | "video reported" | "unavailable";
+  issue?: YouTubeIssue;
+};
+
+// Keep the most recent completed result for each public camera. The player
+// owns the origin checks, stall timer and live metadata validation.
+function NetworkCheck({ results, record, clear, review }: {
+  results: NetworkResult[];
+  record: (result: NetworkResult) => void;
+  clear: () => void;
+  review: () => void;
+}) {
   const [id, setId] = useState(youtube[0]?.id);
   const [open, setOpen] = useState(false);
-  const camera = youtube.find(entry => entry.id === id);
+  const [session, setSession] = useState(0);
+  const host = useRef<HTMLDivElement>(null);
+  const index = youtube.findIndex(entry => entry.id === id);
+  const camera = youtube[index];
+  const completed = new Map(results.map(row => [row.camera, row.result]));
+  const next = [...youtube.slice(index + 1), ...youtube.slice(0, index)]
+    .find(entry => !completed.has(entry.id));
+  const moving = results.filter(row => row.result !== "unavailable").length;
+  function advance() {
+    if (!next) return;
+    setId(next.id);
+    requestAnimationFrame(() => {
+      const node = host.current;
+      node?.scrollIntoView({ block: "center" });
+      node?.querySelector<HTMLButtonElement>(".tw-youtube-start")?.focus({ preventScroll: true });
+    });
+  }
   return <details className="device-network" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Try YouTube on this network</summary>
+    <summary>Try YouTube on this network{results.length > 0 && " · " + results.length + " checked"}</summary>
     {open && camera && <>
-      <p>Choose a camera and press play. YouTube reports its own status. This page cannot count frames inside the embed.</p>
-      <label>Camera
-        <select value={id} onChange={event => setId(event.currentTarget.value)}>
-          {youtube.map(entry => <option key={entry.id} value={entry.id}>{entry.title}</option>)}
-        </select>
-      </label>
-      <CameraPlayer camera={camera} compact />
+      <p>Start one camera at a time. Only YouTube can report its playback clock. This page cannot count frames inside the player.</p>
+      <div className="device-network-summary">
+        <p role="status">{results.length} of {youtube.length} checked · {moving} advanced · {results.length - moving} unavailable</p>
+        {results.length > 0 && (
+          <div className="device-actions">
+            <button type="button" onClick={review}>Review results</button>
+            <button type="button" className="clear-network" onClick={() => {
+              setSession(value => value + 1);
+              clear();
+            }}>Clear checks</button>
+          </div>
+        )}
+      </div>
+      <div className="device-network-choice device-actions">
+        <label htmlFor="device-camera">Camera {index + 1} / {youtube.length}</label>
+        {next && <button type="button" onClick={advance}>Next unchecked <ChevronRight size={16} /></button>}
+      </div>
+      <select id="device-camera" value={id} onChange={event => setId(event.currentTarget.value)}>
+        {youtube.map(entry => <option key={entry.id} value={entry.id}>
+          {completed.has(entry.id) ? completed.get(entry.id) === "unavailable" ? "× " : "✓ " : ""}
+          {entry.title}
+        </option>)}
+      </select>
+      <div ref={host}>
+        <YouTubePlayer camera={camera} compact key={id + "-" + session} onStatus={(status, issue) => {
+          if (status === "live" || status === "video" || status === "unavailable") {
+            record({ camera: camera.id, checkedAt: new Date().toISOString(),
+              result: status === "live" ? "live reported" : status === "video" ? "video reported" : "unavailable",
+              issue: status === "unavailable" ? issue : undefined });
+          }
+        }} />
+      </div>
     </>}
   </details>;
 }
@@ -230,20 +284,27 @@ function environment() {
 }
 
 export default function DeviceCheck() {
+  const [opened] = useState(environment);
   const [meta, setMeta] = useState<ReturnType<typeof environment>>();
   const [readings, setReadings] = useState<Reading[]>([]);
+  const [network, setNetwork] = useState<NetworkResult[]>([]);
   const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState("");
-  const [manualCopy, setManualCopy] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const start = useRef<HTMLButtonElement>(null);
+  const technical = useRef<HTMLDetailsElement>(null);
   const active = readings.length;
   const done = active === steps.length;
   const finish = useCallback((reading: Reading) => {
     setReadings(previous => [...previous, reading]);
   }, []);
-  const report = JSON.stringify({ ...meta, checks: readings.map((row, i) => ({
+  const hasResults = done || (!running && network.length > 0);
+  const report = JSON.stringify({ ...(meta ?? opened), checks: readings.map((row, i) => ({
     name: steps[i].name, ...row,
-  })) }, null, 2);
+  })), ...(network.length && { youtube: {
+    method: "Individual player events. Frame counts and simultaneous playback are unverified.",
+    results: network,
+  } }) }, null, 2);
   useEffect(() => {
     if (!running) return;
     if (done) {
@@ -271,7 +332,7 @@ export default function DeviceCheck() {
     }
     setReadings([]);
     setMeta(environment());
-    setManualCopy(false);
+    setReportOpen(false);
     setNotice("");
     setRunning(true);
   }
@@ -280,7 +341,7 @@ export default function DeviceCheck() {
       await navigator.clipboard.writeText(report);
       setNotice("Results copied.");
     } catch {
-      setManualCopy(true);
+      setReportOpen(true);
       setNotice("Select and copy the results below.");
     }
   }
@@ -289,7 +350,7 @@ export default function DeviceCheck() {
       await navigator.share({ title: "TurboWorld device check", text: report });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setManualCopy(true);
+      setReportOpen(true);
       setNotice("Sharing is unavailable. Copy the results below.");
     }
   }
@@ -307,8 +368,8 @@ export default function DeviceCheck() {
         {running ? <Square size={15} /> : <Play size={17} />}
         {running ? "Stop check" : meta ? "Run again" : "Start checks"}
       </button>
-      {done && <button type="button" onClick={copy}><Copy size={16} /> Copy results</button>}
-      {done && typeof navigator.share === "function" &&
+      {hasResults && <button type="button" onClick={copy}><Copy size={16} /> Copy results</button>}
+      {hasResults && typeof navigator.share === "function" &&
         <button type="button" onClick={share}><Share2 size={16} /> Share results</button>}
     </div>
     <p role="status">{running && !done ? (active + 1) + " / 3 · " + steps[active].name +
@@ -329,11 +390,25 @@ export default function DeviceCheck() {
         </li>;
       })}
     </ol>
-    {done && <details open={manualCopy}>
+    {hasResults && <details ref={technical} open={reportOpen}
+      onToggle={event => setReportOpen(event.currentTarget.open)}>
       <summary>Technical results</summary>
       <textarea aria-label="Device check results" readOnly value={report} onFocus={e => e.target.select()} />
     </details>}
-    {!running && <NetworkCheck />}
+    {!running && <NetworkCheck results={network}
+      record={row => setNetwork(previous => [
+        ...previous.filter(item => item.camera !== row.camera), row,
+      ])}
+      clear={() => { setNetwork([]); setNotice(""); setReportOpen(false); }}
+      review={() => {
+        const details = technical.current;
+        if (!details) return;
+        setReportOpen(true);
+        details.open = true;
+        details.querySelector("summary")?.focus({ preventScroll: true });
+        details.scrollIntoView({ block: "start" });
+      }}
+    />}
     <footer>Rates count map frames during a five-second move without traffic layers. The 95th percentile (p95) shows slower frame intervals. Renderer and browser names are hints. They cannot prove physical hardware or certify Apple Safari.</footer>
   </main>;
 }

@@ -104,8 +104,20 @@
 .device-check [data-result="Unavailable"] strong { color: #ffc093 }
 .device-check summary { min-height: 44px; padding-block: 11px; cursor: pointer; color: #95ddd8 }
 .device-network { max-width: 690px }
-.device-network label { display: grid; gap: 6px; margin: 12px 0 }
+.device-network-choice {
+  min-height: 46px;
+  margin: 12px 0 8px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.device-network-choice button {
+  padding-inline: 10px;
+  gap: 4px;
+  background: #174147;
+  color: #9bf0e6;
+}
 .device-network select {
+  margin-bottom: 12px;
   min-height: 46px;
   width: 100%;
   min-width: 0;
@@ -116,6 +128,16 @@
   padding-inline: 10px;
 }
 .device-network button { display: inline-flex }
+.device-network .tw-camera-player { margin: 0 }
+.device-network-summary {
+  padding: 8px 0 12px;
+  border-bottom: 1px solid #294250;
+}
+.device-network-summary p { color: #d0e6ef; font-size: 14px; font-variant-numeric: tabular-nums }
+.device-network-summary .device-actions { margin: 10px 0 0 }
+.device-network-summary button { padding-inline: 12px; font-size: 14px }
+.device-network-summary .clear-network { background: transparent; color: #b8ccda }
+.device-check details { scroll-margin-top: max(8px, env(safe-area-inset-top)) }
 .device-check textarea {
   width: 100%;
   height: 260px;
