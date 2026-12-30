@@ -82,7 +82,8 @@ export function CameraTile({
           onClick={() => setShowTools(value => !value)}>
           <strong>
             {temporary && "Temporary · "}
-            {camera.details?.network ? String(camera.details.network).toUpperCase() + " · " : ""}
+            {camera.details?.network === "ismar" ? "CNR-ISMAR · CC BY 4.0 · " :
+              camera.details?.network ? String(camera.details.network).toUpperCase() + " · " : ""}
             {camera.title}
           </strong>
           <span className={recording ? "recording" : stageStatus}>

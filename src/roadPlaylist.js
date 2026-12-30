@@ -31,7 +31,11 @@ export function roadPlaylistWindow(url, camera, nativeVideo) {
   }
   if (network === "iowa" || iowaCameras.some(camera => camera.details.streamUrl === url))
     return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(stream\.m3u8)\r?$/m);
-  // GARR TV has a separate audio rendition (0.m3u8). Check a video
+  // The two video-only ISMAR tracks start at 0. Require the master to
+  // declare the video resolution, and never follow an unknown track.
+  if (network === "ismar")
+    return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]*\bRESOLUTION=(?:640x360|1280x720)(?:,[^\r\n]*)?\r?\n([01]\.m3u8)\r?$/m);
+  // INGV on GARR TV has a separate audio rendition (0.m3u8). Check a video
   // variant for a moving playlist window only after frames advance.
   if (network === "ingv")
     return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n([1-9]\d?\.m3u8)\r?$/m);

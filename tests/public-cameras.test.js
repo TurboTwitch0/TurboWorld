@@ -13,7 +13,7 @@ import japan from "../src/camera-data/japan.json" with { type: "json" };
 const byId = new Map(publicCameras.map(c => [c.id, c]));
 const hosts = {
   lta: "api.data.gov.sg",
-  ingv: "garr.tv",
+  ismar: "garr.tv", ingv: "garr.tv",
   geoslope: "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
   usap: "www.usap.gov",
   jma: "www.data.jma.go.jp", moej: "www.sizenken.biodic.go.jp", jcg: "camera.mics.kaiho.mlit.go.jp",
@@ -66,6 +66,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
   for (const key of Object.keys(hosts)) {
     if (key === "nps") assert.equal(counts.get(key), 17);
     else if (key === "lta") assert.equal(counts.get(key), 8);
+    else if (key === "ismar") assert.equal(counts.get(key), 4);
     else if (key === "ingv") assert.equal(counts.get(key), 10);
     else if (key === "dwd") assert.equal(counts.get(key), 9);
     else if (key === "npolar") assert.equal(counts.get(key), 1);
@@ -124,7 +125,7 @@ test("national park images keep case-sensitive names, station groups and publish
 
 test("a directory entry is never playback proof and a snapshot is never live video", () => {
   const checked = new Set([
-    "ingv-etna", "ingv-eolie",
+    "ingv-etna", "ingv-eolie", "ismar-riva", "ismar-south", "ismar-west", "ismar-underwater",
     "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432",
     "vegvesen-1029002_1", "vegvesen-0329007_1", "vegvesen-3001093_1",
     "vegvesen-1829016_2", "vegvesen-3000078_2", "vegvesen-3000806_1",
@@ -134,7 +135,7 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     "mdsha-c1000a2d004700e700498436cf235d0a", "mdsha-30001ac501a600d60057fa36c4235c0a",
   ]);
   for (const { id, details: d } of publicCameras) {
-    if (["sdot", "mdsha", "iowa"].includes(d.network) || id === "ingv-etna" || id === "ingv-eolie" ||
+    if (["sdot", "mdsha", "iowa", "ismar"].includes(d.network) || id === "ingv-etna" || id === "ingv-eolie" ||
         (d.network === "vegvesen" && d.mediaType === "hls")) {
       assert.equal(d.mediaType, "hls");
       assert.equal(d.playbackOnly, true);
@@ -144,6 +145,17 @@ test("a directory entry is never playback proof and a snapshot is never live vid
           "8790a7a8-211c-4794-bcb2-41e24cd2e322";
         assert.equal(d.providerUrl, "https://www.ct.ingv.it/sezioniesterne/Streaming" + channel + ".php");
         assert.equal(d.streamUrl, "https://garr.tv/static/streaming-playlists/hls/" + uuid + "/master.m3u8");
+        assert.equal(d.country, "Italy");
+        assert.equal(d.snapshotUrl, undefined);
+      } else if (d.network === "ismar") {
+        const uuid = {
+          south: "4e96b57f-6b1e-4aa9-8d69-23eb791a78b2", west: "018998c7-c166-4f6d-b5a6-77517aea0834",
+          underwater: "683360e8-c738-4527-a22b-d1e01c3d522b", riva: "a4c8fcd5-2eeb-483b-bcda-9568331f33c8",
+        }[d.code];
+        assert.ok(uuid);
+        assert.equal(d.providerUrl, "https://garr.tv/videos/watch/" + uuid);
+        assert.equal(d.streamUrl, "https://garr.tv/static/streaming-playlists/hls/" + uuid + "/master.m3u8");
+        assert.equal(d.site, d.code === "riva" ? "ismar:45.43067,12.35422" : "ismar:45.3142467,12.5082483");
         assert.equal(d.country, "Italy");
         assert.equal(d.snapshotUrl, undefined);
       } else if (d.network === "sdot") {

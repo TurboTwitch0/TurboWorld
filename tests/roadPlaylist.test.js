@@ -122,6 +122,31 @@ for (const file of ["1.m3u8","2.m3u8"]) {
   });
 }
 
+test("ISMAR's track 0 can prove a live window with a published video resolution", async t => {
+  const camera = publicCameras.find(c => c.id === "ismar-south");
+  const url = camera.details.streamUrl;
+  const video = master("0.m3u8").replace("512000", '911900,RESOLUTION=640x360,CODECS="avc1.64001e"');
+  assert.equal(roadPlaylistWindow(url, structuredClone(camera)), undefined);
+  const { calls, step, check } = mock(t, [video, media(0), media(1)], () => roadPlaylistWindow(url, camera));
+  assert.equal(await step(0), false);
+  assert.equal(await step(3000), false);
+  assert.equal(await step(10), true);
+  const track = new URL("0.m3u8", url).href;
+  assert.deepEqual(calls.map(c => c.href), [url, track, track]);
+  check.dispose();
+});
+
+for (const bad of [master("0.m3u8"), master("//example.org/0.m3u8").replace("512000", "512000,RESOLUTION=640x360")]) {
+  test("ISMAR ignores an unknown or external GARR track: " + bad.split("\n")[2].trim(), async t => {
+    const camera = publicCameras.find(c => c.id === "ismar-south");
+    const url = camera.details.streamUrl;
+    const { calls, step, check } = mock(t, [bad], () => roadPlaylistWindow(url, camera));
+    assert.equal(await step(0), false);
+    assert.deepEqual(calls.map(c => c.href), [url]);
+    check.dispose();
+  });
+}
+
 test("a GARR TV audio variant cannot establish a live video window", async t => {
   const camera = publicCameras.find(c => c.id === "ingv-etna");
   const url = camera.details.streamUrl;

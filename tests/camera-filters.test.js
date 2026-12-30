@@ -6,7 +6,7 @@ import { activitySourceKeys, exploreItems } from "../src/explorer.js";
 import { parseWorkspace } from "../src/workspaceBackup.js";
 
 test("every directory has an explicit camera subject, independent of playback status and name", () => {
-  const nature = new Set(["ingv","nps","jma","moej","jcg","dwd","npolar","usap","geoslope","arso"]);
+  const nature = new Set(["ismar","ingv","nps","jma","moej","jcg","dwd","npolar","usap","geoslope","arso"]);
   for (const camera of publicCameras) {
     assert.equal(cameraSubject(camera.id), nature.has(camera.details.network) ? "nature" : "roads", camera.id);
   }

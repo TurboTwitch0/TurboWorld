@@ -26,6 +26,7 @@ regional = os.getenv("TW_REGIONAL_CAMERAS") == "1"
 sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hellisheidi_1",
           "lta-2701", "lta-2702", "lta-2704", "lta-4703", "lta-4712", "lta-4713", "lta-4798", "lta-4799",
           "ingv-etna", "ingv-eolie",
+          "ismar-south", "ismar-west", "ismar-underwater", "ismar-riva",
           "ingv-emov", "ingv-emot", "ingv-ent", "ingv-emct", "ingv-vlvh", "ingv-vvt", "ingv-scv", "ingv-sct",
           "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432",
           "mdsha-d6015dff0075004f0060d336c4235c0a", "mdsha-000109f6004b00a6004af03676235daa",
@@ -161,6 +162,11 @@ with sync_playwright() as p:
                 # Test playback without keeping copies of municipal traffic images.
                 if entry["type"] == "hls":
                     assert not page.locator(".tw-camera-record-start").count()
+                    if entry["id"].startswith("ismar-"):
+                        player = page.locator(".tw-camera-player")
+                        assert "CNR-ISMAR via GARR TV" in player.inner_text()
+                        assert player.get_by_role("link",name="CC BY 4.0").get_attribute("href") == (
+                            "https://creativecommons.org/licenses/by/4.0/")
                     if entry["id"].startswith("ingv-"):
                         player = page.locator(".tw-camera-player")
                         assert "INGV" in player.inner_text() and "Pin at" in player.inner_text()

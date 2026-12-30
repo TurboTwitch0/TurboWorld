@@ -22,7 +22,7 @@ const nature = new Set([
 
 /** @param {string} id */
 export function cameraSubject(id) {
-  if (/^(?:ingv|jma|moej|jcg|geonet|geoslope|dwd|arso|nps|npolar|usap|noaa|nature|live-jeju)-/.test(id)
+  if (/^(?:ismar|ingv|jma|moej|jcg|geonet|geoslope|dwd|arso|nps|npolar|usap|noaa|nature|live-jeju)-/.test(id)
       || nature.has(id)) return "nature";
   if (/^(?:tfl|caltrans|lta|sdot|iowa|mdsha|drivebc|qld|hktd|klcg|irca|vegvesen|fintraffic)-/.test(id))
     return "roads";

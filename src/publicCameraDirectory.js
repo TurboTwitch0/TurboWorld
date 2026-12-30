@@ -56,6 +56,10 @@ const networks = {
     source: "Land Transport Authority · Singapore", region: "singapore", country: "Singapore", continent: "Asia",
     retrieved: "2026-12-30", page: "https://data.gov.sg/datasets/d_6cdb6b405b25aaaacbaf7689bcc6fae0/view",
   },
+  ismar: {
+    source: "CNR-ISMAR via GARR TV", region: "italy", country: "Italy", continent: "Europe",
+    retrieved: "2026-12-30",
+  },
   ingv: {
     source: "INGV · Osservatorio Etneo", region: "italy", country: "Italy", continent: "Europe",
     retrieved: "2026-12-30",
@@ -165,6 +169,28 @@ for (const { code, lat, lon, name, listing } of ltaCameras.values()) {
   add("lta", code, lat, lon, name + " · " + code,
     "Singapore · LTA traffic camera. Images can lag by up to 25 minutes.",
     listing, 300, { supportsMediaTime: false, playerOnlyImage: true });
+}
+
+// Three angles share the Acqua Alta tower in the Adriatic. The fourth
+// channel is on the Venice waterfront, at the institute's historic site.
+for (const [code, uuid, view] of [
+  ["south", "4e96b57f-6b1e-4aa9-8d69-23eb791a78b2", "South"],
+  ["west", "018998c7-c166-4f6d-b5a6-77517aea0834", "West"],
+  ["underwater", "683360e8-c738-4527-a22b-d1e01c3d522b", "Underwater · 6 m"],
+  ["riva", "a4c8fcd5-2eeb-483b-bcda-9568331f33c8", "West"],
+]) {
+  const shore = code === "riva";
+  const title = shore ? "Venice · Riva dei Sette Martiri" : "Acqua Alta · " + view;
+  add("ismar", code, shore ? 45.43067 : 45.3142467, shore ? 12.35422 : 12.5082483, title,
+    shore ? "West from Palazzina Canonica, Venice. Pin at the institute." :
+      "Acqua Alta oceanographic tower off Venice, Italy. " +
+      (code === "underwater" ? "Six metres below the surface. Visibility depends on daylight and sea conditions." :
+        view + " across the Adriatic Sea."),
+    `https://garr.tv/static/streaming-playlists/hls/${uuid}/master.m3u8`, 0, {
+      ...videoDetails(true, code === "west" || code === "underwater" ?
+        "2026-12-30T11:16:10Z" : "2026-12-30T11:13:48Z"),
+      providerUrl: `https://garr.tv/videos/watch/${uuid}`,
+    });
 }
 
 // Each INGV programme combines several viewpoints. Pin one published

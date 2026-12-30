@@ -1770,6 +1770,7 @@ function DirectCameraPlayer({
               <ExternalLink size={9} />
             </a>
           )}
+          {camera.details?.network === "ismar" && <span>{camera.description}</span>}
           {camera.details?.network === "ingv" && !video && <span>{camera.description}</span>}
           {camera.details?.network === "ingv" && video && (
             <>
@@ -1854,7 +1855,8 @@ function DirectCameraPlayer({
           )}
           {(camera.id.startsWith("fintraffic-") || camera.details?.network === "irca" ||
               camera.details?.network === "vegvesen" || camera.details?.network === "dwd" ||
-              camera.details?.network === "npolar" || camera.details?.network === "ingv") && (
+              camera.details?.network === "npolar" || camera.details?.network === "ingv" ||
+              camera.details?.network === "ismar") && (
             <a className="tw-camera-provenance" href="https://creativecommons.org/licenses/by/4.0/"
               target="_blank" rel="noreferrer">CC BY 4.0 <ExternalLink size={9} /></a>
           )}
