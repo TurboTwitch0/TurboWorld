@@ -41,14 +41,15 @@ def test_page(browser, name, mode, chunks, exercise):
         retry = by_button(page, label)
         expect(retry).to_be_visible(timeout=45_000)
         assert seen[chunk] and set(seen[chunk]) == {"blocked"}, seen
-        held.remove(chunk)
-        retry.tap()
         if followed_by_player:
-            # A second error can immediately reuse the same retry label.
+            # Both downloads must start even when WallPlayers never loaded.
+            # Waiting for the wall retry introduces an extra round trip.
             page.wait_for_function("""() => [...document.querySelectorAll('link[rel="modulepreload"]')]
                 .some(node => new URL(node.href).pathname.startsWith('/assets/CameraPlayer-'))""",
                 timeout=30_000)
-        else:
+        held.remove(chunk)
+        retry.tap()
+        if not followed_by_player:
             expect(retry).to_have_count(0, timeout=30_000)
 
     try:

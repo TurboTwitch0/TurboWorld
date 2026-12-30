@@ -340,13 +340,22 @@ export default function Extensions(props: Props) {
     dialog.current?.querySelector(".tw-ext-main")?.scrollTo(0, 0);
   }, [mode]);
   const saved = props.saved;
-  const cameraById = useMemo(
-    () => new Map((mode === "cameras" ? [...cameras, ...customCameras] : []).map(c => [c.id,c])),
-    [customCameras, cameras, mode],
-  );
+  const cameraById = useMemo(() => {
+    const index = new Map<string, Camera>();
+    if (mode !== "cameras") return index;
+    // A saved wall needs at most 16 rows. Keep the full directory and its
+    // region filters out of this path until the chooser actually opens.
+    const selected = wallIds && !cameraPicker ? new Set(wallIds) : null;
+    for (const list of [cameras, customCameras]) {
+      for (const camera of list) {
+        if (!selected || selected.has(camera.id)) index.set(camera.id, camera);
+      }
+    }
+    return index;
+  }, [customCameras, cameras, mode, wallIds, cameraPicker]);
   const mergedCameras = useMemo(() => [...cameraById.values()], [cameraById]);
   const playableCameras = useMemo(
-    () =>
+    () => wallIds ? [] :
       mergedCameras
         .filter((camera) => safeLink(String(camera.details?.streamUrl || "")))
         .sort((a, b) => {
@@ -363,7 +372,7 @@ export default function Extensions(props: Props) {
                   : 3;
           return priority(a) - priority(b);
         }),
-    [mergedCameras],
+    [mergedCameras, wallIds],
   );
   const defaultWallIds = useMemo(() => {
     const seenContinents = new Set<string>();
@@ -426,7 +435,8 @@ export default function Extensions(props: Props) {
   // with the dialog can delay the notebook, reports and backup for seconds.
   // Keep those tools usable even if the media chunk never arrives.
   const needsPlayers = mode === "cameras" && (!!preview || wallCameras.length > 0);
-  const { module: players, notice: playerNotice } = useWallPlayers(needsPlayers);
+  const pendingWall = mode === "cameras" && props.loadingCoverage && selectedWallIds.length > 0;
+  const { module: players, notice: playerNotice } = useWallPlayers(needsPlayers || pendingWall);
   const inStage = fitGrid && mode === "cameras" &&
     (preview ? preview.cameras.length > 0 : wallLayout === "grid" && wallCameras.length > 0);
   useLayoutEffect(() => {

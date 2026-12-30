@@ -34,7 +34,9 @@ function usePlayers<T>(load: () => Promise<T>, needed: boolean, feature: "player
 // would show 16 errors and revalidate the same file once per slot.
 export function useWallPlayers(needed: boolean) {
   const wall = usePlayers(loadWall, needed, "wall");
-  const player = usePlayers(loadCamera, needed && !!wall.module, "players");
+  // These modules are independent. Fetch both on demand and present any
+  // download errors one at a time, still with a single retry for the wall.
+  const player = usePlayers(loadCamera, needed, "players");
   return {
     module: wall.module && player.module && { ...wall.module, Player: player.module.default },
     notice: wall.module ? player.notice : wall.notice,
