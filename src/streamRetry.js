@@ -92,7 +92,9 @@ export function exhaustedStreamDelay(ranges, time, targetSeconds) {
   return Math.min(20000, Math.max(8000, (targetSeconds + 1) * 1000));
 }
 
-export function streamDeadline(url, now = Date.now()) {
+// Deadlines are local to this page. A device clock correction must not
+// clear an operator cooldown, postpone a retry or exhaust the retry budget.
+export function streamDeadline(url, now = performance.now()) {
   for (const [key, until] of deadlines) if (until <= now) deadlines.delete(key);
   return deadlines.get(url) ?? 0;
 }
@@ -110,12 +112,13 @@ function exposedHeader(details) {
  * @param {string} url
  * @param {{response?: {code?:number}, networkDetails?: any, fatal:boolean}} error
  * @param {{live:boolean, attempts:number}} session
- * @param {number} [now]
+ * @param {number} [now] Elapsed milliseconds in this page.
+ * @param {number} [wallTime] Used only to interpret an absolute Retry-After date.
  */
-export function streamRetry(url, error, session, now = Date.now()) {
+export function streamRetry(url, error, session, now = performance.now(), wallTime = Date.now()) {
   const code = error.response?.code || error.networkDetails?.status || 0;
   const delay = (code === 429 || code === 503)
-    ? retryDelayMs(exposedHeader(error.networkDetails), now) || (code === 429 ? 60_000 : 0)
+    ? retryDelayMs(exposedHeader(error.networkDetails), wallTime) || (code === 429 ? 60_000 : 0)
     : 0;
   if (delay) {
     const until = Math.max(streamDeadline(url, now), now + delay);
@@ -132,7 +135,7 @@ export function streamRetry(url, error, session, now = Date.now()) {
 
 /** Shared by native and MediaSource after a verified live stream stops.
  * @param {{live:boolean, attempts:number}} session */
-export function interruptedLiveRetry(session, now = Date.now()) {
+export function interruptedLiveRetry(session, now = performance.now()) {
   if (!session.live || session.attempts >= 2) return;
   return { until:now + (session.attempts ? 60_000 : 15_000), operator:false, auto:true };
 }

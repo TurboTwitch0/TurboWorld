@@ -12,7 +12,7 @@ const media = n => "#EXTM3U\n#EXT-X-TARGETDURATION:3\n#EXT-X-MEDIA-SEQUENCE:" + 
 
 function mock(t, responses, create = () => roadPlaylistWindow(url)) {
   let time = 100;
-  t.mock.method(Date, "now", () => time);
+  t.mock.method(performance, "now", () => time);
   const calls = [];
   t.mock.method(globalThis, "fetch", async (href, options) => {
     calls.push({href, options});

@@ -23,7 +23,7 @@ export function useStreamRetry(url: string, picture: RefObject<HTMLElement | nul
     function check() {
       if (stopped || !wait) return;
       clearTimeout(timer);
-      const remaining = Math.max(wait.until, streamDeadline(url)) - Date.now();
+      const remaining = Math.max(wait.until, streamDeadline(url)) - performance.now();
       if (remaining > 0) {
         timer = window.setTimeout(check, remaining);
         return;

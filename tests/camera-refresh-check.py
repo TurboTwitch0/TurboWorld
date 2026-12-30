@@ -236,6 +236,10 @@ def outage(page):
     assert len(transfers)==1,transfers
     page.evaluate("""()=>{
         const now=Date.now;
+        // Simulate elapsed time across a long suspension. Advancing
+        // only the wall clock must not defeat an operator cooldown.
+        const elapsed=performance.now.bind(performance);
+        Object.defineProperty(performance,"now",{configurable:true,value:()=>elapsed()+1300000});
         Date.now=()=>now()+1300000;
         twVisibility(true);twVisibility(false);
     }""")
@@ -499,6 +503,43 @@ def limited_stream(page, pause=False):
     note("Visible playback resumes after a live playlist 503, operator delay and hidden interval")
 
 
+def snapshot_deadline(page):
+    """A device clock adjustment must not defeat Retry-After."""
+    times=[]
+    data=io.BytesIO()
+    Image.new("RGB",(480,270),"#315174").save(data,format="JPEG")
+
+    def limit(route):
+        times.append(time.monotonic())
+        headers={"Access-Control-Allow-Origin":"*", "Cache-Control":"no-store"}
+        if len(times)==1:
+            return route.fulfill(status=429,headers={**headers,
+                "Access-Control-Expose-Headers":"Retry-After","Retry-After":"8"})
+        route.fulfill(content_type="image/jpeg",headers=headers,body=data.getvalue())
+
+    page.route("https://weathercam.digitraffic.fi/**",limit)
+    connect(page,"fintraffic-C1453301")
+    retry=page.get_by_role("button",name="Retry feed")
+    expect(retry).to_be_visible()
+    page.evaluate("""()=>{
+        window.twWall=Date.now;
+        Date.now=()=>twWall()+3600000;
+        twVisibility(true);twVisibility(false);
+    }""")
+    page.wait_for_timeout(350)
+    assert len(times)==1, ("Early automatic request on foreground",times)
+    retry.click()
+    page.wait_for_timeout(450)
+    assert len(times)==1, ("Early request after clock jump",times)
+    expect(page.locator(".tw-camera-player")).to_contain_text("asked us to wait")
+    page.evaluate("Date.now=()=>twWall()-3600000")
+    page.wait_for_timeout(max(1, round(8250-1000*(time.monotonic()-times[0]))))
+    retry.click()
+    first_picture(page)
+    assert len(times)==2 and times[1]-times[0]>=7.95, times
+    note("A camera 429 expires in elapsed seconds across forward and backward wall-clock changes")
+
+
 def cooldowns(page):
     force_mse(page)
     times=[]
@@ -515,7 +556,16 @@ def cooldowns(page):
     cancel=page.get_by_role("button",name="Cancel retry")
     cancel.click(timeout=25000)
     expect(retry).to_be_disabled()
+    page.evaluate("""()=>{
+        window.twWall=Date.now;
+        Date.now=()=>twWall()+3600000;
+        twVisibility(true);twVisibility(false);
+    }""")
+    page.wait_for_timeout(250)
+    expect(retry).to_be_disabled(timeout=1000)
+    page.evaluate("Date.now=()=>twWall()-3600000;twVisibility(true);twVisibility(false)")
     expect(retry).to_be_enabled(timeout=18000)
+    page.evaluate("Date.now=twWall")
     page.wait_for_timeout(850)
     assert len(times)==1,("Request after cancellation",len(times))
     retry.click()
@@ -570,7 +620,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " notice olderFile cooldowns limited pausedLimit"
+        steps += " notice olderFile snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
             page.on("request",lambda r:results["mediaRequests"].append(urlsplit(r.url).hostname) if not r.url.startswith(BASE) else None)
@@ -590,7 +640,7 @@ with sync_playwright() as p:
             try:
                 {"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
                  "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,"olderFile":older_file,
-                 "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,
+                 "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,"snapshotClock":snapshot_deadline,
                  "background":background,"reconnect":reconnect}[step](page)
                 final=first_picture(page) if step=="snapshot" else None
                 page.evaluate("twUnmount()")

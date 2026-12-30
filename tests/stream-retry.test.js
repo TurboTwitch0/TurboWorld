@@ -124,11 +124,26 @@ test("HTTP dates and unexposed rate limits keep their cooldown after two retries
   const data = { fatal:true, networkDetails:new Response("", {
     status:429, headers:{ "Retry-After":new Date(now+90000).toUTCString() },
   }) };
-  assert.deepEqual(streamRetry("camera-a", data, { live:true, attempts:2 }, now),
+  assert.deepEqual(streamRetry("camera-a", data, { live:true, attempts:2 }, now, now),
     { until:now+90000, auto:false, operator:true });
   const aborted = error(429);
   aborted.networkDetails.getAllResponseHeaders = () => { throw new Error("XHR cancelled"); };
   assert.equal(streamRetry("camera-b", aborted, first, now).until, now+60000);
+});
+
+test("an operator's HTTP date is converted to an elapsed deadline just once", t => {
+  let wall = now, elapsed = 72000;
+  t.mock.method(performance, "now", () => elapsed);
+  t.mock.method(Date, "now", () => wall);
+  const url = "https://example.org/test-clock.m3u8";
+  const data = error(503, "Retry-After: " + new Date(wall + 30_000).toUTCString());
+  assert.equal(streamRetry(url, data, live).until, 102000);
+  wall += 3_600_000;
+  elapsed += 29999;
+  assert.equal(streamDeadline(url), 102000);
+  wall -= 7_200_000;
+  elapsed++;
+  assert.equal(streamDeadline(url), 0);
 });
 
 test("a live stream gets at most two delayed network retries, never on a refusal or a missing playlist", () => {

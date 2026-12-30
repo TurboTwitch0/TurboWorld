@@ -20,8 +20,8 @@ export function roadPlaylistWindow(url, camera) {
   const network = camera?.details?.streamUrl === url ? publishedNetwork(camera) : undefined;
   if (network === "iowa" || iowaCameras.some(camera => camera.details.streamUrl === url))
     return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(stream\.m3u8)\r?$/m);
-  // GARR TV uses numbered video variants and an independent audio
-  // rendition (0.m3u8). Only a published video playlist can prove motion.
+  // GARR TV has a separate audio rendition (0.m3u8). Check a video
+  // variant for a moving playlist window only after frames advance.
   if (network === "ingv")
     return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n([1-9]\d?\.m3u8)\r?$/m);
   if (network === "vegvesen")
@@ -70,7 +70,7 @@ function playlistWindow(url, variantPattern) {
       if (sequence !== undefined && value > sequence) live = true;
       sequence = value;
       targetSeconds = duration;
-      next = Date.now() + duration * 1000;
+      next = performance.now() + duration * 1000;
     } catch {
       // A network, CORS or parsing failure cannot establish a live window.
     } finally {
@@ -83,10 +83,10 @@ function playlistWindow(url, variantPattern) {
     get targetSeconds() { return live ? targetSeconds : 0; },
     advancing() {
       if (abort.signal.aborted) return false;
-      if (!live && !busy && attempts < 3 && Date.now() >= next) {
+      if (!live && !busy && attempts < 3 && performance.now() >= next) {
         busy = true;
         attempts++;
-        next = Date.now() + 12000;
+        next = performance.now() + 12000;
         void check();
       }
       return live;

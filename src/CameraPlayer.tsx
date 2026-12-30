@@ -434,7 +434,7 @@ function DirectCameraPlayer({
   useEffect(() => {
     if (!snapshotUrl || video || failed) return;
     if (document.hidden || !isOnline()) return whenReady(() => setRetry(n => n + 1));
-    if (snapshotLimit.current > Date.now()) {
+    if (snapshotLimit.current > performance.now()) {
       setFailed(snapshot.base !== mediaBase);
       setPlaybackStatus(snapshot.base === mediaBase ? "snapshot" : "unavailable");
       setPlaybackMessage("The camera operator asked us to wait before retrying.");
@@ -463,7 +463,7 @@ function DirectCameraPlayer({
       if (controller.signal.aborted) return;
       window.clearTimeout(timeout);
       abort();
-      retryFirstImage.current = transient && snapshot.base !== mediaBase && snapshotLimit.current <= Date.now();
+      retryFirstImage.current = transient && snapshot.base !== mediaBase && snapshotLimit.current <= performance.now();
       setImageFailures(count => count + 1);
       if (snapshot.base === mediaBase) {
         setPlaybackMessage((notice || "Refresh failed.") + " Showing the last loaded snapshot.");
@@ -510,7 +510,7 @@ function DirectCameraPlayer({
           .then(async ({ response, frame }) => {
             if (controller.signal.aborted) return;
             if (response.status === 429 || response.status === 503)
-              snapshotLimit.current = Date.now() + retryDelayMs(response.headers.get("Retry-After"));
+              snapshotLimit.current = performance.now() + retryDelayMs(response.headers.get("Retry-After"));
             if (frame) {
               // A delayed operator page must never roll a visible frame back.
               if (snapshot.base === mediaBase && providerMediaTime &&
@@ -599,7 +599,7 @@ function DirectCameraPlayer({
         (defaultSnapshotRefresh && !refreshEnabled)) return;
     let cancel: (() => void) | undefined;
     const retryLoad = () => {
-      if (!retryFirstImage.current || snapshotLimit.current > Date.now()) return;
+      if (!retryFirstImage.current || snapshotLimit.current > performance.now()) return;
       retryFirstImage.current = false;
       setFailed(false);
       setPlaybackStatus("connecting");
@@ -620,7 +620,10 @@ function DirectCameraPlayer({
     if (!refreshEnabled || video || !media) return;
     const period = refreshSeconds * 1000;
     const backoff = Math.min(900_000, 30_000 * 2 ** Math.min(Math.max(imageFailures - 1, 0), 5));
-    let due = Date.now() + Math.max(period, backoff);
+    let due = performance.now() + Math.max(period, backoff);
+    // Some devices suspend the elapsed clock in sleep. A successful
+    // image can expire during sleep, but an operator delay must run out.
+    let wakeAt = imageFailures ? Infinity : Date.now() + period;
     let interrupted = !isOnline();
     let timer: number;
     const picture = pictureRef.current;
@@ -632,14 +635,15 @@ function DirectCameraPlayer({
         return;
       }
       if (document.hidden || !visible) return;
-      const now = Date.now();
-      if (interrupted) due = now;
+      const now = performance.now();
+      if (interrupted || Date.now() >= wakeAt) due = now;
       interrupted = false;
       due = Math.max(due, snapshotLimit.current);
       if (now >= due) {
         setFailed(false);
-        setSnapshotTick(last => Math.max(now, last + 1));
+        setSnapshotTick(last => Math.max(Date.now(), last + 1));
         due = now + period;
+        wakeAt = imageFailures ? Infinity : Date.now() + period;
       }
       timer = window.setTimeout(schedule, Math.max(1, due - now));
     };
@@ -759,7 +763,7 @@ function DirectCameraPlayer({
     let resumeTimer: number | undefined;
     let autoplayBlocked = false;
     let userPaused = false;
-    let lastProgressAt = Date.now();
+    let lastProgressAt = performance.now();
     let lastTime: number | undefined;
     let lastFrame: number | undefined;
     const counter = videoFrames(player);
@@ -878,8 +882,8 @@ function DirectCameraPlayer({
       lastTime = player.currentTime;
       lastFrame = frames;
       if (!advanced) return;
-      if (Date.now() - lastProgressAt > 5000) stableSince = 0;
-      lastProgressAt = Date.now();
+      if (performance.now() - lastProgressAt > 5000) stableSince = 0;
+      lastProgressAt = performance.now();
       hasPlayed = true;
       autoplayBlocked = false;
       if (replayByChoice && hls?.liveSyncPosition != null && !checkingWindow &&
@@ -904,10 +908,10 @@ function DirectCameraPlayer({
         return;
       }
       if (!stableSince) {
-        stableSince = Date.now();
+        stableSince = performance.now();
         decodeRetries.current = 0;
       }
-      if (Date.now() - stableSince > 30000) {
+      if (performance.now() - stableSince > 30000) {
         resumedLiveAttempt.current = false;
         decodeRetries.current = 0;
       }
@@ -919,7 +923,7 @@ function DirectCameraPlayer({
         }
       }
       setReady(true);
-      if (liveManifest && frames !== undefined) recovery.live(Date.now() - stableSince > 30000);
+      if (liveManifest && frames !== undefined) recovery.live(performance.now() - stableSince > 30000);
       setHasLiveWindow(liveManifest === true && player.seekable.length > 0);
       setPlaybackMessage("");
       setPlaybackStatus(
@@ -1141,7 +1145,7 @@ function DirectCameraPlayer({
           if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRecoveryUsed &&
               (hasPlayed || data.details !== Hls.ErrorDetails.BUFFER_APPEND_ERROR)) {
             mediaRecoveryUsed = true;
-            lastProgressAt = Date.now();
+            lastProgressAt = performance.now();
             hls?.recoverMediaError();
             return;
           }
@@ -1212,7 +1216,7 @@ function DirectCameraPlayer({
       window.clearTimeout(pauseTimer);
       if (finished || suspended || !loadOnPlay) return;
       loadOnPlay = false;
-      lastProgressAt = Date.now();
+      lastProgressAt = performance.now();
       restartLoading();
     }
     function resumeVisible() {
@@ -1227,7 +1231,7 @@ function DirectCameraPlayer({
       // the decoder. Let the native player resume at its own live edge.
       // HLS.js handles stream latency and resynchronisation on startLoad.
       lastTime = lastFrame = undefined;
-      lastProgressAt = Date.now();
+      lastProgressAt = performance.now();
       setPlaybackStatus("connecting");
       play();
     }
@@ -1254,7 +1258,7 @@ function DirectCameraPlayer({
         }, 8000);
       } else if (suspended) {
         suspended = false;
-        lastProgressAt = Date.now();
+        lastProgressAt = performance.now();
         lastTime = lastFrame = undefined;
         if (!resumePlayback) {
           loadOnPlay = true;
@@ -1289,7 +1293,7 @@ function DirectCameraPlayer({
           inView = entry.isIntersecting;
           visibilityChanged();
           if (inView && !resting && !suspended) {
-            lastProgressAt = Date.now();
+            lastProgressAt = performance.now();
             if (!document.hidden && !autoplayBlocked && (pausedOffscreen || !hasPlayed)) {
               pausedOffscreen = false;
               resumeVisible();
@@ -1302,7 +1306,7 @@ function DirectCameraPlayer({
           if (finished || suspended) return;
           // A recording can finish with its tile still outside the wall.
           if (!inView && suspendTimer === undefined && shouldRest()) visibilityChanged();
-          const now = Date.now();
+          const now = performance.now();
           if (
             document.hidden ||
             (player.paused && (hasPlayed || autoplayBlocked))
@@ -1364,7 +1368,7 @@ function DirectCameraPlayer({
 
   function reconnect() {
     if (isHls) recovery.reset();
-    if (!video && snapshotLimit.current > Date.now()) {
+    if (!video && snapshotLimit.current > performance.now()) {
       setPlaybackMessage("The camera operator asked us to wait before retrying.");
       return;
     }
@@ -1515,7 +1519,7 @@ function DirectCameraPlayer({
   }
 
   const wait = recovery.wait;
-  const retryAt = wait ? new Date(wait.until).toISOString().slice(11, 19) + " UTC" : "";
+  const retryAt = wait ? new Date(Date.now() + Math.max(0, wait.until - performance.now())).toISOString().slice(11, 19) + " UTC" : "";
   const waitMessage = wait && (
     wait.auto
       ? `${wait.operator ? "The operator asked us to wait." : "Stream interrupted."} Retrying after ${retryAt} while visible.`
@@ -1873,7 +1877,7 @@ function DirectCameraPlayer({
               checked={refreshEnabled}
               onChange={(event) => {
                 setRefreshEnabled(event.target.checked);
-                if (event.target.checked && snapshotLimit.current <= Date.now()) {
+                if (event.target.checked && snapshotLimit.current <= performance.now()) {
                   setFailed(false);
                   setSnapshotTick(last => Math.max(Date.now(), last + 1));
                 }
