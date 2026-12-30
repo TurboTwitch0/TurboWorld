@@ -11,6 +11,8 @@ import {
 } from "cesium";
 import { recoverGlobeLayer } from "./globeLayerRecovery";
 import { mercatorLimit, polarImage } from "./polarCoverage.js";
+import { imageryRetryBudget } from "./imageryRetry.js";
+import { isOnline } from "./useOnline";
 
 export type PolarReference = "NASA Blue Marble" | "Natural Earth" | "";
 
@@ -54,6 +56,7 @@ export function attachGlobeBasemap(
   const archiveBounds = new Rectangle(-Math.PI, -mercatorLimit, Math.PI, mercatorLimit);
   let generation = 0;
   const recovery = recoverGlobeLayer(() => void retry());
+  const retryDelay = imageryRetryBudget();
   // Avoid any extra request at ordinary latitudes. One tile covers a
   // whole cap. Keep the bundled reference underneath if NASA is offline.
   function addCap(pole: "north" | "south") {
@@ -106,8 +109,23 @@ export function attachGlobeBasemap(
       };
       await resource.supportsImageBitmapOptions?.();
       if (!active || attempt !== generation || viewer.isDestroyed()) return;
+      // A single dropped tile should not strand a connected viewer on the
+      // overview. Let Cesium retry that resource without discarding the rest.
+      const canLoad = () => active && visible && !document.hidden && isOnline() &&
+        attempt === generation && !viewer.isDestroyed();
+      const source = new Resource({
+        url: worldImagery,
+        retryAttempts: 1,
+        async retryCallback(resource, error) {
+          if (!canLoad()) return false;
+          const delay = retryDelay(resource?.url, error);
+          if (!delay) return false;
+          await new Promise(resolve => setTimeout(resolve, delay));
+          return canLoad();
+        },
+      });
       const provider = await ArcGisMapServerImageryProvider.fromUrl(
-        worldImagery,
+        source,
         { enablePickFeatures: false },
       );
       if (!active || attempt !== generation || viewer.isDestroyed()) return;

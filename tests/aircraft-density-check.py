@@ -21,7 +21,7 @@ from browser_helpers import AtlasTiles, BASE, OUTPUT, by_button, launch, new_pag
 engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / f"aircraft-density-{engine}"
 out.mkdir(parents=True, exist_ok=True)
-report = {"checks": [], "errors": [], "tileErrors": []}
+report = {"checks": [], "errors": [], "tileErrors": [], "interruptedTiles": []}
 width, height = 1440, 1000
 regions = {"new-york": (-74, 40.7), "london": (-0.12, 51.5), "tokyo": (139.76, 35.68)}
 
@@ -168,6 +168,13 @@ def receive(response):
         report["tileErrors"].append([urlsplit(response.url).path, response.status])
 
 
+def interrupted(request):
+    # An aborted or failed connection never reaches the response handler.
+    # Record it separately. A tile cancelled during a pan can be intentional.
+    if AtlasTiles.tile(request.url) and len(report["interruptedTiles"]) < 100:
+        report["interruptedTiles"].append([urlsplit(request.url).path, request.failure])
+
+
 def zoom(direction, steps, mode):
     for _ in range(steps):
         control = by_button(page, "Zoom "+direction)
@@ -193,6 +200,7 @@ def check_map(mode):
     page = new_page(browser,width,height,mode=mode,errors=report["errors"])
     page.on("requestfinished", scan_finished)
     page.on("response", receive)
+    page.on("requestfailed", interrupted)
     tiles = AtlasTiles(page)
     capture_templates(page)
     page.goto(BASE+(f"/?view=3d&lon={lon}&lat={lat}&height=4800000&pitch=-90&heading=0&scanLat={lat}&scanLon={lon}"
@@ -247,6 +255,14 @@ with sync_playwright() as playwright:
         assert not report["errors"],report["errors"]
     except Exception:
         if page and not page.is_closed():
+            report["failureState"] = page.evaluate("""() => {
+                const el = document.querySelector('.immersive-globe, .world-map');
+                if (!el) return {};
+                const {basemap, tilesLoaded, terrainGrid, renderCount, bufferWidth, bufferHeight,
+                    shownAircraft, visibleAircraft, view} = el.dataset;
+                return {basemap, tilesLoaded, terrainGrid, renderCount, bufferWidth, bufferHeight,
+                    shownAircraft, visibleAircraft, view};
+            }""")
             page.screenshot(path=out/"failure.png",scale="css")
         raise
     finally:

@@ -4,6 +4,8 @@ The [29 December measurements](qa/2026-12-29-reliability/README.md) include entr
 
 ## Idle motion and on-demand data
 
+When an individual satellite tile drops while the browser is online, Cesium can request just that tile again. The layer budgets three retries per rolling 30 seconds and at most one per URL in that window. The short delays are staggered. An inactive, replaced or hidden layer cannot start a delayed retry. Rate limits, exposed `Retry-After` directives, missing tiles and access denials skip this path. `tests/globe-tile-retry-check.py` returns a single 503 without an offline event and checks that the map finishes on the first metadata request.
+
 The production build imports Cesium's official prebuilt ES module on first use. Vite copies it without recompiling it and gives it a content hash under `assets/`. This lets the browser reuse it across visits. The application sets `CESIUM_BASE_URL` before import so workers, widget files and terrain support assets still resolve under `cesium/`. The compatibility bundle stays in the output for older clients. A manual retry uses a fresh module URL because a failed import can stay cached in the current document. An expired import cannot overwrite a later successful one.
 
 The 3D view loads the built-in camera catalogue when a camera is requested. Atlas controls, catalogues and the map renderer load on entry to Atlas. A failed directory download leaves the globe usable and shows recovery inside the camera panel. A shared link waits for the listing before reporting a missing camera.
