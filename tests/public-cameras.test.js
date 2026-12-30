@@ -12,6 +12,7 @@ import japan from "../src/camera-data/japan.json" with { type: "json" };
 
 const byId = new Map(publicCameras.map(c => [c.id, c]));
 const hosts = {
+  lta: "api.data.gov.sg",
   ingv: "garr.tv",
   geoslope: "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
   usap: "www.usap.gov",
@@ -36,7 +37,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     if (d.network === "ingv" && d.mediaType === "snapshot") assert.equal(url.origin, "https://www.ct.ingv.it");
     else if (d.network === "mdsha") assert.match(url.origin, hosts.mdsha);
     else assert.equal(url.origin, "https://" + (stillOnly ? "kamera.atlas.vegvesen.no" : hosts[d.network]));
-    const selector = d.network === "ingv" && d.mediaType === "snapshot" ?
+    const selector = d.network === "lta" ? "#" + d.code : d.network === "ingv" && d.mediaType === "snapshot" ?
       "?Vulcano=" + d.code[0].toUpperCase() + d.code.slice(1) :
       d.network === "jma" ? "?VC=" + d.code : d.network === "moej" ? "?no=" + d.code :
       d.network === "geoslope" ?
@@ -64,6 +65,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
   }
   for (const key of Object.keys(hosts)) {
     if (key === "nps") assert.equal(counts.get(key), 17);
+    else if (key === "lta") assert.equal(counts.get(key), 8);
     else if (key === "ingv") assert.equal(counts.get(key), 10);
     else if (key === "dwd") assert.equal(counts.get(key), 9);
     else if (key === "npolar") assert.equal(counts.get(key), 1);
@@ -177,6 +179,13 @@ test("a directory entry is never playback proof and a snapshot is never live vid
         assert.equal(d.playerOnlyImage, true);
         assert.equal(d.supportsMediaTime, false);
         assert.equal(d.refreshSeconds, 180);
+      } else if (d.network === "lta") {
+        assert.match(d.code, /^(2701|2702|2704|4703|4712|4713|4798|4799)$/);
+        assert.equal(d.country, "Singapore");
+        assert.equal(d.streamUrl, "https://api.data.gov.sg/v1/transport/traffic-images#" + d.code);
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
+        assert.equal(d.refreshSeconds, 300);
       } else if (d.network === "klcg") {
         assert.match(d.code, /^T\d{6}$/);
         assert.match(stations[d.code], /^[0-9a-f]{8}$/);

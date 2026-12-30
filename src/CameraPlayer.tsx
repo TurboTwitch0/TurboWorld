@@ -292,7 +292,8 @@ function DirectCameraPlayer({
   const slopeArchive = camera.details?.network === "geoslope";
   // A successful GET can keep returning an old file. Only compare file
   // timestamps from this image, never a catalogue or device load time.
-  const expectedAge = slopeArchive ? 90 * 60 : Math.max(1800, refreshSeconds * 3);
+  const expectedAge = camera.details?.network === "lta" ? 25 * 60 :
+    slopeArchive ? 90 * 60 : Math.max(1800, refreshSeconds * 3);
   const expiresAt = playbackStatus === "snapshot" && camera.details?.directoryDate && providerMediaTime
     ? Date.parse(providerMediaTime) + expectedAge * 1000 : Infinity;
   const [agedAt, setAgedAt] = useState<number>();
@@ -362,7 +363,7 @@ function DirectCameraPlayer({
   const recordingSupported = !viewOnly && cameraRecordingAvailable;
   const station = camera.details?.network === "klcg" ? String(camera.details.code) : "";
   const japanStation = camera.details?.network === "jma" || camera.details?.network === "moej";
-  const datedStation = japanStation || slopeArchive || camera.details?.network === "usap" ||
+  const datedStation = japanStation || camera.details?.network === "lta" || slopeArchive || camera.details?.network === "usap" ||
     (!video && camera.details?.network === "ingv") ? camera.id : "";
   let snapshotUrl = media;
   if (media && !video && snapshotTick && !station && !datedStation) {
@@ -570,6 +571,8 @@ function DirectCameraPlayer({
           })
           .catch(error => {
             if (controller.signal.aborted) return;
+            if (error?.name === "MissingStationPhoto")
+              return unavailable(false, "No photo from this camera in the past 25 minutes.");
             // A viewer's browser may allow displaying a cross-origin image
             // without exposing it to fetch. Never substitute an unrelated date.
             if (!station && !datedStation && error instanceof TypeError && snapshot.base !== mediaBase) {
@@ -1784,6 +1787,12 @@ function DirectCameraPlayer({
               </details>
             </>
           )}
+          {camera.details?.network === "lta" && (
+            <a className="tw-camera-provenance" href="https://data.gov.sg/open-data-licence"
+              target="_blank" rel="noreferrer">
+              LTA Traffic Images · data.gov.sg · {loadedAt?.slice(0, 10) || String(camera.details.directoryDate)} · Singapore Open Data Licence 1.0
+            </a>
+          )}
           {camera.details?.network === "nps" && (
             <span>Approximate viewpoint. Darkness, snow and fog can obscure the view.</span>
           )}
@@ -1859,7 +1868,9 @@ function DirectCameraPlayer({
           {mediaType === "hls"
             ? "Playback can lag the live feed."
             : sourceLabel
-              ? slopeArchive
+              ? camera.details?.network === "lta"
+                ? `Operator time ${sourceLabel} · ${oldFile ? "Over 25 minutes old." : "Images can lag by up to 25 minutes."}`
+              : slopeArchive
                 ? `Captured ${sourceLabel} · Archive may lag by over an hour.`
               : japanStation
                 ? `Operator time ${sourceLabel}`

@@ -1,3 +1,5 @@
+import { readCameraListing } from "../lib/cameraListing.js";
+
 // Public GeoNet Open Data, LC camera mounts with a current published view.
 // Each UTC day has its own folder. A batch can be published an hour after
 // the images were taken. The S3 object time is not the observation time.
@@ -59,12 +61,7 @@ export async function requestSlopeFrame(id, listing, signal, request = fetch, no
       { signal, credentials: "omit", redirect: "error" });
     signal.throwIfAborted();
     if (!response.ok) return { response };
-    if (!/^application\/xml\b/i.test(response.headers.get("Content-Type") || "") ||
-        Number(response.headers.get("Content-Length")) > 16384) {
-      void response.body?.cancel().catch(() => {});
-      throw new Error("Unexpected GeoNet listing");
-    }
-    const xml = await response.text();
+    const xml = await readCameraListing(response, 16384, "application/xml");
     signal.throwIfAborted();
     const frame = latest(xml, root, date, station, midnight, now);
     if (frame) return { response, frame };

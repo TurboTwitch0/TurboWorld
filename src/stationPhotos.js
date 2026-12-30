@@ -1,5 +1,7 @@
+import { readCameraListing } from "../lib/cameraListing.js";
 import { japanFrame, japanStations } from "../lib/japanImages.js";
 import { antarcticFrame, antarcticStations } from "../lib/antarcticStations.js";
+import { requestSingaporeFrame } from "./singaporeCameras.js";
 import { requestSlopeFrame } from "./geonetArchive.js";
 import { ingvFrame, ingvStations } from "../lib/ingvImages.js";
 
@@ -14,6 +16,7 @@ function lookup(id) {
 
 /** @param {string} id @param {string} listing @param {AbortSignal} signal */
 export async function requestStationFrame(id, listing, signal, request = fetch) {
+  if (id.startsWith("lta-")) return requestSingaporeFrame(id, listing, signal);
   if (id.startsWith("geoslope-")) return requestSlopeFrame(id, listing, signal, request);
   const source = lookup(id);
   if (!listing || source?.listing !== listing) throw new Error("Unrecognized camera");
@@ -23,11 +26,7 @@ export async function requestStationFrame(id, listing, signal, request = fetch) 
   });
   signal.throwIfAborted();
   if (!response.ok) return { response };
-  if (!response.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
-    void response.body?.cancel().catch(() => {});
-    throw new Error("Missing camera index");
-  }
-  const data = await response.json();
+  const data = JSON.parse(await readCameraListing(response, 8_192, "application/json"));
   signal.throwIfAborted();
   if (data?.station !== id) throw new Error("Station changed");
   // Both the folder and the host come from the local operator directory.

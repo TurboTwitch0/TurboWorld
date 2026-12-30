@@ -15,6 +15,7 @@ import { japan, japanStations } from "../lib/japanImages.js";
 import { registerPublishedStream } from "./publishedStreams.js";
 import { nationalParks } from "./nationalParkCameras.js";
 import { slopeStations } from "./geonetArchive.js";
+import { ltaCameras } from "./singaporeCameras.js";
 import { ingvStations } from "../lib/ingvImages.js";
 
 /** @typedef {import("./types").Camera} Camera */
@@ -51,6 +52,10 @@ function videoDetails(verified, liveVerifiedAt) {
 
 const japanInfo = { region: "japan", country: "Japan", continent: "Asia", retrieved: japan.retrieved };
 const networks = {
+  lta: {
+    source: "Land Transport Authority · Singapore", region: "singapore", country: "Singapore", continent: "Asia",
+    retrieved: "2026-12-30", page: "https://data.gov.sg/datasets/d_6cdb6b405b25aaaacbaf7689bcc6fae0/view",
+  },
   ingv: {
     source: "INGV · Osservatorio Etneo", region: "italy", country: "Italy", continent: "Europe",
     retrieved: "2026-12-30",
@@ -152,6 +157,14 @@ function add(network, code, lat, lon, title, description, streamUrl, refreshSeco
   };
   registerPublishedStream(camera);
   publicCameras.push(camera);
+}
+
+// LTA publishes a rotating subset. The listing identifies a camera, never
+// a stable JPEG. Only the selected player resolves a dated operator photo.
+for (const { code, lat, lon, name, listing } of ltaCameras.values()) {
+  add("lta", code, lat, lon, name + " · " + code,
+    "Singapore · LTA traffic camera. Images can lag by up to 25 minutes.",
+    listing, 300, { supportsMediaTime: false, playerOnlyImage: true });
 }
 
 // Each INGV programme combines several viewpoints. Pin one published

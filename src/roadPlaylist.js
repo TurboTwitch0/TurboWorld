@@ -1,3 +1,4 @@
+import { readCameraListing } from "../lib/cameraListing.js";
 import { iowaCameras } from "./iowaCameras.js";
 import { publishedNetwork } from "./publishedStreams.js";
 
@@ -9,9 +10,12 @@ const studio = "https://play.video.serverroom.net/o/wowza4/wlngstudiowebcam/live
 
 async function playlist(url, signal) {
   const response = await fetch(url, { credentials: "omit", redirect: "error", cache: "no-store", signal });
-  if (!response.ok || Number(response.headers.get("content-length")) > 65536) return;
-  const text = await response.text();
-  if (text.length <= 65536 && /^#EXTM3U\s/.test(text) && !/#EXT-X-(ENDLIST|PLAYLIST-TYPE:VOD)/.test(text))
+  if (!response.ok) {
+    void response.body?.cancel().catch(() => {});
+    return;
+  }
+  const text = await readCameraListing(response, 65536, null);
+  if (/^#EXTM3U\s/.test(text) && !/#EXT-X-(ENDLIST|PLAYLIST-TYPE:VOD)/.test(text))
     return text;
 }
 

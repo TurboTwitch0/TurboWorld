@@ -38,7 +38,7 @@ def connect(page,id,compact=False):
         await Promise.all([import('/node_modules/.vite/deps/react.js'),
         import('/node_modules/.vite/deps/react-dom_client.js'),import('/src/CameraPlayer.tsx'),
         import('/src/featuredCameras.ts')]);
-      const cameras = id.startsWith('nps-') || id.startsWith('hktd-')
+      const cameras = id.startsWith('nps-') || id.startsWith('lta-') || id.startsWith('hktd-')
         ? (await import('/src/publicCameraDirectory.js')).publicCameras : featuredCameras;
       const source=cameras.find(c=>c.id===id);
       if(!source) throw Error("Missing real camera "+id);
@@ -56,6 +56,61 @@ def first_picture(page):
     }""",timeout=30000)
     expect(page.locator(".tw-camera-playback-status")).to_have_text("Snapshot")
     return page.locator(".tw-camera-picture img").get_attribute("src")
+
+
+def singapore(page):
+    """An omitted station can use a recent listing, never another station's photo."""
+    from datetime import datetime, timedelta, timezone
+    from urllib.parse import parse_qs
+    local = timezone(timedelta(hours=8))
+    now = datetime(2026, 12, 30, 17, 56, tzinfo=local)
+    page.clock.install(time=now)
+    requests = []
+    fetched = []
+    picture = ("https://images.data.gov.sg/api/traffic-images/" + now.strftime("%Y/%m/") +
+               "deb32c5a-e473-4491-b50a-86bb1749a10a.jpg")
+
+    def listing(route):
+        req = route.request
+        url = urlsplit(req.url)
+        assert url.path == "/v1/transport/traffic-images" and req.method == "GET"
+        requests.append(req.url)
+        correct = bool(url.query)
+        stamp = datetime.fromisoformat(parse_qs(url.query)["date_time"][0]) if correct else now
+        row = {"camera_id": "2701" if correct else "2702", "location": {
+            "latitude": 1.447023728, "longitude": 103.7716543},
+            "timestamp": (stamp - timedelta(seconds=45)).isoformat(),
+            "image": picture if correct else picture.replace("deb32c5a", "01010101")}
+        route.fulfill(json={"api_info":{"status":"healthy"},
+                            "items":[{"timestamp":stamp.isoformat(), "cameras":[row]}]},
+                      headers={"Access-Control-Allow-Origin":"*"})
+
+    def still(route):
+        fetched.append(route.request.url)
+        body = io.BytesIO()
+        Image.new("RGB", (640,360), "blue").save(body, "JPEG")
+        route.fulfill(content_type="image/jpeg", body=body.getvalue())
+
+    page.route("https://api.data.gov.sg/**", listing)
+    page.route("https://images.data.gov.sg/**", still)
+    connect(page, "lta-2701")
+    assert first_picture(page) == picture
+    assert fetched == [picture] and len(requests) == 2
+    panel = page.locator(".tw-camera-player")
+    expect(panel).to_contain_text("Operator time")
+    expect(panel).to_contain_text("25 minutes")
+    credit = panel.locator('a[href="https://data.gov.sg/open-data-licence"]')
+    expect(credit).to_contain_text("LTA Traffic Images")
+    expect(credit).to_contain_text("Singapore Open Data Licence 1.0")
+    panel.get_by_role("checkbox", name="Refresh every 5 min").uncheck()
+    page.clock.fast_forward(20 * 60_000)
+    expect(panel).not_to_contain_text("LAST IMAGE")
+    page.clock.fast_forward(3 * 60_000)
+    expect(panel).to_contain_text("LAST IMAGE")
+    expect(panel).to_contain_text("Over 25 minutes old.")
+    assert len(requests) == 2 and fetched == [picture]
+    results["singapore"] = {"listings":len(requests), "photos":len(fetched)}
+    note("One recent LTA photo from rotating listings, exact station, licence and paused expiry")
 
 
 def park_tile(page):
@@ -719,7 +774,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " parkTile notice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
+        steps += " singapore parkTile notice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
             page.on("request",lambda r:results["mediaRequests"].append(urlsplit(r.url).hostname) if not r.url.startswith(BASE) else None)
@@ -737,7 +792,7 @@ with sync_playwright() as p:
             page.route(harness,lambda r:r.fulfill(content_type="text/html",body='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#07151f;color:white}</style><main></main>'))
             page.goto(harness)
             try:
-                {"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
+                {"singapore":singapore,"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
                  "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,"olderFile":older_file,"heldFile":held_file,"reopenSnapshot":reopened_snapshot,
                  "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,"snapshotClock":snapshot_deadline,
                  "background":background,"reconnect":reconnect}[step](page)

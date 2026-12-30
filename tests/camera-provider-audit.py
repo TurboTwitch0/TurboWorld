@@ -7,6 +7,7 @@ Set TW_REGIONAL_CAMERAS=1 for a bounded operator sample from the regional index.
 """
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -23,6 +24,7 @@ out.mkdir(parents=True, exist_ok=True)
 engine = os.getenv("TW_CAMERA_ENGINE", "chromium")
 regional = os.getenv("TW_REGIONAL_CAMERAS") == "1"
 sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hellisheidi_1",
+          "lta-2701", "lta-2702", "lta-2704", "lta-4703", "lta-4712", "lta-4713", "lta-4798", "lta-4799",
           "ingv-etna", "ingv-eolie",
           "ingv-emov", "ingv-emot", "ingv-ent", "ingv-emct", "ingv-vlvh", "ingv-vvt", "ingv-scv", "ingv-sct",
           "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432",
@@ -173,6 +175,11 @@ with sync_playwright() as p:
                     assert label == "Snapshot", label
                     if entry["id"].startswith(("moej-", "jma-")):
                         assert "Operator time" in page.locator(".tw-camera-player").inner_text()
+                    if entry["id"].startswith("lta-"):
+                        panel = page.locator(".tw-camera-player").inner_text()
+                        assert "Operator time" in panel and "25 minutes" in panel
+                        assert page.get_by_role("link", name=re.compile("LTA Traffic Images")).get_attribute(
+                            "href") == "https://data.gov.sg/open-data-licence"
                     if entry["id"].startswith("geoslope-"):
                         panel = page.locator(".tw-camera-player").inner_text()
                         assert "Captured" in panel and "Archive may lag" in panel

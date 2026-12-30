@@ -24,6 +24,6 @@ const nature = new Set([
 export function cameraSubject(id) {
   if (/^(?:ingv|jma|moej|jcg|geonet|geoslope|dwd|arso|nps|npolar|usap|noaa|nature|live-jeju)-/.test(id)
       || nature.has(id)) return "nature";
-  if (/^(?:tfl|caltrans|sdot|iowa|mdsha|drivebc|qld|hktd|klcg|irca|vegvesen|fintraffic)-/.test(id))
+  if (/^(?:tfl|caltrans|lta|sdot|iowa|mdsha|drivebc|qld|hktd|klcg|irca|vegvesen|fintraffic)-/.test(id))
     return "roads";
 }
