@@ -4,19 +4,24 @@ import { isVerifiedLiveCamera } from "./cameras";
 import { haversineKm } from "./workspace.js";
 import { previewRoads } from "./previewRoads.js";
 import { iowaReserves } from "./iowaCameras.js";
+import { publishedNetwork } from "./publishedStreams.js";
 
 const featured = featuredCameras.filter(
   camera => camera.details?.mediaType === "hls" && isVerifiedLiveCamera(camera),
 );
 
-export function nearbyDirect(camera: Camera, occupied?: ReadonlySet<string>) {
+export function nearbyDirect(camera: Camera, occupied?: ReadonlySet<string>, regional: readonly Camera[] = []) {
+  const verified = regional.filter(other => publishedNetwork(other) && isVerifiedLiveCamera(other));
   const regions = new Set();
-  return featured
-    .filter(other => other.id !== camera.id && !occupied?.has(other.id))
+  return [...featured, ...verified]
+    .filter(other => other.id !== camera.id && !occupied?.has(other.id) &&
+      other.details?.streamUrl !== camera.details?.streamUrl &&
+      (other.lat !== camera.lat || other.lon !== camera.lon))
     .map(other => ({
       camera: other,
       distance: haversineKm(camera.lat, camera.lon, other.lat, other.lon),
     }))
+    .filter(({ distance }) => Number.isFinite(distance))
     .sort((a, b) => a.distance - b.distance)
     .filter(({ camera: other }) => {
       const region = other.details?.region ?? other.id;

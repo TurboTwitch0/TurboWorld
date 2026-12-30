@@ -17,7 +17,7 @@
 .tw-wall-stage :is(.tw-ext-top, .tw-ext-nav, .tw-wall-edit),
 .tw-wall-stage .tw-ext-main > :not(.tw-wall-toolbar, .tw-ext-wall, .tw-direct-preview),
 .tw-wall-stage .tw-direct-preview > :is(p, .tw-direct-pages),
-.tw-wall-stage .tw-tile-compact :is(.tw-road-alternative, .tw-other-operator, .tw-youtube-other, .tw-wall-restore) {
+.tw-wall-stage .tw-tile-compact :is(.tw-road-alternative, .tw-other-operator, .tw-camera-other, .tw-wall-restore) {
   display: none;
 }
 .tw-wall-stage .tw-direct-preview {

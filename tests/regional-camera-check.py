@@ -149,6 +149,57 @@ def missing_index(browser):
         page.close()
 
 
+def wall_outage(browser):
+    page, media, _ = setup(browser, 320, 568, "atlas")
+    ids = ["vegvesen-0329007_1", "vegvesen-1029002_1"]
+    page.add_init_script(f"""if (self === top && !localStorage.getItem("turboworld.wallIds"))
+      localStorage.setItem("turboworld.wallIds", JSON.stringify({json.dumps(ids)}))""")
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        dialog = extension(page, "Camera wall")
+        tiles = dialog.locator(".tw-camera-tile")
+        expect(tiles).to_have_count(2, timeout=35_000)
+        tile = tiles.first
+        expect(tile.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable", timeout=30_000)
+        choices = tile.locator(".tw-camera-other")
+        expect(choices).to_be_visible()
+        choices.locator("summary").tap()
+        buttons = choices.get_by_role("button")
+        expect(buttons).to_have_count(3)
+        expect(choices).not_to_contain_text("Agder")
+        expect(choices).not_to_contain_text("Fiskevollbukta")
+        expect(buttons.first).to_contain_text("Vestland")
+        expect(buttons.first).to_contain_text("km away")
+        assert buttons.first.bounding_box()["height"] >= 44
+        buttons.first.scroll_into_view_if_needed()
+        capture(page, "stream-options")
+        assert media and all(path in ("/public/0329007_1/manifest.m3u8",
+                                      "/public/1029002_1/manifest.m3u8") for _, path in media), media
+        sibling = tiles.last.locator(".tw-camera-player").element_handle()
+        buttons.first.tap()
+        back = tile.locator(".tw-wall-restore")
+        expect(back).to_contain_text("Return to Oslo")
+        expect(back).to_be_focused()
+        expect(tile.locator(".tw-camera-player")).to_have_attribute("data-camera-id", "vegvesen-3000806_1")
+        expect(tile.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable", timeout=30_000)
+        expect(tile.locator(".tw-camera-other")).to_have_count(0)
+        assert any(path == "/public/3000806_1/manifest.m3u8" for _, path in media)
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+        capture(page, "stream-swap")
+        back.tap()
+        expect(tile.locator(".tw-camera-player")).to_have_attribute("data-camera-id", ids[0])
+        expect(tile).to_be_focused()
+        expect(tiles).to_have_count(2)
+        assert sibling.evaluate("el => el.isConnected")
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+        print("PASS failed stream choices exclude occupied cameras, wait for selection, restore focus and saved tile")
+    except Exception:
+        page.screenshot(path=out / "stream-swap-failure.png", timeout=60_000)
+        raise
+    finally:
+        page.close()
+
+
 def atlas(browser):
     page, media, indices = setup(browser, 1280, 860, "atlas")
     page.add_init_script("""if (self === top) {
@@ -220,6 +271,10 @@ def atlas(browser):
         expect(player.get_by_role("link", name="CC BY 4.0")).to_be_visible()
         expect(player.get_by_role("link", name=re.compile("Live Environment Streams"))).to_be_visible()
         expect(player).not_to_contain_text("Live HLS")
+        alternatives = player.locator(".tw-camera-other")
+        alternatives.locator("summary").click()
+        expect(alternatives.get_by_role("button").first).to_contain_text("Agder")
+        expect(alternatives).not_to_contain_text("Fiskevollbukta")
         assert media and all(path == "/public/0329007_1/manifest.m3u8" for _, path in media), media
         by_button(page, "Close observation").click()
         media.clear()
@@ -230,6 +285,7 @@ def atlas(browser):
         player = image(page, "iowa-bntv01")
         expect(player).to_contain_text("Snapshot fallback")
         expect(player).not_to_contain_text("Live HLS")
+        expect(player.locator(".tw-camera-other summary")).to_be_visible()
         assert set(media) == {("GET", "/hls/ames/bntv01lb/playlist.m3u8"),
                               ("GET", "/SNAPSHOTS/PUBLIC/Metro/bntv01hd.jpeg")}, media
         capture(page, "same-station")
@@ -241,13 +297,22 @@ def atlas(browser):
         by_button(page, "Search all cameras").click()
         expect(rows).to_have_count(2)
         expect(search).to_have_value("Washburn Yellowstone")
+        notice = page.locator(".source-state-banner details")
+        expect(notice.locator("summary")).to_contain_text("California · unavailable")
+        expect(notice.locator("summary")).to_contain_text("London · unavailable")
+        notice.locator("summary").click()
+        expect(notice.get_by_text("Source temporarily unavailable").first).to_be_visible()
+        notice.locator("summary").click()
         assert not media, media
         rows.filter(has_text="Washburn south").click()
         player = image(page, "nps-yell-washburn_sw")
         expect(player).to_contain_text("Approximate viewpoint")
         expect(player.get_by_role("link", name="National Park Service")).to_have_attribute(
             "href", "https://www.nps.gov/yell/learn/photosmultimedia/webcams.htm")
-        page.get_by_label("View at this location").select_option("nps-yell-washburn_ne")
+        picker = page.get_by_label("View at this location")
+        expect(picker).to_be_in_viewport(ratio=1)
+        assert picker.bounding_box()["y"] < player.bounding_box()["y"]
+        picker.select_option("nps-yell-washburn_ne")
         player = image(page, "nps-yell-washburn_ne")
         expect(player).to_contain_text("Refresh every 2 min")
         assert media == [("GET", "/webcams-yell/washburn_sw.jpg"),
@@ -283,6 +348,7 @@ with sync_playwright() as pw:
         missing_index(browser)
         atlas(browser)
         globe(browser)
+        wall_outage(browser)
     finally:
         browser.close()
         (out / "errors.json").write_text(json.dumps(errors, indent=2))

@@ -92,6 +92,20 @@ with sync_playwright() as p:
  expect(options.get_by_role("button")).to_have_count(3)
  options.get_by_role("button").first.click()
  assert page.evaluate("""async() => {
+   const {nearbyDirect} = await import('/src/directCameras.ts');
+   const {publicCameras} = await import('/src/publicCameraDirectory.js');
+   const oslo = publicCameras.find(c => c.id === 'vegvesen-0329007_1');
+   const agder = publicCameras.find(c => c.id === 'vegvesen-1029002_1');
+   const fake = {...structuredClone(agder), id:'custom-test', lat:oslo.lat+0.0001, lon:oslo.lon};
+   const options = nearbyDirect(oslo, new Set([agder.id]), [fake, ...publicCameras]);
+   return options.length === 3 && options[0].camera.id === 'vegvesen-3000806_1' &&
+     new Set(options.map(({camera}) => camera.details.region)).size === 3 &&
+     options.every(({camera,distance},i) => camera.details.livePlaybackVerified &&
+       camera.details.mediaType === 'hls' && ![fake.id, oslo.id, agder.id].includes(camera.id) &&
+       distance > 0 && (i === 0 || distance >= options[i-1].distance));
+ }""")
+ checks.append('Regional suggestions require an original verified stream and exclude occupied views')
+ assert page.evaluate("""async() => {
    const {featuredCameras} = await import('/src/featuredCameras.ts');
    const {directCameras} = await import('/src/directCameras.ts');
    const d = featuredCameras.find(c => c.id === window.__ytTest.selected)?.details;

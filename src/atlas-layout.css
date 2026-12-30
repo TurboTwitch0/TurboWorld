@@ -636,8 +636,8 @@
   }
 }
 
-/* The camera name replaces the generic category. Put the picture before
-   navigation so even the shortest phone shows the video immediately. */
+/* Show the picture first on compact screens. On desktop, keep the angle
+   picker and previous/next controls visible above the player. */
 .app-shell .camera-detail .rich-card-header { gap: 6px }
 .app-shell .camera-detail .rich-card-header h2 {
   min-width: 0;

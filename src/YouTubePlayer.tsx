@@ -3,7 +3,7 @@ import { isOnline, useOnline } from "./useOnline";
 import { ExternalLink, Play, RefreshCw, Square } from "lucide-react";
 import type { Camera } from "./types";
 import type { CameraPlaybackStatus } from "./CameraPlayer";
-import { nearbyDirect } from "./directCameras";
+import CameraAlternatives from "./CameraAlternatives";
 import "./youtube-player.css";
 
 type StopPlayer = () => void;
@@ -508,8 +508,6 @@ export default function YouTubePlayer({
       </div>
     );
 
-  const alternatives = status === "unavailable" && online && onSelectAlternative
-    ? nearbyDirect(camera, occupied) : [];
   const label =
     !online ? "Offline" : status === "live"
       ? "Live YouTube"
@@ -579,17 +577,9 @@ export default function YouTubePlayer({
           </a>
         )}
       </div>
-      {alternatives.length > 0 && onSelectAlternative && (
-        <details className="tw-youtube-other">
-          <summary>Try cameras at other locations</summary>
-          {compact && <p>Change just this tile. Your saved wall stays the same.</p>}
-          {alternatives.map(({ camera: other, distance }) =>
-            <button type="button" key={other.id} onClick={() => onSelectAlternative(other)}>
-              <span>{other.title}</span>
-              <small>{Math.round(distance).toLocaleString()} km away · Direct stream</small>
-            </button>,
-          )}
-        </details>
+      {status === "unavailable" && online && onSelectAlternative && (
+        <CameraAlternatives camera={camera} compact={compact} occupied={occupied} youtube
+          onChoose={onSelectAlternative} />
       )}
       <div className="tw-camera-controls tw-youtube-controls">
         <div className="tw-camera-record-actions">

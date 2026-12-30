@@ -26,13 +26,14 @@ export default function CameraNavigator({
     <nav className="camera-navigator" aria-label="Camera navigation">
       <button
         aria-label="Previous camera"
+        title="Previous camera"
         disabled={disabled}
         onClick={() =>
           onSelect(cameras[(index - 1 + cameras.length) % cameras.length])
         }
       >
         <ChevronLeft size={17} />
-        Previous
+        <span>Previous</span>
       </button>
       {views.length ? picker : <span>
         {index + 1} / {cameras.length}
@@ -42,10 +43,11 @@ export default function CameraNavigator({
       </span>}
       <button
         aria-label="Next camera"
+        title="Next camera"
         disabled={disabled}
         onClick={() => onSelect(cameras[(index + 1) % cameras.length])}
       >
-        Next
+        <span>Next</span>
         <ChevronRight size={17} />
       </button>
     </nav>

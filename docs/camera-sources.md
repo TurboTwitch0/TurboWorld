@@ -6,6 +6,8 @@ On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots**
 
 **Live** in Atlas and **Verified live** on the globe list previously playback-verified sources. **HLS** in Atlas and **Streaming video** on the globe include additional operator-listed streams whose availability can change. The player checks the current stream before showing Live HLS. A snapshot remains a still image even if the operator publishes a new one every minute.
 
+On desktop, Atlas shows the camera switcher above the player. Phones keep the picture first. If an operator video fails, expand **Try cameras at other locations** to see the distance to previously checked streams. The suggestions never open automatically. On a saved wall the swap is temporary. Use **Return to** to restore that tile. While a recording is in progress the source is locked.
+
 ## Discovery and attribution
 
 GitHub projects provided discovery leads. The table links to the files reviewed. TurboWorld reads the publishers' own directories where available. Norway uses a pinned open directory. No third-party application code, player credentials, saved frames or stream recordings are bundled.

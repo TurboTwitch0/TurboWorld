@@ -1,4 +1,5 @@
 import { LayerCoverage, useReferenceLayer } from "./RegionalLayers";
+import { RegionalStreams } from "./RegionalStreams";
 import { newestSelection, partialFeedNote } from "./feed-state.js";
 import { subscribeVisibleTime, useVisibleTime } from "./useVisibleTime";
 import { followContinuity } from "./automaticFlightScan.js";
@@ -573,6 +574,8 @@ export default function App() {
     : !!board && (enabled.cameras || drawer === "layers" || rightTab === "cameras" ||
       searchOpen || extension === "cameras" || cameraWallOpen);
   const coverage = useOptionalModule(loadPublicCameras, needsIndex, "publicCameras");
+  const regionalStreams = useMemo(() => coverage.module?.publicCameras.filter(isVerifiedLiveCamera) ?? [],
+    [coverage.module]);
   const loadingCoverage = needsIndex && !coverage.module && !coverage.failed;
   const coverageNotice = !coverage.module && coverage.failed ? (
     <div className="camera-index-notice" role="status">
@@ -1367,6 +1370,19 @@ export default function App() {
     (rightTab === "cameras" && loadingCoverage));
   const failedSources = activityKeys.filter(key =>
     feeds[key]?.status === "unavailable" || feeds[key]?.stale || feeds[key]?.partial);
+  const failureDetails = failedSources.map(key => {
+    const feed = feeds[key];
+    const partial = partialFeedNote(feed);
+    return (
+      <div key={key}>
+        <strong>{partial ? "Partial data" : feed.items.length ? "Showing last received data" : "Source temporarily unavailable"}</strong>
+        <p>{feed.source} · {feed.error || partial || (paused ? "Updates paused." : "Retrying automatically.")}</p>
+        {feed.items.length > 0 && Number.isFinite(Date.parse(feed.updatedAt)) && (
+          <p>Last received <time dateTime={feed.updatedAt}>{new Date(feed.updatedAt).toLocaleString()}</time></p>
+        )}
+      </div>
+    );
+  });
   const retryActivity = () => void refreshSources(failedSources.length ? failedSources : activityKeys);
   useEffect(
     () => setExplorerLimit(50),
@@ -1395,6 +1411,7 @@ export default function App() {
   if (immersive) {
     return (
       <WorkspaceBoundary key="globe" view="3D globe" switchView={() => openAtlas()}>
+      <RegionalStreams.Provider value={regionalStreams}>
       <Suspense
         fallback={
           <div className="map-renderer-loading" role="status">
@@ -1439,6 +1456,7 @@ export default function App() {
           onExit={openAtlas}
         />
       </Suspense>
+      </RegionalStreams.Provider>
       </WorkspaceBoundary>
     );
   }
@@ -1459,6 +1477,7 @@ export default function App() {
   );
   return (
     <WorkspaceBoundary key="atlas" view="Atlas" switchView={() => openGlobe()}>
+    <RegionalStreams.Provider value={regionalStreams}>
     <div className={`app-shell ${mapMode}-mode${fullscreen.active ? " atlas-fullscreen" : ""}`}>
       <header className="topbar">
         <a className="brand" href="/" title="TurboWorld home">
@@ -2997,18 +3016,19 @@ export default function App() {
           </div>}
           {failedSources.length > 0 && (
             <div className="source-state-banner" role="status">
-              {failedSources.map(key => {
-                const feed = feeds[key];
-                return (
-                  <div key={key}>
-                    <strong>{partialFeedNote(feed) ? "Partial data" : feed.items.length ? "Showing last received data" : "Source temporarily unavailable"}</strong>
-                    <p>{feed.source} · {feed.error || partialFeedNote(feed) || (paused ? "Updates paused." : "Retrying automatically.")}</p>
-                    {feed.items.length > 0 && Number.isFinite(Date.parse(feed.updatedAt)) && (
-                      <p>Last received <time dateTime={feed.updatedAt}>{new Date(feed.updatedAt).toLocaleString()}</time></p>
-                    )}
-                  </div>
-                );
-              })}
+              {rightTab === "cameras" ? (
+                <details>
+                  <summary>
+                    {failedSources.map(key => {
+                      const feed = feeds[key];
+                      const name = key === "cameraLondon" ? "London" : "California";
+                      const state = !feed.items.length ? "unavailable" : feed.stale ? "last known" : "partial";
+                      return <span key={key}>{name} · {state}</span>;
+                    })}
+                  </summary>
+                  {failureDetails}
+                </details>
+              ) : failureDetails}
               <button disabled={refreshing} onClick={retryActivity}>
                 {failedSources.length > 1 ? "Retry sources" : "Retry source"}
               </button>
@@ -3300,6 +3320,7 @@ export default function App() {
           />
       )}
     </div>
+    </RegionalStreams.Provider>
     </WorkspaceBoundary>
   );
 }

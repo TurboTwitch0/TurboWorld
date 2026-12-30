@@ -45,6 +45,7 @@ export function CameraTile({
   const [showTools, setShowTools] = useState(false);
   const expanded = showTools || recording;
   const camera = temporary ?? savedCamera;
+  const tile = useRef<HTMLElement>(null);
   const changed = useRef(false);
   function swap(alternative?: Camera) {
     if (!onSwap || recording) return;
@@ -58,10 +59,15 @@ export function CameraTile({
     changed.current = false;
     if (document.activeElement === document.body) button.focus();
   }, []);
+  useLayoutEffect(() => {
+    if (!changed.current || temporary || camera.details?.mediaType === "youtube") return;
+    changed.current = false;
+    if (document.activeElement === document.body) tile.current?.focus();
+  }, [camera, temporary]);
   return (
-    <article className={`tw-camera-tile${stageStatus && !expanded ? " tw-tile-compact" : ""}`}
-      tabIndex={direct ? -1 : undefined}
-      aria-label={direct || stageStatus ? camera.title : undefined}>
+    <article ref={tile} className={`tw-camera-tile${stageStatus && !expanded ? " tw-tile-compact" : ""}`}
+      tabIndex={direct || onSwap ? -1 : undefined}
+      aria-label={direct || stageStatus || onSwap ? camera.title : undefined}>
       {stageStatus && (
         <button type="button" className="tw-tile-caption"
           aria-label={`Controls for ${camera.title}, ${recording ? "Recording" : tileLabels[stageStatus]}`}

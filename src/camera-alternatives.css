@@ -1,0 +1,22 @@
+.tw-camera-other {
+  background: #0b1923;
+  border-block: 1px solid #28414c;
+  padding: 0 12px;
+}
+.tw-camera-other summary,
+.tw-camera-other button {
+  min-height: 44px;
+  font: 500 14px/1.5 Inter, sans-serif;
+  color: #9ae8dd;
+  padding: 11px 0;
+  cursor: pointer;
+}
+.tw-camera-other button {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  border-top: 1px solid #28414c;
+}
+.tw-camera-other small { font-size: 12px; color: #b0c6d2 }
+.tw-camera-other p { margin: 0 0 10px; font-size: 14px; color: #c9dfe9; line-height: 1.5 }
+.tw-camera-other span { overflow-wrap: anywhere }

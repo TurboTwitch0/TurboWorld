@@ -13,6 +13,7 @@ import {
   Square,
 } from "lucide-react";
 import type { Camera } from "./types";
+import CameraAlternatives from "./CameraAlternatives";
 import { captureVideo, directVideoCapture, cameraRecordingAvailable, finishVideoCapture } from "./videoCapture";
 import { atNativeLiveEnd, nativeHlsFirst, nativeLiveWindow } from "./nativeHls.js";
 import { videoFrames } from "./videoFrames.js";
@@ -157,6 +158,8 @@ function ProviderCameraPlayer({
 function DirectCameraPlayer({
   camera,
   compact = false,
+  occupied,
+  onSelectAlternative,
   onStatus,
   onRecordingChange,
   preferSnapshot = false,
@@ -1655,6 +1658,12 @@ function DirectCameraPlayer({
             snapshotChoice === "selected" ? "Snapshot selected" : "Snapshot fallback"}</span>}
         </div>
       )}
+      {online && onSelectAlternative && !recording && !starting && !finishing && !wait?.auto &&
+        (failed || (snapshotChoice && typeof snapshotChoice === "object")) &&
+        (verifiedContinuous || isIowaRoad(camera) || isPreviewRoad(camera) || publishedNetwork(camera)) && (
+          <CameraAlternatives camera={camera} compact={compact} occupied={occupied}
+            onChoose={onSelectAlternative} />
+        )}
       <div className="tw-camera-freshness">
         <div className="tw-camera-credits">
           {link && (

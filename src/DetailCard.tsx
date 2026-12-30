@@ -375,12 +375,13 @@ export default function DetailCard(p: Props) {
       {p.notice && !p.flightHold && <p className="env-warning" role="status">{p.notice}</p>}
       {isCamera ? (
         <>
+          {!p.compact && p.cameraNavigation}
           <PlayerLoader
             camera={o}
             onSelectAlternative={p.onSelect}
             onRecordingChange={p.onCameraRecordingChange}
           />
-          {p.cameraNavigation}
+          {p.compact && p.cameraNavigation}
           <div className="camera-detail-actions">
             {p.onOpen3D && (
               <button type="button" onClick={p.onOpen3D} aria-label="Open in 3D globe">

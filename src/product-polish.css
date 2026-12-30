@@ -135,6 +135,25 @@
 .app-shell .source-state-banner p {
   margin: 4px 0;
 }
+.app-shell .source-state-banner:has(details) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.app-shell .source-state-banner:has(details[open]) { display: block }
+.app-shell .source-state-banner details { flex: 1; overflow-wrap: anywhere }
+.app-shell .source-state-banner summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 4px;
+  font-weight: 600;
+}
+.app-shell .source-state-banner summary:has(:only-child) { padding-block: 13px }
+.app-shell .source-state-banner summary span + span { display: block; margin-left: 1em }
+.app-shell .source-state-banner:has(details:not([open])) button { margin-top: 0; max-width: 88px }
 .app-shell .source-state-banner button {
   min-height: 44px;
   padding: 4px 10px;
@@ -173,7 +192,7 @@
   color: #ddf5ff;
   font-size: 14px;
 }
-.app-shell .camera-navigator span {
+.app-shell .camera-navigator > span {
   font-size: 14px;
   text-align: center;
   color: #daf0f7;
@@ -210,6 +229,11 @@
 }
 @media (max-width: 900px) {
   .app-shell .camera-navigator button {
-    min-width: 86px;
+    justify-content: center;
+    min-width: 44px;
   }
+}
+@media (max-width: 420px) {
+  .app-shell .camera-navigator button span { display: none }
+  .app-shell .camera-navigator .camera-site-picker { flex: 1 }
 }
