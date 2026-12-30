@@ -10,6 +10,7 @@ import iceland from "./camera-data/iceland.json" with { type: "json" };
 import norway from "./camera-data/norway.json" with { type: "json" };
 import iowa from "./camera-data/iowa.json" with { type: "json" };
 import { keelung, stationMedia } from "../lib/keelungStations.js";
+import { antarcticStations } from "../lib/antarcticStations.js";
 import { japan, japanStations } from "../lib/japanImages.js";
 import { registerPublishedStream } from "./publishedStreams.js";
 import { nationalParks } from "./nationalParkCameras.js";
@@ -48,6 +49,10 @@ function videoDetails(verified, liveVerifiedAt) {
 
 const japanInfo = { region: "japan", country: "Japan", continent: "Asia", retrieved: japan.retrieved };
 const networks = {
+  usap: {
+    source: "United States Antarctic Program", region: "antarctica",
+    country: "Antarctica", continent: "Antarctica", retrieved: "2026-12-30",
+  },
   jma: { ...japanInfo, source: "Japan Meteorological Agency" },
   moej: { ...japanInfo, source: "Ministry of the Environment, Japan · Biodiversity Center" },
   jcg: { ...japanInfo, source: "Japan Coast Guard · MICS" },
@@ -191,6 +196,11 @@ for (const { source, code, lat, lon, title, localName, page, refreshSeconds } of
   add(source, code, lat, lon, title, `${localName} · ${category} in Japan.`, page, refreshSeconds, {
     providerUrl: page, playerOnlyImage: true, supportsMediaTime: false,
   });
+}
+for (const { code, lat, lon, title, page, listing } of antarcticStations.values()) {
+  add("usap", code, lat, lon, title,
+    "Antarctica · Approximate station area. Weather and seasonal darkness may interrupt updates.",
+    listing, 180, { providerUrl: page, playerOnlyImage: true, supportsMediaTime: false });
 }
 for (const [code, lat, lon, title, localName] of japan.jcg) {
   add("jcg", code, lat, lon, title, `${localName} · Japan · Approximate lighthouse position.`,

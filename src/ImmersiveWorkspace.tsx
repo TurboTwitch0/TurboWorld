@@ -90,6 +90,7 @@ import { sharedCameraUrl, sharedGlobeViewUrl } from "./sharedGlobeView.js";
 import { cameraTrafficSource, isContinuousWebcam, matchesCameraFilter, type CameraLayer } from "./cameras";
 import { useOptionalModule } from "./WorkspaceLoader";
 import type { BasemapStatus } from "./globeBasemap";
+import { cameraViewHeight } from "./polarCoverage.js";
 import type { ArchiveStatus } from "./globeArchive";
 import {
   automaticScanIntervalMs,
@@ -237,6 +238,7 @@ export default function ImmersiveWorkspace({
   const [globeError, setGlobeError] = useState("");
   const recoveryView = useRef<GlobeView | undefined>(undefined);
   const [basemapStatus, setBasemapStatus] = useState<BasemapStatus>("loading");
+  const [polarView, setPolarView] = useState(false);
   const [selectedId, setSelectedId] = useState<string>();
   // A new target means an explicit selection. Incoming reports must not
   // keep moving the camera after the user starts exploring in Free view.
@@ -354,7 +356,8 @@ export default function ImmersiveWorkspace({
   const [incoming, setIncoming] = useState<DirectorScene[]>();
   const latestImport = useRef(0);
   const clip = useGlobeRecording(globe, [
-    date ? archiveWarning ?? "NASA GIBS" : basemapStatus === "ready" ? "Esri World Imagery" : "Esri / Natural Earth",
+    date ? archiveWarning ?? "NASA GIBS" : basemapStatus === "ready" && !polarView ? "Esri World Imagery" : "Esri / Natural Earth",
+    date && polarView && "Natural Earth beyond 85°",
     visibleRadar && "RainViewer", weatherVisible && "NOAA", quakeMode && "USGS",
     panel === "cameras" || quakeMode ? undefined : "ADS-B · adsb.fi / adsb.lol",
   ].filter(Boolean).join(" · "));
@@ -856,7 +859,7 @@ export default function ImmersiveWorkspace({
     globe.current?.flyTo({
       lon: item.lon,
       lat: item.lat,
-      height: 8000,
+      height: cameraViewHeight(item.lat),
       heading: 0,
       pitch: -90,
       duration: 0.7,
@@ -1037,6 +1040,7 @@ export default function ImmersiveWorkspace({
         }}
         onError={setGlobeError}
         onBasemapStatus={setBasemapStatus}
+        onPolarChange={setPolarView}
         onArchiveStatus={setArchive}
       />
       <header className="cinema-header">
@@ -2089,6 +2093,7 @@ export default function ImmersiveWorkspace({
                 ? `DIRECTOR · ${shotIndex + 1} / ${shots.length}`
                 : mode === "cockpit"
                   ? "COCKPIT VIEW"
+                  : polarView ? "POLAR OVERVIEW"
                   : date && !comparison && panel === "imagery" ? `NASA · ${date}` : "3D SATELLITE GLOBE"}
             </span>
             {showFooterFlightStatus && (
@@ -2098,10 +2103,10 @@ export default function ImmersiveWorkspace({
         )}
         <span>
           {date
-            ? `NASA GIBS · ${archiveDays.join(" / ")}`
-            : basemapStatus === "ready"
+            ? `NASA GIBS · ${archiveDays.join(" / ")}${polarView ? " · Natural Earth beyond 85°" : ""}`
+            : basemapStatus === "ready" && !polarView
               ? "ESRI WORLD IMAGERY"
-              : basemapStatus === "partial"
+              : basemapStatus === "partial" || (basemapStatus === "ready" && polarView)
                 ? "ESRI · NATURAL EARTH"
                 : "NATURAL EARTH PREVIEW"}
         </span>

@@ -1,30 +1,5 @@
-import { cameraEndpoint } from "../lib/cameraEndpoint.js";
+import { cameraEndpoint, readCameraListing } from "../lib/cameraEndpoint.js";
 import { japanStations, japanFrame } from "../lib/japanImages.js";
-
-const pageLimit = 128 * 1024;
-
-// Only read the publisher's small listing page. Never run page scripts,
-// forward markup, or fetch image bytes on the server.
-async function readPage(response) {
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error("Missing camera page");
-  try {
-    if (!/^text\/html(?:\s*;|$)/i.test(response.headers.get("content-type") || "") ||
-        Number(response.headers.get("content-length")) > pageLimit)
-      throw new Error("Unexpected camera response");
-    const bytes = new Uint8Array(pageLimit);
-    let used = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) return new TextDecoder().decode(bytes.subarray(0, used));
-      if (used + value.length > pageLimit) throw new Error("Camera page too large");
-      bytes.set(value, used);
-      used += value.length;
-    }
-  } finally {
-    void reader.cancel().catch(() => {});
-  }
-}
 
 function resolve(id) {
   const station = japanStations.get(id);
@@ -33,7 +8,7 @@ function resolve(id) {
   return {
     url: station.page, lifetimeMs: volcano ? 120_000 : 600_000, contentType: "application/json",
     async decode(response, now) {
-      const page = await readPage(response);
+      const page = await readCameraListing(response, 128 * 1024);
       const path = volcano
         ? /file_array\[0\]\s*=\s*"(\.\.\/camera\/\d{3}_[0-9A-F]{8}\/(\d{14})\.jpg)"/.exec(page)
         : /<img\s+src="(\.\/camera_img\/\d{1,3}_c\/image\/\d{4}\/\d{2}\/\d{2}\/NCS(\d{15,19})\.jpg)"/.exec(page);

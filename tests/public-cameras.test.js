@@ -12,6 +12,7 @@ import japan from "../src/camera-data/japan.json" with { type: "json" };
 
 const byId = new Map(publicCameras.map(c => [c.id, c]));
 const hosts = {
+  usap: "www.usap.gov",
   jma: "www.data.jma.go.jp", moej: "www.sizenken.biodic.go.jp", jcg: "camera.mics.kaiho.mlit.go.jp",
   drivebc: "www.drivebc.ca", hktd: "tdcctv.data.one.gov.hk",
   irca: "www.vegagerdin.is", fintraffic: "weathercam.digitraffic.fi",
@@ -32,7 +33,12 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     const stillOnly = d.network === "vegvesen" && d.mediaType === "snapshot";
     if (d.network === "mdsha") assert.match(url.origin, hosts.mdsha);
     else assert.equal(url.origin, "https://" + (stillOnly ? "kamera.atlas.vegvesen.no" : hosts[d.network]));
-    const selector = d.network === "jma" ? "?VC=" + d.code : d.network === "moej" ? "?no=" + d.code : "";
+    const selector = d.network === "jma" ? "?VC=" + d.code : d.network === "moej" ? "?no=" + d.code :
+      d.network === "usap" ? "?method=outputCurrentCamImage&cameraLocation=" + ({
+        torgersen: "Palmer&camera=penguin", palmer: "Palmer&camera=palmer",
+        obhill: "McMurdo&camera=boreSite", pier: "McMurdo&camera=mobileCam",
+        aro: "South+Pole&camera=aro", darksector: "South+Pole&camera=darksector",
+      })[d.code] : "";
     assert.equal(url.href, url.origin + url.pathname + selector);
     assert.match(url.pathname, /^\/[\w./-]+$/);
     assert.ok(!media.has(url.href), c.id);
@@ -52,6 +58,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     if (key === "nps") assert.equal(counts.get(key), 17);
     else if (key === "dwd") assert.equal(counts.get(key), 9);
     else if (key === "npolar") assert.equal(counts.get(key), 1);
+    else if (key === "usap") assert.equal(counts.get(key), 6);
     else if (key === "klcg") assert.equal(counts.get(key), Object.keys(stations).length);
     else if (key === "jma" || key === "moej" || key === "jcg") {
       assert.equal(counts.get(key), japan[key].length);
@@ -158,6 +165,13 @@ test("a directory entry is never playback proof and a snapshot is never live vid
         assert.equal(d.refreshSeconds, volcano ? 300 : 1800);
         assert.equal(d.playerOnlyImage, true);
         assert.equal(d.supportsMediaTime, false);
+      } else if (d.network === "usap") {
+        assert.equal(new URL(d.streamUrl).pathname, "/components/webcams.cfc");
+        assert.match(d.providerUrl, /^https:\/\/www\.usap\.gov\/videoclipsandmaps\/(pal|mcm|sp)webcam\.cfm$/);
+        assert.equal(d.refreshSeconds, 180);
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
+        assert.equal(d.continent, "Antarctica");
       } else if (d.network === "npolar") {
         assert.equal(d.streamUrl, "https://app.npolar.no/zeppelin-webcam/latest");
         assert.equal(d.providerUrl, "https://data.npolar.no/dataset/9fd6dae0-863b-11e2-8036-005056ad0004");
@@ -241,7 +255,13 @@ test("find cameras by source, ID, accented place names and multiple words in any
 test("wall settings and saved observations survive a regional camera round trip", () => {
   const selected = Object.keys(hosts).map(network => publicCameras.find(c => c.details.network === network));
   const ids = selected.map(c => c.id);
-  const data = {wallIds: ids, watchIds: ids, watchRecords: Object.fromEntries(selected.map(c => [c.id, c]))};
-  const file = {format: "TurboWorld workspace", version: 1, createdAt: "2026-12-30T00:00:00Z", data};
-  assert.deepEqual(parseWorkspace(JSON.stringify(file)).data, data);
+  const file = {format: "TurboWorld workspace", version: 1, createdAt: "2026-12-30T00:00:00Z"};
+  const saved = {watchIds: ids, watchRecords: Object.fromEntries(selected.map(c => [c.id, c]))};
+  // Every network fits in the saved list, but the wall has 16 slots.
+  for (let offset = 0; offset < ids.length; offset += 16) {
+    const data = {...saved, wallIds: ids.slice(offset, offset + 16)};
+    assert.deepEqual(parseWorkspace(JSON.stringify({...file, data})).data, data);
+  }
+  assert.ok(ids.length >= 17);
+  assert.throws(() => parseWorkspace(JSON.stringify({...file, data: {...saved, wallIds: ids.slice(0, 17)}})), /wallIds/);
 });

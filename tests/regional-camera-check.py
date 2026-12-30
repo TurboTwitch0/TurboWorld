@@ -9,6 +9,7 @@ import os
 import re
 from urllib.parse import urlsplit
 
+from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright, expect
 from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page, wait_for_globe
 
@@ -16,7 +17,7 @@ engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
-hosts = {"tdcctv.data.one.gov.hk", "www.drivebc.ca", "weathercam.digitraffic.fi", "www.nps.gov",
+hosts = {"www.usap.gov", "tdcctv.data.one.gov.hk", "www.drivebc.ca", "weathercam.digitraffic.fi", "www.nps.gov",
          "www.data.jma.go.jp", "www.sizenken.biodic.go.jp", "camera.mics.kaiho.mlit.go.jp",
          "kamera.vegvesen.no", "kamera.atlas.vegvesen.no", "video.iowadot.gov", "atmsqf.iowadot.gov",
          "www.vegagerdin.is", "cameras.qldtraffic.qld.gov.au", "61e0c5d388c2e.streamlock.net"}
@@ -190,6 +191,7 @@ def japan(browser):
         expect(player).to_contain_text("Operator time")
         expect(player).to_contain_text("Japan Meteorological Agency")
         expect(player.get_by_role("link", name="Public Data License 1.0 · Original image")).to_be_visible()
+        wait_for_globe(page)
         photo = player.locator(".tw-camera-picture img")
         original = photo.get_attribute("src")
         assert original.endswith(folder + "20261230131600.jpg") and len(indices) == 1
@@ -215,6 +217,88 @@ def japan(browser):
         print("PASS Japanese observation time, out-of-order and static-host recovery")
     except Exception:
         page.screenshot(path=out / "japan-failure.png", timeout=60_000)
+        raise
+    finally:
+        page.close()
+
+
+def antarctica(browser):
+    """Rotating filenames may wrap and the two South Pole views share a pin."""
+    page, media, indices = setup(browser, 320, 568, "3d")
+    page.clock.set_fixed_time("2026-12-30T06:15:00Z")
+    folder = "/videoClipsAndMaps/SouthPoleWebcam/"
+    calls = []
+
+    def metadata(route):
+        query = urlsplit(route.request.url).query
+        station = query.removeprefix("station=")
+        calls.append((route.request.method, query))
+        # The operator reuses numbered slots. Slot 1 can be newer than slot 60.
+        name, time = {
+            1: ("darksector00060.jpg?=18966871.2928", "06:12:15"),
+            2: ("spole00042.jpg?=65085462.1381", "06:13:01"),
+            3: ("darksector00001.jpg?=38942652.8392", "06:14:15"),
+            4: ("spole00042.jpg?=65085462.1381", "06:13:50"),
+        }.get(len(calls), ("unexpected", "06:00:00"))
+        return route.fulfill(json={"station": station, "name": name,
+                                   "time": "2026-12-30T" + time + ".000Z"})
+
+    page.route("**/api/usap**", metadata)
+    try:
+        page.goto(BASE + "/?camera=usap-darksector", wait_until="domcontentloaded")
+        player = image(page, "usap-darksector")
+        expect(player).to_contain_text("Snapshot file updated")
+        expect(player).to_contain_text("United States Antarctic Program")
+        expect(player).not_to_contain_text("Operator time")
+        photo = player.locator(".tw-camera-picture img")
+        original = photo.get_attribute("src")
+        assert original.endswith(folder + "darksector00060.jpg?=18966871.2928")
+        wait_for_globe(page)
+        capture(page, "south-pole")
+        refresh = player.get_by_role("checkbox", name="Refresh every 3 min")
+        refresh.uncheck()
+        refresh.check()
+        expect(player).to_contain_text("Refresh failed. Showing the last loaded snapshot.")
+        expect(photo).to_have_attribute("src", original)
+        assert media == [("GET", folder + "darksector00060.jpg")]
+        refresh.uncheck()
+        refresh.check()
+        expect(photo).not_to_have_attribute("src", original)
+        assert photo.get_attribute("src").endswith("darksector00001.jpg?=38942652.8392")
+        image(page, "usap-darksector")
+        page.get_by_label("View at this location").select_option("usap-aro")
+        image(page, "usap-aro")
+        assert len(indices) == 1
+        assert calls == [("GET", "station=usap-darksector")] * 3 + [("GET", "station=usap-aro")]
+        assert media == [("GET", folder + name + ".jpg") for name in
+                         ("darksector00060", "darksector00001", "spole00042")]
+        # ArcGIS elevation and satellite tiles stop around 85°. A working
+        # player and a report of "tiles loaded" can still hide a hole in
+        # the globe. Sample the ice next to the marker, outside its glow.
+        scene = page.locator(".immersive-globe")
+        page.set_viewport_size({"width": 1280, "height": 860})
+        wait_for_globe(page, stable_ms=1500)
+        capture(page, "polar-surface")
+        with Image.open(out / "polar-surface.png") as shot:
+            ice = shot.crop((540, 360, 608, 493)).convert("L")
+            mean = ImageStat.Stat(ice).mean[0]
+            assert mean > 90, f"no ice sheet underneath the South Pole marker, brightness {mean:.1f}"
+        expect(scene).to_have_attribute("data-terrain-grid", "ellipsoid")
+        assert json.loads(scene.get_attribute("data-view"))["lat"] < -89.9
+        expect(page.locator(".cinema-footer")).to_contain_text("NATURAL EARTH")
+        by_button(page, "Close 3D camera").click()
+        panel = page.get_by_role("region", name="Cameras controls")
+        by_button(panel, "Browse all").click()
+        panel.get_by_role("searchbox", name="Find a camera").fill("fintraffic-C0150301")
+        panel.locator(".cinema-camera-row-select").first.click()
+        image(page, "fintraffic-C0150301")
+        expect(scene).to_have_attribute("data-terrain-grid", re.compile("^(full|reduced)$"), timeout=45000)
+        wait_for_globe(page)
+        expect(page.locator(".cinema-footer")).to_contain_text("ESRI WORLD IMAGERY")
+        print("PASS polar ground pixels, attribution and regional terrain restoration", round(mean))
+        print("PASS South Pole shared link, same-station selection and rotating slot recovery")
+    except Exception:
+        page.screenshot(path=out / "south-pole-failure.png", timeout=60_000)
         raise
     finally:
         page.close()
@@ -525,6 +609,7 @@ with sync_playwright() as pw:
         wall_outage(browser)
         keelung(browser)
         japan(browser)
+        antarctica(browser)
         desk(browser)
     finally:
         browser.close()

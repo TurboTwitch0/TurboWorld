@@ -3,12 +3,14 @@ import {
   buildModuleUrl,
   Credit,
   GeographicTilingScheme,
+  Rectangle,
   Resource,
   UrlTemplateImageryProvider,
   ImageryLayer,
   type Viewer,
 } from "cesium";
 import { recoverGlobeLayer } from "./globeLayerRecovery";
+import { mercatorLimit } from "./polarCoverage.js";
 
 const worldImagery =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer";
@@ -42,10 +44,17 @@ export function attachGlobeBasemap(
   let removePaintListener: (() => void) | undefined;
   let active = true;
   let visible = true;
+  let polar = false;
+  let painted = false;
+  const entireGlobe = preview.cutoutRectangle;
+  const archiveBounds = new Rectangle(-Math.PI, -mercatorLimit, Math.PI, mercatorLimit);
   let generation = 0;
   const recovery = recoverGlobeLayer(() => void retry());
   function showPreview() {
-    preview.show = visible;
+    // At high latitudes the reference map fills only the two caps beyond
+    // Web Mercator. Never let the undated map fill a gap in a dated tile.
+    preview.cutoutRectangle = visible ? entireGlobe : archiveBounds;
+    preview.show = visible || polar;
     if (!imageryLayers.contains(preview)) imageryLayers.add(preview, 0);
   }
   function stopWaitingForPaint() {
@@ -57,6 +66,7 @@ export function attachGlobeBasemap(
     if (!active || viewer.isDestroyed()) return;
     recovery.reset();
     const attempt = ++generation;
+    painted = false;
     stopWaitingForPaint();
     onStatus("loading");
     try {
@@ -83,6 +93,7 @@ export function attachGlobeBasemap(
       removeDetailError = provider.errorEvent.addEventListener(() => {
         if (!active || attempt !== generation) return;
         stopWaitingForPaint();
+        painted = false;
         showPreview();
         onStatus("partial");
         recovery.interrupted();
@@ -93,7 +104,8 @@ export function attachGlobeBasemap(
         // overview underneath until a frame draws with its visible tiles ready.
         if (!visible || !scene.globe.tilesLoaded) return;
         stopWaitingForPaint();
-        imageryLayers.remove(preview, false);
+        painted = true;
+        if (!polar) imageryLayers.remove(preview, false);
         onStatus("ready");
         scene.requestRender();
       });
@@ -111,13 +123,18 @@ export function attachGlobeBasemap(
   void retry();
   return {
     retry,
-    // Neither the overview nor the detailed basemap is a dated observation.
-    // Do not draw either beneath missing tiles in an archive comparison.
+    setPolar(next: boolean) {
+      if (!active || next === polar || viewer.isDestroyed()) return;
+      polar = next;
+      if (polar || !painted) showPreview();
+      else imageryLayers.remove(preview, false);
+      scene.requestRender();
+    },
     setVisible(next: boolean) {
       if (!active || next === visible || viewer.isDestroyed()) return;
       visible = next;
       recovery.setVisible(visible);
-      preview.show = next;
+      if (polar || !painted) showPreview();
       if (detail) detail.show = next;
       scene.requestRender();
     },

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createHandler } from "../api/japan.js";
 import { japanFrame, japanStations } from "../lib/japanImages.js";
-import { requestJapanFrame } from "../src/japanPhotos.js";
+import { requestStationFrame } from "../src/stationPhotos.js";
 
 const jma = "jma-10401", lake = "moej-113";
 const at = Date.parse("2026-12-30T04:26:00Z");
@@ -99,7 +99,7 @@ test("offline notices, archives, moved viewpoints and oversized documents fail c
 test("the client rejects changed pages, stale captures, local preview HTML and misrouted station replies", async () => {
   const page = japanStations.get(jma).page;
   const abort = new AbortController();
-  const get = (fn, src = page) => requestJapanFrame(jma, src, abort.signal, fn);
+  const get = (fn, src = page) => requestStationFrame(jma, src, abort.signal, fn);
   let reads = 0;
   await assert.rejects(get(() => { reads++; }, page + "/"), /Unrecognized/);
   assert.equal(reads, 0);

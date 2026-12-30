@@ -1,11 +1,14 @@
 import { japanFrame, japanStations } from "../lib/japanImages.js";
+import { antarcticFrame, antarcticStations } from "../lib/antarcticStations.js";
 
-/** @param {string} id @param {string} page @param {AbortSignal} signal */
-export async function requestJapanFrame(id, page, signal, request = fetch) {
-  const station = japanStations.get(id);
-  if (!station || station.page !== page) throw new Error("Unrecognized camera");
+/** @param {string} id @param {string} listing @param {AbortSignal} signal */
+export async function requestStationFrame(id, listing, signal, request = fetch) {
+  const usap = antarcticStations.get(id);
+  const japan = japanStations.get(id);
+  if (!listing || (usap?.listing ?? japan?.page) !== listing) throw new Error("Unrecognized camera");
   signal.throwIfAborted();
-  const response = await request("/api/japan?station=" + id, {
+  const endpoint = usap ? "/api/usap" : "/api/japan";
+  const response = await request(endpoint + "?station=" + id, {
     signal, credentials: "omit", redirect: "error",
   });
   signal.throwIfAborted();
@@ -19,5 +22,6 @@ export async function requestJapanFrame(id, page, signal, request = fetch) {
   if (data?.station !== id) throw new Error("Station changed");
   // Both the folder and the host come from the local operator directory.
   // Even a damaged API response cannot direct the browser to another URL.
-  return { response, frame: japanFrame(station, data.stamp) };
+  const frame = usap ? antarcticFrame(usap, data) : japanFrame(japan, data.stamp);
+  return { response, frame };
 }

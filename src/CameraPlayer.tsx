@@ -345,8 +345,8 @@ function DirectCameraPlayer({
   const viewOnly = camera.details?.playbackOnly === true;
   const recordingSupported = !viewOnly && cameraRecordingAvailable;
   const station = camera.details?.network === "klcg" ? String(camera.details.code) : "";
-  const datedStation = camera.details?.network === "jma" || camera.details?.network === "moej"
-    ? camera.id : "";
+  const japanStation = camera.details?.network === "jma" || camera.details?.network === "moej";
+  const datedStation = japanStation || camera.details?.network === "usap" ? camera.id : "";
   let snapshotUrl = media;
   if (media && !video && snapshotTick && !station && !datedStation) {
     const url = new URL(media);
@@ -489,8 +489,8 @@ function DirectCameraPlayer({
     };
     async function requestPhoto() {
       if (datedStation) {
-        const { requestJapanFrame } = await import("./japanPhotos.js");
-        return requestJapanFrame(datedStation, mediaBase, controller.signal);
+        const { requestStationFrame } = await import("./stationPhotos.js");
+        return requestStationFrame(datedStation, mediaBase, controller.signal);
       }
       const response = station
         ? await import("./keelungImages.js").then(({ fetchStationImage }) =>
@@ -1751,7 +1751,7 @@ function DirectCameraPlayer({
           {camera.details?.network === "irca" && (
             <span>IRCA road cameras · Locations retrieved {String(camera.details.directoryDate)} · Unmodified images</span>
           )}
-          {datedStation && (
+          {japanStation && (
             <a className="tw-camera-provenance"
               href={camera.details?.network === "jma" ? "https://www.jma.go.jp/jma/kishou/info/coment.html"
                 : "https://www.biodic.go.jp/copyright/terms_of_service.html"}
@@ -1789,7 +1789,7 @@ function DirectCameraPlayer({
           {mediaType === "hls"
             ? "Stream status reflects playback. Provider latency varies."
             : sourceTime && mediaTimeLabel(sourceTime)
-              ? datedStation
+              ? japanStation
                 ? `Operator time ${mediaTimeLabel(sourceTime)}`
                 : `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${mediaTimeLabel(sourceTime)}`
               : camera.details?.network === "dwd" || camera.details?.network === "npolar"

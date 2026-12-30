@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createHandler } from "../api/usap.js";
+import { antarcticFrame, antarcticImage, antarcticStations } from "../lib/antarcticStations.js";
+import { requestStationFrame } from "../src/stationPhotos.js";
+
+const at = Date.parse("2026-12-30T06:12:50Z");
+const id = "usap-torgersen";
+const station = antarcticStations.get(id);
+const name = "Penguin00060.jpg?=69283393.9739";
+const time = "2026-12-30T06:12:15.000Z";
+const listing = "https://www.usap.gov/components/webcams.cfc?method=outputCurrentCamImage&cameraLocation=Palmer&camera=penguin";
+const image = "https://www.usap.gov/videoClipsAndMaps/SouthPoleWebcam/" + name;
+const html = text => new Response(text, { headers: { "content-type": "text/html;charset=UTF-8" } });
+const current = () => html(name + ",Live,Live ");
+const jpeg = () => new Response(null, { headers: { "content-type": "image/jpeg", "last-modified": new Date(time).toUTCString() } });
+
+async function call(handler, stationId = id, method = "GET") {
+  const res = { headers: {}, setHeader(k, value) { this.headers[k] = value; },
+    end(body) { if (body) this.payload = JSON.parse(body); } };
+  await handler({ method, url: "/api/usap?station=" + stationId }, res);
+  return res;
+}
+
+test("one status and one same-origin file date serve simultaneous requests for a polar view", async () => {
+  let now = at;
+  const requests = [];
+  const handler = createHandler((address, options) => {
+    requests.push([address, options.method]);
+    assert.equal(options.redirect, "error");
+    assert.ok(options.signal instanceof AbortSignal);
+    return options.method === "HEAD" ? jpeg() : current();
+  }, () => now);
+  const [first, second] = await Promise.all([call(handler), call(handler)]);
+  assert.deepEqual(first.payload, { station: id, name, time });
+  assert.deepEqual(second.payload, first.payload);
+  assert.equal(first.headers["Content-Type"], "application/json");
+  assert.match(first.headers["Cache-Control"], /s-maxage=60,/);
+  now += 59000;
+  assert.equal((await call(handler)).statusCode, 200);
+  assert.deepEqual(requests, [[listing, "GET"], [image, "HEAD"]]);
+  now += 1000;
+  await call(handler);
+  assert.equal(requests.length, 4);
+});
+
+test("unknown, offline or reassigned polar cameras make no file request", async () => {
+  let calls = 0;
+  const handler = createHandler(() => { calls++; return current(); }, () => at);
+  assert.equal((await call(handler, id, "POST")).statusCode, 405);
+  for (const code of [id + "&url=bad", "usap-unknown", "mobileCam", "usap-aims", "jma-10401"])
+    assert.equal((await call(handler, code)).statusCode, 400);
+  assert.equal(calls, 0);
+  for (const raw of [name + ",Live,Attempting to Update...", name + ",Offline,Live", name + ",Live,Live,Live",
+    "../" + name + ",Live,Live", "Pal00060.jpg?=7,Live,Live", "https://example.org/" + name + ",Live,Live",
+    name + "&video=1,Live,Live", name + ",".repeat(1500)]) {
+    let reads = 0;
+    assert.equal((await call(createHandler(() => { reads++; return html(raw); }, () => at))).statusCode, 503);
+    assert.equal(reads, 1);
+  }
+});
+
+test("the station file must be a recent JPEG and file inspection respects operator backoff", async () => {
+  for (const photo of [html("maintenance"), new Response(null, { headers: { "content-type": "image/jpeg" } }),
+    new Response(null, { headers: { "content-type": "image/jpeg", "last-modified": "Thu, 01 Jan 1970 00:00:00 GMT" } })]) {
+    const h = createHandler((_, options) => options.method === "HEAD" ? photo : current(), () => at);
+    assert.equal((await call(h)).statusCode, 503);
+  }
+  let calls = 0;
+  const slow = createHandler(() => ++calls === 1 ? current() :
+    new Response(null, { status: 429, headers: { "retry-after": "90" } }), () => at);
+  const reply = await call(slow);
+  assert.equal(reply.statusCode, 429);
+  assert.equal(reply.headers["Retry-After"], 90);
+  assert.equal((await call(slow, "usap-pier")).statusCode, 429);
+  assert.equal(calls, 2);
+});
+
+test("the client reconstructs a station-bound image and rejects stale or swapped metadata", async () => {
+  assert.deepEqual(antarcticFrame(station, { name, time }, at), { url: image, time });
+  assert.throws(() => antarcticFrame(station, { name, time }, at + 1_200_000));
+  assert.throws(() => antarcticFrame(station, { name, time }, at - 180_000));
+  for (const file of ["../" + name, "Pal00060.jpg?=1", "Penguin00060.jpg#now", name + "\n", 0, null])
+    assert.throws(() => antarcticImage(station, file));
+  const abort = new AbortController();
+  const get = (data, channel = listing) => requestStationFrame(id, channel, abort.signal, (url, init) => {
+    assert.equal(url, "/api/usap?station=" + id);
+    assert.equal(init.credentials, "omit");
+    assert.equal(init.redirect, "error");
+    return Response.json(data);
+  });
+  const valid = { station: id, name, time: new Date().toISOString(), url: "https://example.org/" };
+  assert.equal((await get(valid)).frame.url, image);
+  await assert.rejects(get(valid, "https://example.org/"));
+  await assert.rejects(get({ ...valid, station: "usap-aro" }));
+  await assert.rejects(get({ ...valid, name: "spole00060.jpg?=1" }));
+  abort.abort();
+  await assert.rejects(get(valid), { name: "AbortError" });
+});

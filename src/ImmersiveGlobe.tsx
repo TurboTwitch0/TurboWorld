@@ -2,6 +2,7 @@ import { cameraHalo } from "./cameraMarker";
 import { rendererInfo } from "./renderCapability.js";
 import { softwareFramePacer } from "./softwareFramePacer.js";
 import { clearTerrainBuffers } from "./terrainCleanup.js";
+import { needsPolarSurface } from "./polarCoverage.js";
 import {
   forwardRef,
   useEffect,
@@ -88,6 +89,7 @@ export type ImmersiveGlobeProps = {
   onMoveEnd?: (view: GlobeView, aircraftInView: boolean) => void;
   onError?: (message: string) => void;
   onBasemapStatus?: (status: BasemapStatus) => void;
+  onPolarChange?: (polar: boolean) => void;
   onArchiveStatus?: (status: ArchiveStatus) => void;
 };
 
@@ -313,6 +315,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
     const [surfaceVisible, setSurfaceVisible] = useState(false);
     const [failure, setFailure] = useState("");
     const [terrainState, setTerrainState] = useState("Loading terrain");
+    const [overPole, setOverPole] = useState(false);
     const [tilesLoading, setTilesLoading] = useState(true);
     const archive = useRef<ReturnType<typeof attachGlobeArchive> | undefined>(undefined);
     const basemap = useRef<ReturnType<typeof attachGlobeBasemap> | undefined>(
@@ -429,6 +432,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       let stopTerrainError: (() => void) | undefined;
       let stopTerrainRecovery: (() => void) | undefined;
       let setTerrainQuality: ((quality: GlobeQuality) => void) | undefined;
+      let polar = false;
       let reduceTerrain: (() => void) | undefined;
       let stopMoveStart: (() => void) | undefined;
       let stopMoveEnd: (() => void) | undefined;
@@ -759,7 +763,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
                   if (disposed || rendererStopped || viewer.isDestroyed() || attempt !== terrainGeneration) return;
                   // A route may have opened during this import. Its overview
                   // has no terrain, so wait for a new run of slow local frames.
-                  if (usesWholeEarth(latest.current.referenceRoute)) {
+                  if (polar || usesWholeEarth(latest.current.referenceRoute)) {
                     reduceTerrain = reduceForMotion;
                     return;
                   }
@@ -775,7 +779,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               // ArcGIS elevation ends at ±85°. Intercontinental overviews
               // can see beyond that boundary. Use Cesium's continuous WGS84
               // surface there and restore the selected terrain on return.
-              const distant = usesWholeEarth(latest.current.referenceRoute);
+              const distant = polar || usesWholeEarth(latest.current.referenceRoute);
               if (distant || quality !== "auto") monitorTerrain(0, false, false, false, 0);
               const provider = distant ? wholeEarth
                 : light && (quality === "auto" || (softwareRenderer && quality === "speed")) ? light : source;
@@ -1193,6 +1197,15 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           if (document.hidden || viewer.isDestroyed()) return;
           if (qualityPending) syncQuality();
           const navigationComplete = navigation.current?.tick();
+          const location = viewer.camera.positionCartographic;
+          const polarView = needsPolarSurface(location.latitude, location.height, polar);
+          if (polarView !== polar) {
+            polar = polarView;
+            basemap.current?.setPolar(polar);
+            setTerrainQuality?.(latest.current.quality ?? "auto");
+            setOverPole(polar);
+            latest.current.onPolarChange?.(polar);
+          }
           // Reports use UTC. Renderer intervals must keep advancing across
           // device clock corrections and while reviewing a fixed timestamp.
           const now = Date.now();
@@ -1208,7 +1221,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           if (reduceTerrain && monitorTerrain(
             elapsed,
             (latest.current.quality ?? "auto") === "auto" &&
-              !usesWholeEarth(latest.current.referenceRoute),
+              !polar && !usesWholeEarth(latest.current.referenceRoute),
             cameraMoving || mode !== "orbit",
             !viewer.scene.globe.tilesLoaded,
             renderCount,
@@ -1986,6 +1999,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
               ? "Space overlay unavailable"
               : tilesLoading
                 ? "Loading detailed imagery…"
+                : overPole ? "Polar overview · WGS84"
                 : usesWholeEarth(props.referenceRoute) ? "Route overview · WGS84" : terrainState}
             {adaptiveMarkers && " · adaptive aircraft markers"}
           </span>

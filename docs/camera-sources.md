@@ -1,6 +1,6 @@
 # Public camera directory
 
-The 30 December 2026 index adds **7,336 distinct views at 4,843 sites**. A site can have multiple viewing angles. The site count groups matching operator and coordinates within this index. Some Finnish stations also have a view in the original directory. A video with a backup still counts as one view.
+The 30 December 2026 index adds **7,342 distinct views at 4,847 sites**. A site can have multiple viewing angles. The site count groups matching operator and coordinates within this index. Some Finnish stations also have a view in the original directory. A video with a backup still counts as one view.
 
 On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots** or **Streaming video**. In Atlas use **Cameras → Images** for stills. Search for a name or ID, such as `H429F`, `C01503`, `drivebc-426`, `sdot-0261` or `klcg-T000046`. On a shared marker, **views here** switches the angle in place. Every angle has its own share link and can be saved separately.
 
@@ -33,6 +33,7 @@ GitHub projects provided discovery leads. The table links to the files reviewed.
 | [Japan Coast Guard](https://camera.mics.kaiho.mlit.go.jp/) | 16 still | 16 | [live-cam-japan](https://github.com/yosukeokawa7751-wq/live-cam-japan) and [Landfall](https://github.com/mzthzw/landfall) for NGA light locations |
 | [Deutscher Wetterdienst](https://www.dwd.de/DE/wetter/wetterundklima_vorort/wetterkameras/wetter_cams.html) | 9 still | 7 | [dwd-webcam](https://github.com/php-tootbot/dwd-webcam/blob/main/src/DWDWebcam.php) (`b009e76e6cc7`) |
 | [Norwegian Polar Institute](https://doi.org/10.21334/NPOLAR.2013.9FD6DAE0) | 1 still | 1 | [Ostromo for Android TV](https://github.com/Staiola/Ostromo-for-Android-TV/blob/main/nostromo-service/cams.js) (`b9db01671101`) |
+| [United States Antarctic Program](https://www.usap.gov/videoclipsandmaps/palwebcam.cfm) | 6 still | 4 | [Ostromo for Android TV](https://github.com/Staiola/Ostromo-for-Android-TV/blob/main/nostromo-service/cams.js) (`b9db01671101`) |
 | [US National Park Service](https://www.nps.gov/yell/learn/photosmultimedia/webcams.htm) | 17 still | 11 | [Shadojus/open-world-cams](https://github.com/Shadojus/open-world-cams/blob/main/data/curated.json) (`d490eed187ed`) |
 | [Seattle Department of Transportation](https://web.seattle.gov/travelers/) | 390 HLS | 350 | [dewitt/seattle-cameras](https://github.com/dewitt/seattle-cameras/blob/main/scripts/fetch_cameras.py) (`27802d4b647d`) |
 | [Statens vegvesen](https://dataut.vegvesen.no/en/dataset/webkamera) | 153 HLS and 747 still | 731 | [Live Environment Streams v4.1.0, Norway](https://github.com/william-ricchiuti/Live-Environment-Streams/blob/v4.1.0/data/NO.json) (`309577910ae1`) and [globescope](https://github.com/thevibegarage/globescope/blob/main/src/sources/norway.js) (`27836947b1ca`) |
@@ -66,17 +67,20 @@ TurboWorld selects records, rounds station coordinates to six decimals, formats 
 - [Japan Coast Guard MICS](https://www6.kaiho.mlit.go.jp/info/mics_terms.html) publishes lighthouse thumbnails. Positions are approximate and use NGA List of Lights references. Never use this layer for navigation.
 - [DWD weather cameras](https://www.dwd.de/EN/service/legal_notice/templates_dwd_as_source.html) retain the original credit and observation time. The Svalbard view is from C. Pedersen (2013), [Zeppelin Webcamera Time Series](https://doi.org/10.21334/NPOLAR.2013.9FD6DAE0), Norwegian Polar Institute. Both use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Images are displayed unmodified. Look for the UTC date on the Svalbard image during polar night.
 
+- The United States Antarctic Program publishes the [Torgersen Island and Palmer](https://www.usap.gov/videoclipsandmaps/palwebcam.cfm), [McMurdo](https://www.usap.gov/videoclipsandmaps/mcmwebcam.cfm) and [Amundsen–Scott](https://www.usap.gov/videoclipsandmaps/spwebcam.cfm) station images. The linked pages mark their content as public domain. The photo library is separate. The markers approximate station areas. At the South Pole, use the globe for a polar view beyond the extent of the Atlas projection.
+- These are stills even when USAP reports an active station. `/api/usap` reads only its public status and the selected file's headers. It checks the station, file prefix, age and type before the browser attempts a JPEG. Numbered slots rotate, so their sequence provides no evidence for picture order. The player displays the server's file date and checks every three minutes. Try `usap-torgersen` or `usap-darksector`.
+
 ## Refresh and verification
 
 The build includes a separate directory chunk. Viewing a flight on the globe does not load it. Browsing the new records never requests thousands of media URLs. Media loads on selection or on a visible camera wall. Video connects directly to operators. For snapshots, the player distinguishes file modification time, when supplied, from device load time. A file may predate the depicted conditions or lack a timestamp. After a failure the last good image stays marked as such.
 
 To refresh the transport networks, run `python3 scripts/build_camera_directory.py` and review the changes under `src/camera-data`. To work on one or two regions, add e.g. `--regions norway iowa`. The script uses the Python standard library. It downloads directory metadata without requesting images or video. A provider outage leaves the committed data usable. This command is independent of the production build.
 
-For regression checks, run `python3 tests/test_camera_directory.py`, `node --test tests/public-cameras.test.js tests/keelung.test.js tests/japan.test.js` and the `cameras` browser group. The regional browser check uses controlled responses. To check the real, bounded sample separately, run the following against a local Vite development server.
+For regression checks, run `python3 tests/test_camera_directory.py`, `node --test tests/public-cameras.test.js tests/keelung.test.js tests/japan.test.js tests/usap.test.js` and the `cameras` browser group. The regional browser check uses controlled responses. To check the real, bounded sample separately, run the following against a local Vite development server.
 
 ```sh
 TW_REGIONAL_CAMERAS=1 TW_CAMERA_ENGINE=chromium TURBOWORLD_TEST_URL=http://127.0.0.1:5173 python3 tests/camera-provider-audit.py
 TW_REGIONAL_CAMERAS=1 TW_CAMERA_ENGINE=webkit TURBOWORLD_TEST_URL=http://127.0.0.1:5173 python3 tests/camera-provider-audit.py
 ```
 
-This requests 42 stills and 24 HLS sources per browser. Video requires both an advancing clock and displayed-frame counter, together with a Live HLS player state. Keep a source out of the verified subset until there is decoded evidence for that exact media path. Set `TW_CAMERA_MATCH=vegvesen` to check just the Norwegian sample. A playlist response by itself cannot establish playback.
+This requests 48 stills and 24 HLS sources per browser. Video requires both an advancing clock and displayed-frame counter, together with a Live HLS player state. Keep a source out of the verified subset until there is decoded evidence for that exact media path. Set `TW_CAMERA_MATCH=vegvesen` to check just the Norwegian sample. A playlist response by itself cannot establish playback.

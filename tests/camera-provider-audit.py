@@ -39,7 +39,8 @@ sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hel
           "klcg-T000046", "klcg-T000002", "klcg-T000003", "klcg-T000007",
           "dwd-Hamburg-SO", "dwd-Wasserkuppe-SW", "dwd-Offenbach-W", "npolar-zeppelin",
           "moej-113", "jma-10401", "jcg-soyamisaki_lt", "moej-43", "jma-10403",
-          "jcg-inubosaki_lt", "moej-51", "jma-11401"]
+          "jcg-inubosaki_lt", "moej-51", "jma-11401", "usap-torgersen", "usap-palmer",
+          "usap-obhill", "usap-pier", "usap-aro", "usap-darksector"]
 kinds = os.getenv("TW_CAMERA_TYPES", "hls,clip,snapshot,embed,youtube").split(",")
 harness = base + "/__camera-audit"
 rows, errors = [], []
@@ -159,6 +160,8 @@ with sync_playwright() as p:
                     assert label == "Snapshot", label
                     if entry["id"].startswith(("moej-", "jma-")):
                         assert "Operator time" in page.locator(".tw-camera-player").inner_text()
+                    if entry["id"].startswith("usap-"):
+                        assert "Snapshot file updated" in page.locator(".tw-camera-player").inner_text()
                     if entry["id"].startswith(("dwd-", "npolar-")):
                         assert page.get_by_role("link", name="CC BY 4.0").get_attribute("href") == (
                             "https://creativecommons.org/licenses/by/4.0/")
