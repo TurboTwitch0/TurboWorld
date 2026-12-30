@@ -4,10 +4,12 @@ Run against Vite dev. Native mode disables MediaSource detection and leaves
 the browser's native codec, HLS and frame APIs unchanged. Neither transport
 selection nor a playing event counts as proof that the camera is moving.
 """
+import io
 import json
 import os
 import time
 from urllib.parse import urlsplit
+from PIL import Image
 from playwright.sync_api import sync_playwright, expect
 from browser_helpers import BASE, OUTPUT, assert_video_advances, launch, new_page
 
@@ -35,7 +37,9 @@ def connect(page,id,compact=False):
         await Promise.all([import('/node_modules/.vite/deps/react.js'),
         import('/node_modules/.vite/deps/react-dom_client.js'),import('/src/CameraPlayer.tsx'),
         import('/src/featuredCameras.ts')]);
-      const source=featuredCameras.find(c=>c.id===id);
+      const cameras = id.startsWith('hktd-')
+        ? (await import('/src/publicCameraDirectory.js')).publicCameras : featuredCameras;
+      const source=cameras.find(c=>c.id===id);
       if(!source) throw Error("Missing real camera "+id);
       const root=(dom.createRoot || dom.default.createRoot)(document.querySelector('main'));
       root.render(React.createElement(CameraPlayer,{camera:source,compact}));
@@ -99,6 +103,53 @@ def picture(page):
     expect(page.locator(".tw-camera-playback-message")).to_have_count(0)
     assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('hls.js'))")
     note("NOAA snapshot holds its last good frame and timestamp on pause and HTTP 503, then refreshes on resume without HLS.js")
+
+
+def notice(page):
+    # The transport service can send a 320 × 240 GIF notice as HTTP 200
+    # image/jpeg from the exact same URL as the road photo.
+    def picture_bytes(kind, size=(320,240)):
+        data=io.BytesIO()
+        Image.new("RGB",size,"#405870").save(data,format=kind)
+        return data.getvalue()
+
+    notice=picture_bytes("GIF")
+    photo=picture_bytes("JPEG")
+    deliveries=[notice,photo,notice,picture_bytes("JPEG",(1,1)),photo]
+    seen=[]
+
+    def transfer(route):
+        seen.append(route.request.method)
+        route.fulfill(content_type="image/jpeg",body=deliveries[len(seen)-1],
+                      headers={"Access-Control-Allow-Origin":"*", "Cache-Control":"no-store"})
+
+    page.route("https://tdcctv.data.one.gov.hk/**",transfer)
+    connect(page,"hktd-ST109F")
+    player=page.locator(".tw-camera-player")
+    status=player.locator(".tw-camera-playback-status")
+    expect(status).to_have_text("Feed unavailable")
+    expect(player).to_contain_text("No Service")
+    expect(player.locator(".tw-camera-picture img")).to_have_count(0)
+    player.get_by_role("button",name="Retry feed").click()
+    original=first_picture(page)
+    assert original.startswith("blob:")
+    refresh=player.get_by_role("checkbox",name="Refresh every 2 min")
+    for attempt in (3,4,5):
+        refresh.uncheck()
+        with page.expect_response("https://tdcctv.data.one.gov.hk/**"):
+            refresh.check()
+        if attempt<5:
+            expect(player.locator(".tw-camera-playback-heading")).to_contain_text("LAST IMAGE")
+            expect(player).to_contain_text("No Service" if attempt==3 else "Refresh failed")
+            if attempt==4:
+                expect(player).not_to_contain_text("No Service")
+            expect(player.locator(".tw-camera-picture img")).to_have_attribute("src",original)
+            assert original not in page.evaluate("twReleased")
+    expect(player.locator(".tw-camera-picture img")).not_to_have_attribute("src",original)
+    expect(player.locator(".tw-camera-playback-heading")).to_contain_text("320 × 240")
+    expect(player).not_to_contain_text("LAST IMAGE")
+    assert seen==["GET"]*5 and original in page.evaluate("twReleased")
+    note("A No Service notice and a single pixel never replace the last road image. A later JPEG restores playback")
 
 
 def first_frame(page):
@@ -474,7 +525,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " cooldowns limited pausedLimit"
+        steps += " notice cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
             page.on("request",lambda r:results["mediaRequests"].append(urlsplit(r.url).hostname) if not r.url.startswith(BASE) else None)
@@ -493,7 +544,7 @@ with sync_playwright() as p:
             page.goto(harness)
             try:
                 {"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
-                 "imageRest":dormant_picture,"dormant":dormant_video,
+                 "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,
                  "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,
                  "background":background,"reconnect":reconnect}[step](page)
                 final=first_picture(page) if step=="snapshot" else None

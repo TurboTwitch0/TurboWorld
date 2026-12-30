@@ -459,22 +459,23 @@ function DirectCameraPlayer({
       next.removeAttribute("src");
     };
     const timeout = window.setTimeout(() => unavailable(), 15000);
-    function unavailable(transient = true) {
+    function unavailable(transient = true, notice = "") {
       if (controller.signal.aborted) return;
       window.clearTimeout(timeout);
       abort();
       retryFirstImage.current = transient && snapshot.base !== mediaBase && snapshotLimit.current <= Date.now();
       setImageFailures(count => count + 1);
       if (snapshot.base === mediaBase) {
-        setPlaybackMessage("Refresh failed. Showing the last loaded snapshot.");
+        setPlaybackMessage((notice || "Refresh failed.") + " Showing the last loaded snapshot.");
         return;
       }
       setFailed(true);
       setPlaybackStatus("unavailable");
-      setPlaybackMessage("The operator’s image could not load. Try again or check its source.");
+      setPlaybackMessage(notice || "The operator’s image could not load. Try again or check its source.");
     }
     next.onerror = () => unavailable();
     next.onload = () => {
+      if (next.naturalWidth <= 1 || next.naturalHeight <= 1) return unavailable(false);
       window.clearTimeout(timeout);
       setImageFailures(0);
       if (directImage) imageOnly.current = mediaBase;
@@ -526,6 +527,17 @@ function DirectCameraPlayer({
             }
             const blob = await response.blob();
             if (controller.signal.aborted) return;
+            if (camera.details?.network === "hktd") {
+              // TD serves its 320 × 240 "No Service" GIF from the .JPG
+              // address with HTTP 200, image/jpeg and a fresh Last-Modified.
+              // Check the file signature before replacing a real photo.
+              const header = new Uint8Array(await blob.slice(0, 10).arrayBuffer());
+              if (controller.signal.aborted) return;
+              const size = new DataView(header.buffer);
+              if (header.length === 10 && /^GIF8[79]a$/.test(String.fromCharCode(...header.slice(0, 6))) &&
+                  size.getUint16(6, true) === 320 && size.getUint16(8, true) === 240)
+                return unavailable(false, "The Transport Department reports No Service for this camera.");
+            }
             modified = station ? null : response.headers.get("last-modified");
             temporaryUrl = URL.createObjectURL(blob);
             next.src = temporaryUrl;
