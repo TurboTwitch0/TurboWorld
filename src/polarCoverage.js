@@ -4,6 +4,27 @@
 export const mercatorLimit = Math.atan(Math.sinh(Math.PI));
 const degree = Math.PI / 180;
 
+/** @param {number} latitude Latitude in degrees. */
+export function beyondAtlas(latitude) {
+  return Math.abs(latitude) * degree > mercatorLimit;
+}
+
+/** A single static, geographic Blue Marble strip. The Arctic uses the
+ * relief product because the plain mosaic has no detail over the ocean.
+ * @param {"north" | "south"} pole
+ */
+export function polarImage(pole) {
+  const north = pole === "north";
+  const query = new URLSearchParams({
+    service: "WMS", version: "1.1.1", request: "GetMap",
+    layers: north ? "BlueMarble_ShadedRelief_Bathymetry" : "BlueMarble_NextGeneration",
+    styles: "", format: "image/jpeg", transparent: "false", srs: "EPSG:4326",
+    bbox: [-180, north ? mercatorLimit / degree : -90, 180, north ? 90 : -mercatorLimit / degree].join(","),
+    width: "2048", height: "512",
+  });
+  return "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?" + query;
+}
+
 /** @param {number} latitude Camera latitude in radians.
  * @param {number} height Height in metres. @param {boolean} active */
 export function needsPolarSurface(latitude, height, active) {
@@ -18,5 +39,5 @@ export function needsPolarSurface(latitude, height, active) {
 export function cameraViewHeight(latitude) {
   // Beyond satellite coverage, frame the ice sheet and nearby coastline
   // instead of magnifying a single pixel from the overview.
-  return Math.abs(latitude) * degree >= mercatorLimit ? 3_500_000 : 8_000;
+  return beyondAtlas(latitude) ? 3_500_000 : 8_000;
 }

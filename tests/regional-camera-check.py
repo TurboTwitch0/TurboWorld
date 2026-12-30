@@ -30,6 +30,11 @@ def setup(browser, width, height, mode, norwegian_images=True):
 
     def intercept(route):
         url = urlsplit(route.request.url)
+        if url.hostname == "gibs.earthdata.nasa.gov" and url.path.startswith("/wms/epsg4326/"):
+            # Verify both the local reference fallback and the opt-in real strip.
+            if os.getenv("TW_REAL_POLAR") == "1":
+                return route.continue_()
+            return route.abort()
         if url.hostname in hosts:
             media.append((route.request.method, url.path))
             road_image = url.hostname == "kamera.atlas.vegvesen.no" and url.path.startswith("/api/images/")
@@ -285,7 +290,8 @@ def antarctica(browser):
             assert mean > 90, f"no ice sheet underneath the South Pole marker, brightness {mean:.1f}"
         expect(scene).to_have_attribute("data-terrain-grid", "ellipsoid")
         assert json.loads(scene.get_attribute("data-view"))["lat"] < -89.9
-        expect(page.locator(".cinema-footer")).to_contain_text("NATURAL EARTH")
+        source = "NASA BLUE MARBLE" if os.getenv("TW_REAL_POLAR") == "1" else "NATURAL EARTH"
+        expect(page.locator(".cinema-footer")).to_contain_text(source)
         by_button(page, "Close 3D camera").click()
         panel = page.get_by_role("region", name="Cameras controls")
         by_button(panel, "Browse all").click()
@@ -437,6 +443,52 @@ def wall_outage(browser):
         print("PASS failed stream choices exclude occupied cameras, wait for selection, restore focus and saved tile")
     except Exception:
         page.screenshot(path=out / "stream-swap-failure.png", timeout=60_000)
+        raise
+    finally:
+        page.close()
+
+
+def polar_atlas(browser):
+    """The flat map cannot show the South Pole. Preserve its actual center."""
+    page, media, _ = setup(browser, 1280, 860, "atlas")
+    page.clock.set_fixed_time("2026-12-30T06:15:00Z")
+    page.route("**/api/usap**", lambda route: route.fulfill(json={
+        "station": "usap-darksector", "name": "darksector00060.jpg?=18966871.2928",
+        "time": "2026-12-30T06:12:15.000Z",
+    }))
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        by_button(page.get_by_role("navigation", name="TurboWorld sections"), "Cameras").click()
+        by_button(page.get_by_role("group", name="Camera feed types"), "Images").click()
+        page.get_by_label("Search this feed").fill("usap-darksector")
+        rows = page.locator(".activity-item")
+        expect(rows).to_have_count(1, timeout=30_000)
+        page.wait_for_function("document.querySelector('.world-map')?.dataset.renderCount > 2")
+        centre = page.get_by_label("Map centre", exact=True)
+        before = centre.inner_text()
+        assert not media
+        rows.first.click()
+        image(page, "usap-darksector")
+        note = page.locator(".polar-camera-note")
+        expect(note).to_contain_text("Outside Atlas map coverage")
+        handoff = by_button(page, "Open in 3D globe")
+        expect(handoff).to_be_in_viewport()
+        assert handoff.bounding_box()["height"] >= 44
+        page.wait_for_timeout(1100)  # Let any unintended focus animation finish.
+        assert centre.inner_text() == before, (before, centre.inner_text())
+        capture(page, "polar-atlas")
+        handoff.click()
+        image(page, "usap-darksector")
+        wait_for_globe(page)
+        assert json.loads(page.locator(".immersive-globe").get_attribute("data-view"))["lat"] < -89.9
+        by_button(page, "Atlas & tools").click()
+        image(page, "usap-darksector")
+        page.wait_for_function("document.querySelector('.world-map')?.dataset.renderCount > 2")
+        expect(note).to_be_visible()
+        expect(centre).to_have_text(before)
+        print("PASS outside Atlas coverage, stable viewport on selection and round trip to 3D")
+    except Exception:
+        page.screenshot(path=out / "polar-atlas-failure.png", timeout=60_000)
         raise
     finally:
         page.close()
@@ -610,6 +662,7 @@ with sync_playwright() as pw:
         keelung(browser)
         japan(browser)
         antarctica(browser)
+        polar_atlas(browser)
         desk(browser)
     finally:
         browser.close()

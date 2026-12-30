@@ -10,7 +10,9 @@ import {
   type Viewer,
 } from "cesium";
 import { recoverGlobeLayer } from "./globeLayerRecovery";
-import { mercatorLimit } from "./polarCoverage.js";
+import { mercatorLimit, polarImage } from "./polarCoverage.js";
+
+export type PolarReference = "NASA Blue Marble" | "Natural Earth" | "";
 
 const worldImagery =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer";
@@ -22,6 +24,7 @@ export function attachGlobeBasemap(
   viewer: Viewer,
   onStatus: (status: BasemapStatus) => void,
   softwareRenderer = false,
+  onPolarChange?: (source: PolarReference) => void,
 ) {
   const { imageryLayers, scene } = viewer;
   // Avoid high-tap texture sampling on software renderers. Keep the full
@@ -44,17 +47,41 @@ export function attachGlobeBasemap(
   let removePaintListener: (() => void) | undefined;
   let active = true;
   let visible = true;
-  let polar = false;
+  let polar: "north" | "south" | undefined;
+  let cap: ImageryLayer | undefined;
   let painted = false;
   const entireGlobe = preview.cutoutRectangle;
   const archiveBounds = new Rectangle(-Math.PI, -mercatorLimit, Math.PI, mercatorLimit);
   let generation = 0;
   const recovery = recoverGlobeLayer(() => void retry());
+  // Avoid any extra request at ordinary latitudes. One tile covers a
+  // whole cap. Keep the bundled reference underneath if NASA is offline.
+  function addCap(pole: "north" | "south") {
+    const rectangle = new Rectangle(-Math.PI, pole === "north" ? mercatorLimit : -Math.PI / 2,
+      Math.PI, pole === "north" ? Math.PI / 2 : -mercatorLimit);
+    const provider = new UrlTemplateImageryProvider({
+      url: polarImage(pole), rectangle, maximumLevel: 0,
+      tilingScheme: new GeographicTilingScheme({ rectangle, numberOfLevelZeroTilesX: 1, numberOfLevelZeroTilesY: 1 }),
+      tileWidth: 2048, tileHeight: 512, enablePickFeatures: false,
+      credit: new Credit('<a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/" target="_blank" rel="noreferrer">NASA Blue Marble · GIBS</a>'),
+    });
+    const layer = new ImageryLayer(provider, options);
+    const request = provider.requestImage.bind(provider);
+    provider.requestImage = (...args) => {
+      const result = request(...args);
+      result?.then(image => {
+        if (image && active && layer === cap) onPolarChange?.("NASA Blue Marble");
+      }, () => { /* The Natural Earth reference is already visible. */ });
+      return result;
+    };
+    imageryLayers.add(layer, 1);
+    return layer;
+  }
   function showPreview() {
     // At high latitudes the reference map fills only the two caps beyond
     // Web Mercator. Never let the undated map fill a gap in a dated tile.
     preview.cutoutRectangle = visible ? entireGlobe : archiveBounds;
-    preview.show = visible || polar;
+    preview.show = visible || !!polar;
     if (!imageryLayers.contains(preview)) imageryLayers.add(preview, 0);
   }
   function stopWaitingForPaint() {
@@ -120,14 +147,18 @@ export function attachGlobeBasemap(
     }
   }
 
+  onPolarChange?.("");
   void retry();
   return {
     retry,
-    setPolar(next: boolean) {
+    setPolar(next?: "north" | "south") {
       if (!active || next === polar || viewer.isDestroyed()) return;
+      if (cap) imageryLayers.remove(cap);
       polar = next;
       if (polar || !painted) showPreview();
       else imageryLayers.remove(preview, false);
+      onPolarChange?.(next ? "Natural Earth" : "");
+      cap = next ? addCap(next) : undefined;
       scene.requestRender();
     },
     setVisible(next: boolean) {
@@ -144,6 +175,7 @@ export function attachGlobeBasemap(
       stopWaitingForPaint();
       removeDetailError?.();
       if (viewer.isDestroyed()) return;
+      if (cap) imageryLayers.remove(cap);
       if (detail) imageryLayers.remove(detail);
       if (!imageryLayers.remove(preview)) preview.destroy();
     },

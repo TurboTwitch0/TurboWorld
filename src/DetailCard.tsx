@@ -1,5 +1,6 @@
 import { useWeatherUnits, degrees, percentage, speed, WeatherGlyph } from "./WeatherView";
 import { useDetailFocus } from "./useDetailFocus";
+import { beyondAtlas } from "./polarCoverage.js";
 import FlightRoutePanel from "./FlightRoutePanel";
 import FlightGlyph from "./FlightGlyph";
 import FlightTrend from "./FlightTrend";
@@ -201,6 +202,7 @@ export default function DetailCard(p: Props) {
   const pop = indicators.find((i) => i.id === "SP.POP.TOTL");
   const gdp = indicators.find((i) => i.id === "NY.GDP.MKTP.CD");
   const isCamera = o.kind === "cameras" || o.kind === "broadcasts";
+  const polarCamera = o.kind === "cameras" && beyondAtlas(o.lat);
   const [fold, setFold] = useState(false);
   const canFold = !p.viewingRoute && ((p.compact && !isCamera) || !!flight);
   const previousRoute = useRef(p.viewingRoute);
@@ -375,6 +377,16 @@ export default function DetailCard(p: Props) {
       {p.notice && !p.flightHold && <p className="env-warning" role="status">{p.notice}</p>}
       {isCamera ? (
         <>
+          {polarCamera && (
+            <div className="camera-detail-actions polar-camera-note">
+              <span>Outside Atlas map coverage</span>
+              {p.onOpen3D && (
+                <button type="button" onClick={p.onOpen3D} aria-label="Open in 3D globe">
+                  <Globe2 size={16} /> View in 3D
+                </button>
+              )}
+            </div>
+          )}
           {!p.compact && p.cameraNavigation}
           <PlayerLoader
             camera={o}
@@ -383,7 +395,7 @@ export default function DetailCard(p: Props) {
           />
           {p.compact && p.cameraNavigation}
           <div className="camera-detail-actions">
-            {p.onOpen3D && (
+            {p.onOpen3D && !polarCamera && (
               <button type="button" onClick={p.onOpen3D} aria-label="Open in 3D globe">
                 <Globe2 size={16} /> 3D globe
               </button>

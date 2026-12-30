@@ -85,6 +85,7 @@ import type { FlightArea } from "./LiveFlightPanel";
 import { localReportUrl, useReport } from "./useReport";
 import { needsRegionalDirectory, readSharedCameraId, readSharedGlobeView } from "./sharedGlobeView.js";
 import { globeOverAtlas, type AtlasView } from "./mapViewHandoff.js";
+import { beyondAtlas } from "./polarCoverage.js";
 import {
   cameraSourceLabel,
   cameraRegionName,
@@ -935,7 +936,7 @@ export default function App() {
   useEffect(() => {
     if (!focusTarget || !mapReady || immersive) return;
     const { item, zoom } = focusTarget;
-    if (selected?.id === item.id) {
+    if (selected?.id === item.id && !(item.kind === "cameras" && beyondAtlas(item.lat))) {
       const offset = atlasFocusOffset(mapArea.current);
       if (zoom !== undefined) map.current?.flyTo(item.lon, item.lat, zoom, offset);
       else if (item.kind === "flights" || item.kind === "history") map.current?.trackTo(item.lon, item.lat, offset);
@@ -1265,7 +1266,9 @@ export default function App() {
           ? "cameras"
           : "events",
     );
-    setAtlasEntry({
+    // A polar camera has no valid point in this projection. Retain the
+    // previous Atlas viewport and open its player with a 3D handoff.
+    setAtlasEntry(item.kind === "cameras" && beyondAtlas(item.lat) ? position : {
       lat: item.lat,
       lon: item.lon,
       zoom: item.kind === "cameras" ? 11 : item.kind === "flights" ? 8 : 6,

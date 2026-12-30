@@ -27,7 +27,7 @@ import { showGlobeRoute, usesWholeEarth } from "./globeRoute";
 import { aircraftPriority, aircraftSpacing, selectMapAircraft } from "./aircraftDensity.js";
 import { isContinuousWebcam } from "./cameras";
 import { observedFlightSegments } from "./observedFlightTrail.js";
-import { attachGlobeBasemap, type BasemapStatus } from "./globeBasemap";
+import { attachGlobeBasemap, type BasemapStatus, type PolarReference } from "./globeBasemap";
 import { orbitEntityId, type OrbitPoint } from "./satellitePosition.js";
 import { radarTileMaxZoom } from "./radarFrames.js";
 import {
@@ -89,7 +89,7 @@ export type ImmersiveGlobeProps = {
   onMoveEnd?: (view: GlobeView, aircraftInView: boolean) => void;
   onError?: (message: string) => void;
   onBasemapStatus?: (status: BasemapStatus) => void;
-  onPolarChange?: (polar: boolean) => void;
+  onPolarChange?: (source: PolarReference) => void;
   onArchiveStatus?: (status: ArchiveStatus) => void;
 };
 
@@ -433,6 +433,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
       let stopTerrainRecovery: (() => void) | undefined;
       let setTerrainQuality: ((quality: GlobeQuality) => void) | undefined;
       let polar = false;
+      let northern = false;
       let reduceTerrain: (() => void) | undefined;
       let stopMoveStart: (() => void) | undefined;
       let stopMoveEnd: (() => void) | undefined;
@@ -734,7 +735,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           if (disposed) return;
           if (host.current) host.current.dataset.basemap = status;
           latest.current.onBasemapStatus?.(status);
-        }, softwareRenderer);
+        }, softwareRenderer, source => latest.current.onPolarChange?.(source));
         archive.current = attachGlobeArchive(viewer, status => {
           if (!disposed) latest.current.onArchiveStatus?.(status);
         }, visible => basemap.current?.setVisible(visible));
@@ -1199,12 +1200,12 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           const navigationComplete = navigation.current?.tick();
           const location = viewer.camera.positionCartographic;
           const polarView = needsPolarSurface(location.latitude, location.height, polar);
-          if (polarView !== polar) {
+          if (polarView !== polar || (polar && northern !== (location.latitude > 0))) {
             polar = polarView;
-            basemap.current?.setPolar(polar);
+            northern = location.latitude > 0;
+            basemap.current?.setPolar(polar ? northern ? "north" : "south" : undefined);
             setTerrainQuality?.(latest.current.quality ?? "auto");
             setOverPole(polar);
-            latest.current.onPolarChange?.(polar);
           }
           // Reports use UTC. Renderer intervals must keep advancing across
           // device clock corrections and while reviewing a fixed timestamp.

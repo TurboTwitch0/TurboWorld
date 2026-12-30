@@ -1,4 +1,5 @@
 import { clearAircraftTarget } from "./globeVisibility.js";
+import { beyondAtlas } from "./polarCoverage.js";
 import { rendererInfo } from "./renderCapability.js";
 import { addLayerCredits } from "./atlasCredits";
 import { atlasControlBounds, atlasFocusOffset } from "./atlasLayout";
@@ -2095,6 +2096,13 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       window.clearTimeout(settledPaint);
       paintAfterLayout = true;
     }
+    // A cached, stationary map can finish within the one-second sampling
+    // window and never request another frame. Publish its final count
+    // without waking the map or querying aircraft on every idle event.
+    m.on("idle", () => {
+      if (map.current === m && container.current)
+        container.current.dataset.renderCount = String(diagnostics.current.renderCount);
+    });
     m.on("render", () => {
       diagnostics.current.renderCount++;
       // The first worker reply can be an empty neighbouring tile. Coalesce
@@ -2242,7 +2250,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       );
       diagnostics.current.staticUpdates++;
     }
-    const cameras = valid.filter(o => o.kind === "cameras");
+    // Keep high-latitude stations in search and on the 3D globe. Placing
+    // a pole on the last row of this map would mark another location.
+    const cameras = valid.filter(o => o.kind === "cameras" && !beyondAtlas(o.lat));
     const cameraSource = m?.getSource("cameras") as maplibregl.GeoJSONSource | undefined;
     const camerasChanged = syncedStyle.current !== loaded || !sameStatic(cameras, cameraCache.current);
     if (cameraSource && camerasChanged) {
