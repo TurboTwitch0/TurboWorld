@@ -9,7 +9,16 @@ type Board = typeof import("./atlasTools");
 const interruptedAssets = new Set<string>();
 const retryKey = "turboworld.interruptedModules";
 const optionalAsset = /^\/assets\/(?:publicCameraDirectory|featuredCameras|catalog|WallPlayers|CameraPlayer|webmRecording|YouTubePlayer|[Ee]xtensions)-[\w-]{8,32}\.(?:js|css)$/;
-type Feature = "tools" | "players" | "directory" | "publicCameras";
+// The retry entry must belong to the feature that was actually requested.
+const entries = {
+  tools: ["Extensions", "default"],
+  players: ["CameraPlayer", "default"],
+  wall: ["WallPlayers", "CameraTile"],
+  directory: ["featuredCameras", "cameraDirectory"],
+  publicCameras: ["publicCameraDirectory", "publicCameras"],
+} as const;
+type Feature = keyof typeof entries;
+const restored = new Map<Feature, unknown>();
 
 function interruptedModules(): string[] {
   try {
@@ -21,6 +30,7 @@ function interruptedModules(): string[] {
 }
 
 window.addEventListener("error", event => {
+  if (!event.isTrusted) return;
   const target = event.target;
   if (!(target instanceof HTMLLinkElement) ||
       !["modulepreload", "preload", "stylesheet"].includes(target.rel)) return;
@@ -46,19 +56,30 @@ async function revalidate(url: string, signal: AbortSignal) {
 // Retry a failed asset on demand, even after saving work and reloading.
 // Opening the notebook must not fetch interrupted media downloads.
 async function revalidateFeature(feature: Feature, request: AbortController) {
-  const paths = interruptedModules().filter(path => {
-    const publicIndex = path.startsWith("/assets/publicCameraDirectory-");
-    if (publicIndex || feature === "publicCameras") return publicIndex && feature === "publicCameras";
-    if (/^\/assets\/(featuredCameras|catalog)-/.test(path)) return true;
-    if (feature === "directory") return false;
-    if (path.startsWith("/assets/extensions-")) return true; // Shared styles and helpers.
-    return path.startsWith("/assets/Extensions-") === (feature === "tools");
+  // The current tab can still retry when storage is blocked. Revalidating
+  // a different feature must not consume this feature's retry.
+  const pending = new Set(interruptedModules());
+  for (const url of interruptedAssets) {
+    const path = new URL(url).pathname;
+    if (optionalAsset.test(path)) pending.add(path);
+  }
+  const entry = "/assets/" + entries[feature][0] + "-";
+  const paths = [...pending].filter(path => {
+    if (path.startsWith(entry)) return true;
+    if (feature === "publicCameras") return false;
+    if (feature === "directory") return path.startsWith("/assets/catalog-");
+    if (path.startsWith("/assets/extensions-")) return true;
+    return (feature === "players" || feature === "wall") &&
+      /^\/assets\/(webmRecording|YouTubePlayer)-/.test(path);
   });
   if (!paths.length || !isOnline()) return;
+  let refreshed: string | undefined;
   const timer = window.setTimeout(() => request.abort(), 4000);
   try {
     await Promise.allSettled(paths.map(async path => {
       if (!await revalidate(path, request.signal)) return;
+      if (path.startsWith(entry) && path.endsWith(".js")) refreshed = path;
+      else interruptedAssets.delete(location.origin + path);
       const remaining = interruptedModules().filter(item => item !== path);
       if (remaining.length) sessionStorage.setItem(retryKey, JSON.stringify(remaining));
       else sessionStorage.removeItem(retryKey);
@@ -66,6 +87,29 @@ async function revalidateFeature(feature: Feature, request: AbortController) {
   } finally {
     window.clearTimeout(timer);
   }
+  return refreshed;
+}
+
+// Some WebKit versions keep the failed entry in the document's module
+// map even after a successful revalidation. A fixed fragment gives ES
+// modules a fresh identity without changing the URL sent to the server.
+async function restoreEntry<T>(feature: Feature, refreshed: string, error: unknown): Promise<T> {
+  const href = location.origin + refreshed;
+  // Session storage alone may never choose a script. Require our own
+  // failed preload in this document and the exact revalidated asset.
+  const link = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]'))
+    .find(item => item.href === href && interruptedAssets.has(item.href));
+  if (!link) throw error;
+  const result = await import(/* @vite-ignore */ link.href + "#retry");
+  // Rollup may expose the namespace under a minified name if this chunk
+  // also exports values for static imports. Do not depend on that name.
+  const key = entries[feature][1];
+  const exports = [result, ...Object.values(result)].find(item =>
+    item?.[Symbol.toStringTag] === "Module" &&
+    (key === "publicCameras" ? Array.isArray(item[key]) : typeof item[key] === "function"));
+  if (!exports) throw error;
+  restored.set(feature, exports);
+  return exports;
 }
 
 // An interrupted optional import must not unmount a map or an active recorder.
@@ -83,10 +127,18 @@ export function useOptionalModule<T>(load: () => Promise<T>, needed: boolean, fe
     const timeout = window.setTimeout(() => setFailed(true), 20_000);
     async function open() {
       try {
-        await revalidateFeature(feature, request);
+        const refreshed = await revalidateFeature(feature, request);
         if (!active) return;
-        const result = await load();
-        if (active) setModule(() => result);
+        const result = restored.has(feature) ? restored.get(feature) as T :
+          await load().catch(error => {
+            if (!active || !refreshed) throw error;
+            return restoreEntry<T>(feature, refreshed, error);
+          });
+        if (active) {
+          if (refreshed) interruptedAssets.delete(location.origin + refreshed);
+          setFailed(false);
+          setModule(() => result);
+        }
       } catch {
         if (active) setFailed(true);
       } finally {

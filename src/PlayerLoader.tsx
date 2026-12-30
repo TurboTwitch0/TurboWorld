@@ -1,14 +1,21 @@
 import type { ComponentProps } from "react";
-import { RefreshCw } from "lucide-react";
+import { Minimize2, RefreshCw, Scan } from "lucide-react";
 import { useOptionalModule } from "./WorkspaceLoader";
 
 const loadCamera = () => import("./CameraPlayer");
+const loadWall = () => import("./WallPlayers");
 type Props = ComponentProps<typeof import("./CameraPlayer").default>;
+
+// Both wall layouts use this button. Keeping its icon in the shared loader
+// lets them reopen independently after an interrupted workspace download.
+export function StageIcon({ active }: { active: boolean }) {
+  return active ? <Minimize2 size={16} /> : <Scan size={16} />;
+}
 
 /** A camera download is optional. A rejected React.lazy import would
  * otherwise reach the map's error boundary and unmount the entire map. */
-export function usePlayers<T>(load: () => Promise<T>, needed: boolean) {
-  const { module, failed, online, retry, retried } = useOptionalModule(load, needed, "players");
+function usePlayers<T>(load: () => Promise<T>, needed: boolean, feature: "players" | "wall") {
+  const { module, failed, online, retry, retried } = useOptionalModule(load, needed, feature);
   const notice = failed ? (
     <div className="player-failure" role="alert">
       <strong>Camera tools could not load.</strong>
@@ -23,7 +30,18 @@ export function usePlayers<T>(load: () => Promise<T>, needed: boolean) {
   return { module, notice };
 }
 
+// One retry for the entire wall. Loading independently inside each slot
+// would show 16 errors and revalidate the same file once per slot.
+export function useWallPlayers(needed: boolean) {
+  const wall = usePlayers(loadWall, needed, "wall");
+  const player = usePlayers(loadCamera, needed && !!wall.module, "players");
+  return {
+    module: wall.module && player.module && { ...wall.module, Player: player.module.default },
+    notice: wall.module ? player.notice : wall.notice,
+  };
+}
+
 export default function PlayerLoader(props: Props) {
-  const { module, notice } = usePlayers(loadCamera, true);
+  const { module, notice } = usePlayers(loadCamera, true, "players");
   return module ? <module.default key={props.camera.id} {...props} /> : notice;
 }

@@ -1,7 +1,7 @@
 import ImportedPoints from "./ImportedPoints";
 import AtlasSourceHealth from "./AtlasSourceHealth";
 import WorkspaceBackup from "./WorkspaceBackupPanel";
-import { usePlayers } from "./PlayerLoader";
+import { StageIcon, useWallPlayers } from "./PlayerLoader";
 import {readSetting, writeWorkspace, noteLimit, backupLimit, checkWorkspaceEdit, WorkspaceChanged} from "./workspaceBackup.js";
 import { download } from "./download";
 import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
@@ -9,7 +9,6 @@ import type { FormEvent } from "react";
 import { isOnline, useOnline } from "./useOnline";
 import ScreenAwake from "./ScreenAwake";
 import type { CameraPlaybackStatus } from "./CameraPlayer";
-const loadWall = () => import("./WallPlayers");
 import { createId } from "./id";
 import { cameraRegionName, isContinuousWebcam, isVerifiedLiveCamera } from "./cameras";
 import { directCameras } from "./directCameras";
@@ -31,8 +30,6 @@ import {
   Layers3,
   MapPin,
   Maximize2,
-  Minimize2,
-  Scan,
   Plus,
   Radio,
   RefreshCw,
@@ -427,7 +424,7 @@ export default function Extensions(props: Props) {
   // with the dialog can delay the notebook, reports and backup for seconds.
   // Keep those tools usable even if the media chunk never arrives.
   const needsPlayers = mode === "cameras" && (!!preview || wallCameras.length > 0);
-  const { module: players, notice: playerNotice } = usePlayers(loadWall, needsPlayers);
+  const { module: players, notice: playerNotice } = useWallPlayers(needsPlayers);
   const inStage = fitGrid && mode === "cameras" &&
     (preview ? preview.cameras.length > 0 : wallLayout === "grid" && wallCameras.length > 0);
   useLayoutEffect(() => {
@@ -1028,7 +1025,8 @@ export default function Extensions(props: Props) {
               <button className="tw-ext-secondary" onClick={returnToWall}>Back to my wall</button>
             </>}
             {mode === "cameras" && preview && players && (
-              <players.DirectCameraPreview cameras={preview.cameras} catalogue={previewRoads} recording={isRecording}
+              <players.DirectCameraPreview Player={players.Player}
+                cameras={preview.cameras} catalogue={previewRoads} recording={isRecording}
                 inStage={inStage} onToggleStage={() => setFitGrid(value => !value)}
                 onRecordingChange={updateRecording}
                 onReturn={returnToWall} />
@@ -1050,7 +1048,7 @@ export default function Extensions(props: Props) {
                         ref={gridButton} aria-pressed={inStage}
                         title={inStage ? "Return to the wall editor (Escape)" : "Use the whole window for cameras"}
                         onClick={() => setFitGrid(value => !value)}>
-                        {inStage ? <Minimize2 size={16} /> : <Scan size={16} />}
+                        <StageIcon active={inStage} />
                         {inStage ? "Edit wall" : "Fit grid"}
                       </button>
                     )}
@@ -1288,6 +1286,7 @@ export default function Extensions(props: Props) {
                   <players.YouTubeWall>
                     {visibleCameras.map((camera) => (
                       <players.CameraTile
+                        Player={players.Player}
                         key={camera.id}
                         camera={camera}
                         temporary={temporary.get(camera.id)}

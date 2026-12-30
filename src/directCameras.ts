@@ -1,12 +1,15 @@
 import type { Camera } from "./types";
-import { featuredCameras } from "./featuredCameras";
+import { verifiedOutdoorCameras } from "./verifiedOutdoorCameras";
+import { studioCamera } from "./studioCamera";
 import { isVerifiedLiveCamera } from "./cameras";
 import { haversineKm } from "./workspace.js";
 import { previewRoads } from "./previewRoads.js";
-import { iowaReserves } from "./iowaCameras.js";
+import { iowaCameras, iowaReserves } from "./iowaCameras.js";
 import { publishedNetwork } from "./publishedStreams.js";
 
-const featured = featuredCameras.filter(
+// Player recovery cannot depend on a failed directory import. Keep the
+// wall order identical and load just the direct sources it can play.
+const featured = [...verifiedOutdoorCameras, studioCamera, ...iowaCameras].filter(
   camera => camera.details?.mediaType === "hls" && isVerifiedLiveCamera(camera),
 );
 

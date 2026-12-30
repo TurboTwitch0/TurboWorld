@@ -1,12 +1,15 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Minimize2, Scan, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { Camera } from "./types";
-import CameraPlayer, { type CameraPlaybackStatus } from "./CameraPlayer";
+import type { CameraPlaybackStatus } from "./CameraPlayer";
+import { StageIcon } from "./PlayerLoader";
 import { isPreviewRoad, nearestPreviewRoad } from "./previewRoads.js";
 import { directCameras, nearbyDirect } from "./directCameras";
 import { cameraRegionName } from "./cameras";
 
 export { YouTubeWall } from "./YouTubePlayer";
+
+type CameraComponent = typeof import("./CameraPlayer").default;
 
 const tileLabels: Record<CameraPlaybackStatus, string> = {
   offline: "Offline",
@@ -16,6 +19,7 @@ const tileLabels: Record<CameraPlaybackStatus, string> = {
 };
 
 export function CameraTile({
+  Player,
   camera: savedCamera,
   temporary,
   onSwap,
@@ -28,6 +32,7 @@ export function CameraTile({
   onStatus,
   onRecordingChange,
 }: {
+  Player: CameraComponent;
   camera: Camera;
   temporary?: Camera;
   onSwap?: (alternative?: Camera) => void;
@@ -114,7 +119,8 @@ export function CameraTile({
         Temporary camera
         <strong>Return to {savedCamera.title}</strong>
       </button>}
-      <CameraPlayer
+      <Player
+        key={camera.id}
         camera={camera}
         compact
         occupied={occupied}
@@ -166,8 +172,9 @@ function DirectAlternatives({ camera, catalogue, used, disabled, onChoose }: {
   );
 }
 
-export function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onRecordingChange, recording,
+export function DirectCameraPreview({ Player, cameras: initial, catalogue, onReturn, onRecordingChange, recording,
   inStage, onToggleStage }: {
+  Player: CameraComponent;
   cameras: Camera[];
   catalogue: Camera[];
   onReturn: () => void;
@@ -222,7 +229,7 @@ export function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onR
           {pageSize > 1 && cameras.length > pageSize && (
             <button type="button" className="tw-ext-secondary tw-fit-grid" ref={stageButton}
               aria-pressed={inStage} disabled={recording} onClick={onToggleStage}>
-              {inStage ? <Minimize2 size={16} /> : <Scan size={16} />}
+              <StageIcon active={inStage} />
               {inStage ? "View in pairs" : `Open all ${cameras.length} feeds`}
             </button>
           )}
@@ -265,7 +272,7 @@ export function DirectCameraPreview({ cameras: initial, catalogue, onReturn, onR
       {recording && <p role="status">Stop recording before switching cameras or returning to your wall.</p>}
       <div className="tw-ext-wall wall-grid" ref={grid} data-columns={Math.ceil(Math.sqrt(visible.length))}>
         {visible.map((camera, index) => (
-          <CameraTile key={camera.id} camera={camera} direct
+          <CameraTile key={camera.id} Player={Player} camera={camera} direct
             stageStatus={inStage ? statuses[camera.id] ?? "connecting" : undefined}
             onStatus={status => setStatuses(previous => previous[camera.id] === status
               ? previous : { ...previous, [camera.id]: status })}
