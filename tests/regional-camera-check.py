@@ -355,7 +355,16 @@ def keelung(browser):
         player = image(page, "klcg-T000046")
         expect(player.locator(".tw-camera-playback-heading")).to_contain_text("480 × 270")
         expect(player).to_contain_text("Provider frame time unavailable")
-        expect(player.get_by_role("link", name="Open Government Data License 1.0")).to_be_visible()
+        terms = player.get_by_role("link", name="Open Government Data License 1.0")
+        expect(terms).to_be_visible()
+        assert terms.bounding_box()["height"] >= 44
+        assert player.locator(".tw-camera-refresh").bounding_box()["height"] >= 44
+        assert player.locator(".tw-camera-freshness").evaluate("""panel => {
+          const label = getComputedStyle(panel);
+          const link = getComputedStyle(panel.querySelector('a'));
+          return label.color !== link.color && link.textDecorationLine.includes('underline') &&
+            parseFloat(label.fontSize) >= 13 && parseFloat(link.fontSize) >= 13;
+        }""")
         photo = player.locator(".tw-camera-picture img")
         original = photo.get_attribute("src")
         assert original.startswith("blob:") and len(indices) == 1

@@ -1989,13 +1989,13 @@
   font-size: 13px;
   line-height: 1.3;
 }
-.cinema-workspace .cinema-camera-player :is(.tw-camera-freshness, .tw-camera-freshness small,
-  .tw-camera-provenance, .tw-camera-controls p, .tw-camera-playback-heading span) {
+.cinema-workspace .cinema-camera-player :is(.tw-camera-freshness small,
+  .tw-camera-controls p, .tw-camera-playback-heading span) {
   font-size: 12px;
   line-height: 1.45;
   color: #bbd3de;
 }
-.cinema-workspace .cinema-camera-player .tw-camera-provenance { color: #90e1df }
+.cinema-workspace .cinema-camera-player .tw-camera-freshness { color: #bbd3de }
 
 @media (max-width: 375px) {
   .cinema-brand strong { font-size: 12px; letter-spacing: -0.65px }

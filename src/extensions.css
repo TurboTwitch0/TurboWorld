@@ -1536,10 +1536,9 @@
   gap: 4px;
   padding: 10px 13px;
   background: #0a161e;
-  font:
-    12px/1.6 "IBM Plex Mono",
-    monospace;
-  color: #99b7c7;
+  font: 13px/1.45 Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #b9cfdc;
   border-top: 1px solid #1b313c;
 }
 .tw-camera-freshness small {
@@ -2040,6 +2039,8 @@
   }
 }
 .tw-camera-credits {
+  /* Surface the displayed frame's age and any failure before long credits. */
+  order: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2057,27 +2058,31 @@
   text-wrap: balance;
   align-items: center;
   gap: 5px;
-  color: #70b2be;
-  text-decoration: none;
-  font-size: 12px;
-  align-self: flex-start;
-  margin-bottom: 3px;
-}
-.tw-camera-provenance:hover {
+  color: #8fe3d7;
   text-decoration: underline;
+  text-decoration-color: #397774;
+  text-underline-offset: 3px;
+  font-size: inherit;
+  align-self: flex-start;
+}
+.tw-camera-provenance:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
 }
 .tw-camera-player .tw-camera-refresh {
+  min-height: 44px;
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 7px;
-  color: #8fb0bc;
-  font:
-    12px Inter,
-    sans-serif;
+  color: #c1dbe6;
+  font: 500 13px Inter, system-ui, sans-serif;
   cursor: pointer;
 }
 .tw-camera-player .tw-camera-refresh input {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  margin: 0;
   accent-color: #2ad4bd;
 }
 .tw-camera-player .tw-camera-controls button:disabled {
@@ -2232,6 +2237,12 @@
 .tw-camera-player .tw-camera-playback-heading { flex-wrap: wrap; gap: 6px }
 .tw-camera-player .tw-camera-playback-heading > span:last-child { font-size: 12px }
 .tw-camera-player .tw-camera-provenance { min-height: 44px; overflow-wrap: anywhere }
+.tw-camera-player:not(.compact) .tw-camera-freshness { font-size: 13px }
+.tw-camera-player .tw-camera-freshness a.tw-camera-provenance {
+  font-size: inherit;
+  color: #8fe3d7;
+}
+.tw-camera-player .tw-camera-freshness a > svg { flex: none }
 .tw-camera-player .tw-camera-controls button, .tw-camera-retry { min-height: 44px }
 .tw-camera-source > a { min-height: 44px; display: inline-flex; align-items: center }
 .tw-wall-layout-buttons button { min-height: 44px; line-height: 1.2; font-size: 13px }
