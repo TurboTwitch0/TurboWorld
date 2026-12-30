@@ -176,20 +176,20 @@ with sync_playwright() as p:
         expect(player).to_have_attribute("data-camera-id", "caltrans-3-1001")
         # Both Caltrans options failed. The unused camera is in another
         # state, so show its name and distance and wait for explicit input.
-        backup = preview.get_by_role("button", name=re.compile("Try Iowa DOT.*km away.*Missouri River"))
+        backup = preview.get_by_role("button", name=re.compile("Try Iowa DOT.*km away.*I-80 · Missouri River"))
         expect(backup).to_be_visible(timeout=35000)
         backup.scroll_into_view_if_needed()
         assert backup.bounding_box()["height"] >= 44
         assert preview.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
-        assert not any("/d4tv03lb/" in path for path in iowa), iowa
+        assert not any("/cbtv01lb/" in path for path in iowa), iowa
         assert saved() == before
         page.screenshot(path=out/"other-operator.png")
         backup.focus()
         page.keyboard.press("Enter")
-        expect(player).to_have_attribute("data-camera-id", "iowa-d4tv03")
-        expect(preview.get_by_role("article", name="US 30 · Missouri River")).to_be_focused()
+        expect(player).to_have_attribute("data-camera-id", "iowa-cbtv01")
+        expect(preview.get_by_role("article", name="I-80 · Missouri River")).to_be_focused()
         expect(player.get_by_role("status")).to_have_text("Snapshot", timeout=35000)
-        assert any("/d4tv03lb/" in path for path in iowa)
+        assert any("/cbtv01lb/" in path for path in iowa)
         next_page.click()
         expect(player).to_have_attribute("data-camera-id", "caltrans-3-209")
         next_page.click()
@@ -311,6 +311,11 @@ with sync_playwright() as p:
         expect(next_page).to_be_disabled()
         assert all(key and not key.startswith("caltrans-") for key in choices)
         assert len(set(choices)) == 16 and sum(key.startswith("iowa-") for key in choices) == 6
+        assert {key for key in choices if key.startswith("live-jeju-")} == {
+            "live-jeju-witseoreum", "live-jeju-wanggwalleung",
+            "live-jeju-eoseungsaengak", "live-jeju-road1100",
+        }, choices
+        assert "iowa-cbtv01" in choices and "iowa-d4tv03" not in choices
         assert not playlists, playlists
         by_button(preview, "Back to my wall").click()
         assert before == saved() and not errors, errors

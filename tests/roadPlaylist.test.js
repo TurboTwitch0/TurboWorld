@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
 import { roadPlaylistWindow, studioPlaylistWindow } from "../src/roadPlaylist.js";
-import { iowaCameras, iowaReserves, isIowaRoad } from "../src/iowaCameras.js";
+import { iowaCameras, iowaReserves, iowaSnapshots, isIowaRoad } from "../src/iowaCameras.js";
 import { publicCameras } from "../src/publicCameraDirectory.js";
 
 const url = "https://wzmedia.dot.ca.gov/D3/test.stream/playlist.m3u8";
@@ -30,7 +30,7 @@ function mock(t, responses, create = () => roadPlaylistWindow(url)) {
 
 test("Iowa road video and fallback must belong to the same published camera", () => {
   assert.equal(new Set(iowaCameras.map(camera => camera.id)).size, 6);
-  assert.deepEqual([...iowaReserves], ["iowa-d2tv02", "iowa-d4tv03", "iowa-ictv17"]);
+  assert.deepEqual([...iowaReserves], ["iowa-d2tv02", "iowa-cbtv01", "iowa-ictv17"]);
   assert.equal(iowaCameras.filter(camera => !iowaReserves.has(camera.id)).length, 3);
   for (const camera of iowaCameras) {
     assert.equal(isIowaRoad(camera), true);
@@ -44,6 +44,19 @@ test("Iowa road video and fallback must belong to the same published camera", ()
     assert.equal(roadPlaylistWindow(streamUrl + "?other"), undefined);
     assert.equal(roadPlaylistWindow(streamUrl.replace(code, "other")), undefined);
   }
+});
+
+test("a saved US 30 camera remains at Blair when a different bridge becomes a video reserve", () => {
+  const camera = iowaSnapshots.find(item => item.id === "iowa-d4tv03");
+  assert.equal(camera.title, "US 30 · Missouri River");
+  assert.deepEqual([camera.lat, camera.lon], [41.550951, -96.099711]);
+  assert.equal(camera.details.streamUrl, "https://atmsqf.iowadot.gov/SNAPSHOTS/PUBLIC/Metro/d4tv03hd.jpeg");
+  assert.equal(camera.details.mediaType, "snapshot");
+  assert.equal(camera.details.autoRefresh, true);
+  assert.ok(!camera.details.continuousLive && !camera.details.livePlaybackVerified);
+  assert.equal(isIowaRoad(camera), false);
+  assert.ok(!iowaReserves.has(camera.id));
+  assert.equal(iowaCameras.find(c => c.id === "iowa-cbtv01").title, "I-80 · Missouri River");
 });
 
 test("a native Iowa window requires the exact operator playlist and a rising sequence", async t => {

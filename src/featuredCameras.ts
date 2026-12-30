@@ -2,7 +2,7 @@ import type { Camera } from "./types";
 import { starterCameras } from "./catalog";
 import { verifiedOutdoorCameras } from "./verifiedOutdoorCameras";
 import { studioCamera } from "./studioCamera";
-import { iowaCameras } from "./iowaCameras.js";
+import { iowaCameras, iowaSnapshots } from "./iowaCameras.js";
 import { geonetCameras } from "./geonetCameras";
 import { hallasanCameras, polarCameras, hawaiiCameras, roadWeatherCameras } from "./observationCameras";
 import { providerCameras } from "./providerCameras";
@@ -385,6 +385,7 @@ export const featuredCameras: Camera[] = [
   operatorListing("live-ol-donyo-waterhole", "Kenya · Ol Donyo wildlife", -2.50, 37.75, "Kenya", "kenya"),
   ...hallasanCameras,
   ...iowaCameras,
+  ...iowaSnapshots,
   ...polarCameras,
   ...geonetCameras,
   ...hawaiiCameras,
