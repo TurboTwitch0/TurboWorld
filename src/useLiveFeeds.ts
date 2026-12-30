@@ -146,9 +146,9 @@ export function useLiveFeeds(
         return;
       }
       // An interrupted fetch has no result and never reaches finish(). Keep
-      // one timestamp per feed so rapid hide/show or network changes cannot
-      // resubmit the same poll many times before its first response.
-      lastStart.current.set(task.key, { address: addressFor(task, area), at: started });
+      // one monotonic timestamp per feed. The guard must expire even if
+      // the system clock stalls or moves back while the device reconnects.
+      lastStart.current.set(task.key, { address: addressFor(task, area), at: performance.now() });
       function finish(value: FeedResult) {
         // A scheduled Follow scan replaces a regular poll. Do not clear the
         // old region while it loads or move the map after the user leaves.
@@ -304,9 +304,9 @@ export function useLiveFeeds(
       const previous = schedule.current.get(task.key);
       const last = lastStart.current.get(task.key);
       const due = Math.max(previous?.address === address ? previous.due : 0,
-        last?.address === address ? last.at + 1_000 : 0,
         cooldowns.current.get(address) ?? 0);
-      if (Date.now() >= due) {
+      const paced = last?.address !== address || performance.now() - last.at >= 1_000;
+      if (paced && Date.now() >= due) {
         const target = task === FLIGHTS
           ? followScan(area, latest.current.flights, latest.current.followedId()) : undefined;
         const waiting = target && (cooldowns.current.get(addressFor(task, target.area)) ?? 0) > Date.now();

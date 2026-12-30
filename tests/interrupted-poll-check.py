@@ -14,6 +14,7 @@ out.mkdir(parents=True, exist_ok=True)
 errors = []
 fixture = """() => {
     const original = window.fetch.bind(window);
+    const wallTime = Date.now;
     const probe = window.interruptedFeed = { calls: [], hidden: false };
     Object.defineProperty(document, "hidden", { get: () => probe.hidden });
     Object.defineProperty(document, "visibilityState", {
@@ -28,23 +29,28 @@ fixture = """() => {
         if (url.origin !== location.origin || !url.pathname.startsWith("/api/"))
             return original(input, options);
         if (url.searchParams.get("kind") === "flights") {
-            const call = { at: Date.now(), hidden: document.hidden, query: url.search };
+            const call = { at: wallTime(), device: Date.now(), hidden: document.hidden, query: url.search };
             probe.calls.push(call);
             if (probe.calls.length === 1) {
                 return new Promise((_, reject) => {
                     options.signal.addEventListener("abort", () => {
-                        call.aborted = Date.now();
+                        call.aborted = wallTime();
                         reject(options.signal.reason);
                     }, { once: true });
                     queueMicrotask(() => {
+                        // Simulate a clock correction during a network change.
+                        // Pace the retry using elapsed time even if the civil
+                        // clock has fallen behind the previous request.
+                        Date.now = () => wallTime() - 60000;
                         for (let i = 0; i < 4; i++) {
                             visibility(true);
                             visibility(false);
                         }
-                        probe.resumed = Date.now();
+                        probe.resumed = wallTime();
                     });
                 });
             }
+            Date.now = wallTime;
         }
         return Response.json({ items: [], status: "unavailable",
             source: "Controlled cancellation test", updatedAt: new Date().toISOString() });
@@ -64,6 +70,7 @@ with sync_playwright() as pw:
         assert len(calls) == 2, calls
         assert calls[0]["at"] <= calls[0]["aborted"] <= probe["resumed"], probe
         assert calls[1]["at"] - calls[0]["at"] >= 1000, calls
+        assert calls[1]["device"] < calls[0]["device"], calls
         assert calls[0]["query"] == calls[1]["query"] and not any(c["hidden"] for c in calls)
         assert not errors, errors
         print("PASS", engine, "one cancelled flight poll and one paced retry after rapid visibility changes")
