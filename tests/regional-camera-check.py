@@ -88,11 +88,35 @@ def volcano(browser):
         expect(player).to_contain_text("Observation time appears on the image")
         picker = page.get_by_label("View at this location")
         expect(picker.locator("option")).to_have_count(2)
+        for width, height in [(568, 320), (844, 390)]:
+            page.set_viewport_size({"width": width, "height": height})
+            page.wait_for_function("size => innerWidth === size[0] && innerHeight === size[1]", arg=[width, height])
+            expect(player.locator(".tw-camera-picture img")).to_be_in_viewport(ratio=0.99)
+            check = player.evaluate("""el => {
+                const box = sel => document.querySelector(sel).getBoundingClientRect();
+                const panel = box(".cinema-camera-player"), footer = box(".cinema-footer");
+                const picture = box(".cinema-camera-player .tw-camera-picture");
+                const controls = [...document.querySelectorAll(
+                    ".cinema-header button,.cinema-quality,.cinema-nav button,.cinema-camera-player > header button," +
+                    ".cinema-camera-navigation button,.cinema-camera-player .camera-site-picker select")];
+                return {inside: picture.top >= panel.top && picture.bottom <= panel.bottom &&
+                        panel.bottom <= footer.top && panel.left > innerWidth / 2,
+                    bad: controls.filter(button => {
+                        const r = button.getBoundingClientRect();
+                        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                        return r.width < 43.9 || r.height < 43.9 || !button.contains(hit) ||
+                            r.x < -1 || r.right > innerWidth + 1 || r.bottom > footer.top + 1;
+                    }).map(button => button.getAttribute("aria-label") || button.innerText)};
+            }""")
+            assert check["inside"] and not check["bad"], (width, check)
+            capture(page, f"volcano-landscape-{width}")
         picker.select_option("geonet-ngauruhoe")
         image(page, "geonet-ngauruhoe")
         expect(picker).to_have_value("geonet-ngauruhoe")
         assert media == [("GET", "/volcano/cameras/latest/" + key + ".jpg")
                          for key in ("ruapehunorth", "ngauruhoe")], media
+        page.set_viewport_size({"width": 390, "height": 844})
+        expect(page.locator(".cinema-camera-player img")).to_be_in_viewport(ratio=0.99)
         capture(page, "volcano")
         print("PASS GeoNet mount, switchable volcano views, source and ten-minute refresh")
     finally:

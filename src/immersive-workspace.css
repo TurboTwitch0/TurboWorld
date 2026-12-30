@@ -909,7 +909,7 @@
   z-index: 4;
   top: 108px;
   right: 26px;
-  width: min(440px, calc(100vw - 470px));
+  width: min(440px, calc(50vw - 52px), calc(100vw - 470px));
   max-height: calc(100dvh - 180px);
   overflow-y: auto;
   overscroll-behavior: contain;

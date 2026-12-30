@@ -253,3 +253,92 @@
     visibility: hidden;
   }
 }
+
+/* Landscape phones keep the camera on the right and the map tools on
+   the left. Leave a separate strip for the renderer's attribution. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 540px) {
+  .cinema-workspace[data-viewing-camera] {
+    --player-width: min(350px, calc((100vw - var(--cinema-edge-left) - var(--cinema-edge-right)) * 0.47));
+    --player-end: calc(var(--player-width) + var(--cinema-edge-right) + 8px);
+    --player-height: calc(100dvh - var(--cinema-safe-top) - var(--cinema-safe-bottom) - var(--cinema-credit-height) - 12px);
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-header {
+    container: player-header / inline-size;
+    right: var(--player-end);
+    gap: 6px;
+    padding-right: 0;
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-header :is(.cinema-brand strong, .cinema-header-state, .cinema-exit-full) {
+    display: none;
+  }
+  @container player-header (min-width: 422px) {
+    .cinema-workspace[data-viewing-camera] .cinema-header .cinema-brand strong {
+      display: block;
+    }
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-exit-compact {
+    display: inline;
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-header .cinema-exit {
+    margin-left: 0;
+    padding-inline: 9px;
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-header .cinema-quality {
+    margin-left: auto;
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-brand {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-nav {
+    right: var(--player-end);
+    container: player-tools / inline-size;
+    flex-wrap: wrap;
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-nav button {
+    flex: 1 1 54px;
+    flex-direction: column;
+    gap: 2px;
+    padding-inline: 0;
+    font-size: 12px;
+    letter-spacing: -0.2px;
+  }
+  @container player-tools (max-width: 407px) {
+    .cinema-workspace[data-viewing-camera] .cinema-nav button {
+      flex-basis: 22%;
+    }
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-camera-player {
+    top: calc(6px + var(--cinema-safe-top));
+    width: var(--player-width);
+    max-height: var(--player-height);
+    padding: 6px 8px;
+    scroll-padding-block: 6px;
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-camera-player > header {
+    margin-bottom: 4px;
+    gap: 6px;
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-camera-player > header strong {
+    font-size: 14px;
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-camera-player > :is(.cinema-camera-navigation, .camera-site-picker) {
+    position: fixed;
+    left: var(--cinema-edge-left);
+    bottom: calc(6px + var(--cinema-safe-bottom) + var(--cinema-credit-height));
+    width: min(288px, calc(100vw - var(--player-end) - var(--cinema-edge-left)));
+    border-radius: 6px;
+    border: 1px solid var(--cinema-border);
+    background: #071923f5;
+    margin: 0;
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-camera-player .tw-camera-playback-heading {
+    padding: 4px 8px;
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-camera-player .tw-camera-picture:not(.tw-camera-picture-unavailable) {
+    height: clamp(72px, calc(var(--player-height) - 90px), 190px);
+  }
+  .cinema-workspace[data-viewing-camera] .cinema-camera-player .tw-camera-picture:not(.tw-camera-picture-unavailable):has(> video) {
+    height: clamp(92px, calc(var(--player-height) - 142px), 190px);
+  }
+}

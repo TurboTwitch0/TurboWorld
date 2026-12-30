@@ -119,6 +119,7 @@ const worldView = {
 };
 const regionalHeight = 1050000;
 const compactFlightWidth = 900;
+const compactCamera = "(max-width: 1080px), (max-height: 500px)";
 
 function savedShots(): DirectorScene[] {
   try {
@@ -509,8 +510,14 @@ export default function ImmersiveWorkspace({
     }
   }, [entryItem, ready]);
   useEffect(() => {
-    if (isCameraOpen) cameraClose.current?.focus({ preventScroll: true });
-  }, [isCameraOpen]);
+    if (!isCameraOpen) return;
+    const compact = window.matchMedia(compactCamera);
+    if (!panelOpen || !compact.matches) cameraClose.current?.focus({ preventScroll: true });
+    if (!panelOpen) return;
+    const collapse = () => { if (compact.matches) setPanelOpen(false); };
+    compact.addEventListener("change", collapse);
+    return () => compact.removeEventListener("change", collapse);
+  }, [isCameraOpen, panelOpen]);
   useEffect(() => {
     if (isShareOpen) shareClose.current?.focus({ preventScroll: true });
   }, [isShareOpen]);
@@ -541,7 +548,7 @@ export default function ImmersiveWorkspace({
       } else if (trafficOpen) {
         setTrafficOpen(false);
         trafficButton.current?.focus({ preventScroll: true });
-      } else if (panelOpen && window.innerWidth <= 700) {
+      } else if (panelOpen && (window.innerWidth <= 700 || (camera && window.matchMedia(compactCamera).matches))) {
         setPanelOpen(false);
         toolButtons.current[panel]?.focus({ preventScroll: true });
       } else if (selectedQuake) {
@@ -854,7 +861,7 @@ export default function ImmersiveWorkspace({
     setSelectedId(undefined);
     setMode("orbit");
     setPlaying(false);
-    if (window.innerWidth <= compactFlightWidth) setPanelOpen(false);
+    if (window.matchMedia(compactCamera).matches) setPanelOpen(false);
     if (camera?.details?.site && camera.details.site === item.details?.site) return;
     globe.current?.flyTo({
       lon: item.lon,
@@ -967,7 +974,7 @@ export default function ImmersiveWorkspace({
     { id: "sources", label: "Sources", icon: Server },
   ];
   return (
-    <main className="cinema-workspace">
+    <main className="cinema-workspace" data-viewing-camera={isCameraOpen && !panelOpen || undefined}>
       <GlobeLoader
         ref={globe}
         creditContainer={globeCredits}

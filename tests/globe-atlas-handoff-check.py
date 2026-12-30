@@ -78,7 +78,44 @@ with sync_playwright() as p:
                    and not b["clipped"] for b in boxes), boxes
         report["checks"].append("Recording and live controls fit one row at phone width with 44 px targets")
         report["checks"].append("Live camera remains selected and plays after the same round trip")
+        page.wait_for_function("""() => {
+            const view = JSON.parse(document.querySelector(".immersive-globe").dataset.view || "null");
+            return view && Math.abs(view.lon + 72.2885) < 0.002 && Math.abs(view.lat - 40.9975) < 0.002
+                && view.pitch < -89 && Math.abs(view.height - 8000) < 12;
+        }""",timeout=50000)
+        wait_for_globe(page)
         page.screenshot(path=str(out/"camera-phone.png"),scale="css")
+        before=card.locator("video").element_handle()
+        for width,height in [(844,390),(568,320)]:
+            previous=int(globe.get_attribute("data-render-count"))
+            page.set_viewport_size({"width":width,"height":height})
+            page.wait_for_function("size => innerWidth === size[0] && innerHeight === size[1]", arg=[width,height])
+            expect(actions).to_be_in_viewport(ratio=0.99)
+            assert before.evaluate("v => v === document.querySelector('.cinema-camera-player video')")
+            visible=card.evaluate("""panel => {
+                const player=panel.getBoundingClientRect();
+                const credits=document.querySelector(".cinema-footer").getBoundingClientRect();
+                const picture=panel.querySelector("video").getBoundingClientRect();
+                const buttons=[...panel.querySelectorAll(".tw-camera-record-actions button")];
+                return player.bottom <= credits.top && picture.top >= player.top &&
+                    picture.bottom <= player.bottom && picture.height >= 90 &&
+                    buttons.every(button => {
+                        const b=button.getBoundingClientRect();
+                        return b.width >= 44 && b.height >= 44 && b.bottom <= player.bottom + 1 &&
+                            button.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
+                    });
+            }""")
+            assert visible, (width, height)
+            # WebGL clears the buffer during a resize. Capture a new rendered
+            # frame at landscape aspect, not the transient blank canvas.
+            page.wait_for_function("""previous => {
+                const data=document.querySelector(".immersive-globe").dataset;
+                return Number(data.renderCount)>previous && Number(data.bufferWidth)>Number(data.bufferHeight);
+            }""",arg=previous)
+            wait_for_globe(page)
+            page.screenshot(path=str(out/f"camera-{width}.png"),scale="css")
+        assert_video_advances(card.locator("video"),timeout=45000)
+        report["checks"].append("WLNG location, full picture, actions and credits survive two landscape resizes")
         assert not report["errors"],report["errors"]
         report["passed"]=True
     except Exception:
