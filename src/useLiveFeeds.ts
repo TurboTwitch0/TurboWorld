@@ -95,6 +95,7 @@ export function useLiveFeeds(
   );
   const cooldowns = useRef(new Map<string, number>());
   const schedule = useRef(new Map<string, {address: string; failures: number; due: number}>());
+  const lastStart = useRef(new Map<string, {address: string; at: number}>());
   const pending = useRef<Record<string, FeedResult>>({});
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
@@ -139,6 +140,10 @@ export function useLiveFeeds(
         }
         return;
       }
+      // An interrupted fetch has no result and never reaches finish(). Keep
+      // one timestamp per feed so rapid hide/show or network changes cannot
+      // resubmit the same poll many times before its first response.
+      lastStart.current.set(task.key, { address: addressFor(task, area), at: started });
       function finish(value: FeedResult) {
         // A scheduled Follow scan replaces a regular poll. Do not clear the
         // old region while it loads or move the map after the user leaves.
@@ -292,7 +297,9 @@ export function useLiveFeeds(
       const area = latest.current.center;
       const address = addressFor(task, area);
       const previous = schedule.current.get(task.key);
+      const last = lastStart.current.get(task.key);
       const due = Math.max(previous?.address === address ? previous.due : 0,
+        last?.address === address ? last.at + 1_000 : 0,
         cooldowns.current.get(address) ?? 0);
       if (Date.now() >= due) {
         const target = task === FLIGHTS

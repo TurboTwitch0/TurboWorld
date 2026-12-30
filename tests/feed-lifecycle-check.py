@@ -124,7 +124,9 @@ with sync_playwright() as pw:
     browser = launch(pw, engine)
     try:
         # ---------- A. Slow prior region answers after a newer selection ----------
-        page = open_page(browser, {"slowNY": True})
+        # A second scheduled poll may occur while the software map paints.
+        # Keep London on its first report until the slow New York reply.
+        page = open_page(browser, {"slowNY": True, "pinLondon": True})
         enter_flights(page)
         wait_sample(page, lambda s: len(s["log"]) >= 1 and s["log"][0]["lat"] == 40.7, 10000, "held New York request")
         held = sample(page)
@@ -141,6 +143,8 @@ with sync_playwright() as pw:
         late = sample(page)
         assert late["log"][0]["releasedAt"] is not None and late["log"][0]["releasedAt"] > london_request["at"], late["log"]
         assert 1 in late["aborted"], late["aborted"]
+        assert late["log"][0]["snapshotAt"] > london_served
+        assert late["log"][1]["snapshotAt"] == london_served
         assert late["tracked"] == 2 and late["rows"] == ["CTL201", "CTL202"], late
         assert late["region"] == "london" and "London" in late["panel"], late["panel"]
         assert late["motion"]["id"] == "b201" and abs(late["motion"]["lat"] - 51.54) < 0.2, late["motion"]
@@ -154,7 +158,10 @@ with sync_playwright() as pw:
 
         # ---------- B. Failed refresh retains same-region last known data ----------
         page = open_page(browser)
-        enter_london(page)
+        # Selecting the row can span another legitimate eight-second poll.
+        # Hold the publisher timestamp until the controlled outage ends so
+        # the map, card and failed refresh refer to one specific report.
+        enter_london(page, pin=True)
         live = estimated_at_london(page)
         served = live["log"][-1]["snapshotAt"]
         assert live["motion"]["sourceTime"] == served - 1000, (live["motion"]["sourceTime"], served)
@@ -183,7 +190,7 @@ with sync_playwright() as pw:
         assert attempted["snapshotAt"] is None and attempted["id"] > live["log"][-1]["id"], failed["log"]
         report["cases"]["failedRefresh"] = {"live": live, "failed": failed, "originalCardTime": original_card_time}
         page.screenshot(path=out / "failed-refresh.png", scale="css")
-        page.evaluate("() => { window.feedCtl.outage = false; }")
+        page.evaluate("() => { window.feedCtl.pinLondon = false; window.feedCtl.outage = false; }")
         by_button(page, "Refresh flight source").click()
         restored = wait_sample(page, lambda s: "live ads-b" in s["panel"].lower() and s["motion"] and
                                s["motion"]["mode"] == "estimated" and s["motion"]["sourceTime"] != served - 1000 and

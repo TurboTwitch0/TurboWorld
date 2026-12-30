@@ -78,9 +78,10 @@ PAGE_SCRIPT = """(payload) => {
     }));
     return { at, items };
   }
-  function response(region, center, snapshotAt, fresh) {
+  function response(entry, region, center, snapshotAt, fresh) {
     const snap = make(region, snapshotAt, fresh);
-    ctl.log[ctl.log.length - 1].snapshotAt = snap.at;
+    // A deliberately late reply belongs to the request that started it.
+    entry.snapshotAt = snap.at;
     return Response.json({
       items: snap.items, source: data.source, sourceUrl: data.sourceUrl,
       updatedAt: new Date().toISOString(), status: 'live', center,
@@ -109,7 +110,7 @@ PAGE_SCRIPT = """(payload) => {
       signal?.addEventListener('abort', () => ctl.aborted.push(entry.id));
       await ctl.nyPromise;
       entry.releasedAt = Date.now();
-      return response('ny', { lat, lon }, null, true);
+      return response(entry, 'ny', { lat, lon }, null, true);
     }
     if (ctl.outage) {
       return Response.json({ status: 'unavailable', items: [], source: data.source,
@@ -121,14 +122,14 @@ PAGE_SCRIPT = """(payload) => {
       const snapshotAt = ctl.pinLondon && prior ? prior : null;
       const snap = make('london', snapshotAt, true);
       ctl.snapshots.london = snap.at;
-      return response('london', { lat, lon }, snap.at, true);
+      return response(entry, 'london', { lat, lon }, snap.at, true);
     }
     if (ctl.groundMode) {
       const snap = make('stationary', null, true);
-      return response('stationary', { lat, lon }, snap.at, true);
+      return response(entry, 'stationary', { lat, lon }, snap.at, true);
     }
     const snap = make('ny', null, true);
-    return response('ny', { lat, lon }, snap.at, true);
+    return response(entry, 'ny', { lat, lon }, snap.at, true);
   };
 }"""
 

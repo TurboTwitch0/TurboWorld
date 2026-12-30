@@ -43,6 +43,7 @@ GROUPS = {
                 tracking-visual-check director-edit-record-check""",
     "recovery": """graphics-recovery-check startup-recovery-check visibility-polling-check flight-cadence-check
                  feed-lifecycle-check feed-lifecycle-3d-check offline-recovery-check offline-recovery-check:webkit
+                 interrupted-poll-check interrupted-poll-check:webkit
                  report-resume-check report-resume-check:webkit
                  screen-awake-check screen-awake-check:webkit""",
     "mobile": """mobile-workflows-check mobile-workflows-check:webkit responsive-layout-check
