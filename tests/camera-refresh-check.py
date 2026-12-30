@@ -529,6 +529,35 @@ def force_mse(page):
     }""")
 
 
+def pause_before_live(page):
+    """A pause on the first playable frame precedes confirmation of live motion."""
+    force_mse(page)
+    page.evaluate("""() => {
+      window.firstPause = null;
+      document.addEventListener('playing',e=>{
+        if (window.firstPause !== null || e.target.tagName!=='VIDEO') return;
+        window.firstPause = e.target.currentTime;
+        e.target.pause();
+      },true);
+    }""")
+    connect(page,"live-wlng-studio")
+    video=page.locator("video")
+    page.wait_for_function("typeof firstPause==='number' && document.querySelector('video')?.paused",timeout=55000)
+    status=page.locator(".tw-camera-playback-status")
+    expect(status).to_have_text("Paused")
+    page.evaluate("twVisibility(true)")
+    page.wait_for_timeout(9500)
+    page.evaluate("twVisibility(false)")
+    page.wait_for_timeout(12000)
+    assert video.evaluate("v=>v.paused")
+    expect(status).to_have_text("Paused")
+    assert not page.locator(".tw-camera-playback-status.live").count()
+    video.evaluate("v=>v.play()")
+    assert_video_advances(video,timeout=40000)
+    expect(status).to_have_text("Live HLS", timeout=25000)
+    note("First frame pause survives hiding and the stall deadline. Live status requires new frames after Play")
+
+
 def background(page):
     force_mse(page)
     connect(page,"live-wlng-studio")
@@ -774,6 +803,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
+        steps += " earlyPause"
         steps += " singapore parkTile notice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
@@ -792,7 +822,7 @@ with sync_playwright() as p:
             page.route(harness,lambda r:r.fulfill(content_type="text/html",body='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#07151f;color:white}</style><main></main>'))
             page.goto(harness)
             try:
-                {"singapore":singapore,"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
+                {"earlyPause":pause_before_live,"singapore":singapore,"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
                  "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,"olderFile":older_file,"heldFile":held_file,"reopenSnapshot":reopened_snapshot,
                  "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,"snapshotClock":snapshot_deadline,
                  "background":background,"reconnect":reconnect}[step](page)

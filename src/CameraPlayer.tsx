@@ -773,6 +773,9 @@ function DirectCameraPlayer({
     let mediaRecoveryUsed = false;
     let finished = false;
     let hasPlayed = false;
+    // The first playable frame lets the viewer press Pause. It does not
+    // prove that the pictures are advancing, which is tracked separately.
+    let startedPlaying = false;
     let firstSegment: number | undefined;
     let adjustedStart = false;
     let stableSince = 0;
@@ -978,12 +981,15 @@ function DirectCameraPlayer({
       setLoadedAt(new Date().toISOString());
       updateMediaTime();
     }
+    function onPlaying() {
+      startedPlaying = true;
+    }
     function onPause() {
       stableSince = 0;
-      if (suspended) return;
+      if (suspended || !player.paused) return;
       if (!inView && !document.hidden && (!player.ended || liveManifest === true)) pausedOffscreen = true;
-      if (!finished && hasPlayed && !pausedOffscreen && !player.ended && !player.error) userPaused = true;
-      if (!finished && hasPlayed) {
+      if (!finished && (startedPlaying || hasPlayed)) {
+        if (!pausedOffscreen && !player.ended && !player.error) userPaused = true;
         setPlaybackStatus("paused");
         setPlaybackMessage("");
         // An intentional pause otherwise keeps refreshing a live playlist
@@ -1034,6 +1040,7 @@ function DirectCameraPlayer({
     player.addEventListener("resize", onVideoResize);
     player.addEventListener("timeupdate", showPlaying);
     player.addEventListener("seeking", onSeeking);
+    player.addEventListener("playing", onPlaying);
     player.addEventListener("pause", onPause);
     player.addEventListener("play", onPlay);
     player.addEventListener("waiting", onWaiting);
@@ -1136,7 +1143,7 @@ function DirectCameraPlayer({
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (finished) return;
           if (data.type === Hls.ErrorTypes.NETWORK_ERROR &&
-              recovery.interrupt(data, !autoplayBlocked && !recorderRef.current &&
+              recovery.interrupt(data, !userPaused && !autoplayBlocked && !recorderRef.current &&
                 (!hasPlayed || !player.paused || pausedOffscreen || (suspended && resumePlayback)))) {
             finished = true;
             if (recorderRef.current?.state === "recording") stopRecording();
@@ -1225,7 +1232,8 @@ function DirectCameraPlayer({
     function suspend() {
       if (suspended || finished || recorderRef.current?.state === "recording") return;
       // A browser pause and an intentional pause have different resume rules.
-      resumePlayback = !player.paused || ((pausedOffscreen || !hasPlayed) && !autoplayBlocked);
+      resumePlayback = !player.paused ||
+        ((pausedOffscreen || !(startedPlaying || hasPlayed)) && !autoplayBlocked && !userPaused);
       pausedOffscreen = false;
       suspended = true;
       if (!player.paused) player.pause();
@@ -1316,7 +1324,7 @@ function DirectCameraPlayer({
           visibilityChanged();
           if (inView && !resting && !suspended) {
             lastProgressAt = performance.now();
-            if (!document.hidden && !autoplayBlocked && (pausedOffscreen || !hasPlayed)) {
+            if (!document.hidden && !userPaused && !autoplayBlocked && (pausedOffscreen || !hasPlayed)) {
               pausedOffscreen = false;
               resumeVisible();
             }
@@ -1331,7 +1339,7 @@ function DirectCameraPlayer({
           const now = performance.now();
           if (
             document.hidden ||
-            (player.paused && (hasPlayed || autoplayBlocked))
+            (player.paused && (hasPlayed || userPaused || autoplayBlocked))
           ) {
             lastProgressAt = now;
             return;
@@ -1377,6 +1385,7 @@ function DirectCameraPlayer({
       player.removeEventListener("resize", onVideoResize);
       player.removeEventListener("timeupdate", showPlaying);
       player.removeEventListener("seeking", onSeeking);
+      player.removeEventListener("playing", onPlaying);
       player.removeEventListener("pause", onPause);
       player.removeEventListener("play", onPlay);
       player.removeEventListener("waiting", onWaiting);
