@@ -225,7 +225,9 @@ export default function YouTubePlayer({
     if (!enabled) return;
     let ready = false;
     let stopped = false;
-    let lastProgressAt = Date.now();
+    // Compare elapsed time to the provider's media clock. The device's
+    // wall clock can jump on mobile reconnects while the stream plays.
+    let lastProgressAt = performance.now();
     let lastPlayerTime: number | null = null;
     let inView = false;
     let playPending = true;
@@ -238,7 +240,7 @@ export default function YouTubePlayer({
       if (!playPending || !ready || !inView || document.hidden || !isOnline() ||
           providerError.current || stalled.current) return;
       playPending = false;
-      lastProgressAt = Date.now();
+      lastProgressAt = performance.now();
       setMessage("Starting the embedded YouTube stream…");
       command("mute");
       command("playVideo");
@@ -250,7 +252,7 @@ export default function YouTubePlayer({
     }, { threshold: [0, 0.5, 0.51, 1] });
     visibility.observe(iframe.current!);
     requestPlay.current = () => {
-      lastProgressAt = Date.now();
+      lastProgressAt = performance.now();
       lastPlayerTime = null;
       providerError.current = false;
       stalled.current = false;
@@ -350,7 +352,7 @@ export default function YouTubePlayer({
         startIfVisible();
       } else if (data.event === "onStateChange") {
         if (info.current.playerState === 2 && data.info === 1)
-          lastProgressAt = Date.now();
+          lastProgressAt = performance.now();
         playback(Number(data.info));
       } else if (
         ["infoDelivery", "initialDelivery"].includes(String(data.event))
@@ -367,7 +369,7 @@ export default function YouTubePlayer({
         }
         if (identity) videoIdentity = identity;
         if (info.current.playerState === 2 && next.playerState === 1)
-          lastProgressAt = Date.now();
+          lastProgressAt = performance.now();
         info.current = { ...info.current, ...next };
         let advanced = false;
         let jumped = false;
@@ -384,14 +386,14 @@ export default function YouTubePlayer({
           // evidence of playback. Allow 2x speed and delayed messages,
           // then require a new pair of comparable clock readings.
           const delta = lastPlayerTime === null ? 0 : next.currentTime - lastPlayerTime;
-          const elapsed = Math.max(0, Date.now() - lastProgressAt) / 1000;
+          const elapsed = Math.max(0, performance.now() - lastProgressAt) / 1000;
           jumped = delta < 0 || delta > Math.min(10, 2 + elapsed * 2);
           if (jumped) {
             advancedWhilePlaying.current = false;
             setLiveConfirmed(false);
           }
           advanced = info.current.playerState === 1 && !jumped && delta > 0;
-          if (lastPlayerTime === null || advanced) lastProgressAt = Date.now();
+          if (lastPlayerTime === null || advanced) lastProgressAt = performance.now();
           if (advanced) {
             providerError.current = false;
             stalled.current = false;
@@ -449,7 +451,7 @@ export default function YouTubePlayer({
           command("pauseVideo");
         }
       } else {
-        lastProgressAt = Date.now();
+        lastProgressAt = performance.now();
         startIfVisible();
       }
     }
@@ -466,7 +468,7 @@ export default function YouTubePlayer({
         !(ready && playPending && !inView) &&
         info.current.playerState !== 2 &&
         info.current.playerState !== 0 && !stalled.current &&
-        Date.now() - lastProgressAt > 20000
+        performance.now() - lastProgressAt > 20000
       ) {
         stalled.current = true;
         const wasPlaying = advancedWhilePlaying.current;
