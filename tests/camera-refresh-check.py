@@ -8,6 +8,7 @@ import io
 import json
 import os
 import time
+from email.utils import formatdate
 from urllib.parse import urlsplit
 from PIL import Image
 from playwright.sync_api import sync_playwright, expect
@@ -150,6 +151,50 @@ def notice(page):
     expect(player).not_to_contain_text("LAST IMAGE")
     assert seen==["GET"]*5 and original in page.evaluate("twReleased")
     note("A No Service notice and a single pixel never replace the last road image. A later JPEG restores playback")
+
+
+def older_file(page):
+    """A successful proxy response can still hold an earlier version of a JPEG."""
+    issued=time.time()
+    dates=[issued-120,issued-900,issued-60,issued+86400,issued-30]
+    requests=[]
+
+    def transfer(route):
+        stamp=formatdate(dates[len(requests)],usegmt=True)
+        requests.append(stamp)
+        data=io.BytesIO()
+        Image.new("RGB",(320,240),(40*len(requests),100,135)).save(data,format="JPEG")
+        route.fulfill(content_type="image/jpeg",body=data.getvalue(),headers={
+            "Access-Control-Allow-Origin":"*", "Last-Modified":stamp, "Cache-Control":"no-store"})
+
+    page.route("https://weathercam.digitraffic.fi/**",transfer)
+    connect(page,"fintraffic-C1453301")
+    original=first_picture(page)
+    player=page.locator(".tw-camera-player")
+    picture=player.locator(".tw-camera-picture img")
+    details=player.locator(".tw-camera-freshness")
+    stamp=details.get_by_text("Snapshot file updated",exact=False).inner_text()
+    refresh=player.get_by_role("checkbox",name="Refresh every",exact=False)
+    refresh.uncheck()
+    refresh.check()
+    expect(player).to_contain_text("The operator returned an older file.")
+    expect(player.locator(".tw-camera-playback-heading")).to_contain_text("LAST IMAGE")
+    expect(picture).to_have_attribute("src",original)
+    assert details.get_by_text("Snapshot file updated",exact=False).inner_text()==stamp
+    refresh.uncheck()
+    refresh.check()
+    expect(picture).not_to_have_attribute("src",original)
+    expect(player).not_to_contain_text("LAST IMAGE")
+    assert len(requests)==3 and original in page.evaluate("twReleased")
+    for has_date in (False,True):
+        previous=picture.get_attribute("src")
+        refresh.uncheck()
+        refresh.check()
+        expect(picture).not_to_have_attribute("src",previous)
+        expect(player).not_to_contain_text("LAST IMAGE")
+        assert ("Snapshot file updated" in details.inner_text())==has_date, details.inner_text()
+    assert len(requests)==5
+    note("Older JPEGs cannot replace a recent photo, and future file dates cannot block later updates")
 
 
 def first_frame(page):
@@ -525,7 +570,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " notice cooldowns limited pausedLimit"
+        steps += " notice olderFile cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
             page.on("request",lambda r:results["mediaRequests"].append(urlsplit(r.url).hostname) if not r.url.startswith(BASE) else None)
@@ -544,7 +589,7 @@ with sync_playwright() as p:
             page.goto(harness)
             try:
                 {"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
-                 "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,
+                 "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,"olderFile":older_file,
                  "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,
                  "background":background,"reconnect":reconnect}[step](page)
                 final=first_picture(page) if step=="snapshot" else None

@@ -525,6 +525,18 @@ function DirectCameraPlayer({
               unavailable(response.status >= 500 || response.status === 408);
               return;
             }
+            // A CDN may answer 200 with a previous version of the photo.
+            // Compare only dates read on the same camera's actual GET. A
+            // future or unreadable date must not lock out later good frames.
+            const file = station ? null : response.headers.get("last-modified");
+            const at = file ? Date.parse(file) : NaN;
+            if (Number.isFinite(at) && at <= Date.now() + 120_000) {
+              if (snapshot.base === mediaBase && providerMediaTime && at < Date.parse(providerMediaTime)) {
+                void response.body?.cancel().catch(() => {});
+                return unavailable(false, "The operator returned an older file.");
+              }
+              modified = file;
+            }
             const blob = await response.blob();
             if (controller.signal.aborted) return;
             if (camera.details?.network === "hktd") {
@@ -538,7 +550,6 @@ function DirectCameraPlayer({
                   size.getUint16(6, true) === 320 && size.getUint16(8, true) === 240)
                 return unavailable(false, "The Transport Department reports No Service for this camera.");
             }
-            modified = station ? null : response.headers.get("last-modified");
             temporaryUrl = URL.createObjectURL(blob);
             next.src = temporaryUrl;
           })
