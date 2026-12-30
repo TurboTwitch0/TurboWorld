@@ -65,6 +65,41 @@ test("software draws keep at most one fence and resume at the target cadence", (
   assert.equal(gl.deleted, 2);
 });
 
+test("a slow presentation makes room for browser work even when its fence already signaled", () => {
+  const { viewer, gl, tick, pacer } = harness();
+  gl.status = 3;
+  pacer.submitted();
+  tick(155);
+  assert.equal(viewer.useDefaultRenderLoop, false);
+  tick(16);
+  assert.equal(viewer.useDefaultRenderLoop, true);
+  pacer.submitted();
+  tick(16);
+  assert.equal(viewer.useDefaultRenderLoop, false);
+  tick(54);
+  assert.equal(viewer.useDefaultRenderLoop, true);
+  tick(1200);
+  pacer.submitted();
+  tick(16);
+  assert.equal(viewer.useDefaultRenderLoop, true);
+  assert.equal(gl.deleted, 3);
+});
+
+test("a new interaction interrupts the software presentation delay", () => {
+  const { viewer, gl, tick, pacer } = harness();
+  gl.status = 3;
+  pacer.submitted();
+  tick(200);
+  assert.equal(viewer.useDefaultRenderLoop, false);
+  pacer.interact();
+  tick(16);
+  assert.equal(viewer.useDefaultRenderLoop, true);
+  pacer.submitted();
+  tick(16);
+  assert.equal(viewer.useDefaultRenderLoop, true);
+  assert.equal(gl.deleted, 2);
+});
+
 test("software frame checks cannot wake a hidden, destroyed or stopped globe", () => {
   for (const reason of ["hidden", "destroyed", "stopped", "lost"]) {
     const { viewer, gl, host, tick, pacer } = harness();
