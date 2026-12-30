@@ -22,7 +22,7 @@ export function roadPlaylistWindow(url, camera) {
     return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(stream\.m3u8)\r?$/m);
   if (network === "vegvesen")
     return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(hls_\d+_stream_\d+_orig\.m3u8)\r?$/m);
-  if (network !== "sdot" && !master.test(url)) return;
+  if (network !== "sdot" && network !== "mdsha" && !master.test(url)) return;
   return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(chunklist_[\w-]+\.m3u8)\r?$/m);
 }
 

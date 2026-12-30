@@ -3,11 +3,13 @@
 import bc from "./camera-data/drivebc.json" with { type: "json" };
 import hk from "./camera-data/hong-kong.json" with { type: "json" };
 import seattle from "./camera-data/seattle.json" with { type: "json" };
+import maryland from "./camera-data/maryland.json" with { type: "json" };
 import qld from "./camera-data/queensland.json" with { type: "json" };
 import finland from "./camera-data/finland.json" with { type: "json" };
 import iceland from "./camera-data/iceland.json" with { type: "json" };
 import norway from "./camera-data/norway.json" with { type: "json" };
 import iowa from "./camera-data/iowa.json" with { type: "json" };
+import { keelung, stationMedia } from "../lib/keelungStations.js";
 import { registerPublishedStream } from "./publishedStreams.js";
 import { nationalParks } from "./nationalParkCameras.js";
 
@@ -27,6 +29,11 @@ const decodedIowa = new Map([
 const decodedNorway = new Set([
   "1029002_1", "0329007_1", "3001093_1", "1829016_2", "3000078_2", "3000806_1",
 ]);
+const decodedMaryland = new Map([
+  ["d6015dff0075004f0060d336c4235c0a", 3], ["000109f6004b00a6004af03676235daa", 5],
+  ["00012848007300bc004c823633235daa", 5], ["15026b78004600330063d336c4235c0a", 3],
+  ["c1000a2d004700e700498436cf235d0a", 5], ["30001ac501a600d60057fa36c4235c0a", 3],
+]);
 
 function videoDetails(verified, liveVerifiedAt) {
   return {
@@ -39,6 +46,11 @@ function videoDetails(verified, liveVerifiedAt) {
 }
 
 const networks = {
+  klcg: {
+    source: "Keelung City Government · Department of Transportation", region: "taiwan",
+    country: "Taiwan", continent: "Asia", retrieved: keelung.retrieved,
+    page: "https://data.gov.tw/en/datasets/59458",
+  },
   nps: {
     source: "National Park Service", region: "us-parks",
     country: "United States", continent: "North America", retrieved: "2026-12-30",
@@ -57,6 +69,10 @@ const networks = {
     source: "Seattle Department of Transportation", region: "seattle",
     country: "United States", continent: "North America", retrieved: seattle.retrieved,
     page: "https://web.seattle.gov/travelers/",
+  },
+  mdsha: {
+    source: "State of Maryland · MDOT SHA / CHART", region: "maryland",
+    country: "United States", continent: "North America", retrieved: maryland.retrieved,
   },
   drivebc: {
     source: "DriveBC · Province of British Columbia", region: "british-columbia",
@@ -112,12 +128,25 @@ for (const [code, lat, lon, name, media] of seattle.rows) {
     `https://61e0c5d388c2e.streamlock.net/live/${media}.stream/playlist.m3u8`, 0,
     videoDetails(decodedSeattle.get(code) === media, "2026-12-30T02:41:23Z"));
 }
-// The Norwegian selection comes from Live Environment Streams (William
-// Ricchiuti). See the in-player NLOD and CC BY credits and docs/camera-sources.md.
-for (const [code, lat, lon, name] of norway.rows) {
-  add("vegvesen", code, lat, lon, name, "Norway · Road and weather conditions.",
-    `https://kamera.vegvesen.no/public/${code}/manifest.m3u8`, 0,
-    videoDetails(decodedNorway.has(code), "2026-12-30T03:13:25Z"));
+for (const [code, lat, lon, name, server] of maryland.rows) {
+  add("mdsha", code, lat, lon, name, "Maryland · For viewing current traffic conditions only.",
+    "https://strmr" + server + ".sha.maryland.gov/rtplive/" + code + "/playlist.m3u8", 0, {
+      ...videoDetails(decodedMaryland.get(code) === server, "2026-12-30T04:18:56Z"),
+      providerUrl: "https://chart.maryland.gov/Video/GetVideo/" + code,
+    });
+}
+// Preserve existing station IDs when the publisher switches to stills only.
+// A backup is always an image from this exact viewpoint.
+for (const [code, lat, lon, name, video] of norway.rows) {
+  const still = "https://kamera.atlas.vegvesen.no/api/images/" + code;
+  const stream = video ? "https://kamera.vegvesen.no/public/" + code + "/manifest.m3u8" : still;
+  add("vegvesen", code, lat, lon, name, "Norway · Road and weather conditions.", stream, video ? 0 : 180, {
+    ...(video && {
+      ...videoDetails(decodedNorway.has(code), "2026-12-30T03:13:25Z"),
+      snapshotUrl: still,
+    }),
+    autoRefresh: true, refreshSeconds: 180, supportsMediaTime: false,
+  });
 }
 for (const [code, lat, lon, name, server, image] of iowa.rows) {
   add("iowa", code, lat, lon, name, "Iowa DOT · Traffic camera with a same-station snapshot.",
@@ -135,6 +164,10 @@ for (const [code, lat, lon, name, highway, period] of bc.rows) {
 for (const [code, lat, lon, name, district] of hk.rows) {
   add("hktd", code, lat, lon, name, `${district} district, Hong Kong · Traffic snapshot.`,
     `https://tdcctv.data.one.gov.hk/${code}.JPG`, 120);
+}
+for (const [code, lat, lon, name] of keelung.rows) {
+  add("klcg", code, lat, lon, "Keelung · " + name, "Taiwan · Periodic traffic snapshot.",
+    stationMedia(code), 300, { supportsMediaTime: false, playerOnlyImage: true });
 }
 for (const [code, lat, lon, name, media] of qld.rows) {
   add("qld", code, lat, lon, name, "QLDTraffic · Queensland road conditions.",

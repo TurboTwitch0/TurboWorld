@@ -7,6 +7,7 @@ import { readSharedCameraId, sharedCameraUrl } from "../src/sharedGlobeView.js";
 import { parseWorkspace } from "../src/workspaceBackup.js";
 import { iowaCameras } from "../src/iowaCameras.js";
 import { publishedNetwork } from "../src/publishedStreams.js";
+import stations from "../scripts/keelung-stations.json" with { type: "json" };
 
 const byId = new Map(publicCameras.map(c => [c.id, c]));
 const hosts = {
@@ -14,6 +15,8 @@ const hosts = {
   irca: "www.vegagerdin.is", fintraffic: "weathercam.digitraffic.fi",
   qld: "cameras.qldtraffic.qld.gov.au", sdot: "61e0c5d388c2e.streamlock.net",
   vegvesen: "kamera.vegvesen.no", iowa: "video.iowadot.gov", nps: "www.nps.gov",
+  klcg: "cctv.klcg.gov.tw",
+  mdsha: /^https:\/\/strmr(?:3|5|10)\.sha\.maryland\.gov$/,
 };
 
 test("regional cameras use unique, unsigned HTTPS sources and stable share IDs", () => {
@@ -24,7 +27,9 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
   for (const c of publicCameras) {
     const d = c.details;
     const url = new URL(d.streamUrl);
-    assert.equal(url.origin, "https://" + hosts[d.network]);
+    const stillOnly = d.network === "vegvesen" && d.mediaType === "snapshot";
+    if (d.network === "mdsha") assert.match(url.origin, hosts.mdsha);
+    else assert.equal(url.origin, "https://" + (stillOnly ? "kamera.atlas.vegvesen.no" : hosts[d.network]));
     assert.equal(url.href, url.origin + url.pathname);
     assert.match(url.pathname, /^\/[\w./-]+$/);
     assert.ok(!media.has(url.href), c.id);
@@ -41,6 +46,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
   }
   for (const key of Object.keys(hosts)) {
     if (key === "nps") assert.equal(counts.get(key), 17);
+    else if (key === "klcg") assert.equal(counts.get(key), Object.keys(stations).length);
     else assert.ok(counts.get(key) >= 100, key);
   }
 });
@@ -70,17 +76,25 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     "vegvesen-1029002_1", "vegvesen-0329007_1", "vegvesen-3001093_1",
     "vegvesen-1829016_2", "vegvesen-3000078_2", "vegvesen-3000806_1",
     "iowa-dqtv37", "iowa-bntv01", "iowa-dmtv028", "iowa-cbtv67", "iowa-wltv02", "iowa-crtv33",
+    "mdsha-d6015dff0075004f0060d336c4235c0a", "mdsha-000109f6004b00a6004af03676235daa",
+    "mdsha-00012848007300bc004c823633235daa", "mdsha-15026b78004600330063d336c4235c0a",
+    "mdsha-c1000a2d004700e700498436cf235d0a", "mdsha-30001ac501a600d60057fa36c4235c0a",
   ]);
   for (const { id, details: d } of publicCameras) {
-    if (["sdot", "iowa", "vegvesen"].includes(d.network)) {
+    if (["sdot", "mdsha", "iowa"].includes(d.network) || (d.network === "vegvesen" && d.mediaType === "hls")) {
       assert.equal(d.mediaType, "hls");
       assert.equal(d.playbackOnly, true);
       if (d.network === "sdot") {
         assert.match(id, /^sdot-\d{4}$/); // Fixed city cameras only
         assert.match(d.streamUrl, /\.stream\/playlist\.m3u8$/);
+      } else if (d.network === "mdsha") {
+        assert.match(d.code, /^[a-f0-9]{32}$/);
+        assert.equal(d.providerUrl, "https://chart.maryland.gov/Video/GetVideo/" + d.code);
+        assert.equal(new URL(d.streamUrl).pathname, "/rtplive/" + d.code + "/playlist.m3u8");
       } else if (d.network === "vegvesen") {
         assert.match(d.code, /^\d+_\d+$/);
         assert.equal(d.streamUrl, "https://kamera.vegvesen.no/public/" + d.code + "/manifest.m3u8");
+        assert.equal(d.snapshotUrl, "https://kamera.atlas.vegvesen.no/api/images/" + d.code);
       } else {
         assert.match(d.code, /^[a-z\d]+$/);
         assert.ok(d.streamUrl.endsWith("/" + d.code + "lb/playlist.m3u8"));
@@ -96,18 +110,40 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     } else {
       assert.equal(d.mode, "image");
       assert.equal(d.mediaType, "snapshot");
-      assert.match(d.streamUrl, /\.jpg$/i);
+      if (d.network === "klcg") {
+        assert.match(d.code, /^T\d{6}$/);
+        assert.match(stations[d.code], /^[0-9a-f]{8}$/);
+        assert.equal(d.streamUrl, "https://cctv.klcg.gov.tw/" + stations[d.code]);
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
+        assert.equal(d.refreshSeconds, 300);
+      } else if (d.network === "vegvesen") {
+        assert.match(d.code, /^\d+_\d+$/);
+        assert.equal(d.streamUrl, "https://kamera.atlas.vegvesen.no/api/images/" + d.code);
+        assert.equal(d.snapshotUrl, undefined);
+      } else assert.match(d.streamUrl, /\.jpg$/i);
       assert.ok(d.autoRefresh && d.refreshSeconds >= 120 && d.refreshSeconds <= 3600);
       assert.ok(!d.continuousLive && !d.isLive && !d.livePlaybackVerified && !d.providerFrameTime);
     }
   }
   assert.equal(checked.size, 0);
+  const norway = publicCameras.filter(c => c.details.network === "vegvesen");
+  assert.ok(norway.filter(c => c.details.mediaType === "hls").length >= 100);
+  assert.ok(norway.filter(c => c.details.mediaType === "snapshot").length >= 700);
+  for (const id of ["vegvesen-0629020_2", "vegvesen-0629021_2"])
+    assert.equal(byId.get(id).details.mediaType, "snapshot");
+  for (const { details } of norway) {
+    assert.equal(details.supportsMediaTime, false);
+    assert.equal(details.refreshSeconds, 180);
+  }
   for (const camera of iowaCameras) {
     assert.ok(!byId.has(camera.id));
     assert.ok(!publicCameras.some(c => c.details.streamUrl === camera.details.streamUrl));
   }
   assert.ok(!byId.has("fintraffic-C1453301"), "preserve the existing Tana Valley entry");
   assert.equal(byId.get("hktd-H429F").details.refreshSeconds, 120);
+  assert.ok(!byId.has("mdsha-ef00c25800a7005c0055fa36c4235c0a"));
+  assert.ok(!byId.has("mdsha-7a00a1dc01250075004d823633235daa"));
 });
 
 test("only unmodified operator entries can enable automatic regional stream recovery", () => {

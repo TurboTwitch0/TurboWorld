@@ -62,6 +62,7 @@ test("a native Iowa window requires the exact operator playlist and a rising seq
 for (const [id, variant] of [
   ["iowa-bntv01", "stream.m3u8"], ["vegvesen-0329007_1", "hls_1_stream_1_orig.m3u8"],
   ["sdot-0261", "chunklist_w987.m3u8"],
+  ["mdsha-000109f6004b00a6004af03676235daa", "chunklist_w409991311.m3u8"],
 ]) {
   const camera = publicCameras.find(c => c.id === id);
   const source = camera.details.streamUrl;

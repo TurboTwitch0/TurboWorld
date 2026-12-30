@@ -2047,6 +2047,11 @@
   overflow-wrap: anywhere;
 }
 .tw-camera-credits:empty { display: none }
+.tw-camera-credits summary {
+  min-height: 44px;
+  padding-block: 12px;
+  cursor: pointer;
+}
 .tw-camera-provenance {
   display: flex;
   align-items: center;

@@ -185,6 +185,8 @@ def native(page):
     video=page.locator("video")
     assert_video_advances(video,timeout=55000)
     expect(page.locator(".tw-camera-playback-status")).to_have_text("Live HLS")
+    decoded=video.evaluate("v=>v.videoWidth + ' × ' + v.videoHeight")
+    expect(page.locator(".tw-camera-playback-heading")).to_contain_text(decoded)
     assert video.evaluate("v=>v.currentSrc.startsWith('https:')&&v.crossOrigin==='anonymous'")
     assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('hls.js'))")
     page.screenshot(path=out/"native.png",scale="css")

@@ -24,14 +24,19 @@ engine = os.getenv("TW_CAMERA_ENGINE", "chromium")
 regional = os.getenv("TW_REGIONAL_CAMERAS") == "1"
 sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hellisheidi_1",
           "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432",
+          "mdsha-d6015dff0075004f0060d336c4235c0a", "mdsha-000109f6004b00a6004af03676235daa",
+          "mdsha-00012848007300bc004c823633235daa", "mdsha-15026b78004600330063d336c4235c0a",
+          "mdsha-c1000a2d004700e700498436cf235d0a", "mdsha-30001ac501a600d60057fa36c4235c0a",
           "vegvesen-1029002_1", "vegvesen-0329007_1", "vegvesen-3001093_1",
           "vegvesen-1829016_2", "vegvesen-3000078_2", "vegvesen-3000806_1",
+          "vegvesen-0629020_2", "vegvesen-0629021_2", "vegvesen-1429020_1", "vegvesen-1229034_2",
           "iowa-dqtv37", "iowa-bntv01", "iowa-dmtv028", "iowa-cbtv67", "iowa-wltv02", "iowa-crtv33",
           "nps-yell-mammoth_electric", "nps-yell-mammoth_parade", "nps-yell-washburn_sw", "nps-yell-washburn_ne",
           "nps-glac-ApgarLookout-01", "nps-glac-LakeMcDonald1", "nps-glac-lakemcdonaldptz",
           "nps-glac-MiddleForkBridge", "nps-mora-mountain", "nps-mora-east", "nps-mora-west",
           "nps-mora-tatoosh", "nps-mora-longmire", "nps-lavo-kyvc_webcam1", "nps-zion-camera2",
-          "nps-grca-air", "nps-mora-air"]
+          "nps-grca-air", "nps-mora-air",
+          "klcg-T000046", "klcg-T000002", "klcg-T000003", "klcg-T000007"]
 kinds = os.getenv("TW_CAMERA_TYPES", "hls,clip,snapshot,embed,youtube").split(",")
 harness = base + "/__camera-audit"
 rows, errors = [], []
@@ -108,10 +113,9 @@ with sync_playwright() as p:
       };
       return items.map((c,i)=>({index:i, id:c.id, type:c.details.mediaType, title:c.title}));
     }""", sample if regional else None)
+    expected = [e for e in entries if e["type"] in kinds and os.getenv("TW_CAMERA_MATCH", "") in e["id"]]
     try:
-        for entry in entries:
-            if entry["type"] not in kinds or os.getenv("TW_CAMERA_MATCH", "") not in entry["id"]:
-                continue
+        for entry in expected:
             page.evaluate("() => render(-1)")
             page.wait_for_timeout(150)
             failures.clear()
@@ -127,7 +131,10 @@ with sync_playwright() as p:
                 if last and "imageWidth" in last:
                     result = "snapshot" if entry["type"] == "snapshot" else "snapshot fallback"
                     break
-                if last and not first:
+                # Compare clocks and decoded frames on a single transport.
+                # A fallback between MediaSource and native video starts over.
+                if last and (not first or first["mse"] != last["mse"] or
+                             last["seconds"] < first["seconds"] or last["frames"] < first["frames"]):
                     first = last
                 if first and last and last["seconds"] > first["seconds"] + 1 and last["frames"] > first["frames"] + 4:
                     if regional and entry["type"] == "hls" and status.inner_text().strip() != "Live HLS":
@@ -151,15 +158,18 @@ with sync_playwright() as p:
             if result in {"advancing frames", "snapshot", "snapshot fallback"} or entry["type"] == "youtube" and not any(r["type"] == "youtube" for r in rows[:-1]):
                 page.screenshot(path=out / f"{engine}-{entry['id']}.png")
     finally:
+        # Preserve unfinished work in the evidence when a browser exits
+        # during playback. An empty report must never look like a clean run.
+        pending = [e["id"] for e in expected[len(rows):]]
         unverified = [r["id"] for r in rows if r["result"] !=
-                      ("snapshot" if r["type"] == "snapshot" else "advancing frames")]
+                      ("snapshot" if r["type"] == "snapshot" else "advancing frames")] + pending
         (out / f"{engine}-providers.json").write_text(json.dumps({
             "checkedAt": datetime.now(timezone.utc).isoformat(), "browser": engine,
             "version": browser.version, "nativeHls": native_hls, "entries": rows,
-            "unverified": unverified, "pageErrors": errors,
+            "pending": pending, "unverified": unverified, "pageErrors": errors,
         }, indent=2) + "\n")
         browser.close()
-    assert len(rows) == sum(e["type"] in kinds and os.getenv("TW_CAMERA_MATCH", "") in e["id"] for e in entries)
+    assert [r["id"] for r in rows] == [e["id"] for e in expected]
     assert rows
     assert not errors, errors
     if "hls" in kinds and not os.getenv("TW_CAMERA_MATCH"):

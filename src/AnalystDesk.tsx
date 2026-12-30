@@ -37,6 +37,7 @@ import {
 import type { ExtensionMode, FeedResult, Observation } from "./types";
 import { createId } from "./id";
 import { isContinuousWebcam } from "./cameras";
+import { exploreItems } from "./explorer";
 import { resultNavigation } from "./resultNavigation";
 import { useReport, type Report } from "./useReport";
 import { AirQualityPanel, SpaceWeatherPanel } from "./EnvironmentPanels";
@@ -356,6 +357,10 @@ function rowsFor(
     ];
   else rows = items.filter((o) => o.kind === panel.kind);
   const q = panel.filter.toLowerCase().trim();
+  // Reuse the directory's normalized, cached camera index. The desk should
+  // accept the same share ID, station code or region as the map search.
+  if (q && panel.kind === "cameras")
+    return exploreItems(rows, { query: q, sort: panel.sort === "name" ? "az" : "recent" });
   if (q)
     rows = rows.filter((o) =>
       `${o.title} ${o.description} ${o.source}`.toLowerCase().includes(q),
@@ -374,7 +379,9 @@ function rowsFor(
 function CameraPreview({ item }: { item: Observation }) {
   const [failed, setFailed] = useState(false);
   const d = item.details || {};
-  const src = safeUrl(
+  // These listings need the bounded player. A raw <img> could start an
+  // indefinite motion JPEG download while scrolling a list of stills.
+  const src = d.playerOnlyImage ? "" : safeUrl(
     String(
       d.snapshotUrl ||
         d.imageUrl ||
@@ -400,8 +407,8 @@ function CameraPreview({ item }: { item: Observation }) {
               : isContinuousWebcam(item)
                 ? "Open live webcam"
                 : d.mediaType === "hls"
-                  ? "Open live stream"
-                  : "Open camera source"}
+                  ? "Open HLS player"
+                  : d.mediaType === "snapshot" ? "View snapshot" : "Open camera source"}
           </small>
         </span>
       )}

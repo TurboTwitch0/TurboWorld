@@ -3,6 +3,7 @@
 No fixture asserts real provider availability. Run camera-provider-audit.py
 with TW_REGIONAL_CAMERAS=1 to inspect the actual operator media separately.
 """
+import base64
 import json
 import os
 import re
@@ -16,11 +17,11 @@ out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
 hosts = {"tdcctv.data.one.gov.hk", "www.drivebc.ca", "weathercam.digitraffic.fi", "www.nps.gov",
-         "kamera.vegvesen.no", "video.iowadot.gov", "atmsqf.iowadot.gov",
+         "kamera.vegvesen.no", "kamera.atlas.vegvesen.no", "video.iowadot.gov", "atmsqf.iowadot.gov",
          "www.vegagerdin.is", "cameras.qldtraffic.qld.gov.au", "61e0c5d388c2e.streamlock.net"}
 
 
-def setup(browser, width, height, mode):
+def setup(browser, width, height, mode, norwegian_images=True):
     page = new_page(browser, width, height, mode, errors)
     page.set_default_timeout(45_000)
     media, indices = [], []
@@ -29,10 +30,11 @@ def setup(browser, width, height, mode):
         url = urlsplit(route.request.url)
         if url.hostname in hosts:
             media.append((route.request.method, url.path))
-            if url.path.endswith(".m3u8"):
+            road_image = url.hostname == "kamera.atlas.vegvesen.no" and url.path.startswith("/api/images/")
+            if url.path.endswith(".m3u8") or (road_image and not norwegian_images):
                 return route.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"},
                                      body="Controlled operator outage")
-            if not url.path.lower().endswith((".jpg", ".jpeg")):
+            if not road_image and not url.path.lower().endswith((".jpg", ".jpeg")):
                 return route.abort()
             return route.fulfill(content_type="image/svg+xml", headers={
                 "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store",
@@ -62,6 +64,105 @@ def capture(page, label):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.locator(".workspace-recovery,.cinema-error,.cesium-widget-errorPanel")).to_have_count(0)
     page.screenshot(path=out / (label + ".png"), scale="css", timeout=60_000)
+
+
+def desk(browser):
+    """The analyst panel accepts directory IDs without opening motion JPEG thumbnails."""
+    page, _, _ = setup(browser, 1280, 860, "atlas")
+    attempted = []
+
+    def prevent(route):
+        attempted.append(route.request.url)
+        route.abort()
+
+    page.route("https://cctv.klcg.gov.tw/**", prevent)
+    page.route("**/api/keelung**", prevent)
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        by_button(page.get_by_role("navigation", name="TurboWorld sections"), "Cameras").click()
+        page.get_by_label("Search this feed").fill("sdot-0261")
+        expect(page.locator(".activity-item")).to_have_count(1, timeout=45_000)
+        by_button(page, "Expand analyst desk").click()
+        panel = page.get_by_role("article", name="Cameras analyst panel")
+        for query in ["信二路 T000046", "klcg-T000046", "Taiwan T000046"]:
+            by_button(panel, "Configure Cameras panel").click()
+            panel.get_by_label("Filter Cameras panel").fill(query)
+            by_button(panel, "Done").click()
+            tile = panel.locator(".tw-desk-camera-preview")
+            expect(tile).to_have_count(1)
+            expect(panel).to_contain_text("信二路")
+            expect(tile).to_contain_text("View snapshot")
+            expect(tile.locator("img")).to_have_count(0)
+        capture(page, "desk")
+        assert not attempted, attempted
+        print("PASS Analyst Desk camera ID, multilingual filter and no multipart thumbnails")
+    finally:
+        page.close()
+
+
+def keelung(browser):
+    """Decode one bounded frame, then simulate a failed and recovered refresh."""
+    page, media, indices = setup(browser, 390, 844, "3d")
+    jpeg = base64.b64decode(page.evaluate("""() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 480; canvas.height = 270;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#24435a'; ctx.fillRect(0, 0, 480, 270);
+      ctx.fillStyle = 'white'; ctx.font = '20px sans-serif';
+      ctx.fillText('Controlled JPEG for testing', 80, 140);
+      return canvas.toDataURL('image/jpeg').split(',')[1];
+    }"""))
+    part = (b"\r\n---mjpeg---\r\nContent-Type: image/jpeg\r\nContent-Length: " +
+            str(len(jpeg)).encode() + b"\r\n\r\n" + jpeg)
+    api = "/api/keelung?station=T000046"
+    target = api if engine == "webkit" else "/5dc09fe8"
+
+    def deliver(route):
+        url = urlsplit(route.request.url)
+        path = url.path + ("?" + url.query if url.query else "")
+        media.append((route.request.method, path))
+        headers = {"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store",
+                   "Last-Modified": "Sat, 01 Jan 2000 00:00:00 GMT"}
+        if len(media) == 2:
+            return route.fulfill(status=503, headers=headers, body="Controlled outage")
+        if path == api:
+            return route.fulfill(content_type="image/jpeg", headers=headers, body=jpeg)
+        return route.fulfill(content_type="multipart/x-mixed-replace; boundary=---mjpeg---",
+                             headers=headers, body=part * 2)
+
+    page.route("https://cctv.klcg.gov.tw/**", deliver)
+    page.route("**/api/keelung**", deliver)
+    try:
+        page.goto(BASE + "/?camera=klcg-T000046", wait_until="domcontentloaded")
+        player = image(page, "klcg-T000046")
+        expect(player.locator(".tw-camera-playback-heading")).to_contain_text("480 × 270")
+        expect(player).to_contain_text("Provider frame time unavailable")
+        expect(player.get_by_role("link", name="Open Government Data License 1.0")).to_be_visible()
+        photo = player.locator(".tw-camera-picture img")
+        original = photo.get_attribute("src")
+        assert original.startswith("blob:") and len(indices) == 1
+        assert media == [("GET", target)], media
+        capture(page, "keelung")
+        refresh = player.get_by_role("checkbox", name="Refresh every 5 min")
+        refresh.uncheck()
+        refresh.check()
+        expect(player).to_contain_text("Refresh failed. Showing the last loaded snapshot.")
+        expect(player.locator(".tw-camera-playback-heading")).to_contain_text("LAST IMAGE")
+        expect(photo).to_have_attribute("src", original)
+        expect(photo).to_have_js_property("naturalWidth", 480)
+        refresh.uncheck()
+        refresh.check()
+        expect(photo).not_to_have_attribute("src", original)
+        expect(player).not_to_contain_text("Refresh failed")
+        expect(player.locator(".tw-camera-playback-heading")).to_contain_text("480 × 270")
+        image(page, "klcg-T000046")
+        assert media == [("GET", target)] * 3, media
+        print("PASS Keelung deep link, bounded JPEG, attribution and same-station recovery")
+    except Exception:
+        page.screenshot(path=out / "keelung-failure.png", timeout=60_000)
+        raise
+    finally:
+        page.close()
 
 
 def globe(browser):
@@ -150,7 +251,7 @@ def missing_index(browser):
 
 
 def wall_outage(browser):
-    page, media, _ = setup(browser, 320, 568, "atlas")
+    page, media, _ = setup(browser, 320, 568, "atlas", norwegian_images=False)
     ids = ["vegvesen-0329007_1", "vegvesen-1029002_1"]
     page.add_init_script(f"""if (self === top && !localStorage.getItem("turboworld.wallIds"))
       localStorage.setItem("turboworld.wallIds", JSON.stringify({json.dumps(ids)}))""")
@@ -173,8 +274,10 @@ def wall_outage(browser):
         assert buttons.first.bounding_box()["height"] >= 44
         buttons.first.scroll_into_view_if_needed()
         capture(page, "stream-options")
-        assert media and all(path in ("/public/0329007_1/manifest.m3u8",
-                                      "/public/1029002_1/manifest.m3u8") for _, path in media), media
+        assert ("GET", "/public/0329007_1/manifest.m3u8") in media
+        assert ("GET", "/api/images/0329007_1") in media
+        assert all(path in ("/public/0329007_1/manifest.m3u8", "/public/1029002_1/manifest.m3u8",
+                            "/api/images/0329007_1", "/api/images/1029002_1") for _, path in media), media
         sibling = tiles.last.locator(".tw-camera-player").element_handle()
         buttons.first.tap()
         back = tile.locator(".tw-wall-restore")
@@ -265,8 +368,10 @@ def atlas(browser):
         expect(rows).to_have_count(1)
         expect(rows.first).to_contain_text("Oslo")
         rows.first.click()
-        player = page.locator('.tw-camera-player[data-camera-id="vegvesen-0329007_1"]')
-        expect(player).to_contain_text("Feed unavailable")
+        player = image(page, "vegvesen-0329007_1")
+        expect(player).to_contain_text("Snapshot fallback")
+        expect(player).to_contain_text("Refresh every 3 min")
+        expect(player.get_by_role("button", name="Try video stream")).to_be_visible()
         expect(player).to_contain_text("Norwegian licence for Open Government data")
         expect(player.get_by_role("link", name="CC BY 4.0")).to_be_visible()
         expect(player.get_by_role("link", name=re.compile("Live Environment Streams"))).to_be_visible()
@@ -275,9 +380,23 @@ def atlas(browser):
         alternatives.locator("summary").click()
         expect(alternatives.get_by_role("button").first).to_contain_text("Agder")
         expect(alternatives).not_to_contain_text("Fiskevollbukta")
-        assert media and all(path == "/public/0329007_1/manifest.m3u8" for _, path in media), media
+        assert set(media) == {("GET", "/public/0329007_1/manifest.m3u8"),
+                              ("GET", "/api/images/0329007_1")}, media
+        capture(page, "oslo-snapshot")
         by_button(page, "Close observation").click()
         media.clear()
+        search.fill("vegvesen-0629020_2")
+        expect(rows).to_have_count(0)
+        by_button(types, "Images").click()
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("Bjøberg")
+        rows.first.click()
+        player = image(page, "vegvesen-0629020_2")
+        expect(player).not_to_contain_text("Try video stream")
+        assert media == [("GET", "/api/images/0629020_2")], media
+        by_button(page, "Close observation").click()
+        media.clear()
+        by_button(types, "HLS").click()
         search.fill("iowa-bntv01")
         # bntv01q is also listed. An exact station ID must rank above it.
         expect(rows).to_have_count(2)
@@ -349,6 +468,8 @@ with sync_playwright() as pw:
         atlas(browser)
         globe(browser)
         wall_outage(browser)
+        keelung(browser)
+        desk(browser)
     finally:
         browser.close()
         (out / "errors.json").write_text(json.dumps(errors, indent=2))

@@ -195,7 +195,8 @@ function DirectCameraPlayer({
   const segments = useRef<ReturnType<typeof recentSegments> | null>(null);
   const decodeRetries = useRef(0);
   const failedStarts = useRef(new Set<number>());
-  const [snapshot, setSnapshot] = useState({ base: "", url: "" });
+  const [snapshot, setSnapshot] = useState({ base: "", url: "", dimensions: "" });
+  const [videoDimensions, setVideoDimensions] = useState("");
   const [clipTick, setClipTick] = useState(0);
   const [loadedAt, setLoadedAt] = useState<string | null>(null);
   const [refreshEnabled, setRefreshEnabled] = useState(false);
@@ -343,8 +344,9 @@ function DirectCameraPlayer({
   }
   const viewOnly = camera.details?.playbackOnly === true;
   const recordingSupported = !viewOnly && cameraRecordingAvailable;
+  const station = camera.details?.network === "klcg" ? String(camera.details.code) : "";
   let snapshotUrl = media;
-  if (media && !video && snapshotTick) {
+  if (media && !video && snapshotTick && !station) {
     const url = new URL(media);
     url.searchParams.set("_tw_refresh", String(snapshotTick));
     snapshotUrl = url.href;
@@ -438,10 +440,10 @@ function DirectCameraPlayer({
     const controller = new AbortController();
     // These operators allow cross-origin GETs. Read the file time from
     // that exact image. A second HEAD may fail or refer to a newer file.
-    const readHeaders = ["weathercam.digitraffic.fi", "gml.noaa.gov", "cwwp2.dot.ca.gov",
+    const readHeaders = !!station || ["weathercam.digitraffic.fi", "gml.noaa.gov", "cwwp2.dot.ca.gov",
       "tdcctv.data.one.gov.hk", "www.drivebc.ca"]
       .includes(new URL(mediaBase).hostname);
-    let directImage = imageOnly.current === mediaBase;
+    let directImage = !station && imageOnly.current === mediaBase;
     let temporaryUrl = "";
     let modified: string | null = null;
     const abort = () => {
@@ -473,7 +475,8 @@ function DirectCameraPlayer({
       if (directImage) imageOnly.current = mediaBase;
       retryFirstImage.current = false;
       snapshotLimit.current = 0;
-      setSnapshot({base: mediaBase, url: temporaryUrl || snapshotUrl});
+      setSnapshot({ base: mediaBase, url: temporaryUrl || snapshotUrl,
+        dimensions: next.naturalWidth + " × " + next.naturalHeight });
       temporaryUrl = "";
       setPlaybackStatus("snapshot");
       setLoadedAt(new Date().toISOString());
@@ -486,8 +489,11 @@ function DirectCameraPlayer({
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
       if (readHeaders && !directImage) {
-        void fetch(snapshotUrl, { signal: controller.signal, credentials: "omit" })
-          .then(async response => {
+        const request = station
+          ? import("./keelungImages.js").then(({ fetchStationImage }) =>
+              fetchStationImage(station, mediaBase, controller.signal))
+          : fetch(snapshotUrl, { signal: controller.signal, credentials: "omit" });
+        void request.then(async response => {
             if (controller.signal.aborted) return;
             if (response.status === 429 || response.status === 503)
               snapshotLimit.current = Date.now() + retryDelayMs(response.headers.get("Retry-After"));
@@ -498,7 +504,7 @@ function DirectCameraPlayer({
             }
             const blob = await response.blob();
             if (controller.signal.aborted) return;
-            modified = response.headers.get("last-modified");
+            modified = station ? null : response.headers.get("last-modified");
             temporaryUrl = URL.createObjectURL(blob);
             next.src = temporaryUrl;
           })
@@ -506,7 +512,7 @@ function DirectCameraPlayer({
             if (controller.signal.aborted) return;
             // A viewer's browser may allow displaying a cross-origin image
             // without exposing it to fetch. Never substitute an unrelated date.
-            if (error instanceof TypeError && snapshot.base !== mediaBase) {
+            if (!station && error instanceof TypeError && snapshot.base !== mediaBase) {
               // Remember an image-only origin only after the browser
               // successfully decodes it. Future refreshes can then use img.
               directImage = true;
@@ -520,7 +526,7 @@ function DirectCameraPlayer({
       window.clearTimeout(timeout);
       abort();
     };
-  }, [snapshotUrl, mediaBase, video, failed, retry]);
+  }, [snapshotUrl, snapshotTick, station, mediaBase, video, failed, retry]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -663,6 +669,7 @@ function DirectCameraPlayer({
       return;
     }
     const player = element;
+    setVideoDimensions("");
 
     const canPlayNative = Boolean(
       player.canPlayType("application/vnd.apple.mpegurl") ||
@@ -889,8 +896,13 @@ function DirectCameraPlayer({
       });
     }
 
+    function onVideoResize() {
+      if (!finished && player.videoWidth && player.videoHeight)
+        setVideoDimensions(player.videoWidth + " × " + player.videoHeight);
+    }
     function onLoaded() {
       if (finished) return;
+      onVideoResize();
       setReady(true);
       setLoadedAt(new Date().toISOString());
       updateMediaTime();
@@ -948,6 +960,7 @@ function DirectCameraPlayer({
     setUseCors(captureAllowed);
     player.addEventListener("error", onError);
     player.addEventListener("loadeddata", onLoaded);
+    player.addEventListener("resize", onVideoResize);
     player.addEventListener("timeupdate", showPlaying);
     player.addEventListener("seeking", onSeeking);
     player.addEventListener("pause", onPause);
@@ -1290,6 +1303,7 @@ function DirectCameraPlayer({
       for (const event of outputEvents) player.removeEventListener(event, visibilityChanged);
       player.removeEventListener("error", onError);
       player.removeEventListener("loadeddata", onLoaded);
+      player.removeEventListener("resize", onVideoResize);
       player.removeEventListener("timeupdate", showPlaying);
       player.removeEventListener("seeking", onSeeking);
       player.removeEventListener("pause", onPause);
@@ -1458,6 +1472,11 @@ function DirectCameraPlayer({
       ? `${wait.operator ? "The operator asked us to wait." : "Stream interrupted."} Retrying after ${retryAt} while visible.`
       : `The operator asked us to wait until ${retryAt}. Retry manually after that.`
   );
+  // Use the picture that actually decoded, including rendition changes.
+  // Never infer a stream's resolution from the operator listing or CSS size.
+  const dimensions = compact || failed || mediaType === "clip" ? ""
+    : shownStatus === "snapshot" && snapshot.base === mediaBase ? snapshot.dimensions
+    : video && ready && ["live", "video", "paused"].includes(shownStatus) ? videoDimensions : "";
   return (
     <div
       className={`tw-camera-player ${compact ? "compact" : ""}`}
@@ -1471,16 +1490,14 @@ function DirectCameraPlayer({
           <i />
           {statusLabels[shownStatus]}
         </span>
-        <span>
-          {mediaType === "clip"
+        <span title={dimensions ? "Picture size in pixels" : undefined}>
+          {dimensions || (mediaType === "clip"
             ? "PERIODIC CLIP"
             : mediaType === "hls"
               ? "STREAM"
               : shownStatus === "staleSnapshot"
                 ? "LAST IMAGE"
-              : mediaType === "snapshot"
-                ? "IMAGE"
-                : "VIDEO"}
+                : mediaType === "snapshot" ? "IMAGE" : "VIDEO")}
         </span>
       </div>
       <div
@@ -1680,6 +1697,22 @@ function DirectCameraPlayer({
           {camera.details?.network === "nps" && (
             <span>Approximate viewpoint. Darkness, snow and fog can obscure the view.</span>
           )}
+          {camera.details?.network === "mdsha" && (
+            <span>For viewing current traffic conditions only.</span>
+          )}
+          {station && (
+            <>
+              <span>One frame from a motion JPEG camera. May be cached for 2 minutes.</span>
+              <a className="tw-camera-provenance" href="https://data.gov.tw/license"
+                target="_blank" rel="noreferrer">Open Government Data License 1.0</a>
+              <details>
+                <summary>Attribution</summary>
+                Department of Transportation, Keelung City Government, 2024, CCTV static information.
+                The Open Data is made available to the public under the Open Government Data License,
+                User can make use of it when complying to the condition and obligation of its terms.
+              </details>
+            </>
+          )}
           {camera.details?.network === "drivebc" && (
             <a className="tw-camera-provenance"
               href="https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc"
@@ -1703,7 +1736,7 @@ function DirectCameraPlayer({
               </a>
               <a className="tw-camera-provenance"
                 href="https://github.com/william-ricchiuti/Live-Environment-Streams/blob/v4.1.0/data/NO.json"
-                target="_blank" rel="noreferrer">Adapted listings · Live Environment Streams (William Ricchiuti)</a>
+                target="_blank" rel="noreferrer">Discovery · Live Environment Streams (William Ricchiuti)</a>
             </>
           )}
           {(camera.id.startsWith("fintraffic-") || camera.details?.network === "irca" ||

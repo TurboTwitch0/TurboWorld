@@ -5,9 +5,10 @@ Only requests directory metadata. Never downloads camera images or playlists.
 See docs/camera-sources.md for attribution, discovery and reuse conditions.
 """
 import argparse
+import csv
 from datetime import datetime, timezone
 import gzip
-import hashlib
+import io
 import json
 from pathlib import Path
 import re
@@ -21,12 +22,14 @@ SOURCES = {
     "hk": "https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml",
     "seattle": "https://web.seattle.gov/Travelers/api/Map/Data?zoomId=16&type=2",
     "video": "https://web.seattle.gov/Travelers/api/Map/WowsaUrl",
+    "maryland": "https://chartexp1.sha.maryland.gov/CHARTExportClientService/getCameraMapDataJSON.do",
     "qld": "https://data.qldtraffic.qld.gov.au/webcameras.geojson",
     "finland": "https://tie.digitraffic.fi/api/weathercam/v1/stations",
     "presets": "https://tie.digitraffic.fi/api/weathercam/v1/stations/data",
     "iceland": "https://gagnaveita.vegagerdin.is/api/vefmyndavelar2014_1",
-    "norway": ("https://raw.githubusercontent.com/william-ricchiuti/"
-               "Live-Environment-Streams/v4.1.0/data/NO.json"),
+    "keelung": "https://www.klcg.gov.tw/wSite/public/Attachment/016/f1728008895657.csv",
+    "norway": ("https://ogckart-sn1.atlas.vegvesen.no/ogc/features/v1/collections/"
+               "datex_3_1:CctvSimple/items?limit=1000&startIndex=0&f=json"),
     "iowa": ("https://services.arcgis.com/8lRhdTsQyJpO52F1/arcgis/rest/services/"
              "Traffic_Cameras_View/FeatureServer/0/query?where=1%3D1&outFields=device_id%2CDesc_"
              "%2CImageURL%2CVideoURL%2Clatitude%2Clongitude%2CType%2CREGION%2CCOMMON_ID%2CFUNCTION"
@@ -107,6 +110,36 @@ def seattle(data, template):
                        title(c["Description"]), media[1]]
 
 
+def maryland(data):
+    # CHART's public viewer uses the camera ID and its listed SHA server.
+    # Do not turn arbitrary hosts or nonpublic entries into a media URL.
+    # 30 Dec 2026. Three listings had missing playlists. A fourth had
+    # repeated decode errors and a WebKit crash. Review the exact pairs
+    # again if the publisher restores them.
+    withheld = {
+        (10, "ef00c25800a7005c0055fa36c4235c0a"),
+        (10, "c5ff65d2008900a1004f823633235daa"),
+        (10, "b300be2300a4005c0055fa36c4235c0a"),
+        (5, "7a00a1dc01250075004d823633235daa"),
+    }
+    for c in data["data"]:
+        if c["opStatus"] != "OK" or c["commMode"] != "ONLINE" or not c.get("publicVideoURL"):
+            continue
+        code = c["id"]
+        server = re.fullmatch(r"strmr(3|5|10)\.sha\.maryland\.gov", c["cctvIp"])
+        if not server or not re.fullmatch("[a-f0-9]{32}", code) or (
+                c["publicVideoURL"] != "https://chart.maryland.gov/Video/GetVideo/" + code):
+            raise ValueError(f"Review changed CHART media address for {code}")
+        if (int(server[1]), code) in withheld:
+            continue
+        area = title(c["cameraCategories"][0])
+        if area == "Wash. DC":
+            area = "Washington area"
+        caption = title(c["description"]).replace(")(", ") (")
+        yield [code, *location(c["lat"], c["lon"], (37.8, 40, -79.5, -75)),
+               title(area + " · " + caption), int(server[1])]
+
+
 def queensland(data):
     for row in data["features"]:
         c = row["properties"]
@@ -152,22 +185,35 @@ def iceland(data):
                    title(c["Skyring"]), str(c["NrVegur"] or "")]
 
 
-def norway(raw):
-    # Live Environment Streams (William Ricchiuti), CC BY 4.0. Keep NLOD
-    # attribution in the player. Review terms before changing this pin.
-    if hashlib.sha256(raw).hexdigest() != "4f22279834086b1a83e6896fb501771107d561cef69905fe38e94d114275bd58":
-        raise ValueError("Review the new Norwegian source and attribution before importing")
-    for entry in json.loads(raw)["features"]:
+def norway(data):
+    # The public OGC feed distinguishes video from still-only cameras, and
+    # flags equipment faults. Do not infer a video URL from a station ID.
+    if data.get("numberMatched") != len(data["features"]) or data.get("numberReturned") != len(data["features"]):
+        raise ValueError("Incomplete Norwegian camera collection. Review OGC paging before updating")
+    counties = {
+        3: "Oslo", 11: "Rogaland", 15: "Møre og Romsdal", 18: "Nordland",
+        31: "Østfold", 32: "Akershus", 33: "Buskerud", 34: "Innlandet",
+        39: "Vestfold", 40: "Telemark", 42: "Agder", 46: "Vestland",
+        50: "Trøndelag", 55: "Troms", 56: "Finnmark",
+    }
+    for entry in data["features"]:
         c = entry["properties"]
-        if (c["source_family"] != "vegvesen_video" or c["country_code"] != "NO" or
-                c["coordinates_quality"] != "exact" or c["status"] != "active" or
-                c["url_type"] != "hls" or c["source_url_requires"]):
+        if c["status.stillImageAvailability"] != "videoOrImagesAvailable":
             continue
-        match = re.fullmatch(r"https://kamera\.vegvesen\.no/public/(\d+_\d+)/manifest\.m3u8", c["url"])
-        if match:
-            lon, lat = entry["geometry"]["coordinates"]
-            name = c["name"].removeprefix("NO - ").replace(" - ", " · ", 1)
-            yield [match[1], *location(lat, lon, (57, 72, 4, 32)), title(name)]
+        code = c["cameraId"]
+        still = "https://kamera.atlas.vegvesen.no/api/images/" + code
+        video = "https://kamera.vegvesen.no/public/" + code + "/manifest.m3u8"
+        if (not re.fullmatch(r"[0-9]+_[0-9]+", code) or entry["geometry"]["type"] != "Point" or
+                c["stillImageFormat"] != "jpeg" or c["stillImageUrl"] != still or
+                c.get("videoUrl") and c["videoUrl"] != video):
+            raise ValueError(f"Review changed Norwegian camera record {code}")
+        lon, lat = entry["geometry"]["coordinates"][:2]
+        place = title(c["description"])
+        direction = re.sub("^mot +", "", c["orientationDescription"].strip(), flags=re.I)
+        if direction and direction.casefold() != place.casefold():
+            place += " mot " + direction
+        name = f"{counties[c['countyNumber']]} · {place} ({c['roadNumber']})"
+        yield [code, *location(lat, lon, (57, 72, 4, 32)), title(name), bool(c.get("videoUrl"))]
 
 
 def iowa(data):
@@ -198,6 +244,35 @@ def iowa(data):
             yield [code, *location(c["latitude"], c["longitude"], (40, 44, -97, -89)), name, server, image[2]]
 
 
+def keelung(raw):
+    # The city's file also contains retired endpoints. Only retain a tested
+    # operator ID + media key pair, and require review on any reassignment.
+    approved = json.loads(Path(__file__).with_name("keelung-stations.json").read_text())
+    records = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+    found = set()
+    for station in records:
+        code = station["CCTVID"]
+        stream = re.fullmatch(r"https://cctv\.klcg\.gov\.tw(?::443)?/([a-f0-9]{8})",
+                              station["VideoStreamURL"], re.I)
+        if code not in approved:
+            continue
+        if (station["AuthorityCode"] != "KEE" or not re.fullmatch(r"T\d{6}", code) or
+                not stream or approved[code] != stream[1]):
+            raise ValueError(f"Review changed Keelung record {code}")
+        pos = location(station["PositionLat"], station["PositionLon"], (25.0, 25.25, 121.6, 121.9))
+        name = title(station["SurveillanceDescription"])
+        road = title(station["RoadName"])
+        if road not in name:
+            name = road + " · " + name
+        direction = station["RoadDirection"]
+        if direction in ("N", "NE", "E", "SE", "S", "SW", "W", "NW"):
+            name += " (" + direction + ")"
+        found.add(code)
+        yield [code, *pos, name, stream[1]]
+    if not approved or found != set(approved) or len(set(approved.values())) != len(approved):
+        raise ValueError("Review the approved station list against the current Keelung directory")
+
+
 def build(get, date, regions=None):
     def read(name):
         return json.loads(get(name))
@@ -207,9 +282,11 @@ def build(get, date, regions=None):
         "hong-kong": lambda: hong_kong(get("hk")),
         "seattle": lambda: seattle(read("seattle"), read("video")),
         "queensland": lambda: queensland(read("qld")),
+        "maryland": lambda: maryland(read("maryland")),
         "finland": lambda: finland(read("finland"), read("presets")),
         "iceland": lambda: iceland(read("iceland")),
-        "norway": lambda: norway(get("norway")),
+        "keelung": lambda: keelung(get("keelung")),
+        "norway": lambda: norway(read("norway")),
         "iowa": lambda: iowa(read("iowa")),
     }
     if regions and not set(regions).issubset(sources):
@@ -217,7 +294,8 @@ def build(get, date, regions=None):
     files = {}
     for name in dict.fromkeys(regions or sources):
         rows = sorted(sources[name]())
-        if len(rows) < 100 or len(set(r[0] for r in rows)) != len(rows):
+        minimum = {"keelung": 1, "norway": 800, "maryland": 350}.get(name, 100)
+        if len(rows) < minimum or len(set(r[0] for r in rows)) != len(rows):
             raise ValueError(f"Missing or duplicate records for {name}")
         lines = [json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in rows]
         files[name] = '{"retrieved":"' + date + '","rows":[\n' + ",\n".join(lines) + "\n]}\n"
