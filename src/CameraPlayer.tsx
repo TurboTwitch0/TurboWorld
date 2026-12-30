@@ -1434,6 +1434,7 @@ function DirectCameraPlayer({
       };
       recordingClock.current = { start: performance.now(), end: 0 };
       recorder.start(1000);
+      capture.startDrawing?.();
       setElapsed(0);
       setRecording(true);
       setFinishing(false);
@@ -1458,11 +1459,14 @@ function DirectCameraPlayer({
 
   function stopRecording() {
     const recorder = recorderRef.current;
-    if (!recorder || recorder.state !== "recording") return;
+    // A final size-limit event or source failure can arrive while draining.
+    if (!recorder || recorder.state !== "recording" || recordingClock.current.end) return;
     recordingClock.current.end = performance.now();
+    const stopDrawing = capturedRef.current?.stopDrawing;
+    stopDrawing?.();
     saveRequested.current = true;
     setFinishing(true);
-    finishVideoCapture(recorder);
+    finishVideoCapture(recorder, !!stopDrawing);
   }
 
   const wait = recovery.wait;

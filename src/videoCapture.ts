@@ -10,26 +10,29 @@ export const directVideoCapture = typeof HTMLVideoElement !== "undefined" &&
 export const cameraRecordingAvailable = typeof MediaRecorder !== "undefined" &&
   (directVideoCapture || typeof HTMLCanvasElement.prototype.captureStream === "function");
 
-/** A busy WebM encoder can still have a second of real video queued when
- * Stop is pressed. Pausing ends capture immediately, while allowing those
- * frames to reach the muxer. Do not wait for a timer on a hidden page. */
-export function finishVideoCapture(recorder: MediaRecorder) {
+/** Finish accepting content at Stop, then drain queued WebM frames. */
+export function finishVideoCapture(recorder: MediaRecorder, canvasStopped: boolean) {
   if (recorder.state !== "recording") return;
-  if (!directVideoCapture || document.hidden || !recorder.mimeType.startsWith("video/webm")) {
+  if (document.hidden || !recorder.mimeType.startsWith("video/webm")) {
     recorder.stop();
     return;
   }
-  try {
-    recorder.pause();
-  } catch {
-    recorder.stop();
-    return;
+  // Direct tracks may keep supplying video and sound. Canvas capture has
+  // no audio and stops drawing synchronously. Its last real frames can
+  // reach the track hundreds of ms later. Pausing discards those frames.
+  if (!canvasStopped) {
+    try {
+      recorder.pause();
+    } catch {
+      recorder.stop();
+      return;
+    }
   }
-  // An overloaded encoder can still be delivering video well after pause.
+  // An overloaded encoder can still be delivering video after Stop.
   // Let it finish queued frames while bytes are arriving. Empty chunks
   // cannot prolong the wait. A stuck recorder still has a hard deadline.
-  const pausedAt = performance.now();
-  let lastBytes = pausedAt;
+  const endedAt = performance.now();
+  let lastBytes = endedAt;
   const timer = window.setInterval(drain, 300);
   const timeout = window.setTimeout(finish, 3300);
   function progress(event: BlobEvent) {
@@ -38,13 +41,13 @@ export function finishVideoCapture(recorder: MediaRecorder) {
   function drain() {
     if (recorder.state === "inactive") return cleanup();
     const now = performance.now();
-    if (now - pausedAt >= 1200 && now - lastBytes >= 800) return finish();
+    if (now - endedAt >= 1200 && now - lastBytes >= 800) return finish();
     try {
       recorder.requestData();
     } catch {
       // Some implementations reject requestData while paused. Allow the
       // in-flight frames the same initial grace period in those browsers.
-      if (now - pausedAt >= 1200) finish();
+      if (now - endedAt >= 1200) finish();
     }
   }
   function cleanup() {
@@ -94,7 +97,7 @@ export function captureVideo(video: CaptureVideo) {
   paint();
   // captureStream throws for cross-origin media that disallows canvas access.
   const stream = canvas.captureStream(24);
-  let stopped = false, handle = 0, last = 0;
+  let stopped = false, handle = 0, last = -Infinity;
   const nativeFrames = typeof video.requestVideoFrameCallback === "function";
   function draw(now: number) {
     if (stopped) return;
@@ -104,13 +107,20 @@ export function captureVideo(video: CaptureVideo) {
     }
     handle = nativeFrames ? video.requestVideoFrameCallback(draw) : requestAnimationFrame(draw);
   }
-  draw(performance.now());
+  // Stop copying immediately, but keep the track alive until MediaRecorder
+  // has finished writing the actual frames queued before the user hit Stop.
+  function stopDrawing() {
+    if (stopped) return;
+    stopped = true;
+    if (nativeFrames) video.cancelVideoFrameCallback(handle);
+    else cancelAnimationFrame(handle);
+  }
   return {
     stream,
+    startDrawing: () => draw(performance.now()),
+    stopDrawing,
     dispose() {
-      stopped = true;
-      if (nativeFrames) video.cancelVideoFrameCallback(handle);
-      else cancelAnimationFrame(handle);
+      stopDrawing();
       stream.getTracks().forEach(track => track.stop());
       canvas.width = canvas.height = 0;
     }

@@ -1,9 +1,11 @@
 """Exercise recording with a local HD test card and a real Chromium encoder.
 
 The second clip deliberately stops producing frames before the download.
-Both recordings use the browser's own audio and video tracks.
+Run with TW_CANVAS_RECORD=1 to exercise the video-only fallback instead
+of the browser's original audio and video tracks.
 """
 import json
+import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -16,6 +18,7 @@ from browser_helpers import (BASE, OUTPUT, assert_recording_compatible, assert_v
 out = OUTPUT / "recording-pressure"
 out.mkdir(exist_ok=True, parents=True)
 report = {"errors":[], "clips":{}}
+canvas = os.getenv("TW_CANVAS_RECORD") == "1"
 name = "Local HD test card"
 setup = """(() => {
   const url="https://pressure.invalid/card.m3u8";
@@ -58,10 +61,15 @@ def check(tile, label, interrupted=False):
     video = tile.locator("video")
     start = by_button(tile,"Start recording "+name)
     assert_video_advances(video, timeout=45000)
+    if canvas and not interrupted:
+        expect(tile).to_contain_text("without sound")
     start.click()
     stop = by_button(tile,"Stop recording "+name+" and download")
     expect(stop).to_be_visible()
-    page.wait_for_function("()=>rec.stream.getVideoTracks()[0].getSettings().frameRate<=20")
+    if canvas:
+        assert page.evaluate("rec.stream.getAudioTracks().length") == 0
+    else:
+        page.wait_for_function("()=>rec.stream.getVideoTracks()[0].getSettings().frameRate<=20")
     assert_video_advances(video, min_frames=45)
     page.wait_for_timeout(1800)
     if interrupted:
@@ -77,11 +85,18 @@ def check(tile, label, interrupted=False):
     path = out / (label+".webm")
     event.value.save_as(path)
     info = assert_recording_compatible(path, label)
-    assert info and info["audioPts"] and len(info["videoPts"])>15
+    assert info and len(info["videoPts"])>15
+    if canvas:
+        assert info["audio"] is None and not info["audioPts"]
+    else:
+        assert info["audioPts"]
     assert (info["video"]["width"],info["video"]["height"])==(1280,720)
     clock = page.evaluate("clock")
-    elapsed = (clock["pause"]-clock["start"])/1000
-    preparation = (clock["stop"]-clock["pause"])/1000
+    # A video-only canvas stops drawing at the user's click and lets
+    # already copied pictures reach the encoder. Direct tracks must pause.
+    ended = clock["clicked"] if canvas and not interrupted else clock["pause"]
+    elapsed = (ended-clock["start"])/1000
+    preparation = (clock["stop"]-ended)/1000
     last = info["videoDuration"]
     report["clips"][label] = {"elapsed":elapsed, "preparation":preparation, "video":last,
                               "frames":len(info["videoPts"]), "audio":len(info["audioPts"])}
@@ -94,6 +109,10 @@ def check(tile, label, interrupted=False):
         assert abs(seconds-info["duration"])<.06
     else:
         assert 0<preparation<4.5
+        if canvas:
+            assert "pause" not in clock, clock
+            assert clock["copies"] > 0 and clock["afterStop"] == 0, clock
+            assert elapsed-.75 <= last, report["clips"]
         message = "Clip downloaded."
     expect(tile).to_contain_text(message)
     expect(start).to_be_enabled()
@@ -113,6 +132,22 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page = new_page(browser,390,844,"atlas",report["errors"])
         page.route("**/*",serve)
         page.add_init_script(setup)
+        if canvas:
+            page.add_init_script("""(() => {
+              for (const key of ["captureStream","mozCaptureStream"])
+                Object.defineProperty(HTMLVideoElement.prototype,key,{value:undefined,configurable:true});
+              window.addEventListener("click",event=>{
+                if (event.target.closest(".tw-camera-record-stop")) clock.clicked=performance.now();
+              },true);
+              const draw = CanvasRenderingContext2D.prototype.drawImage;
+              CanvasRenderingContext2D.prototype.drawImage = function(source,...args) {
+                if (source instanceof HTMLVideoElement && window.clock && rec.state !== "inactive") {
+                  clock.copies = (clock.copies || 0) + 1;
+                  clock.afterStop = (clock.afterStop || 0) + Number(!!clock.clicked);
+                }
+                return draw.call(this,source,...args);
+              };
+            })()""")
         page.goto(BASE,wait_until="domcontentloaded")
         dialog = extension(page,"Camera wall")
         tile = dialog.locator(".tw-camera-tile")

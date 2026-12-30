@@ -98,6 +98,9 @@ def run():
         else:
             record("Protected in-progress recording and downloaded a nonempty clip, no ffprobe")
         compat = assert_recording_compatible(clip, "Camera wall recording")
+        # Surface a truncated download at its source. A recording warning
+        # must never be mistaken for an unrelated custom form validation error.
+        expect(tile.locator(".tw-camera-save-warning")).to_have_count(0)
         if compat:
             assert compat["video"]["codec_name"] not in ("vp8", "vp9") or compat["alphaMode"] in (None, "0")
         for playback_engine in ("chromium", "webkit"):
@@ -119,7 +122,8 @@ def run():
     for field,text in [("name","My NOAA view"),("url","http://gml.noaa.gov/"),("lat","71.323"),("lon","-156.611")]:
         custom.locator(f'input[name="{field}"]').fill(text)
     by_button(custom,"Add to wall").click()
-    expect(dialog.get_by_role("alert")).to_contain_text("HTTPS")
+    form_error = dialog.locator(".tw-ext-error[role=alert]")
+    expect(form_error).to_contain_text("HTTPS")
     custom.locator('input[name=url]').fill("https://gml.noaa.gov/webdata/brw/webcam/town.jpg")
     before = [saved("cameras"),saved()]
     page.evaluate("""() => {
@@ -131,7 +135,7 @@ def run():
       };
     }""")
     by_button(custom,"Add to wall").click()
-    expect(dialog.get_by_role("alert")).to_contain_text("Your previous workspace was preserved")
+    expect(form_error).to_contain_text("Your previous workspace was preserved")
     assert before==[saved("cameras"),saved()]
     expect(tile).to_have_count(1)
     expect(custom.locator('input[name=name]')).to_have_value("My NOAA view")
