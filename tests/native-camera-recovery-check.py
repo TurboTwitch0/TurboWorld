@@ -1,4 +1,4 @@
-"""Native WebKit video, lost network events and a controlled, same-site still.
+"""Native WebKit interruption recovery with and without a same-site still.
 
 Generate a moving H.264 test pattern locally. The intercepted camera and image
 URLs are fixtures. No operator request or claim about public availability.
@@ -43,13 +43,15 @@ def intercept(route):
             '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160">'
             '<rect width="320" height="160" fill="#10202a"/>'
             '<text x="72" y="82" fill="white">Controlled snapshot</text></svg>'))
-    if url.hostname == "wzmedia.dot.ca.gov":
+    if url.hostname in {"wzmedia.dot.ca.gov", "garr.tv"}:
         name = url.path.rsplit("/", 1)[-1]
         elapsed = time.monotonic() - origin
         requests.append([round(elapsed, 2), name])
-        if name == "playlist.m3u8":
+        if name == "master.m3u8":
+            body = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=640x360\n0.m3u8\n"
+        elif name == "playlist.m3u8":
             body = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000\nchunklist_a.m3u8\n"
-        elif name == "chunklist_a.m3u8":
+        elif name in {"chunklist_a.m3u8", "0.m3u8"}:
             first = int(elapsed // 2)
             body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
             body += "".join(f"#EXTINF:2.000,\ns{i}.ts\n" for i in range(first, first+6))
@@ -64,9 +66,12 @@ def intercept(route):
     return route.abort()
 
 
-def check(page):
+def check(page, ocean=False):
+    camera_id = "ismar-west" if ocean else camera["id"]
+    prefix = "ocean-" if ocean else ""
+    host = "garr.tv" if ocean else "wzmedia.dot.ca.gov"
     page.add_init_script("""delete window.MediaSource; delete window.ManagedMediaSource;
-      localStorage.setItem("turboworld.wallIds",'["caltrans-3-209"]');
+      localStorage.setItem("turboworld.wallIds",'["CAMERA_ID"]');
       localStorage.setItem("turboworld.wallLayout",'"grid"');
       window.playbacks = [];
       document.addEventListener("loadstart", event => {
@@ -82,7 +87,7 @@ def check(page):
         }
         v.requestVideoFrameCallback(frame);
       },true);
-    """)
+    """.replace("CAMERA_ID", camera_id))
     page.route("**/*", intercept)
     page.goto(BASE, wait_until="domcontentloaded")
     dialog = extension(page, "Camera wall")
@@ -90,11 +95,13 @@ def check(page):
     video = tile.locator("video")
     label = tile.get_by_role("status")
     cancel = by_button(tile, "Cancel retry")
-    by_button(tile, "Try video stream").click()
+    if not ocean:
+        by_button(tile, "Try video stream").click()
 
     def advancing():
         expect(label).to_have_text("Live HLS", timeout=35000)
-        assert video.evaluate("v => v.currentSrc.startsWith('https://wzmedia.dot.ca.gov/')")
+        expect(tile).to_have_attribute("data-camera-id", camera_id)
+        assert video.evaluate("(v, host) => v.currentSrc.startsWith('https://' + host + '/')", host)
         before = page.evaluate("playbacks.at(-1)")
         page.wait_for_function("""b => {
           const a = playbacks.at(-1);
@@ -111,15 +118,20 @@ def check(page):
             video.evaluate("v => v.dispatchEvent(new Event('error'))")
             page.wait_for_function("n => !document.querySelector('video') || playbacks.length > n",
                                    arg=loads, timeout=10000)
-        expect(label).to_have_text("Snapshot", timeout=12000)
-        expect(tile.locator("img")).to_be_visible()
+        if ocean:
+            expect(label).to_have_text("Feed unavailable", timeout=12000)
+            expect(tile.locator("img")).to_have_count(0)
+            expect(tile).to_contain_text("Retry scheduled")
+        else:
+            expect(label).to_have_text("Snapshot", timeout=12000)
+            expect(tile.locator("img")).to_be_visible()
         expect(cancel).to_be_visible()
         expect(tile).to_contain_text("Retrying after")
         expect(video).to_have_count(0)
 
     advancing()
     interrupt()
-    page.screenshot(path=out/"waiting.png", scale="css")
+    page.screenshot(path=out/(prefix+"waiting.png"), scale="css")
     page.context.set_offline(True)
     page.wait_for_function("!navigator.onLine")
     page.wait_for_timeout(16000)
@@ -128,20 +140,24 @@ def check(page):
     page.context.set_offline(False)
     page.wait_for_function("navigator.onLine")
     advancing()
-    trace["afterRecovery"] = page.evaluate("playbacks")
-    assert len(trace["afterRecovery"]) == held + 1
-    page.screenshot(path=out/"restored.png", scale="css")
+    trace[prefix+"afterRecovery"] = page.evaluate("playbacks")
+    assert len(trace[prefix+"afterRecovery"]) == held + 1
+    page.screenshot(path=out/(prefix+"restored.png"), scale="css")
     interrupt()
     cancel.click()
-    expect(tile).to_contain_text("Snapshot selected")
+    if ocean:
+        expect(by_button(tile, "Retry feed")).to_be_visible()
+        expect(tile).not_to_contain_text("Retry scheduled")
+    else:
+        expect(tile).to_contain_text("Snapshot selected")
     page.wait_for_timeout(1500)
     total = len(requests)
     page.wait_for_timeout(61000)
     expect(video).to_have_count(0)
-    expect(label).to_have_text("Snapshot")
+    expect(label).to_have_text("Feed unavailable" if ocean else "Snapshot")
     assert len(requests) == total, "A cancelled retry still contacted the stream"
     assert not engines and not errors, trace
-    print("PASS native WebKit decoded moving frames, kept the still offline, recovered and honoured cancellation")
+    print("PASS native WebKit decoded moving frames, waited offline, recovered and honoured cancellation", camera_id)
 
 
 with TemporaryDirectory() as tmp, sync_playwright() as pw:
@@ -156,6 +172,10 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     origin = time.monotonic()
     try:
         check(page)
+        page.close()
+        page = new_page(browser, 480, 850, "atlas", errors)
+        origin = time.monotonic()
+        check(page, ocean=True)
     except Exception:
         page.screenshot(path=out/"failure.png", scale="css")
         raise

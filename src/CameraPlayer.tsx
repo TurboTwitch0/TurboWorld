@@ -836,18 +836,18 @@ function DirectCameraPlayer({
         setPlaybackMessage("Trying another playback method…");
         setAttempt(attempt + 1);
         return;
-      } else if (canRetry && roadStream && snapshotFallback && transport && transport !== "hls" &&
+      } else if (canRetry && roadStream && (snapshotFallback || verifiedContinuous) &&
+          transport && transport !== "hls" &&
           !recorderRef.current &&
           (!player.error || player.error.code === MediaError.MEDIA_ERR_NETWORK) &&
           recovery.nativeInterrupted()) {
         // Native HLS has no HLS.js network event. A timed-out or disconnected
         // camera that proved live can use the same bounded, cancellable retry.
-        // Keep the operator's still visible and restore the preferred decoder.
+        // Restore the preferred decoder. A video-only station shows the
+        // retry and cancel controls instead of substituting another view.
         setAttempt(0);
-        showSnapshotFallback("The video stream was interrupted.", true);
-        return;
-      }
-      if (showSnapshotFallback(message + " Showing the operator’s snapshot."))
+        if (showSnapshotFallback("The video stream was interrupted.", true)) return;
+      } else if (showSnapshotFallback(message + " Showing the operator’s snapshot."))
         return;
       setPlaybackStatus("unavailable");
       setPlaybackMessage(message);
