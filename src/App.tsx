@@ -2232,7 +2232,7 @@ export default function App() {
                 measure={measure}
                 onMeasurement={setDistanceKm}
                 paused={paused}
-                covered={Boolean(extension)}
+                covered={Boolean(extension) || toolsOpen}
                 flightCoverage={
                   enabled.flights && mapMode === "flights" && showFlightCoverage && !routeView
                     ? flightCenter

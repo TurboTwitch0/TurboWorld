@@ -1,5 +1,6 @@
 """Exercise a first tab change before React replays development mount effects."""
 import os
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -13,6 +14,11 @@ errors = []
 
 
 def run(page):
+    # Read the same MapLibre module instance loaded by Vite. Inspecting
+    # the public queue limit leaves both network and rendering untouched.
+    modules = []
+    page.on("request", lambda request: modules.append(request.url)
+            if urlsplit(request.url).path.endswith("/maplibre-gl.js") else None)
     # Select once, just after the dialog is first committed. Waiting for the
     # next animation frame can miss the development Strict Mode race.
     page.add_init_script("""if (window === window.top) {
@@ -35,6 +41,14 @@ def run(page):
     expect(note).to_be_visible()
     assert page.evaluate("window.initialTab") == "extensions"
     expect(menu).to_have_value("workspace")
+    expect(page.locator(".world-map canvas.maplibregl-canvas")).to_be_attached(timeout=30000)
+    assert modules
+    during = page.evaluate("""async url => {
+      const lib = (await import(url)).default;
+      window.imageLimit = () => lib.getMaxParallelImageRequests();
+      return imageLimit();
+    }""", modules[0])
+    assert during == 1, during
     note.fill("A fresh draft")
     menu.select_option(label="Camera wall")
     expect(dialog.locator(".tw-wall-toolbar")).to_be_visible()
@@ -43,6 +57,15 @@ def run(page):
     by_button(dialog, "Save notebook").tap()
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
+    page.wait_for_function("imageLimit() > 1")
+    by_button(page, "Zoom in").click()
+    page.wait_for_function("imageLimit() === 16")
+    page.get_by_role("navigation", name="TurboWorld sections").get_by_role(
+        "button", name="Tools", exact=True).click()
+    page.wait_for_function("imageLimit() === 1")
+    page.keyboard.press("Escape")
+    page.wait_for_function("imageLimit() === 16")
+    print("PASS Atlas restores full tile loading after the dialog, zoom and tools menu", engine)
     assert not errors, errors
     print("PASS first workspace selection and notebook survive the first tab changes", engine)
 

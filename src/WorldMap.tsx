@@ -1,6 +1,7 @@
 import { clearAircraftTarget } from "./globeVisibility.js";
 import { beyondAtlas } from "./polarCoverage.js";
 import { rendererInfo } from "./renderCapability.js";
+import { atlasImageBudget } from "./atlasImageBudget.js";
 import { addLayerCredits } from "./atlasCredits";
 import { atlasControlBounds, atlasFocusOffset } from "./atlasLayout";
 import { routeLongitude, showReferenceRoute } from "./atlasRoute";
@@ -15,6 +16,7 @@ import { addCameraLayers, cameraHitLayers, handleClusterImage, zoomToCluster } f
 import {
   forwardRef,
   useEffect,
+  useLayoutEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -442,6 +444,10 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     data: FeatureCollection<Point, PointProperties>;
   }>({ items: [], data: emptyPoints() });
   const softwareRenderer = useRef(false);
+  const imageBudget = useRef<ReturnType<typeof atlasImageBudget>>(undefined);
+  useLayoutEffect(() => {
+    imageBudget.current?.cover(Boolean(props.covered));
+  }, [props.covered]);
   const renderer = useRef<ReturnType<typeof rendererInfo>["kind"]>("unidentified");
   const ratioGuard = useRef(false);
   const flightItems = useRef<Observation[]>([]);
@@ -1280,6 +1286,15 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       renderer.current = "unidentified";
     }
     softwareRenderer.current = renderer.current === "software";
+    const budget = atlasImageBudget(
+      maplibregl, renderer.current !== "hardware", Boolean(latest.current.covered),
+    );
+    imageBudget.current = budget;
+    m.once("load", budget.ready);
+    // MapLibre also fires movestart on the initial ResizeObserver callback.
+    // Only real navigation should lift the initial cap before the tiles load.
+    m.once("dragstart", budget.ready);
+    m.once("zoomstart", budget.ready);
     applyRenderingMode();
     m.addControl(
       new maplibregl.ScaleControl({ maxWidth: 90, unit: "metric" }),
@@ -2203,6 +2218,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     observer.observe(container.current);
     return () => {
       observer.disconnect();
+      imageBudget.current = undefined;
+      budget.dispose();
       window.clearTimeout(settledPaint);
       tiles.dispose();
       tileRecovery.current = undefined;
