@@ -87,12 +87,12 @@ with sync_playwright() as p:
       window.$RefreshReg$ = () => {};
       window.$RefreshSig$ = () => type => type;
       window.__vite_plugin_react_preamble_installed__ = true;
-      const [{default:React}, dom, {default:CameraPlayer}, {featuredCameras,featuredStreams}] =
+      const [{default:React}, dom, {default:CameraPlayer}, {featuredCameras,featuredStreams,natureCameras}] =
         await Promise.all([import('/node_modules/.vite/deps/react.js'),
         import('/node_modules/.vite/deps/react-dom_client.js'),import('/src/CameraPlayer.tsx'),
         import('/src/featuredCameras.ts')]);
       const root = (dom.createRoot || dom.default.createRoot)(document.querySelector('main'));
-      const items = sample ? [] : [...featuredCameras,...featuredStreams];
+      const items = sample ? [] : [...featuredCameras,...featuredStreams,...natureCameras];
       if (sample) {
         const {publicCameras} = await import('/src/publicCameraDirectory.js');
         for (const id of sample) {

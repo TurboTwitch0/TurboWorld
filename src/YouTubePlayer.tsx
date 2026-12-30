@@ -126,6 +126,7 @@ export default function YouTubePlayer({
     youtubeChannelId(camera.details?.youtubeChannelId) ||
     youtubeChannelId(camera.details?.streamUrl);
   const target = id || channel;
+  const operator = typeof camera.details?.operator === "string" ? camera.details.operator : "";
   // A saved wall can contain 16 embeds. Only contact YouTube for the tiles
   // the viewer starts. Never mount a player smaller than YouTube permits.
   const host = useRef<HTMLDivElement>(null);
@@ -573,7 +574,8 @@ export default function YouTubePlayer({
             target="_blank"
             rel="noreferrer"
           >
-            Open YouTube <ExternalLink size={14} />
+            <span>{!compact && operator ? operator + " · " : ""}Open YouTube</span>
+            <ExternalLink size={14} />
           </a>
         )}
       </div>

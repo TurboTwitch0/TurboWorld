@@ -44,6 +44,25 @@ with sync_playwright() as p:
  assert len(catalog)==len({c['id'] for c in catalog})==len({c['target'] for c in catalog})==16
  assert all(c["valid"] for c in catalog), [c for c in catalog if not c["valid"]]
  checks.append("16 distinct operator links match their embeds and stay out of the playback-verified filter")
+ extra=page.evaluate("""async () => {
+   const {cameraDirectory, natureCameras} = await import('/src/featuredCameras.ts');
+   const {matchesCameraFilter} = await import('/src/cameras.ts');
+   const {youtubeVideoId} = await import('/src/YouTubePlayer.tsx');
+   const all = cameraDirectory([]);
+   return natureCameras.map(c => {
+     const d = c.details;
+     return {id:c.id, target:d.youtubeVideoId, valid:
+       all.filter(other => other.id === c.id).length === 1 &&
+       youtubeVideoId(c.url) === d.youtubeVideoId && d.youtubeVideoId === d.verifiedVideoId &&
+       d.sourceLiveVerified === true && d.livePlaybackVerified === false &&
+       !!d.operator && new URL(d.sourcePage).protocol === 'https:' && Number.isFinite(Date.parse(d.liveVerifiedAt)) &&
+       matchesCameraFilter(c, 'youtube') && !matchesCameraFilter(c, 'live')};
+   });
+ }""")
+ assert len(extra)>=6 and all(c["valid"] for c in extra),extra
+ assert len(set(c["target"] for c in catalog+extra))==len(catalog)+len(extra)
+ assert len(set(c["id"] for c in catalog+extra))==len(catalog)+len(extra)
+ checks.append(f'{len(extra)} additional camera listings retain distinct provider IDs without claiming playback')
  player=page.locator('.tw-youtube-player');expect(player).to_be_visible();frame=page.frame_locator('iframe');frame.locator('body').wait_for();page.wait_for_timeout(200)
  assert player.get_attribute('data-live-confirmed')=='false';checks.append('Iframe load and static live flags alone never claim LIVE')
  page.evaluate('''()=>window.dispatchEvent(new MessageEvent('message',{origin:'https://www.youtube-nocookie.com',source:window,data:JSON.stringify({event:'infoDelivery',info:{playerState:1,currentTime:10,videoData:{isLive:true}}})}))''');page.wait_for_timeout(100);assert player.get_attribute('data-live-confirmed')=='false';checks.append('Trusted-looking origin with wrong window source is ignored')

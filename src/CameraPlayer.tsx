@@ -353,8 +353,8 @@ function DirectCameraPlayer({
   }
 
   useEffect(() => {
-    if (!media) setPlaybackStatus("external");
-  }, [media]);
+    if (!media) setPlaybackStatus(link ? "external" : "unavailable");
+  }, [media, link]);
 
   function stopCapturedTracks() {
     capturedRef.current?.dispose();
@@ -1495,7 +1495,7 @@ function DirectCameraPlayer({
           {statusLabels[shownStatus]}
         </span>
         <span title={dimensions ? "Picture size in pixels" : undefined}>
-          {dimensions || (mediaType === "clip"
+          {!media ? (link ? "LINK" : "") : dimensions || (mediaType === "clip"
             ? "PERIODIC CLIP"
             : mediaType === "hls"
               ? "STREAM"
@@ -1530,12 +1530,12 @@ function DirectCameraPlayer({
           <div className="tw-camera-source">
             <CameraIcon size={25} />
             <span>
-              {wait?.auto ? "Retry scheduled" : failed ? "Feed unavailable" : "Open the official camera"}
+              {wait?.auto ? "Retry scheduled" : failed || !link ? "Feed unavailable" : "Open the official camera"}
             </span>
             <p>
               {failed
                 ? waitMessage || playbackMessage || "The camera could not load."
-                : "This provider publishes its camera on an external page."}
+                : link ? "This provider publishes its camera on an external page." : "No camera link is available."}
             </p>
             {link && (
               <a href={link} target="_blank" rel="noreferrer">
@@ -1754,17 +1754,17 @@ function DirectCameraPlayer({
             Loaded {mediaTimeLabel(loadedAt)} · device time
           </span>
         )}
-        <span>
+        {media && <span>
           {mediaType === "hls"
             ? "Stream status reflects playback. Provider latency varies."
             : sourceTime && mediaTimeLabel(sourceTime)
               ? `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${mediaTimeLabel(sourceTime)}`
               : "Provider frame time unavailable."}
-        </span>
+        </span>}
         {oldFile && !imageFailures && <span className="tw-camera-playback-message">
           The operator’s file is older than expected. Conditions may have changed.
         </span>}
-        {!online && <span className="tw-camera-playback-message">
+        {!online && media && <span className="tw-camera-playback-message">
           {video ? "Waiting for a connection." : snapshot.base === mediaBase
             ? "Showing the last loaded snapshot." : "Waiting for a connection."}
         </span>}

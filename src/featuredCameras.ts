@@ -6,9 +6,10 @@ import { iowaCameras } from "./iowaCameras.js";
 import { geonetCameras } from "./geonetCameras";
 import { hallasanCameras, polarCameras, hawaiiCameras, roadWeatherCameras } from "./observationCameras";
 import { providerCameras } from "./providerCameras";
+import { natureSources } from "./natureSources.js";
 
 export function cameraDirectory(regional: Camera[]): Camera[] {
-  return [...featuredCameras, ...regional, ...starterCameras];
+  return [...featuredCameras, ...natureCameras, ...regional, ...starterCameras];
 }
 
 type YouTubeLiveCamera = {
@@ -24,6 +25,7 @@ type YouTubeLiveCamera = {
   sourcePage: string;
   verifiedVideoId: string;
   metadataCheckedAt?: string;
+  iframeCheckedAt?: string;
   youtubeVideoId?: string;
   youtubeChannelId?: string;
 };
@@ -92,20 +94,19 @@ const youtubeLiveSources: YouTubeLiveCamera[] = [
     youtubeVideoId: "SPj9QbsACo4",
   },
   {
-    id: "live-naledi-dam",
-    title: "Greater Kruger · Naledi Dam",
-    description:
-      "An Africam wildlife camera at Naledi Dam in the Greater Kruger region.",
-    lat: -24.205905,
-    lon: 30.885438,
-    country: "South Africa",
-    continent: "Africa",
-    region: "south-africa",
-    operator: "Africam",
-    sourcePage:
-      "https://www.webcamtaxi.com/en/south-africa/limpopo/naledidam-wildlife-cam.html",
-    verifiedVideoId: "S4GIPXZnQTM",
-    youtubeVideoId: "S4GIPXZnQTM",
+    id: "live-royal-cam",
+    title: "Otago Peninsula · Royal Cam",
+    description: "Northern royal albatrosses during the breeding season at Pukekura / Taiaroa Head.",
+    lat: -45.78,
+    lon: 170.73,
+    country: "New Zealand",
+    continent: "Oceania",
+    region: "new-zealand",
+    operator: "New Zealand Department of Conservation & Cornell Lab Bird Cams",
+    sourcePage: "https://www.doc.govt.nz/royalcam/",
+    youtubeVideoId: "Mm_zVDDUeNA",
+    iframeCheckedAt: "2026-12-30T05:13:09Z",
+    verifiedVideoId: "Mm_zVDDUeNA",
   },
   {
     id: "live-natal-panorama",
@@ -205,20 +206,19 @@ const youtubeLiveSources: YouTubeLiveCamera[] = [
     youtubeVideoId: "_Gi8UC_HPKM",
   },
   {
-    id: "live-ol-donyo-waterhole",
-    title: "Kenya · Ol Donyo wildlife",
-    description:
-      "An Africam wildlife camera at Ol Donyo Lodge in Kajiado County.",
-    lat: -2.50253,
-    lon: 37.751228,
-    country: "Kenya",
-    continent: "Africa",
-    region: "kenya",
-    operator: "Africam",
-    sourcePage:
-      "https://www.webcamtaxi.com/en/kenya/kajiado-county/ol-donyo-lodge-cam.html",
-    verifiedVideoId: "XsOU8JnEpNM",
-    youtubeVideoId: "XsOU8JnEpNM",
+    id: "live-alma-sky",
+    title: "Atacama · ALMA observatory",
+    description: "Sky and radio telescopes on the Chajnantor Plateau in northern Chile.",
+    lat: -23.02,
+    lon: -67.75,
+    country: "Chile",
+    continent: "South America",
+    region: "chile",
+    operator: "NAOJ & Asahi Shimbun",
+    sourcePage: "https://www.almaobservatory.org/en/live-from-chajnantor/",
+    youtubeVideoId: "BVKRAzTSnB0",
+    iframeCheckedAt: "2026-12-30T05:15:09Z",
+    verifiedVideoId: "BVKRAzTSnB0",
   },
   {
     id: "live-kalahari-desert",
@@ -235,6 +235,7 @@ const youtubeLiveSources: YouTubeLiveCamera[] = [
       "https://www.webcamtaxi.com/en/namibia/hardap/kalahari-desert-cam.html",
     verifiedVideoId: "ME0dPuBtzug",
     youtubeVideoId: "ME0dPuBtzug",
+    iframeCheckedAt: "2026-12-30T05:21:35Z",
   },
   {
     id: "live-shibuya-crossing",
@@ -312,15 +313,32 @@ function publicYouTubeCamera(camera: YouTubeLiveCamera): Camera {
       continuousLive: true,
       sourceLiveVerified: true,
       livePlaybackVerified: false,
-      liveVerifiedAt: camera.metadataCheckedAt ?? "2026-12-22T07:28:26Z",
+      liveVerifiedAt: camera.iframeCheckedAt ?? camera.metadataCheckedAt ?? "2026-12-22T07:28:26Z",
       verificationMethod: camera.metadataCheckedAt
         ? "Official YouTube channel live page and player availability. Playback is checked when opened."
-        : "Official YouTube iframe videoData.isLive and isPlayable; actual playback status is required at runtime",
+        : "The official YouTube player reported a playable broadcast. Playback is checked when opened.",
       locationType: "Public webcam · approximate locality",
       country: camera.country,
       continent: camera.continent,
       region: camera.region,
       autoRefresh: false,
+    },
+  };
+}
+
+export const natureCameras: Camera[] = natureSources.map(camera =>
+  publicYouTubeCamera({ ...camera, verifiedVideoId: camera.youtubeVideoId }));
+
+// Preserve existing favorites, links and wall IDs. This operator requires
+// separate permission for embedding or linking directly to the footage.
+function operatorListing(id: string, title: string, lat: number, lon: number, country: string, region: string): Camera {
+  const url = "https://africam.com/our-locations/";
+  return {
+    id, title, lat, lon, kind: "cameras", source: "Africam", url,
+    description: "Choose the wildlife camera from Africam’s location directory. The map marker is approximate.",
+    details: {
+      mode: "external", mediaType: "external", operator: "Africam", country, region, continent: "Africa",
+      providerUrl: url, sourcePage: url, autoRefresh: false,
     },
   };
 }
@@ -363,6 +381,8 @@ export const featuredCameras: Camera[] = [
   studioCamera,
   ...providerCameras,
   ...youtubeLiveSources.map(publicYouTubeCamera),
+  operatorListing("live-naledi-dam", "Greater Kruger · Naledi Dam", -24.21, 30.89, "South Africa", "south-africa"),
+  operatorListing("live-ol-donyo-waterhole", "Kenya · Ol Donyo wildlife", -2.50, 37.75, "Kenya", "kenya"),
   ...hallasanCameras,
   ...iowaCameras,
   ...polarCameras,

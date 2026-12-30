@@ -87,7 +87,7 @@ import { validGlobeView } from "./globeVisibility.js";
 import DirectorDurationInput from "./DirectorDurationInput";
 import { observedFlightSegments } from "./observedFlightTrail.js";
 import { sharedCameraUrl, sharedGlobeViewUrl } from "./sharedGlobeView.js";
-import { hasCameraPlayer, isContinuousWebcam } from "./cameras";
+import { isContinuousWebcam, matchesCameraFilter } from "./cameras";
 import { useOptionalModule } from "./WorkspaceLoader";
 import type { BasemapStatus } from "./globeBasemap";
 import type { ArchiveStatus } from "./globeArchive";
@@ -342,7 +342,7 @@ export default function ImmersiveWorkspace({
     () =>
       sharedCameraId
         ? cameras.find(
-            (item) => item.id === sharedCameraId && hasCameraPlayer(item),
+            (item) => item.id === sharedCameraId && matchesCameraFilter(item, "all"),
           )
         : undefined,
     [cameras, sharedCameraId],
@@ -495,7 +495,7 @@ export default function ImmersiveWorkspace({
     if (!entryItem || !ready || openedEntryItem.current) return;
     openedEntryItem.current = true;
     if (entryItem.kind === "flights") chooseFlight(entryItem);
-    else if (entryItem.kind === "cameras" && hasCameraPlayer(entryItem)) {
+    else if (entryItem.kind === "cameras" && matchesCameraFilter(entryItem, "all")) {
       setPanel("cameras");
       setCameraPanelVisited(true);
       chooseCamera(entryItem);

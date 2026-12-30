@@ -8,6 +8,20 @@ On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots**
 
 On desktop, Atlas shows the camera switcher above the player. Phones keep the picture first. If an operator video fails, expand **Try cameras at other locations** to see the distance to previously checked streams. The suggestions never open automatically. On a saved wall the swap is temporary. Use **Return to** to restore that tile. While a recording is in progress the source is locked.
 
+## Wildlife and observatory cameras
+
+Choose **YouTube** and search for a place, such as Mindo, Shiretoko, Etosha, the Ebro Delta or Kiso. Selecting a camera opens the operator’s privacy-enhanced YouTube player. Each saved wall tile waits for **Play stream**. Browsing the directory makes no YouTube requests. A playable broadcast in the operator’s catalogue can still be unavailable on a particular network. The live indicator requires advancing playback and current broadcast metadata.
+
+[NatureFlix’s public index](https://github.com/Philm013/NatureFlix/blob/main/cams.json) (file `2f26f6b1dc0d`) provided leads. For each of the 13 additions, the official YouTube player reported the expected video ID, broadcaster, `isLive` and `isPlayable` on 30 December 2026. This check covers broadcast availability only. No video, commentary or thumbnails from the repository are bundled. Wildlife markers refer to the approximate locality, park or visitor facility.
+
+- [Royal Cam](https://www.doc.govt.nz/royalcam/) in Otago is a New Zealand Department of Conservation and Cornell Lab collaboration. [Ōamaru Penguins](https://www.penguins.co.nz/) covers the east coast of New Zealand’s South Island.
+- In Namibia, Gondwana Collection and NamibiaCam operate views of [Gondwana Namib Park](https://gondwana-collection.com/namib-desert-live-stream) and [Okaukuejo](https://gondwana-collection.com/okaukuejo-live-stream). The Namib marker denotes the lodge about eight kilometres from the waterhole.
+- [Hummingbird Spot](https://hummingbirdspot.com/were-live/were-live-ecuador/) covers Sachatamia Lodge in Ecuador. Cornell Lab Bird Cams and Canopy Family operate the [fruit feeder](https://www.allaboutbirds.org/cams/panama-fruit-feeders/) and [hummingbird feeders](https://www.allaboutbirds.org/cams/panama-hummingbird-feeders/) in Panama.
+- [SEO/BirdLife](https://seo.org/reserva-natural-riet-vell/) covers the Riet Vell wetlands. [Forest Notes](https://www.forestnotes.jp/movie/shiretoko_movie.html) covers Shiretoko. [Taijiang National Park Administration](https://www.tjnp.gov.tw/en/sglarticle/black-faced-spoonbill-bird-watching-pavilion) covers Qigu. [Badan Geologi](https://geologi.esdm.go.id/bpptkg) monitors Mount Merapi.
+- [ALMA on the Chajnantor Plateau](https://www.almaobservatory.org/en/live-from-chajnantor/) is credited to NAOJ & Asahi Shimbun. The Japan sky camera is at the University of Tokyo’s [Kiso Observatory](https://www.ioa.s.u-tokyo.ac.jp/kisohp/top_e.html).
+
+The 16-camera device check now includes Royal Cam and ALMA. Existing links, bookmarks and wall entries for Naledi Dam and Ol Donyo keep their original IDs and open [Africam’s directory](https://africam.com/our-locations/). Its [terms](https://africam.com/terms-of-service/) require permission for embeds and direct links to footage. To test the directory and wall with controlled responses, run `tests/nature-directory-check.py` against a production preview.
+
 ## Discovery and attribution
 
 GitHub projects provided discovery leads. The table links to the files reviewed. TurboWorld reads the publishers' own directories where available. No third-party application code, player credentials, saved frames or stream recordings are bundled.

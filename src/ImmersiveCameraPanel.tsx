@@ -62,6 +62,8 @@ function cameraArea(camera: Camera) {
 }
 
 function cameraMedia(camera: Camera) {
+  if (camera.details?.mediaType === "external")
+    return { label: "Operator page", icon: CameraIcon, tone: "video" };
   if (isVerifiedLiveCamera(camera))
     return { label: "Verified live", icon: Video, tone: "live" };
   if (matchesCameraFilter(camera, "youtube"))

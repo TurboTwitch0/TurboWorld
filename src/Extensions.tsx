@@ -505,7 +505,7 @@ export default function Extensions(props: Props) {
     lastImages && `${lastImages} last known`,
     temporaryCount && `${temporaryCount} temporary`,
     unavailable && `${unavailable} unavailable`,
-    providerPlayerCount && `${providerPlayerCount} operator ${providerPlayerCount === 1 ? "player" : "players"}`,
+    providerPlayerCount && `${providerPlayerCount} external ${providerPlayerCount === 1 ? "source" : "sources"}`,
   ].filter(Boolean).join(" · ");
   const isRecording = Object.values(recordingIds).some(Boolean);
   useEffect(() => {
