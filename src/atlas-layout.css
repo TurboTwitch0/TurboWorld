@@ -628,6 +628,25 @@
   }
   .app-shell .pulse-sidebar.mobile-open .activity-item { scroll-margin-block: 3px }
 }
+/* Keep the map's attribution reachable with either drawer open. On
+   wider tablets and landscape phones the exposed map has room for it. */
+@media (max-width: 719px) {
+  .app-shell.atlas-fullscreen .layer-sidebar.mobile-open,
+  .app-shell .layer-sidebar.mobile-open, .app-shell .pulse-sidebar.mobile-open {
+    bottom: max(var(--inset-bottom), 100dvh - var(--atlas-credit-top, 100dvh));
+  }
+}
+@media (min-width: 720px) and (max-width: 900px) {
+  .app-shell { --atlas-layers-width: 320px; --atlas-pulse-width: 350px }
+  .app-shell .layer-sidebar.mobile-open { width: var(--atlas-layers-width) }
+  .app-shell .pulse-sidebar.mobile-open { width: var(--atlas-pulse-width) }
+  .app-shell:has(.layer-sidebar.mobile-open) .world-map .maplibregl-ctrl-bottom-right {
+    left: var(--atlas-layers-width) !important;
+  }
+  .app-shell:has(.pulse-sidebar.mobile-open) .world-map .maplibregl-ctrl-bottom-right {
+    right: var(--atlas-pulse-width) !important;
+  }
+}
 @media (min-width: 610px) and (max-width: 900px) {
   .app-shell .measure-guide { max-width: calc(100% - var(--side-card) - 24px) }
   .app-shell .map-tools .map-actions { width: min(268px, 100vw - var(--side-card) - 40px) }

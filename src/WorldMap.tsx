@@ -2179,12 +2179,22 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const area = container.current.parentElement;
     const removeLayerCredits = addLayerCredits(container.current);
     const credits = container.current.querySelector(".maplibregl-ctrl-bottom-right");
+    const shell = area?.closest<HTMLElement>(".app-shell");
+    // Phone drawers are siblings of the map. Keep them above the actual
+    // credit row even as the desk expands or the attribution wraps.
+    function reserveCredits() {
+      if (!credits || !shell || window.innerWidth > 900) return;
+      const top = Math.floor(credits.getBoundingClientRect().top);
+      if (top > 0) shell.style.setProperty("--atlas-credit-top", top + "px");
+    }
     const creditObserver = new ResizeObserver(([entry]) => {
+      reserveCredits();
       area?.style.setProperty("--atlas-credit-height", Math.ceil(entry.contentRect.height) + "px");
     });
     if (credits) creditObserver.observe(credits);
     const observer = new ResizeObserver(() => {
       if (map.current !== m) return;
+      reserveCredits();
       markNewLayout();
       applyRenderingMode();
       m.resize();
@@ -2205,6 +2215,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       creditObserver.disconnect();
       removeLayerCredits?.();
       area?.style.removeProperty("--atlas-credit-height");
+      shell?.style.removeProperty("--atlas-credit-top");
       clearTimeout(settleTimer);
       clearTimeout(followTimer);
       clearTimeout(aircraftViewTimer);
