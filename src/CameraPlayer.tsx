@@ -280,8 +280,28 @@ function DirectCameraPlayer({
   // A successful GET can keep returning an old file. Only compare file
   // timestamps from this image, never a catalogue or device load time.
   const expectedAge = slopeArchive ? 90 * 60 : Math.max(1800, refreshSeconds * 3);
-  const oldFile = playbackStatus === "snapshot" && !!camera.details?.directoryDate &&
-    !!providerMediaTime && Date.now() - Date.parse(providerMediaTime) > expectedAge * 1000;
+  const expiresAt = playbackStatus === "snapshot" && camera.details?.directoryDate && providerMediaTime
+    ? Date.parse(providerMediaTime) + expectedAge * 1000 : Infinity;
+  const [agedAt, setAgedAt] = useState<number>();
+  const oldFile = expiresAt === agedAt || Date.now() >= expiresAt;
+  // A paused wall tile may never render again. Wake once at the file's
+  // deadline, without polling the operator or switching auto-refresh on.
+  useEffect(() => {
+    if (!Number.isFinite(expiresAt) || oldFile) return;
+    const expire = () => setAgedAt(expiresAt);
+    const resume = () => {
+      if (!document.hidden && Date.now() >= expiresAt) expire();
+    };
+    const delay = expiresAt - Date.now();
+    // Reject implausible future timestamps before they can overflow a timer.
+    if (delay > (expectedAge + 120) * 1000) return;
+    const timer = window.setTimeout(expire, Math.max(0, delay));
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [expectedAge, expiresAt, oldFile]);
   const shownStatus = !online ? "offline"
     : playbackStatus === "snapshot" && (imageFailures || oldFile) ? "staleSnapshot" : playbackStatus;
   const defaultSnapshotRefresh =
@@ -1888,7 +1908,7 @@ function DirectCameraPlayer({
           <p>
             {refreshEnabled
               ? "The operator may publish less often."
-              : "Leave refresh off for signed links."}
+              : camera.details?.directoryDate ? "Refresh paused." : "Leave refresh off for signed links."}
           </p>
         </div>
       )}

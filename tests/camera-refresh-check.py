@@ -180,6 +180,38 @@ def notice(page):
     note("A No Service notice and a single pixel never replace the last road image. A later JPEG restores playback")
 
 
+def held_file(page):
+    """An operator file ages even while this tab is idle with refresh paused."""
+    page.clock.install()
+    dates=[]
+    def send(route):
+        stamp=formatdate(page.evaluate("Date.now()")/1000-120,usegmt=True)
+        dates.append(stamp)
+        data=io.BytesIO()
+        Image.new("RGB",(320,240),(80,110,136)).save(data,format="JPEG")
+        route.fulfill(content_type="image/jpeg",body=data.getvalue(),headers={
+            "Access-Control-Allow-Origin":"*", "Cache-Control":"no-store", "Last-Modified":stamp})
+
+    page.route("https://tdcctv.data.one.gov.hk/**",send)
+    connect(page,"hktd-H429F")
+    first=first_picture(page)
+    player=page.locator(".tw-camera-player")
+    refresh=player.get_by_role("checkbox",name="Refresh every",exact=False)
+    refresh.uncheck()
+    expect(player).to_contain_text("Refresh paused.")
+    expect(player).not_to_contain_text("signed links")
+    page.clock.fast_forward(25*60_000)
+    expect(player).not_to_contain_text("LAST IMAGE")
+    page.clock.fast_forward(5*60_000)
+    expect(player).to_contain_text("LAST IMAGE")
+    expect(player).to_contain_text("older than expected")
+    assert len(dates)==1 and first_picture(page)==first,dates
+    refresh.check()
+    expect(player).not_to_contain_text("LAST IMAGE")
+    assert len(dates)==2 and first_picture(page)!=first,dates
+    note("A paused still crosses its freshness deadline without making requests and a newer picture clears the warning")
+
+
 def older_file(page):
     """A successful proxy response can still hold an earlier version of a JPEG."""
     issued=time.time()
@@ -647,7 +679,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " parkTile notice olderFile snapshotClock cooldowns limited pausedLimit"
+        steps += " parkTile notice olderFile heldFile snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
             page.on("request",lambda r:results["mediaRequests"].append(urlsplit(r.url).hostname) if not r.url.startswith(BASE) else None)
@@ -666,7 +698,7 @@ with sync_playwright() as p:
             page.goto(harness)
             try:
                 {"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
-                 "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,"olderFile":older_file,
+                 "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,"olderFile":older_file,"heldFile":held_file,
                  "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,"snapshotClock":snapshot_deadline,
                  "background":background,"reconnect":reconnect}[step](page)
                 final=first_picture(page) if step=="snapshot" else None
