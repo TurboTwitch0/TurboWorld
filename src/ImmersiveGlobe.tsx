@@ -150,15 +150,18 @@ const kindColors: Record<string, string> = {
   airports: "#9ebdf5",
   countries: "#76b6ca",
 };
-function markerColors(hex: string) {
+function markerColors(hex: string, heldOpacity = 0.58) {
   const color = Cesium.Color.fromCssColorString(hex);
-  return { fresh: color.withAlpha(0.98), stale: color.withAlpha(0.58) };
+  return { fresh: color.withAlpha(0.98), stale: color.withAlpha(heldOpacity) };
 }
 const colors = new Map(
   Object.entries(kindColors).map(([kind, hex]) => [kind, markerColors(hex)]),
 );
 const defaultColors = markerColors("#91cfe7");
-const selectedColors = markerColors("#ffffff");
+// The selected sprite includes its gold focus ring. Keep that ring readable
+// over dark water and unloaded tiles even when the last report is held.
+// Other stale traffic stays dim, and held reports stay fixed at source.
+const selectedColors = markerColors("#ffffff", 0.84);
 const liveCameraColors = markerColors("#69ffbc");
 const otherCameraColors = markerColors("#91dcff");
 

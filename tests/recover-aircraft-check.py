@@ -1,9 +1,11 @@
 """Replay an actual aircraft leaving a regional scan, with a manual callsign search.
 
 The positions and source timestamps come from four real operator responses.
-Only the test network failures, delayed response and visibility are controlled.
+Only the test network failures, delayed response and visibility are controlled
+by default. TW_DARK_TILES=1 repeats the checks over a dark test map.
 """
 from datetime import datetime, timedelta
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -56,6 +58,18 @@ def open_selection(mode, auto=False):
     mobile = mode == "3d"
     page = new_page(browser, 390 if mobile else 1280, 844 if mobile else 860, mode, errors)
     page.set_default_timeout(40000)
+    if mobile and os.getenv("TW_DARK_TILES") == "1":
+        # The focus ring must survive the darkest water or the plain ground
+        # colour before imagery arrives. Only the imagery input is controlled.
+        buf = BytesIO()
+        Image.new("RGB", (256, 256), "#102330").save(buf, format="PNG")
+
+        def dark_water(route):
+            route.fulfill(body=buf.getvalue(), content_type="image/png",
+                          headers={"Access-Control-Allow-Origin": "*"})
+
+        page.route("**/NaturalEarthII/**", dark_water)
+        page.route("**/World_Imagery/MapServer/tile/**", dark_water)
     at("first", 1)
     if not mobile and not auto:
         # Keep the original regional scan fixed. The separate moving-map
@@ -117,6 +131,20 @@ def visible_held_marker(path):
                for r,g,b in (image.getpixel((u,v)),)
                if r>160 and g>140 and r-b>38 and g-b>25)
     assert gold > 75, (path,state,gold)
+    if page.viewport_size["width"] == 320:
+        # A nested flex item does not inherit the surrounding footer's gap.
+        status = page.locator(".cinema-footer-flight-status")
+        expect(status).to_be_visible()
+        assert status.evaluate("""el => {
+          const dot = el.querySelector("i").getBoundingClientRect();
+          const text = [...el.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const rect = range.getBoundingClientRect();
+          return rect.left - dot.right >= 3.5 &&
+            Math.abs(rect.top + rect.height / 2 - dot.top - dot.height / 2) <= 2 &&
+            rect.right <= document.querySelector(".cinema-credits").getBoundingClientRect().left;
+        }"""), path
     print("PASS held marker", path.name, x, y, gold, "gold pixels", flush=True)
 
 

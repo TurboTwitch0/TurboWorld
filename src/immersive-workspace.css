@@ -1054,6 +1054,8 @@
   }
   .cinema-footer .cinema-footer-flight-status {
     display: inline-flex;
+    align-items: center;
+    gap: 4px;
     color: #ffe1ad;
     font-size: 12px;
     letter-spacing: 0.2px;
