@@ -68,6 +68,15 @@ with sync_playwright() as p:
         atlas.get_by_role("button",name="Open in 3D globe").click()
         expect(card.locator("header strong")).to_have_text(title,timeout=60000)
         assert_video_advances(card.locator("video"),timeout=45000)
+        actions=card.locator(".tw-camera-record-actions")
+        expect(actions.get_by_role("button")).to_have_count(3,timeout=15_000)
+        boxes=actions.get_by_role("button").evaluate_all("""buttons => buttons.map(button => {
+            const {top, width, height} = button.getBoundingClientRect()
+            return {top, width, height, clipped:button.scrollWidth > button.clientWidth}
+        })""")
+        assert all(abs(b["top"]-boxes[0]["top"]) < 1 and min(b["width"],b["height"]) >= 44
+                   and not b["clipped"] for b in boxes), boxes
+        report["checks"].append("Recording and live controls fit one row at phone width with 44 px targets")
         report["checks"].append("Live camera remains selected and plays after the same round trip")
         page.screenshot(path=str(out/"camera-phone.png"),scale="css")
         assert not report["errors"],report["errors"]

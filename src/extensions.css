@@ -1388,26 +1388,26 @@
   font-weight: 500;
   cursor: pointer;
 }
-.tw-camera-record-start {
+.tw-camera-player .tw-camera-record-start {
   padding: 5px 8px;
   border: 1px solid #33515f;
   background: #172a34;
-  color: #a7c5d1;
+  color: #c1e4df;
 }
-.tw-camera-record-start svg {
-  color: #99b7c7;
+.tw-camera-record-start:enabled svg {
+  color: #ff9389;
 }
-.tw-camera-record-stop {
+.tw-camera-player .tw-camera-record-stop {
   padding: 5px 8px;
   border: 1px solid #9b615b;
   background: #60342e33;
   color: #f0aba4;
 }
-.tw-camera-record-start:hover {
+.tw-camera-player .tw-camera-record-start:hover:not(:disabled) {
   border-color: #4d7d8b;
   background: #1b3440;
 }
-.tw-camera-record-stop:hover {
+.tw-camera-player .tw-camera-record-stop:hover:not(:disabled) {
   background: #6d3c3455;
 }
 .tw-camera-retry {
@@ -2128,6 +2128,33 @@
   color: #c1e4df;
   font: 500 13px Inter, sans-serif;
   cursor: pointer;
+}
+/* Fit three playback actions in a narrow drawer without reducing tap
+   height. At very small wall sizes the buttons can still wrap. */
+.tw-camera-media-controls {
+  container: playback / inline-size;
+}
+.tw-camera-media-controls .tw-camera-record-actions {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.tw-camera-media-controls .tw-camera-record-actions > button {
+  flex-grow: 1;
+  min-height: 44px;
+  padding-inline: 7px;
+  font-size: 13px !important;
+}
+.tw-camera-media-controls .tw-camera-record-actions > button:disabled {
+  border-style: dashed;
+  opacity: 0.66;
+}
+@container playback (max-width: 276px) {
+  .tw-camera-media-controls .tw-camera-record-actions > :is(.tw-camera-record-start, .tw-camera-reconnect) {
+    padding-inline: 4px;
+  }
+  .tw-camera-record-actions > :is(.tw-camera-record-start, .tw-camera-reconnect) svg {
+    display: none;
+  }
 }
 .tw-camera-player .tw-camera-reconnect:hover:not(:disabled) {
   border-color: #4d7d8b;

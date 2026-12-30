@@ -29,6 +29,21 @@ import YouTubePlayer, {
   youtubeVideoId,
 } from "./YouTubePlayer";
 import "./extensions.css";
+// Wall tiles can re-render together as video advances. Reuse the device's
+// short time formats and keep the time zone visible on small screens.
+const mediaOptions: Intl.DateTimeFormatOptions = {
+  month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+  second: "2-digit", hourCycle: "h23", timeZoneName: "short",
+};
+const thisYear = new Intl.DateTimeFormat(undefined, mediaOptions);
+const otherYear = new Intl.DateTimeFormat(undefined, { ...mediaOptions, year: "numeric" });
+function mediaTimeLabel(value: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  return (date.getFullYear() === new Date().getFullYear() ? thisYear : otherYear).format(date);
+}
+
 function safeLink(value?: string) {
   try {
     if (!value) return "";
@@ -321,24 +336,6 @@ function DirectCameraPlayer({
     external: "Official source",
     video: "Video playback",
   };
-  function mediaTimeLabel(value: string | null) {
-    if (!value) return null;
-    const d = new Date(value);
-    return Number.isFinite(d.getTime())
-      ? d.toLocaleString(undefined, {
-          month: "short",
-          day: "numeric",
-          year:
-            d.getFullYear() !== new Date().getFullYear()
-              ? "numeric"
-              : undefined,
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          timeZoneName: "short",
-        })
-      : null;
-  }
   function updateMediaTime(url = media) {
     if (!isOnline() || !url || mediaType === "hls" || camera.details?.supportsMediaTime === false || mediaTimeRequested.current === url)
       return;
@@ -1537,6 +1534,8 @@ function DirectCameraPlayer({
     finishVideoCapture(recorder, !!stopDrawing);
   }
 
+  const sourceLabel = mediaTimeLabel(sourceTime);
+  const catalogLabel = mediaTimeLabel(catalogTime);
   const wait = recovery.wait;
   const retryAt = wait ? new Date(Date.now() + Math.max(0, wait.until - performance.now())).toISOString().slice(11, 19) + " UTC" : "";
   const waitMessage = wait && (
@@ -1647,7 +1646,7 @@ function DirectCameraPlayer({
         )}
       </div>
       {!playbackOnly && media && video && (!failed || recording || finishing) && (
-        <div className="tw-camera-controls">
+        <div className="tw-camera-controls tw-camera-media-controls">
           {typeof recordingMessage !== "string" && !finishing && (
             <div className="tw-camera-save-warning" role="alert">{recordingMessage.warning}</div>
           )}
@@ -1678,7 +1677,7 @@ function DirectCameraPlayer({
                 aria-label={`Start recording ${camera.title}`}
               >
                 <Circle size={11} fill="currentColor" />
-                {starting ? "Starting…" : "Start recording"}
+                {starting ? "Starting…" : "Record"}
               </button>
             )}
             {isHls && hasLiveWindow && !failed && (
@@ -1855,13 +1854,13 @@ function DirectCameraPlayer({
         )}
         {media && <span>
           {mediaType === "hls"
-            ? "Stream status reflects playback. Provider latency varies."
-            : sourceTime && mediaTimeLabel(sourceTime)
+            ? "Playback can lag the live feed."
+            : sourceLabel
               ? slopeArchive
-                ? `Captured ${mediaTimeLabel(sourceTime)} · Archive may lag by over an hour.`
+                ? `Captured ${sourceLabel} · Archive may lag by over an hour.`
               : japanStation
-                ? `Operator time ${mediaTimeLabel(sourceTime)}`
-                : `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${mediaTimeLabel(sourceTime)}`
+                ? `Operator time ${sourceLabel}`
+                : `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${sourceLabel}`
               : camera.details?.network === "dwd" || camera.details?.network === "npolar" ||
                   camera.details?.network === "geonet"
                 ? "Observation time appears on the image."
@@ -1877,9 +1876,9 @@ function DirectCameraPlayer({
         {online && !failed && (waitMessage || playbackMessage) && (
           <span className="tw-camera-playback-message">{waitMessage || playbackMessage}</span>
         )}
-        {catalogTime && mediaTimeLabel(catalogTime) && (
+        {catalogLabel && (
           <small>
-            Catalog refreshed {mediaTimeLabel(catalogTime)} · not frame time
+            Catalog refreshed {catalogLabel} · not frame time
           </small>
         )}
         {mediaType === "clip" && (
