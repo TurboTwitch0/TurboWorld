@@ -28,6 +28,21 @@ The flight layer keeps one reusable selection billboard in addition to its per-a
 
 The imagery comparison requests one additional draw when a new split has rendered. This lets WebKit present the final divider position before Cesium returns to idle. Repainting an unchanged split schedules no further work.
 
+## Globe markers on 30 December
+
+For perspective views, flights and cameras now share one projection matrix and viewport measurement per visibility pass. Hit testing still uses Cesium. Other projection modes use the original Cesium conversion. `tests/globe-projection.test.js` checks oblique, offset, polar, date-line, near-eye and 4K examples against the engine.
+
+`tests/marker-projection-check.py` runs on the local Vite development server with the actual camera directory. It compares both methods on the same canvas and the same points, alternating their order in blocks of ten passes. It includes visibility checks and clustering. The results below are median milliseconds per pass after three warm-up blocks, with 13 measured blocks per method. The wide view near New York covered 3,525 of 4,850 test sites. The test index included one Slovenian pilot site.
+
+| Engine | Viewport | Individual Cesium calls | Batched |
+| --- | --- | ---: | ---: |
+| Chromium | 1280 × 860 | 21.34 | 4.60 |
+| Chromium | 390 × 844 | 39.97 | 5.32 |
+| WebKit | 1280 × 860 | 10.20 | 8.20 |
+| WebKit | 390 × 844 | 6.90 | 3.60 |
+
+The six locations at each size had identical visible IDs and cluster counts in both engines. The maximum placement difference was below 0.00001 CSS pixels. Times vary with CPU contention. The check excludes tile loading, rendering and GPU work, so these numbers cannot predict a device's frame rate.
+
 ## Keeping the map responsive during a long session
 
 When WebGL reports a software renderer, the globe inserts one WebGL 2 fence after a draw. If work is still pending on the next frame, Cesium briefly stops submitting more work. The browser can still process input. The check uses a zero timeout, gives up after 2.5 seconds and releases its fence on tab hide, context loss or teardown. The normal Cesium loop handles rendering at the selected resolution. Hardware and unidentified renderers bypass this check.

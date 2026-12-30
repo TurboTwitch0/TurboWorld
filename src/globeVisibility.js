@@ -9,6 +9,24 @@ export function inFrontOfCamera(position, eye, direction) {
   return Number.isFinite(depth) && depth > 1;
 }
 
+/** Project a batch member using the same 3D perspective transform and CSS
+ * viewport for the whole visibility pass. The matrix is Cesium's column-major
+ * projection × view. The output is scratch space, never a retained position.
+ */
+export function projectMarker(matrix, position, width, height, out) {
+  const { x, y, z } = position;
+  const w = matrix[3] * x + matrix[7] * y + matrix[11] * z + matrix[15];
+  // With perspective, w is distance along the camera's forward vector.
+  if (!(w > 1) || !Number.isFinite(w)) return;
+  const clipZ = matrix[2] * x + matrix[6] * y + matrix[10] * z + matrix[14];
+  if (clipZ < 0 || !Number.isFinite(clipZ)) return;
+  const clipX = matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12];
+  const clipY = matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13];
+  out.x = (1 + clipX / w) * width / 2;
+  out.y = (1 - clipY / w) * height / 2;
+  if (Number.isFinite(out.x) && Number.isFinite(out.y)) return out;
+}
+
 export function validGlobeView(view) {
   return !!view && Number.isFinite(view.lat) && Math.abs(view.lat) <= 90 &&
     Number.isFinite(view.lon) && Math.abs(view.lon) <= 180 &&

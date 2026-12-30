@@ -17,7 +17,7 @@ import { createMotionTracks, sampleAircraft } from "./motion.js";
 import { attachGlobeArchive, type ArchiveStatus } from "./globeArchive";
 import { adaptiveTerrainMonitor, effectiveGlobeQuality, globePixelRatio, orbitSampleInterval } from "./globeQuality.js";
 import { recoverGlobeLayer } from "./globeLayerRecovery";
-import { aircraftScreenRotation, clearAircraftTarget, trafficOrder, clusterCameras, cockpitPitch, densityLimits, inFrontOfCamera, portraitTrackingFrame, validGlobeView } from "./globeVisibility.js";
+import { aircraftScreenRotation, clearAircraftTarget, trafficOrder, clusterCameras, cockpitPitch, densityLimits, inFrontOfCamera, portraitTrackingFrame, projectMarker, validGlobeView } from "./globeVisibility.js";
 import { aircraftPositionSprite, aircraftRasterSize, aircraftSheet } from "./aircraftSprite";
 import { flightDirection, flightReadings, isRotorcraft, reportedRoll } from "./flightReadings.js";
 import { airframeFor, airframes, followRange, hasPropeller, type Airframe } from "./airframes.js";
@@ -814,6 +814,17 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           const point = scene.cartesianToCanvasCoordinates(position, screenPoint);
           if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) return point;
         }
+        // Cesium's general projection reads several DOM dimensions on every
+        // call. Thousands of road cameras share one viewport and transform.
+        const viewProjection = new Cesium.Matrix4();
+        function batchProjection(width: number, height: number) {
+          const { camera, scene } = viewer;
+          if (!width || !height || scene.mode !== Cesium.SceneMode.SCENE3D ||
+              !(camera.frustum instanceof Cesium.PerspectiveFrustum)) return project;
+          Cesium.Matrix4.multiply(camera.frustum.projectionMatrix, camera.viewMatrix, viewProjection);
+          return (position: Cesium.Cartesian3) =>
+            projectMarker(viewProjection, position, width, height, screenPoint);
+        }
         function visibleFlightPoint() {
           const id = latest.current.selectedId;
           const marker = id && aircraftMarkers.current.get(id);
@@ -1043,6 +1054,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           const { canvas, camera } = viewer;
           const width = canvas.clientWidth;
           const height = canvas.clientHeight;
+          const projectPoint = batchProjection(width, height);
           const tracking = latest.current.mode !== "orbit";
           const { compact, zoom, maxVisible, minSpacing, oblique } = densityLimits(
             width, height, camera.positionCartographic.height, tracking, camera.pitch,
@@ -1064,7 +1076,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           for (const [id, marker] of aircraftMarkers.current) {
             const position = marker.primitive.position;
             if (!occluder.isPointVisible(position)) continue;
-            const point = project(position);
+            const point = projectPoint(position);
             if (!point || point.x < 0 || point.y < 0 || point.x > width || point.y > height) continue;
             const report = { id, x: point.x, y: point.y };
             reports.push(report);
@@ -1110,6 +1122,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         }
         function updateCameraClusters(selectedId?: string) {
           const { clientWidth: width, clientHeight: height } = canvas;
+          const projectPoint = batchProjection(width, height);
           const candidates = [];
           const cameras: PointMarker[] = [];
           occluder.cameraPosition = viewer.camera.positionWC;
@@ -1118,7 +1131,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             cameras.push(marker);
             const position = marker.primitive.position;
             if (!occluder.isPointVisible(position)) continue;
-            const point = project(position);
+            const point = projectPoint(position);
             if (point && point.x >= -20 && point.x < width + 20 &&
                 point.y >= -20 && point.y < height + 20)
               candidates.push({ id, x: point.x, y: point.y });

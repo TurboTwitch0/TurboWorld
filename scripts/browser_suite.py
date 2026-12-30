@@ -68,6 +68,7 @@ GROUPS = {
     "media": """camera-playback-recovery-check youtube-player-check youtube-player-check:webkit camera-refresh-check
                 camera-refresh-check:webkit camera-provider-audit camera-provider-audit:webkit""",
     "performance": """atlas-rest-check atlas-rest-check:webkit globe-rest-check globe-rest-check:webkit map-motion-proof
+                     marker-projection-check marker-projection-check:webkit
                      map-performance terrain-performance session-check""",
     "device": "device-check device-check:webkit youtube-device-check youtube-device-check:webkit",
     # Run separately. Availability depends on the provider and local network.
@@ -76,7 +77,7 @@ GROUPS = {
     "wall": "direct-wall-audit direct-wall-audit:webkit",
 }
 DEV = {"camera-playback-recovery-check", "youtube-player-check", "camera-refresh-check",
-       "camera-provider-audit", "workspace-opening-check"}
+       "camera-provider-audit", "workspace-opening-check", "marker-projection-check"}
 VIEWPORTS = {"phone": (320, 568), "landscape": (844, 390)}
 
 
