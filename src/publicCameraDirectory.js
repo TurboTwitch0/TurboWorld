@@ -50,6 +50,10 @@ function videoDetails(verified, liveVerifiedAt) {
 
 const japanInfo = { region: "japan", country: "Japan", continent: "Asia", retrieved: japan.retrieved };
 const networks = {
+  ingv: {
+    source: "INGV · Osservatorio Etneo", region: "italy", country: "Italy", continent: "Europe",
+    retrieved: "2026-12-30",
+  },
   geoslope: {
     source: "GeoNet · Fox Glacier Valley", region: "new-zealand",
     country: "New Zealand", continent: "Oceania", retrieved: "2026-12-30",
@@ -149,6 +153,22 @@ function add(network, code, lat, lon, title, description, streamUrl, refreshSeco
   publicCameras.push(camera);
 }
 
+// Each INGV programme combines several viewpoints. Pin one published
+// station per channel and explain the coverage, never a moving camera.
+for (const [code, programme, uuid, lat, lon, name, coverage] of [
+  ["etna", "Etna", "c6c70a03-e711-4eed-9835-1d02f5a5ec58", 37.719, 15.0036,
+    "Mount Etna · Volcano cameras",
+    "Visible and thermal views from La Montagnola, Nicolosi and Monte Cagliato. Pin at La Montagnola."],
+  ["eolie", "Eolie", "8790a7a8-211c-4794-bcb2-41e24cd2e322", 38.4457, 14.9481,
+    "Aeolian Islands · Volcano cameras",
+    "Visible and thermal views of Stromboli and Vulcano. Pin at the Lipari observatory."],
+]) {
+  add("ingv", code, lat, lon, name, coverage,
+    `https://garr.tv/static/streaming-playlists/hls/${uuid}/master.m3u8`, 0, {
+      ...videoDetails(true, "2026-12-30T08:41:47Z"),
+      providerUrl: `https://www.ct.ingv.it/sezioniesterne/Streaming${programme}.php`,
+    });
+}
 for (const [code, lat, lon, name, media] of seattle.rows) {
   add("sdot", code, lat, lon, "Seattle · " + name, "SDOT traffic camera in Seattle, Washington.",
     `https://61e0c5d388c2e.streamlock.net/live/${media}.stream/playlist.m3u8`, 0,

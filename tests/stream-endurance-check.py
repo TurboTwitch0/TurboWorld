@@ -3,7 +3,7 @@
 Use a single low-bandwidth Caltrans stream by default. A fallback image,
 clock alone or a live manifest cannot pass this check. The browser fetches
 actual media, map tiles, local assets and the California catalogue if needed.
-Published examples include vegvesen-0329007_1, iowa-bntv01 and sdot-0261.
+Published examples include vegvesen-0329007_1, iowa-bntv01, sdot-0261 and ingv-etna.
 """
 import argparse
 from datetime import datetime, timezone
@@ -25,9 +25,10 @@ args = parser.parse_args()
 engine = os.getenv("TW_ENGINE","chromium")
 if not 1 <= args.minutes <= 120 or urlsplit(BASE).hostname not in ("localhost","127.0.0.1","terminal.local"):
     parser.error("Choose 1–120 minutes on a local preview")
-if not re.fullmatch(r"caltrans-[0-9]+-[0-9]+|live-wlng-studio|vegvesen-[0-9]+_[0-9]+|iowa-[a-z0-9]+|sdot-[0-9]{4}",
+if not re.fullmatch(r"caltrans-[0-9]+-[0-9]+|live-wlng-studio|vegvesen-[0-9]+_[0-9]+|"
+                    r"iowa-[a-z0-9]+|sdot-[0-9]{4}|ingv-(?:etna|eolie)|mdsha-[a-f0-9]{32}",
                     args.camera):
-    parser.error("Use a published Caltrans, Statens vegvesen, Iowa DOT, SDOT or WLNG studio ID")
+    parser.error("Use a published Caltrans, Statens vegvesen, Iowa DOT, SDOT, MDOT SHA, INGV or WLNG studio ID")
 out = OUTPUT/("stream-endurance-"+engine)
 out.mkdir(parents=True,exist_ok=True)
 report = {"camera":args.camera, "minutes":args.minutes, "started":datetime.now(timezone.utc).isoformat(),
@@ -108,7 +109,8 @@ def response(r):
     if re.search(r"/assets/hls-[\w-]+\.js$",url.path):
         report["hlsChunks"] += 1
     if origin and (origin.endswith(".dot.ca.gov") or origin.endswith(".serverroom.net") or
-                   origin in {"kamera.vegvesen.no", "61e0c5d388c2e.streamlock.net",
+                   origin in {"kamera.vegvesen.no", "61e0c5d388c2e.streamlock.net", "garr.tv",
+                              "strmr3.sha.maryland.gov", "strmr5.sha.maryland.gov", "strmr10.sha.maryland.gov",
                               "video.iowadot.gov", "atmsqf.iowadot.gov"}):
         key = f"{origin} {r.status}"
         stats = report["responses"]

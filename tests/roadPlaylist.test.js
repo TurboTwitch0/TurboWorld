@@ -74,6 +74,7 @@ test("a native Iowa window requires the exact operator playlist and a rising seq
 
 for (const [id, variant] of [
   ["iowa-bntv01", "stream.m3u8"], ["vegvesen-0329007_1", "hls_1_stream_1_orig.m3u8"],
+  ["ingv-etna", "1.m3u8"], ["ingv-eolie", "2.m3u8"],
   ["sdot-0261", "chunklist_w987.m3u8"],
   ["mdsha-000109f6004b00a6004af03676235daa", "chunklist_w409991311.m3u8"],
 ]) {
@@ -103,6 +104,15 @@ for (const [id, variant] of [
     check.dispose();
   });
 }
+
+test("a GARR TV audio variant cannot establish a live video window", async t => {
+  const camera = publicCameras.find(c => c.id === "ingv-etna");
+  const url = camera.details.streamUrl;
+  const { calls, step, check } = mock(t, [master("0.m3u8")], () => roadPlaylistWindow(url, camera));
+  assert.equal(await step(0), false);
+  assert.deepEqual(calls.map(c => c.href), [url]);
+  check.dispose();
+});
 
 test("a substituted Iowa child playlist is never followed", async t => {
   const { calls, step } = mock(t, [master("../stream.m3u8")],

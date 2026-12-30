@@ -1,6 +1,6 @@
 # Public camera directory
 
-The 30 December 2026 index adds **7,344 distinct views at 4,849 sites**. A site can have multiple viewing angles. The site count groups matching operator and coordinates within this index. Some Finnish stations also have a view in the original directory. A video with a backup still counts as one view.
+The 30 December 2026 index adds **7,346 distinct views at 4,851 sites**. A site can have multiple viewing angles. The site count groups matching operator and coordinates within this index. Some Finnish stations also have a view in the original directory. A video with a backup still counts as one view.
 
 On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots** or **Streaming video**. In Atlas use **Cameras → Images** for stills. Search for a name or ID, such as `H429F`, `C01503`, `drivebc-426`, `sdot-0261` or `klcg-T000046`. On a shared marker, **views here** switches the angle in place. Every angle has its own share link and can be saved separately.
 
@@ -22,6 +22,12 @@ Choose **YouTube** and search for a place, such as Mindo, Shiretoko, Etosha, the
 
 The 16-camera device check now includes Royal Cam and ALMA. Existing links, bookmarks and wall entries for Naledi Dam and Ol Donyo keep their original IDs and open [Africam’s directory](https://africam.com/our-locations/). Its [terms](https://africam.com/terms-of-service/) require permission for embeds and direct links to footage. To test the directory and wall with controlled responses, run `tests/nature-directory-check.py` against a production preview.
 
+## Sicily’s volcano channels
+
+Search **Nature** for [Mount Etna](https://www.ct.ingv.it/sezioniesterne/StreamingEtna.php) or the [Aeolian Islands](https://www.ct.ingv.it/sezioniesterne/StreamingEolie.php). Each channel combines visible and thermal feeds from several stations. The markers identify La Montagnola and Lipari, two stations listed in the published [Etna](https://doi.org/10.13127/etna/tvchn) and [Aeolian](https://doi.org/10.13127/aeolian/tvchn) metadata. The largest view can switch stations. Read the time and station code on the picture.
+
+Pecora E. and colleagues (2025), INGV · Osservatorio Etneo, via GARR TV, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The player links each programme to its full author list and DOI. It plays the public HLS address published by GARR TV for each INGV channel. Recording is disabled for both. On 30 December, both channels showed advancing video clocks and displayed frames in Chromium and WebKit. Playback status still depends on the actual video in your browser.
+
 ## Discovery and attribution
 
 GitHub projects provided discovery leads. The table links to the files reviewed. TurboWorld reads the publishers' own directories where available. No third-party application code, player credentials, saved frames or stream recordings are bundled.
@@ -33,6 +39,7 @@ GitHub projects provided discovery leads. The table links to the files reviewed.
 | [Japan Coast Guard](https://camera.mics.kaiho.mlit.go.jp/) | 16 still | 16 | [live-cam-japan](https://github.com/yosukeokawa7751-wq/live-cam-japan) and [Landfall](https://github.com/mzthzw/landfall) for NGA light locations |
 | [Deutscher Wetterdienst](https://www.dwd.de/DE/wetter/wetterundklima_vorort/wetterkameras/wetter_cams.html) | 9 still | 7 | [dwd-webcam](https://github.com/php-tootbot/dwd-webcam/blob/main/src/DWDWebcam.php) (`b009e76e6cc7`) |
 | [Norwegian Polar Institute](https://doi.org/10.21334/NPOLAR.2013.9FD6DAE0) | 1 still | 1 | [Ostromo for Android TV](https://github.com/Staiola/Ostromo-for-Android-TV/blob/main/nostromo-service/cams.js) (`b9db01671101`) |
+| [INGV, Italy](https://data.ingv.it/en/dataset/1132) | 2 HLS | 2 | [satellite-tracker](https://github.com/sethusrinivasan/satellite-tracker/blob/main/app/services/webcam_overlay.py) (`05960891553d`) led to the official INGV camera pages |
 | [GeoNet](https://www.geonet.org.nz/landslide/fox-glacier-valley) | 2 still | 2 | [GeoNet/delta](https://github.com/GeoNet/delta/blob/main/network/mounts.csv) and [geonet-landslide-timelapse](https://github.com/jajera/geonet-landslide-timelapse) |
 | [United States Antarctic Program](https://www.usap.gov/videoclipsandmaps/palwebcam.cfm) | 6 still | 4 | [Ostromo for Android TV](https://github.com/Staiola/Ostromo-for-Android-TV/blob/main/nostromo-service/cams.js) (`b9db01671101`) |
 | [US National Park Service](https://www.nps.gov/yell/learn/photosmultimedia/webcams.htm) | 17 still | 11 | [Shadojus/open-world-cams](https://github.com/Shadojus/open-world-cams/blob/main/data/curated.json) (`d490eed187ed`) |
@@ -89,4 +96,4 @@ TW_REGIONAL_CAMERAS=1 TW_CAMERA_ENGINE=webkit TURBOWORLD_TEST_URL=http://127.0.0
 
 The [NASA Blue Marble reference](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/) is available through NASA GIBS. The regional browser check interrupts this request to test the local fallback. To exercise a real southern strip, set `TW_REAL_POLAR=1` when running `tests/regional-camera-check.py`. The station frames in that check remain controlled.
 
-The real camera audit above requests 48 stills and 24 HLS sources per browser. Video requires both an advancing clock and displayed-frame counter, together with a Live HLS player state. Keep a source out of the verified subset until there is decoded evidence for that exact media path. Set `TW_CAMERA_MATCH=vegvesen` to check just the Norwegian sample. A playlist response by itself cannot establish playback.
+The real camera audit above requests 50 stills and 26 HLS sources per browser. Video requires both an advancing clock and displayed-frame counter, together with a Live HLS player state. Keep a source out of the verified subset until there is decoded evidence for that exact media path. Set `TW_CAMERA_MATCH=vegvesen` to check just the Norwegian sample. A playlist response by itself cannot establish playback.

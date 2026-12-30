@@ -20,6 +20,10 @@ export function roadPlaylistWindow(url, camera) {
   const network = camera?.details?.streamUrl === url ? publishedNetwork(camera) : undefined;
   if (network === "iowa" || iowaCameras.some(camera => camera.details.streamUrl === url))
     return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(stream\.m3u8)\r?$/m);
+  // GARR TV uses numbered video variants and an independent audio
+  // rendition (0.m3u8). Only a published video playlist can prove motion.
+  if (network === "ingv")
+    return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n([1-9]\d?\.m3u8)\r?$/m);
   if (network === "vegvesen")
     return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(hls_\d+_stream_\d+_orig\.m3u8)\r?$/m);
   if (network !== "sdot" && network !== "mdsha" && !master.test(url)) return;

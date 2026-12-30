@@ -23,6 +23,7 @@ out.mkdir(parents=True, exist_ok=True)
 engine = os.getenv("TW_CAMERA_ENGINE", "chromium")
 regional = os.getenv("TW_REGIONAL_CAMERAS") == "1"
 sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hellisheidi_1",
+          "ingv-etna", "ingv-eolie",
           "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432",
           "mdsha-d6015dff0075004f0060d336c4235c0a", "mdsha-000109f6004b00a6004af03676235daa",
           "mdsha-00012848007300bc004c823633235daa", "mdsha-15026b78004600330063d336c4235c0a",
@@ -157,6 +158,16 @@ with sync_playwright() as p:
                 # Test playback without keeping copies of municipal traffic images.
                 if entry["type"] == "hls":
                     assert not page.locator(".tw-camera-record-start").count()
+                    if entry["id"].startswith("ingv-"):
+                        player = page.locator(".tw-camera-player")
+                        assert "INGV" in player.inner_text() and "Pin at" in player.inner_text()
+                        assert player.get_by_role("link", name="CC BY 4.0").get_attribute("href") == (
+                            "https://creativecommons.org/licenses/by/4.0/")
+                        player.locator("summary").filter(has_text="Source and authors").click()
+                        assert ("Lodato L." in player.inner_text()) == (entry["id"] == "ingv-eolie")
+                        doi = "etna" if entry["id"] == "ingv-etna" else "aeolian"
+                        assert player.locator("details a").get_attribute("href") == (
+                            f"https://doi.org/10.13127/{doi}/tvchn")
                 elif result == "snapshot":
                     assert label == "Snapshot", label
                     if entry["id"].startswith(("moej-", "jma-")):

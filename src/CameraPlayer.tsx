@@ -1686,7 +1686,7 @@ function DirectCameraPlayer({
           </div>
           {typeof recordingMessage === "string" && <p aria-live="polite">
             {finishing ? "Capture stopped. Keep this tab open until the download starts." : recordingMessage ||
-              (viewOnly ? "This public traffic stream is for viewing only."
+              (viewOnly ? "This stream is for viewing only."
                 : !recordingSupported
                 ? "This browser doesn’t support camera recording."
                 : !useCors
@@ -1742,6 +1742,22 @@ function DirectCameraPlayer({
               {camera.source}
               <ExternalLink size={9} />
             </a>
+          )}
+          {camera.details?.network === "ingv" && (
+            <>
+              <span>{camera.description}</span>
+              <details>
+                <summary>Source and authors</summary>
+                Pecora E., Prestifilippo M., {camera.id === "ingv-eolie" && "Lodato L., "}
+                Biale E., Principato P., Calvagna F., Ciancitto F., Sassano M. (2025).
+                {" "}Istituto Nazionale di Geofisica e Vulcanologia via GARR TV.{" "}
+                <a className="tw-camera-provenance"
+                  href={camera.id === "ingv-etna" ? "https://doi.org/10.13127/etna/tvchn" :
+                    "https://doi.org/10.13127/aeolian/tvchn"} target="_blank" rel="noreferrer">
+                  {camera.id === "ingv-etna" ? "Etna’s TV channel" : "Aeolian’s TV channel"}
+                </a>
+              </details>
+            </>
           )}
           {camera.details?.network === "nps" && (
             <span>Approximate viewpoint. Darkness, snow and fog can obscure the view.</span>
@@ -1804,7 +1820,7 @@ function DirectCameraPlayer({
           )}
           {(camera.id.startsWith("fintraffic-") || camera.details?.network === "irca" ||
               camera.details?.network === "vegvesen" || camera.details?.network === "dwd" ||
-              camera.details?.network === "npolar") && (
+              camera.details?.network === "npolar" || camera.details?.network === "ingv") && (
             <a className="tw-camera-provenance" href="https://creativecommons.org/licenses/by/4.0/"
               target="_blank" rel="noreferrer">CC BY 4.0 <ExternalLink size={9} /></a>
           )}

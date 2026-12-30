@@ -12,6 +12,7 @@ import japan from "../src/camera-data/japan.json" with { type: "json" };
 
 const byId = new Map(publicCameras.map(c => [c.id, c]));
 const hosts = {
+  ingv: "garr.tv",
   geoslope: "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
   usap: "www.usap.gov",
   jma: "www.data.jma.go.jp", moej: "www.sizenken.biodic.go.jp", jcg: "camera.mics.kaiho.mlit.go.jp",
@@ -60,6 +61,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
   }
   for (const key of Object.keys(hosts)) {
     if (key === "nps") assert.equal(counts.get(key), 17);
+    else if (key === "ingv") assert.equal(counts.get(key), 2);
     else if (key === "dwd") assert.equal(counts.get(key), 9);
     else if (key === "npolar") assert.equal(counts.get(key), 1);
     else if (key === "usap") assert.equal(counts.get(key), 6);
@@ -111,6 +113,7 @@ test("national park images keep case-sensitive names, station groups and publish
 
 test("a directory entry is never playback proof and a snapshot is never live video", () => {
   const checked = new Set([
+    "ingv-etna", "ingv-eolie",
     "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432",
     "vegvesen-1029002_1", "vegvesen-0329007_1", "vegvesen-3001093_1",
     "vegvesen-1829016_2", "vegvesen-3000078_2", "vegvesen-3000806_1",
@@ -120,10 +123,18 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     "mdsha-c1000a2d004700e700498436cf235d0a", "mdsha-30001ac501a600d60057fa36c4235c0a",
   ]);
   for (const { id, details: d } of publicCameras) {
-    if (["sdot", "mdsha", "iowa"].includes(d.network) || (d.network === "vegvesen" && d.mediaType === "hls")) {
+    if (["ingv", "sdot", "mdsha", "iowa"].includes(d.network) || (d.network === "vegvesen" && d.mediaType === "hls")) {
       assert.equal(d.mediaType, "hls");
       assert.equal(d.playbackOnly, true);
-      if (d.network === "sdot") {
+      if (d.network === "ingv") {
+        const channel = d.code === "etna" ? "Etna" : "Eolie";
+        const uuid = channel === "Etna" ? "c6c70a03-e711-4eed-9835-1d02f5a5ec58" :
+          "8790a7a8-211c-4794-bcb2-41e24cd2e322";
+        assert.equal(d.providerUrl, "https://www.ct.ingv.it/sezioniesterne/Streaming" + channel + ".php");
+        assert.equal(d.streamUrl, "https://garr.tv/static/streaming-playlists/hls/" + uuid + "/master.m3u8");
+        assert.equal(d.country, "Italy");
+        assert.equal(d.snapshotUrl, undefined);
+      } else if (d.network === "sdot") {
         assert.match(id, /^sdot-\d{4}$/); // Fixed city cameras only
         assert.match(d.streamUrl, /\.stream\/playlist\.m3u8$/);
       } else if (d.network === "mdsha") {
