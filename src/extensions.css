@@ -2039,6 +2039,14 @@
     min-height: 110px;
   }
 }
+.tw-camera-credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  overflow-wrap: anywhere;
+}
+.tw-camera-credits:empty { display: none }
 .tw-camera-provenance {
   display: flex;
   align-items: center;

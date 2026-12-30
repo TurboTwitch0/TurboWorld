@@ -11,7 +11,7 @@ import ScreenAwake from "./ScreenAwake";
 import type { CameraPlaybackStatus } from "./CameraPlayer";
 const loadWall = () => import("./WallPlayers");
 import { createId } from "./id";
-import { isContinuousWebcam, isVerifiedLiveCamera } from "./cameras";
+import { cameraRegionName, isContinuousWebcam, isVerifiedLiveCamera } from "./cameras";
 import { directCameras } from "./directCameras";
 import { missingRoadDistrict } from "./previewRoads.js";
 import {
@@ -51,6 +51,7 @@ import {
 } from "lucide-react";
 import type { Camera, ExtensionMode, Fence, FeedResult, Observation, PositionReview } from "./types";
 import { parseGeoJSON, toCSV, toGeoJSON, validateFence } from "./workspace.js";
+import { exploreItems } from "./explorer.js";
 import "./extensions.css";
 import ObservedHistory from "./ObservedHistory";
 import "./wall-stage.css";
@@ -64,6 +65,9 @@ type Props = {
   onCheck: () => void;
   items: Observation[];
   cameras: Camera[];
+  coverageNotice: React.ReactNode;
+  loadingCoverage: boolean;
+  onCameraWallChange: (active: boolean) => void;
   fences: Fence[];
   onFencesChange: (f: Fence[]) => void;
   watchIds: string[];
@@ -165,6 +169,12 @@ export default function Extensions(props: Props) {
     onImport,
   } = props;
   const [mode, setMode] = useState<ExtensionMode>(props.mode);
+  const { onCameraWallChange } = props;
+  useEffect(() => {
+    if (mode !== "cameras") return;
+    onCameraWallChange(true);
+    return () => onCameraWallChange(false);
+  }, [mode, onCameraWallChange]);
   const [formError, setFormError] = useState("");
   const [customCameras, setCustomCameras] = useState<Camera[]>(() =>
     load("turboworld.cameras", []),
@@ -514,19 +524,13 @@ export default function Extensions(props: Props) {
     });
   }
   useEffect(() => setCameraLimit(100), [cameraRegion, cameraQuery]);
-  const matchingCameras = useMemo(() => !cameraPicker || mode !== "cameras" ? [] : mergedCameras.filter((camera) => {
-    const region = String(
-      camera.details?.region ||
-        (camera.source === "Your camera" ? "custom" : "other"),
-    ).toLowerCase();
-    return (
-      (cameraRegion === "all" || region === cameraRegion) &&
-      (!cameraQuery ||
-        `${camera.title} ${camera.description} ${camera.source} ${region} ${camera.details?.route || ""}`
-          .toLowerCase()
-          .includes(cameraQuery.toLowerCase()))
-    );
-  }), [cameraPicker, mode, mergedCameras, cameraRegion, cameraQuery]);
+  const matchingCameras = useMemo(() => {
+    if (!cameraPicker || mode !== "cameras") return [];
+    const eligible = cameraRegion === "all" ? mergedCameras : mergedCameras.filter(camera =>
+      String(camera.details?.region || (camera.source === "Your camera" ? "custom" : "other"))
+        .toLowerCase() === cameraRegion);
+    return exploreItems(eligible, { query: cameraQuery });
+  }, [cameraPicker, mode, mergedCameras, cameraRegion, cameraQuery]);
   const regions = useMemo(() => [
     ...new Set(
       mergedCameras.map((camera) =>
@@ -1031,6 +1035,8 @@ export default function Extensions(props: Props) {
             )}
             {mode === "cameras" && !preview && (
               <>
+                {props.coverageNotice}
+                {props.loadingCoverage && <p role="status">Loading regional cameras…</p>}
                 <div className={blockedGrid ? "tw-wall-toolbar tw-blocked-grid" : "tw-wall-toolbar"}>
                   <div>
                     <h3>
@@ -1211,7 +1217,7 @@ export default function Extensions(props: Props) {
                           <option value="all">All regions</option>
                           {regions.map((region) => (
                             <option value={region} key={region}>
-                              {region.charAt(0).toUpperCase() + region.slice(1)}
+                              {cameraRegionName(region)}
                             </option>
                           ))}
                         </select>
@@ -1219,8 +1225,8 @@ export default function Extensions(props: Props) {
                     </div>
                     <div className="tw-wall-picker-count">
                       <span>
-                        {matchingCameras.length.toLocaleString()} matching
-                        sources · select up to 16
+                        {matchingCameras.length.toLocaleString()} matching{" "}
+                        {matchingCameras.length === 1 ? "source" : "sources"} · select up to 16
                       </span>
                       <button disabled={isRecording} onClick={() => saveWall(defaultWallIds)}>
                         Load verified live wall
@@ -1259,9 +1265,7 @@ export default function Extensions(props: Props) {
                               <strong>{camera.title}</strong>
                               <small>
                                 {camera.source} ·{" "}
-                                {String(
-                                  camera.details?.region || "official source",
-                                )}
+                                {cameraRegionName(camera.details?.region) || "Official source"}
                               </small>
                             </span>
                             <em>{inUse ? "Temporary" : mediaType}</em>
@@ -1620,6 +1624,36 @@ export default function Extensions(props: Props) {
                       tag: "ROAD SNAPSHOTS",
                       text: "Selected traffic and weather views in Finland, licensed under CC BY 4.0. Photographs are displayed directly from the operator. Refreshes normally take about ten minutes.",
                       url: "https://www.digitraffic.fi/en/road-traffic/#weather-cameras",
+                    },
+                    {
+                      name: "Seattle Department of Transportation",
+                      tag: "TRAFFIC VIDEO",
+                      text: "Fixed Seattle city cameras. Only streams with observed frame and playback progress appear under Live. Other operator listings are under HLS.",
+                      url: "https://web.seattle.gov/travelers/",
+                    },
+                    {
+                      name: "DriveBC · Province of British Columbia",
+                      tag: "HIGHWAY SNAPSHOTS",
+                      text: "Contains information licensed under the Open Government Licence – British Columbia.",
+                      url: "https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc",
+                    },
+                    {
+                      name: "© Government of the Hong Kong SAR · Transport Department",
+                      tag: "TRAFFIC SNAPSHOTS",
+                      text: "DATA.GOV.HK publishes still images every two minutes. The image time can lag behind the download time.",
+                      url: "https://data.gov.hk/en-data/dataset/hk-td-tis_2-traffic-snapshot-images",
+                    },
+                    {
+                      name: "© State of Queensland · Transport and Main Roads",
+                      tag: "TRAFFIC SNAPSHOTS",
+                      text: "QLDTraffic images are displayed unaltered for personal or non-commercial use.",
+                      url: "https://qldtraffic.qld.gov.au/more/Copyright/index.html",
+                    },
+                    {
+                      name: "Icelandic Road and Coastal Administration (IRCA)",
+                      tag: "ROAD SNAPSHOTS",
+                      text: "Vegagerðin road camera locations and images are licensed under CC BY 4.0. The player shows the directory date and image load time separately.",
+                      url: "https://www.vegagerdin.is/vegagerdin/gagnasafn/vefthjonustur/terms-and-conditions",
                     },
                     {
                       name: "NOAA Global Monitoring Laboratory",

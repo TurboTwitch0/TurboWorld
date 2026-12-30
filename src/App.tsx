@@ -74,6 +74,7 @@ import {
 import { createId } from "./id";
 import type { MapHandle } from "./WorldMap";
 import { exploreItems, matchesFlightFilter } from "./explorer.js";
+import { cameraMarkers } from "./cameraSites.js";
 import { useLiveFeeds } from "./useLiveFeeds";
 import type { MotionStatus } from "./LiveIndicators";
 import { loadCesium } from "./loadCesium";
@@ -84,12 +85,14 @@ import { readSharedCameraId, readSharedGlobeView } from "./sharedGlobeView.js";
 import { globeOverAtlas, type AtlasView } from "./mapViewHandoff.js";
 import {
   cameraSourceLabel,
+  cameraRegionName,
   isContinuousWebcam,
   isVerifiedLiveCamera,
   matchesCameraFilter,
   type CameraFilter,
 } from "./cameras";
 const loadExtensions = () => import("./Extensions");
+const loadPublicCameras = () => import("./publicCameraDirectory.js");
 const ImmersiveWorkspace = lazy(() => {
   const workspace = import("./ImmersiveWorkspace");
   // Download the engine while controls load. GlobeLoader handles failure
@@ -336,6 +339,7 @@ export default function App() {
   }
   const [paused, setPaused] = useState(false);
   const [globeCameras, setGlobeCameras] = useState(false);
+  const [cameraWallOpen, setCameraWallOpen] = useState(false);
   const [globeStation, setGlobeStation] = useState(false);
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -562,14 +566,29 @@ export default function App() {
       c.abort();
     };
   }, [immersive, catalogMeta]);
+  const publicLink = /^(drivebc|hktd|fintraffic|sdot|qld|irca)-/.test(sharedCameraId || "");
+  const needsIndex = immersive ? globeCameras || publicLink || globeEntry?.kind === "cameras"
+    : !!board && (enabled.cameras || drawer === "layers" || rightTab === "cameras" ||
+      searchOpen || extension === "cameras" || cameraWallOpen);
+  const coverage = useOptionalModule(loadPublicCameras, needsIndex, "publicCameras");
+  const loadingCoverage = needsIndex && !coverage.module && !coverage.failed;
+  const coverageNotice = !coverage.module && coverage.failed ? (
+    <div className="camera-index-notice" role="status">
+      <span>{!coverage.online ? "Offline. Waiting for more camera listings."
+        : coverage.retried ? "Regional listings unavailable. Save your work and reload to retry."
+        : "Some regional cameras couldn’t be listed."}</span>
+      <button type="button" disabled={!coverage.online} onClick={coverage.retry}>Retry listings</button>
+    </div>
+  ) : null;
   const regionalCameras = useMemo(
     () =>
       [
         ...(feeds.cameraLondon?.items || []),
         ...(feeds.cameraCalifornia?.items || []),
         ...cameraExtras,
+        ...(coverage.module?.publicCameras || []),
       ] as Camera[],
-    [cameraExtras, feeds.cameraLondon, feeds.cameraCalifornia],
+    [cameraExtras, coverage.module, feeds.cameraLondon, feeds.cameraCalifornia],
   );
   const cameras = useMemo(() => board ? board.cameraDirectory(regionalCameras) : regionalCameras,
     [board, regionalCameras]);
@@ -595,7 +614,16 @@ export default function App() {
     ],
     [cameras],
   );
-  const observations = useMemo(
+  const cameraCandidates = useMemo(
+    () => immersive ? [] : cameras.filter(camera =>
+      matchesCameraFilter(camera, cameraFilter) &&
+      (cameraRegion === "all" || camera.details?.region === cameraRegion)),
+    [immersive, cameras, cameraFilter, cameraRegion],
+  );
+  const pickedCamera = selected?.kind === "cameras" ? selected.id : undefined;
+  const mappedCameras = useMemo(() => enabled.cameras
+    ? cameraMarkers(cameraCandidates, pickedCamera) : [], [enabled.cameras, cameraCandidates, pickedCamera]);
+  const otherObservations = useMemo(
     () => immersive || !board ? [] : [
       ...Object.entries(feeds).flatMap(([key, feed]) =>
         ["cameraLondon", "cameraCalifornia", "news", "quotes"].includes(key) ? [] :
@@ -606,7 +634,6 @@ export default function App() {
       ...(cables.data?.items || []),
       ...board.countryObservations,
       ...board.featuredStreams,
-      ...cameras,
       ...imported,
       ...Object.values(watchRecords).filter(
         (o) =>
@@ -614,22 +641,22 @@ export default function App() {
           !board.staticObservations.some((r) => r.id === o.id),
       ),
     ],
-    [immersive, board, feeds, cameras, imported, watchRecords, forecast, cables.data, conflict.data],
+    [immersive, board, feeds, imported, watchRecords, forecast, cables.data, conflict.data],
   );
+  const observations = useMemo(() => immersive || !board ? [] : [...otherObservations, ...cameras],
+    [immersive, board, otherObservations, cameras]);
   const visible = useMemo(
-    () =>
-      observations.filter(
+    () => [
+      ...otherObservations.filter(
         (o) =>
           enabled[o.kind] &&
           Number.isFinite(o.lat) &&
           Number.isFinite(o.lon) &&
-          (o.kind !== "cameras" ||
-            (matchesCameraFilter(o, cameraFilter) &&
-              (cameraRegion === "all" ||
-                o.details?.region === cameraRegion))) &&
           (o.id === selected?.id || matchesFlightFilter(o, flightFilter)),
       ),
-    [observations, enabled, cameraRegion, cameraFilter, flightFilter, selected?.id],
+      ...mappedCameras,
+    ],
+    [otherObservations, enabled, mappedCameras, flightFilter, selected?.id],
   );
   const watchlist = useMemo(() => {
     if (immersive || !watchIds.length) return [];
@@ -1282,15 +1309,6 @@ export default function App() {
     })).sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.distance - b.distance)
       .map(row => row.item);
   }, [immersive, board, rightTab, currentFlightFeed, flightCenter.lat, flightCenter.lon]);
-  const cameraCandidates = useMemo(
-    () => immersive ? [] :
-      cameras.filter(
-        (camera) =>
-          matchesCameraFilter(camera, cameraFilter) &&
-          (cameraRegion === "all" || camera.details?.region === cameraRegion),
-      ),
-    [immersive, cameras, cameraFilter, cameraRegion],
-  );
   const feedPool =
     rightTab === "cameras"
       ? cameraCandidates
@@ -1341,7 +1359,8 @@ export default function App() {
   const hiddenAircraft = rightTab === "flights" && !filteredFeed.length && matchingFeed.length > 0;
   const feedList = filteredFeed.slice(0, explorerLimit);
   const activityKeys = activitySourceKeys(rightTab, cameraFilter, cameraRegion);
-  const sourcePending = !paused && !feedPool.length && activityKeys.some(key => !feeds[key]);
+  const sourcePending = !feedPool.length && ((!paused && activityKeys.some(key => !feeds[key])) ||
+    (rightTab === "cameras" && loadingCoverage));
   const failedSources = activityKeys.filter(key =>
     feeds[key]?.status === "unavailable" || feeds[key]?.stale || feeds[key]?.partial);
   const retryActivity = () => void refreshSources(failedSources.length ? failedSources : activityKeys);
@@ -1387,6 +1406,9 @@ export default function App() {
           onStationLayerChange={setGlobeStation}
           onRefreshStation={() => refreshSources(["iss"])}
           cameras={regionalCameras}
+          loadingCoverage={loadingCoverage}
+          coverageNotice={coverageNotice}
+          waitingForSharedIndex={publicLink && !coverage.module}
           onLoadCameraCatalogs={loadCameraCatalogs}
           onCameraLayerChange={setGlobeCameras}
           cameraCatalogs={[feeds.cameraLondon, feeds.cameraCalifornia]}
@@ -2076,7 +2098,7 @@ export default function App() {
                   )
                   .map((region) => (
                     <option value={region} key={region}>
-                      {region.replaceAll("-", " ")}
+                      {cameraRegionName(region)}
                     </option>
                   ))}
               </select>
@@ -2686,14 +2708,16 @@ export default function App() {
                   cameraNavigation={
                     selected.kind === "cameras" ? (
                       <CameraNavigator
-                        cameraId={selected.id}
+                        current={selected}
+                        directory={cameras}
                         cameras={
                           rightTab === "cameras"
                             ? (filteredFeed as Camera[])
                             : cameraCandidates
                         }
                         disabled={cameraRecording}
-                        onSelect={(camera) => select(camera)}
+                        onSelect={(camera) => select(camera, !camera.details?.site ||
+                          camera.details.site !== selected.details?.site)}
                       />
                     ) : undefined
                   }
@@ -2906,6 +2930,7 @@ export default function App() {
           </div>
           {rightTab === "cameras" && (
             <div className="camera-feed-controls">
+              {coverageNotice}
               <div
                 className="camera-feed-types"
                 role="group"
@@ -3077,7 +3102,7 @@ export default function App() {
                     className={`activity-symbol ${o.kind}`}
                     style={{ color: colorByKind[o.kind] || "#8bb5c2" }}
                   >
-                    {o.kind === "cameras" &&
+                    {o.kind === "cameras" && !o.details?.directoryDate &&
                     (o.details?.snapshotUrl ||
                       o.details?.mediaType === "snapshot") ? (
                       <img
@@ -3211,6 +3236,9 @@ export default function App() {
             feeds={feeds} paused={paused} refreshing={refreshing} onCheck={() => void refresh()}
             items={observations}
             cameras={wallSources}
+            onCameraWallChange={setCameraWallOpen}
+            coverageNotice={coverageNotice}
+            loadingCoverage={loadingCoverage}
             saved={watchlist}
             history={observedHistory}
             onInspectHistory={review => inspectHistory(review, review.reports[review.index].kind === "iss" ? 4 : 9)}

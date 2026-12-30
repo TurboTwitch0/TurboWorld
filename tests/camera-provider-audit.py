@@ -3,6 +3,7 @@
 Only the empty host document is local to the test. The catalogue, player code,
 operator pages, media, frame counters and playback clocks are real. No credentials
 or signed URLs appear in the output. An iframe load never counts as playback.
+Set TW_REGIONAL_CAMERAS=1 for a bounded operator sample from the regional index.
 """
 import json
 import os
@@ -20,6 +21,9 @@ if urlparse(base).hostname not in {"127.0.0.1", "localhost", "terminal.local"}:
 out = Path(os.getenv("TURBOWORLD_TEST_OUTPUT", "playwright-results/cameras"))
 out.mkdir(parents=True, exist_ok=True)
 engine = os.getenv("TW_CAMERA_ENGINE", "chromium")
+regional = os.getenv("TW_REGIONAL_CAMERAS") == "1"
+sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hellisheidi_1",
+          "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432"]
 kinds = os.getenv("TW_CAMERA_TYPES", "hls,clip,snapshot,embed,youtube").split(",")
 harness = base + "/__camera-audit"
 rows, errors = [], []
@@ -64,7 +68,7 @@ with sync_playwright() as p:
         content_type="text/html", body="<!doctype html><style>body{background:#07151f;color:white}main{width:680px}</style><main></main>"))
     page.goto(harness)
     native_hls = page.evaluate("document.createElement('video').canPlayType('application/vnd.apple.mpegurl')")
-    entries = page.evaluate("""async () => {
+    entries = page.evaluate("""async sample => {
       const {default: Refresh} = await import('/@react-refresh');
       Refresh.injectIntoGlobalHook(window);
       window.$RefreshReg$ = () => {};
@@ -75,8 +79,16 @@ with sync_playwright() as p:
         import('/node_modules/.vite/deps/react-dom_client.js'),import('/src/CameraPlayer.tsx'),
         import('/src/featuredCameras.ts')]);
       const root = (dom.createRoot || dom.default.createRoot)(document.querySelector('main'));
-      const items = [...featuredCameras,...featuredStreams];
-      for (const region of ['london','california']) {
+      const items = sample ? [] : [...featuredCameras,...featuredStreams];
+      if (sample) {
+        const {publicCameras} = await import('/src/publicCameraDirectory.js');
+        for (const id of sample) {
+          const camera = publicCameras.find(c => c.id === id);
+          if (!camera) throw new Error("Missing regional sample " + id);
+          items.push(camera);
+        }
+      }
+      for (const region of sample ? [] : ['london','california']) {
         const reply = await fetch('/api/feed?kind=cameras&region='+region);
         const camera = (await reply.json()).items.find(c=>c.details.status==='available');
         if (camera) items.push(camera);
@@ -87,7 +99,7 @@ with sync_playwright() as p:
         root.render(React.createElement(CameraPlayer, {key:camera.id,camera}));
       };
       return items.map((c,i)=>({index:i, id:c.id, type:c.details.mediaType, title:c.title}));
-    }""")
+    }""", sample if regional else None)
     try:
         for entry in entries:
             if entry["type"] not in kinds or os.getenv("TW_CAMERA_MATCH", "") not in entry["id"]:
@@ -110,6 +122,8 @@ with sync_playwright() as p:
                 if last and not first:
                     first = last
                 if first and last and last["seconds"] > first["seconds"] + 1 and last["frames"] > first["frames"] + 4:
+                    if regional and entry["type"] == "hls" and status.inner_text().strip() != "Live HLS":
+                        continue
                     result = "advancing frames"
                     break
                 if status.count() and "unavailable" in status.inner_text().lower():
@@ -119,6 +133,13 @@ with sync_playwright() as p:
                    "failures": sorted(failures)[:10], "elapsed": round(time.monotonic()-started, 2)}
             rows.append(row)
             print(entry["id"], result, label, row["failures"][:2], flush=True)
+            if regional:
+                # Test playback without keeping copies of municipal traffic images.
+                if entry["type"] == "hls":
+                    assert not page.locator(".tw-camera-record-start").count()
+                elif result == "snapshot":
+                    assert label == "Snapshot", label
+                continue
             if result in {"advancing frames", "snapshot", "snapshot fallback"} or entry["type"] == "youtube" and not any(r["type"] == "youtube" for r in rows[:-1]):
                 page.screenshot(path=out / f"{engine}-{entry['id']}.png")
     finally:

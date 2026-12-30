@@ -8,8 +8,8 @@ type Board = typeof import("./atlasTools");
 // Remember only our own compiled assets, never a provider or user URL.
 const interruptedAssets = new Set<string>();
 const retryKey = "turboworld.interruptedModules";
-const optionalAsset = /^\/assets\/(?:featuredCameras|catalog|WallPlayers|CameraPlayer|webmRecording|YouTubePlayer|[Ee]xtensions)-[\w-]{8,32}\.(?:js|css)$/;
-type Feature = "tools" | "players" | "directory";
+const optionalAsset = /^\/assets\/(?:publicCameraDirectory|featuredCameras|catalog|WallPlayers|CameraPlayer|webmRecording|YouTubePlayer|[Ee]xtensions)-[\w-]{8,32}\.(?:js|css)$/;
+type Feature = "tools" | "players" | "directory" | "publicCameras";
 
 function interruptedModules(): string[] {
   try {
@@ -47,6 +47,8 @@ async function revalidate(url: string, signal: AbortSignal) {
 // Opening the notebook must not fetch interrupted media downloads.
 async function revalidateFeature(feature: Feature, request: AbortController) {
   const paths = interruptedModules().filter(path => {
+    const publicIndex = path.startsWith("/assets/publicCameraDirectory-");
+    if (publicIndex || feature === "publicCameras") return publicIndex && feature === "publicCameras";
     if (/^\/assets\/(featuredCameras|catalog)-/.test(path)) return true;
     if (feature === "directory") return false;
     if (path.startsWith("/assets/extensions-")) return true; // Shared styles and helpers.

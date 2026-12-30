@@ -9,6 +9,12 @@ export type CameraFilter =
   | "snapshots"
   | "all";
 
+export function cameraRegionName(value: unknown) {
+  const region = String(value || "");
+  return region === "usa" ? "USA" : region.replace(/[-_]/g, " ")
+    .replace(/\b[a-z]/g, letter => letter.toUpperCase());
+}
+
 /** Source classification; actual playing status is reported by the player. */
 export function isContinuousWebcam(camera: Camera) {
   const d = camera.details || {};

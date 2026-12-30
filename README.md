@@ -103,6 +103,12 @@ Open **Space** in 3D to start receiving station reports. Both views share the IS
 
 Data can be missing, delayed or approximate. Use official services for aviation, marine navigation and emergency decisions.
 
+## Find public cameras
+
+Open **Cameras** and choose **Browse all** on the globe. Search by place, operator or camera ID. Try `Seattle` for traffic video, `C01503` for Finnish road conditions or `H429F` for Hong Kong. At a shared location, **views here** changes the angle without moving the map. In Atlas, choose **HLS** for streams, **Images** for snapshots or **Live** for sources with previous playback checks.
+
+The [regional camera directory](docs/camera-sources.md) adds 390 operator-listed streams and 4,799 snapshots. It includes the source projects, publisher credits, refresh instructions and test commands. Current availability depends on the camera and network.
+
 ## Check a browser or device
 
 Open **Sources** on the globe or **Data sources** in Atlas and follow **Check map performance and video on this device**. You can also open `/?check=device`. For iPhone Safari results, open the page directly in Safari. Press **Start checks** and keep the tab visible. Each map moves for five seconds, then a public camera plays. Inspect the build, browser, WebGL and displayed-frame measurements before using **Copy results** or **Share results** where supported. The app sends no report automatically.
@@ -182,7 +188,7 @@ Large logs use compressed local storage. Existing history arrays still load. Ver
 | `/api/feed?kind=weather`, `airQuality`, `search` | Open-Meteo. Use coordinates for weather and air quality, or `q` for geocoding. |
 | `/api/feed?kind=iss`, `issOrbit`, `spaceWeather` | Where the ISS at?, CelesTrak, SatNOGS DB and NOAA SWPC |
 | `/api/feed?kind=earthquakes`, `events`, `news`, `ships` | USGS, NASA EONET, BBC World and Fintraffic |
-| `/api/feed?kind=cameras` | `region=london` or `region=california` for TfL or Caltrans. Additional sources are curated in the client. |
+| `/api/feed?kind=cameras` | `region=london` or `region=california` for TfL or Caltrans. Additional cameras use the [regional index](docs/camera-sources.md) and built-in directory. |
 | `/api/country?code=USA` | World Bank indicators and country metadata |
 | `/api/markets` | Coinbase Exchange BTC, ETH and SOL quotes |
 | `/api/storms?mode=active` or `mode=archive` | Current advisories or a separately labelled historical case |

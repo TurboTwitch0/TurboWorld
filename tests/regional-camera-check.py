@@ -1,0 +1,231 @@
+"""Production directory, map, shared links and saved wall with controlled images.
+
+No fixture asserts real provider availability. Run camera-provider-audit.py
+with TW_REGIONAL_CAMERAS=1 to inspect the actual operator media separately.
+"""
+import json
+import os
+import re
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright, expect
+from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page, wait_for_globe
+
+engine = os.getenv("TW_ENGINE", "chromium")
+out = OUTPUT / ("regional-" + engine)
+out.mkdir(parents=True, exist_ok=True)
+errors = []
+hosts = {"tdcctv.data.one.gov.hk", "www.drivebc.ca", "weathercam.digitraffic.fi",
+         "www.vegagerdin.is", "cameras.qldtraffic.qld.gov.au", "61e0c5d388c2e.streamlock.net"}
+
+
+def setup(browser, width, height, mode):
+    page = new_page(browser, width, height, mode, errors)
+    page.set_default_timeout(45_000)
+    media, indices = [], []
+
+    def intercept(route):
+        url = urlsplit(route.request.url)
+        if url.hostname in hosts:
+            media.append((route.request.method, url.path))
+            if not url.path.lower().endswith(".jpg"):
+                return route.abort()
+            return route.fulfill(content_type="image/svg+xml", headers={
+                "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store",
+                "Last-Modified": "Sat, 01 Jan 2000 00:00:00 GMT",
+            }, body='<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270">'
+                    '<rect width="480" height="270" fill="#24435a"/>'
+                    '<text x="55" y="150" font-size="20" fill="white">Controlled image for testing</text></svg>')
+        if url.path.startswith("/assets/publicCameraDirectory-"):
+            indices.append(url.path)
+        if url.hostname == urlsplit(BASE).hostname and url.path.startswith("/api/"):
+            return route.fulfill(json={"items": [], "source": "Controlled directory test",
+                                       "status": "available", "updatedAt": "2026-12-30T00:00:00Z"})
+        return route.continue_()
+
+    page.route("**/*", intercept)
+    return page, media, indices
+
+
+def image(page, camera_id):
+    player = page.locator(f'.tw-camera-player[data-camera-id="{camera_id}"]')
+    expect(player.locator(".tw-camera-playback-status")).to_have_text("Snapshot", timeout=25_000)
+    expect(player.locator(".tw-camera-picture img")).to_have_js_property("naturalWidth", 480)
+    return player
+
+
+def capture(page, label):
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(page.locator(".workspace-recovery,.cinema-error,.cesium-widget-errorPanel")).to_have_count(0)
+    page.screenshot(path=out / (label + ".png"), scale="css", timeout=60_000)
+
+
+def globe(browser):
+    page, media, indices = setup(browser, 390, 844, "3d")
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        wait_for_globe(page)
+        assert not indices and not media, (indices, media)
+        scene = page.locator(".immersive-globe")
+        initial = json.loads(scene.get_attribute("data-view"))
+        by_button(page, "Cameras").tap()
+        panel = page.get_by_role("region", name="Cameras controls")
+        by_button(panel, "Browse all").tap()
+        search = panel.get_by_role("searchbox", name="Find a camera")
+        rows = panel.locator(".cinema-camera-row-select")
+        panel.get_by_label("3D camera type").select_option("snapshots")
+        panel.get_by_label("3D camera area").select_option("Finland")
+        search.fill("C01503")
+        expect(rows).to_have_count(3, timeout=25_000)
+        assert len(indices) == 1 and not media, (indices, media)
+        view = json.loads(scene.get_attribute("data-view"))
+        assert all(abs(view[key] - initial[key]) < 0.001 for key in ("lat", "lon", "height"))
+        capture(page, "directory")
+        rows.first.tap()
+        player = image(page, "fintraffic-C0150301")
+        expect(player).to_contain_text("Snapshot file updated")
+        expect(player).to_contain_text("file is older than expected")
+        expect(player.locator(".tw-camera-playback-heading")).to_contain_text("LAST IMAGE")
+        expect(player.get_by_role("link", name="CC BY 4.0")).to_be_visible()
+        picker = page.get_by_label("View at this location")
+        expect(picker).to_have_value("fintraffic-C0150301")
+        assert picker.bounding_box()["height"] >= 44
+        picker.select_option("fintraffic-C0150302")
+        image(page, "fintraffic-C0150302")
+        assert media == [("GET", "/C0150301.jpg"), ("GET", "/C0150302.jpg")], media
+        expect(scene).to_have_attribute("data-camera-markers", "1", timeout=35_000)
+        capture(page, "directions")
+        by_button(page, "Share camera").tap()
+        link = page.get_by_label("Camera link", exact=True).input_value()
+        assert link == BASE + "/?camera=fintraffic-C0150302"
+        page.goto(link, wait_until="domcontentloaded")
+        image(page, "fintraffic-C0150302")
+        expect(picker).to_have_value("fintraffic-C0150302")
+        by_button(page, "Close 3D camera").tap()
+        expect(panel).to_be_visible()
+        assert all(path in ("/C0150301.jpg", "/C0150302.jpg") for _, path in media), media
+        print("PASS lazy directory, unchanged map, one marker for three views, file date, phone switch and deep link")
+    except Exception:
+        page.screenshot(path=out / "globe-failure.png", timeout=60_000)
+        raise
+    finally:
+        page.close()
+
+
+def missing_index(browser):
+    """A temporary index outage must not mark a shared link as removed or trap the user."""
+    page, media, indices = setup(browser, 390, 844, "3d")
+    pattern = "**/assets/publicCameraDirectory-*.js"
+    page.route(pattern, lambda route: route.fulfill(status=503, body="Directory temporarily unavailable"))
+    try:
+        page.goto(BASE + "/?camera=fintraffic-C0150302", wait_until="domcontentloaded")
+        wait_for_globe(page)
+        panel = page.get_by_role("region", name="Cameras controls")
+        expect(by_button(panel, "Retry listings")).to_be_visible()
+        expect(panel).not_to_contain_text("This shared camera isn’t in the available listings")
+        assert not media
+        by_button(page, "Flights").tap()
+        flights = page.get_by_role("region", name="Flights controls")
+        expect(flights).to_be_visible(timeout=8_000)
+        # Re-render the parent while the failed listings notice exists.
+        page.set_viewport_size({"width": 430, "height": 932})
+        page.wait_for_function("innerWidth === 430")
+        wait_for_globe(page)
+        expect(flights).to_be_visible()
+        expect(panel).to_have_count(0)
+        page.unroute(pattern)
+        page.reload(wait_until="domcontentloaded")
+        image(page, "fintraffic-C0150302")
+        assert indices and media
+        print("PASS failed listings, usable flight controls and shared link recovery")
+    except Exception:
+        page.screenshot(path=out / "outage-failure.png", timeout=60_000)
+        raise
+    finally:
+        page.close()
+
+
+def atlas(browser):
+    page, media, indices = setup(browser, 1280, 860, "atlas")
+    page.add_init_script("""if (self === top) {
+      if (localStorage.getItem("turboworld.wallIds") === null) localStorage.setItem("turboworld.wallIds", "[]");
+      // Simulate an image host which permits img but disallows reading response headers.
+      const original = window.fetch;
+      window.bcFetch = 0;
+      window.fetch = function(input, options) {
+        if (String(input).startsWith("https://www.drivebc.ca/images/")) {
+          window.bcFetch++;
+          return Promise.reject(new TypeError("Image-only test origin"));
+        }
+        return original.apply(this, arguments);
+      };
+    }""")
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        nav = page.get_by_role("navigation", name="TurboWorld sections")
+        by_button(nav, "Cameras").click()
+        types = page.get_by_role("group", name="Camera feed types")
+        search = page.get_by_label("Search this feed")
+        rows = page.locator(".activity-item")
+        search.fill("sdot-0261")
+        expect(rows).to_have_count(1, timeout=30_000)
+        expect(rows.first).to_contain_text("Alaskan Way")
+        search.fill("sdot-0001")
+        expect(rows).to_have_count(0)
+        by_button(types, "HLS").click()
+        expect(rows.first).to_contain_text("11th Ave")
+        by_button(types, "Images").click()
+        search.fill("drivebc-426")
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("Tsitika")
+        assert len(indices) == 1 and not media, (indices, media)
+        rows.first.click()
+        player = image(page, "drivebc-426")
+        expect(player).to_contain_text("Open Government Licence")
+        expect(player).to_contain_text("Provider frame time unavailable")
+        refresh = player.get_by_role("checkbox")
+        refresh.uncheck()
+        refresh.check()
+        expect(player.locator("img")).to_have_attribute("src", re.compile(r"_tw_refresh="))
+        assert page.evaluate("window.bcFetch") == 1
+        assert media.count(("GET", "/images/426.jpg")) >= 2
+        capture(page, "atlas")
+        by_button(page, "Close observation").click()
+        search.fill("C01503")
+        expect(rows).to_have_count(3)
+        rows.first.click()
+        page.get_by_label("View at this location").select_option("fintraffic-C0150309")
+        image(page, "fintraffic-C0150309")
+        by_button(page, "Close observation").click()
+        dialog = extension(page, "Camera wall")
+        by_button(dialog, "Choose cameras").first.click()
+        chooser = dialog.get_by_role("region", name="Choose wall cameras")
+        chooser.get_by_label("Find a camera").fill("H429F")
+        chooser.get_by_role("button", name=re.compile(r"^Add Aberdeen Praya Road")).click()
+        player = image(dialog, "hktd-H429F")
+        expect(player).to_contain_text("Government of the Hong Kong SAR")
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ["hktd-H429F"]
+        capture(page, "wall")
+        page.reload(wait_until="domcontentloaded")
+        dialog = extension(page, "Camera wall")
+        image(dialog, "hktd-H429F")
+        assert all(method == "GET" and path in ("/images/426.jpg", "/C0150301.jpg", "/C0150309.jpg",
+                                                 "/H429F.JPG") for method, path in media), media
+        print("PASS verified versus listed video, snapshots, attribution, Atlas angles, ID search and persisted wall")
+    except Exception:
+        page.screenshot(path=out / "atlas-failure.png", timeout=60_000)
+        raise
+    finally:
+        page.close()
+
+
+with sync_playwright() as pw:
+    browser = launch(pw, engine)
+    try:
+        missing_index(browser)
+        atlas(browser)
+        globe(browser)
+    finally:
+        browser.close()
+        (out / "errors.json").write_text(json.dumps(errors, indent=2))
+    assert not errors, errors

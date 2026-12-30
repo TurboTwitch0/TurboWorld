@@ -91,6 +91,7 @@ export const roadWeatherCameras: Camera[] = [
     description: `Weather and road conditions on route ${road} in Finland. Unmodified station image, usually updated every ten minutes.`,
     details: {
       mode: "image", mediaType: "snapshot", autoRefresh: true, refreshSeconds: 600,
+      code: preset, site: `fintraffic:${lat},${lon}`,
       streamUrl: `https://weathercam.digitraffic.fi/${preset}.jpg`,
       providerUrl: url, operator: "Fintraffic / Digitraffic", country: "Finland",
       continent: "Europe", region: "finland", route: road,

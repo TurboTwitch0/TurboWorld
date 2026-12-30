@@ -4,6 +4,7 @@ import type { Camera } from "./types";
 import CameraPlayer, { type CameraPlaybackStatus } from "./CameraPlayer";
 import { isPreviewRoad, nearestPreviewRoad } from "./previewRoads.js";
 import { directCameras, nearbyDirect } from "./directCameras";
+import { cameraRegionName } from "./cameras";
 
 export { YouTubeWall } from "./YouTubePlayer";
 
@@ -64,10 +65,15 @@ export function CameraTile({
       {stageStatus && (
         <button type="button" className="tw-tile-caption"
           aria-label={`Controls for ${camera.title}, ${recording ? "Recording" : tileLabels[stageStatus]}`}
-          title={lastListing ? `${camera.title} · Last known listing` : camera.title}
+          title={lastListing ? `${camera.title} · Last known listing` :
+            camera.details?.network ? `${camera.title} · ${camera.source} · Open controls for credit and terms` : camera.title}
           aria-expanded={expanded} disabled={recording}
           onClick={() => setShowTools(value => !value)}>
-          <strong>{temporary && "Temporary · "}{camera.title}</strong>
+          <strong>
+            {temporary && "Temporary · "}
+            {camera.details?.network ? String(camera.details.network).toUpperCase() + " · " : ""}
+            {camera.title}
+          </strong>
           <span className={recording ? "recording" : stageStatus}>
             {recording ? "Recording" : tileLabels[stageStatus]}
           </span>
@@ -82,7 +88,7 @@ export function CameraTile({
             {lastListing ? " · Last known listing" : direct && camera.details?.location
               ? ` · ${camera.details.location}`
               : camera.details?.region
-              ? ` · ${String(camera.details.region)}`
+              ? ` · ${cameraRegionName(camera.details.region)}`
               : ""}
           </small>
         </span>

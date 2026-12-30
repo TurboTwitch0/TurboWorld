@@ -164,6 +164,7 @@ function DirectCameraPlayer({
   const [failed, setFailed] = useState(false);
   const online = useOnline();
   const snapshotLimit = useRef(0);
+  const imageOnly = useRef("");
   const retryFirstImage = useRef(false);
   const [imageFailures, setImageFailures] = useState(0);
   // A saved road camera can start on a still without an attempted stream.
@@ -174,8 +175,6 @@ function DirectCameraPlayer({
   const fallbackSnapshot = !!snapshotChoice;
   const [playbackStatus, setPlaybackStatus] =
     useState<CameraPlaybackStatus>("connecting");
-  const shownStatus = !online ? "offline"
-    : playbackStatus === "snapshot" && imageFailures ? "staleSnapshot" : playbackStatus;
   const [providerMediaTime, setProviderMediaTime] = useState<string | null>(
     null,
   );
@@ -272,6 +271,12 @@ function DirectCameraPlayer({
   const refreshSeconds = typeof camera.details?.refreshSeconds === "number"
     ? Math.max(30, Math.min(3600, Math.round(camera.details.refreshSeconds))) : 30;
   const refreshLabel = refreshSeconds % 60 === 0 ? `${refreshSeconds / 60} min` : `${refreshSeconds}s`;
+  // A successful GET can keep returning an old file. Only compare file
+  // timestamps from this image, never a catalogue or device load time.
+  const oldFile = playbackStatus === "snapshot" && !!camera.details?.directoryDate &&
+    !!providerMediaTime && Date.now() - Date.parse(providerMediaTime) > Math.max(1800, refreshSeconds * 3) * 1000;
+  const shownStatus = !online ? "offline"
+    : playbackStatus === "snapshot" && (imageFailures || oldFile) ? "staleSnapshot" : playbackStatus;
   const defaultSnapshotRefresh =
     !video &&
     (camera.details?.autoRefresh === true ||
@@ -331,7 +336,8 @@ function DirectCameraPlayer({
       .catch(() => {})
       .finally(() => window.clearTimeout(timeout));
   }
-  const recordingSupported = cameraRecordingAvailable;
+  const viewOnly = camera.details?.playbackOnly === true;
+  const recordingSupported = !viewOnly && cameraRecordingAvailable;
   let snapshotUrl = media;
   if (media && !video && snapshotTick) {
     const url = new URL(media);
@@ -427,8 +433,10 @@ function DirectCameraPlayer({
     const controller = new AbortController();
     // These operators allow cross-origin GETs. Read the file time from
     // that exact image. A second HEAD may fail or refer to a newer file.
-    const readHeaders = ["weathercam.digitraffic.fi", "gml.noaa.gov", "cwwp2.dot.ca.gov"]
+    const readHeaders = ["weathercam.digitraffic.fi", "gml.noaa.gov", "cwwp2.dot.ca.gov",
+      "tdcctv.data.one.gov.hk", "www.drivebc.ca"]
       .includes(new URL(mediaBase).hostname);
+    let directImage = imageOnly.current === mediaBase;
     let temporaryUrl = "";
     let modified: string | null = null;
     const abort = () => {
@@ -457,6 +465,7 @@ function DirectCameraPlayer({
     next.onload = () => {
       window.clearTimeout(timeout);
       setImageFailures(0);
+      if (directImage) imageOnly.current = mediaBase;
       retryFirstImage.current = false;
       snapshotLimit.current = 0;
       setSnapshot({base: mediaBase, url: temporaryUrl || snapshotUrl});
@@ -471,7 +480,7 @@ function DirectCameraPlayer({
     // should not consume the operator's image request budget.
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
-      if (readHeaders) {
+      if (readHeaders && !directImage) {
         void fetch(snapshotUrl, { signal: controller.signal, credentials: "omit" })
           .then(async response => {
             if (controller.signal.aborted) return;
@@ -492,7 +501,12 @@ function DirectCameraPlayer({
             if (controller.signal.aborted) return;
             // A viewer's browser may allow displaying a cross-origin image
             // without exposing it to fetch. Never substitute an unrelated date.
-            if (error instanceof TypeError && snapshot.base !== mediaBase) next.src = snapshotUrl;
+            if (error instanceof TypeError && snapshot.base !== mediaBase) {
+              // Remember an image-only origin only after the browser
+              // successfully decodes it. Future refreshes can then use img.
+              directImage = true;
+              next.src = snapshotUrl;
+            }
             else unavailable();
           });
       } else next.src = snapshotUrl;
@@ -1555,7 +1569,7 @@ function DirectCameraPlayer({
                 <Square size={11} fill="currentColor" />
                 {finishing ? "Preparing clip…" : "Stop & download"}
               </button>
-            ) : (
+            ) : !viewOnly && (
               <button
                 className="tw-camera-record-start"
                 disabled={
@@ -1601,7 +1615,8 @@ function DirectCameraPlayer({
           </div>
           {typeof recordingMessage === "string" && <p aria-live="polite">
             {finishing ? "Capture stopped. Keep this tab open until the download starts." : recordingMessage ||
-              (!recordingSupported
+              (viewOnly ? "This public traffic stream is for viewing only."
+                : !recordingSupported
                 ? "This browser doesn’t support camera recording."
                 : !useCors
                   ? "This camera allows playback only."
@@ -1639,21 +1654,37 @@ function DirectCameraPlayer({
         </div>
       )}
       <div className="tw-camera-freshness">
-        {link && (
-          <a
-            className="tw-camera-provenance"
-            href={link}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {camera.source}
-            <ExternalLink size={9} />
-          </a>
-        )}
-        {camera.id.startsWith("fintraffic-") && (
-          <a className="tw-camera-provenance" href="https://creativecommons.org/licenses/by/4.0/"
-            target="_blank" rel="noreferrer">CC BY 4.0 <ExternalLink size={9} /></a>
-        )}
+        <div className="tw-camera-credits">
+          {link && (
+            <a
+              className="tw-camera-provenance"
+              href={link}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {camera.source}
+              <ExternalLink size={9} />
+            </a>
+          )}
+          {camera.details?.network === "drivebc" && (
+            <a className="tw-camera-provenance"
+              href="https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc"
+              target="_blank" rel="noreferrer">
+              Contains information licensed under the Open Government Licence – British Columbia.
+            </a>
+          )}
+          {camera.details?.network === "qld" && (
+            <a className="tw-camera-provenance" href="https://qldtraffic.qld.gov.au/more/Copyright/index.html"
+              target="_blank" rel="noreferrer">Unaltered image · Non-commercial use</a>
+          )}
+          {camera.details?.network === "irca" && (
+            <span>IRCA road cameras · Locations retrieved {String(camera.details.directoryDate)} · Unmodified images</span>
+          )}
+          {(camera.id.startsWith("fintraffic-") || camera.details?.network === "irca") && (
+            <a className="tw-camera-provenance" href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank" rel="noreferrer">CC BY 4.0 <ExternalLink size={9} /></a>
+          )}
+        </div>
         {loadedAt && (
           <span>
             Loaded {mediaTimeLabel(loadedAt)} · device time
@@ -1666,6 +1697,9 @@ function DirectCameraPlayer({
               ? `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${mediaTimeLabel(sourceTime)}`
               : "Provider frame time unavailable."}
         </span>
+        {oldFile && !imageFailures && <span className="tw-camera-playback-message">
+          The operator’s file is older than expected. Conditions may have changed.
+        </span>}
         {!online && <span className="tw-camera-playback-message">
           {video ? "Waiting for a connection." : snapshot.base === mediaBase
             ? "Showing the last loaded snapshot." : "Waiting for a connection."}

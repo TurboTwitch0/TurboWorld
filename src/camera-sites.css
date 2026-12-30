@@ -1,0 +1,49 @@
+.camera-site-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 4px 8px;
+  margin: 0 auto;
+  border: 1px solid #38626e;
+  border-radius: 6px;
+  color: #baf5e5;
+  background: #123337;
+  font: 600 13px/1.25 Inter, sans-serif;
+  text-align: center;
+}
+.camera-site-picker:focus-within { outline: 2px solid #87eed7; outline-offset: 2px }
+.camera-site-picker:has(:disabled) { opacity: .6 }
+.camera-site-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.camera-site-picker select:disabled { cursor: default }
+.camera-site-picker option { color: #e7f8ff; background: #102330 }
+.camera-index-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #ffdc9c;
+}
+.camera-index-notice button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #547581;
+  border-radius: 6px;
+  background: #132f3e;
+  color: #e2f3f9;
+}

@@ -1,4 +1,6 @@
 import { newestSelection } from "./feed-state.js";
+import { cameraMarkers, viewsAtSite } from "./cameraSites.js";
+import CameraSitePicker from "./CameraSitePicker";
 import FindAircraft from "./FindAircraft";
 import { useVisibleTime } from "./useVisibleTime";
 import { resultNavigation } from "./resultNavigation";
@@ -150,6 +152,9 @@ export default function ImmersiveWorkspace({
   onStationLayerChange,
   onRefreshStation,
   cameras: regionalCameras,
+  coverageNotice,
+  loadingCoverage,
+  waitingForSharedIndex,
   cameraCatalogs,
   onLoadCameraCatalogs,
   onCameraLayerChange,
@@ -177,6 +182,9 @@ export default function ImmersiveWorkspace({
   onStationLayerChange: (active: boolean) => void;
   onRefreshStation: () => Promise<unknown>;
   cameras: CameraSource[];
+  coverageNotice: React.ReactNode;
+  loadingCoverage: boolean;
+  waitingForSharedIndex: boolean;
   cameraCatalogs: (FeedResult | undefined)[];
   onLoadCameraCatalogs: () => Promise<unknown>;
   onCameraLayerChange: (active: boolean) => void;
@@ -310,8 +318,10 @@ export default function ImmersiveWorkspace({
     cameraPanelVisited || !!sharedCameraId || entryItem?.kind === "cameras", "directory");
   const cameras = useMemo(() => directory.module?.cameraDirectory(regionalCameras) ?? regionalCameras,
     [directory.module, regionalCameras]);
+  const siteViews = useMemo(() => viewsAtSite(cameras, camera), [cameras, camera]);
   const [sharedCameraMissing, setSharedCameraMissing] = useState(false);
   const handledCameraLink = useRef(false);
+  const sharedCoverageNotified = useRef(false);
   const requestedCameraLinkCatalogs = useRef(false);
   const openedEntryItem = useRef(false);
   const [cameraCatalogLoading, setCameraCatalogLoading] = useState(false);
@@ -405,13 +415,15 @@ export default function ImmersiveWorkspace({
       ),
     [selectedId, selectedTrack],
   );
+  const mappedCameras = useMemo(() => {
+    if (panel !== "cameras") return [];
+    const list = camera && !visibleCameras.some(item => item.id === camera.id)
+      ? [...visibleCameras, camera] : visibleCameras;
+    return cameraMarkers(list, camera?.id);
+  }, [panel, visibleCameras, camera]);
   const globeItems = useMemo(() => {
     if (quakeMode) return visibleQuakes;
-    if (panel === "cameras") {
-      if (camera && !visibleCameras.some((item) => item.id === camera.id))
-        return [...visibleCameras, camera];
-      return visibleCameras;
-    }
+    if (panel === "cameras") return mappedCameras;
     const mapped = flightMapIds
       ? flights.filter((item) => flightMapIds.has(item.id))
       : flights;
@@ -420,8 +432,7 @@ export default function ImmersiveWorkspace({
     if (selected && flightMapIds && !flightMapIds.has(selected.id)) return [...mapped, selected];
     return mapped;
   }, [
-    camera,
-    visibleCameras,
+    mappedCameras,
     flights,
     panel,
     selected,
@@ -445,6 +456,17 @@ export default function ImmersiveWorkspace({
     // A local camera link should not depend on either road operator.
     // A failed download is not evidence that the camera was removed.
     if (!directory.module && !directory.failed) return;
+    if (waitingForSharedIndex) {
+      // Show a failed link once. Feed updates must not pull a visitor back
+      // from another panel while the directory is offline.
+      if (coverageNotice && !sharedCoverageNotified.current) {
+        sharedCoverageNotified.current = true;
+        setPanel("cameras");
+        setPanelOpen(true);
+        setCameraPanelVisited(true);
+      }
+      return;
+    }
     if (!cameraCatalogsResolved && !requestedCameraLinkCatalogs.current) {
       requestedCameraLinkCatalogs.current = true;
       loadCameraCatalogs();
@@ -461,6 +483,8 @@ export default function ImmersiveWorkspace({
   }, [
     sharedCameraId,
     pendingSharedCamera,
+    waitingForSharedIndex,
+    coverageNotice,
     directory.module,
     directory.failed,
     ready,
@@ -828,6 +852,7 @@ export default function ImmersiveWorkspace({
     setMode("orbit");
     setPlaying(false);
     if (window.innerWidth <= compactFlightWidth) setPanelOpen(false);
+    if (camera?.details?.site && camera.details.site === item.details?.site) return;
     globe.current?.flyTo({
       lon: item.lon,
       lat: item.lat,
@@ -1671,12 +1696,13 @@ export default function ImmersiveWorkspace({
               <button type="button" disabled={!directory.online} onClick={directory.retry}>Retry directory</button>
             </div>
           )}
+          {coverageNotice}
           <ImmersiveCameraPanel
             cameras={cameras}
             watchIds={watchIds}
             onToggleSaved={onToggleSaved}
             selectedId={camera?.id}
-            catalogPending={cameraCatalogLoading || (!directory.module && !directory.failed)}
+            catalogPending={loadingCoverage || cameraCatalogLoading || (!directory.module && !directory.failed)}
             onSelect={chooseCamera}
             onVisibleCameras={setVisibleCameras}
             getNearbyCenter={() => globe.current?.getMapCenter()}
@@ -2029,7 +2055,7 @@ export default function ImmersiveWorkspace({
               <X size={18} />
             </button>
           </header>
-          {cameraIndex >= 0 && visibleCameras.length > 1 && (
+          {cameraIndex >= 0 && visibleCameras.length > 1 ? (
             <div className="cinema-camera-navigation">
               <button
                 type="button"
@@ -2039,9 +2065,10 @@ export default function ImmersiveWorkspace({
               >
                 <ChevronLeft size={18} />
               </button>
-              <span>
+              {siteViews.length ? <CameraSitePicker cameras={siteViews} current={camera}
+                disabled={cameraRecording} onSelect={chooseCamera} /> : <span>
                 {cameraIndex + 1} of {visibleCameras.length.toLocaleString()}
-              </span>
+              </span>}
               <button
                 type="button"
                 disabled={
@@ -2053,7 +2080,8 @@ export default function ImmersiveWorkspace({
                 <ChevronRight size={18} />
               </button>
             </div>
-          )}
+          ) : <CameraSitePicker cameras={siteViews} current={camera}
+            disabled={cameraRecording} onSelect={chooseCamera} />}
           <PlayerLoader
             camera={camera}
             onSelectAlternative={chooseCamera}

@@ -42,10 +42,19 @@ function normalize(value) {
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
+// Each map search used to re-normalize every optional field for every
+// keystroke. Only the generated camera records are immutable catalogue data.
+const cameraIndex = new WeakMap();
+
 /** @param {Observation} item */
 function searchableText(item) {
-  return [item.title, item.description, item.source, ...SEARCH_DETAILS.map(key => item.details?.[key])]
-    .map(normalize).join(' ');
+  const camera = item.kind === 'cameras';
+  if (camera && cameraIndex.has(item)) return cameraIndex.get(item);
+  const parts = [item.title, item.description, item.source, ...SEARCH_DETAILS.map(key => item.details?.[key])];
+  if (camera) parts.push(item.id, item.details?.network, item.details?.route);
+  const text = parts.map(normalize).join(' ');
+  if (camera && item.details?.directoryDate) cameraIndex.set(item, text);
+  return text;
 }
 
 /** Read source time only. Never substitute a download or rendering time. @param {unknown} value */
@@ -153,6 +162,7 @@ export function rankMatches(items, query) {
     const title = normalize(item.title).trim();
     const codes = ['callsign', 'registration', 'icao', 'iata', 'ident', 'hex', 'code', 'iso3', 'callSign', 'mmsi', 'imo', 'indicator']
       .map(key => normalize(item.details?.[key]).trim()).filter(Boolean);
+    if (item.kind === 'cameras') codes.push(normalize(item.id));
     let score = 6;
     if (title === needle || codes.includes(needle)) score = 0;
     else if (title.startsWith(needle + ' ')) {
