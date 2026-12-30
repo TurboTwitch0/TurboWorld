@@ -33,9 +33,12 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     const d = c.details;
     const url = new URL(d.streamUrl);
     const stillOnly = d.network === "vegvesen" && d.mediaType === "snapshot";
-    if (d.network === "mdsha") assert.match(url.origin, hosts.mdsha);
+    if (d.network === "ingv" && d.mediaType === "snapshot") assert.equal(url.origin, "https://www.ct.ingv.it");
+    else if (d.network === "mdsha") assert.match(url.origin, hosts.mdsha);
     else assert.equal(url.origin, "https://" + (stillOnly ? "kamera.atlas.vegvesen.no" : hosts[d.network]));
-    const selector = d.network === "jma" ? "?VC=" + d.code : d.network === "moej" ? "?no=" + d.code :
+    const selector = d.network === "ingv" && d.mediaType === "snapshot" ?
+      "?Vulcano=" + d.code[0].toUpperCase() + d.code.slice(1) :
+      d.network === "jma" ? "?VC=" + d.code : d.network === "moej" ? "?no=" + d.code :
       d.network === "geoslope" ?
         `?list-type=2&prefix=camera/landslide/images/${new Date().getUTCFullYear()}/${d.code}/${d.code}.01/&delimiter=/` :
       d.network === "usap" ? "?method=outputCurrentCamImage&cameraLocation=" + ({
@@ -61,7 +64,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
   }
   for (const key of Object.keys(hosts)) {
     if (key === "nps") assert.equal(counts.get(key), 17);
-    else if (key === "ingv") assert.equal(counts.get(key), 2);
+    else if (key === "ingv") assert.equal(counts.get(key), 10);
     else if (key === "dwd") assert.equal(counts.get(key), 9);
     else if (key === "npolar") assert.equal(counts.get(key), 1);
     else if (key === "usap") assert.equal(counts.get(key), 6);
@@ -129,7 +132,8 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     "mdsha-c1000a2d004700e700498436cf235d0a", "mdsha-30001ac501a600d60057fa36c4235c0a",
   ]);
   for (const { id, details: d } of publicCameras) {
-    if (["ingv", "sdot", "mdsha", "iowa"].includes(d.network) || (d.network === "vegvesen" && d.mediaType === "hls")) {
+    if (["sdot", "mdsha", "iowa"].includes(d.network) || id === "ingv-etna" || id === "ingv-eolie" ||
+        (d.network === "vegvesen" && d.mediaType === "hls")) {
       assert.equal(d.mediaType, "hls");
       assert.equal(d.playbackOnly, true);
       if (d.network === "ingv") {
@@ -166,7 +170,14 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     } else {
       assert.equal(d.mode, "image");
       assert.equal(d.mediaType, "snapshot");
-      if (d.network === "klcg") {
+      if (d.network === "ingv") {
+        assert.match(d.code, /^(emov|emot|ent|emct|vlvh|vvt|scv|sct)$/);
+        const page = d.code.startsWith("e") ? "Webcam.php" : "WebcamE.php";
+        assert.equal(new URL(d.streamUrl).pathname, "/sezioniesterne/webcam/" + page);
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
+        assert.equal(d.refreshSeconds, 180);
+      } else if (d.network === "klcg") {
         assert.match(d.code, /^T\d{6}$/);
         assert.match(stations[d.code], /^[0-9a-f]{8}$/);
         assert.equal(d.streamUrl, "https://cctv.klcg.gov.tw/" + stations[d.code]);

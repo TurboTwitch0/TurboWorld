@@ -24,6 +24,7 @@ engine = os.getenv("TW_CAMERA_ENGINE", "chromium")
 regional = os.getenv("TW_REGIONAL_CAMERAS") == "1"
 sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hellisheidi_1",
           "ingv-etna", "ingv-eolie",
+          "ingv-emov", "ingv-emot", "ingv-ent", "ingv-emct", "ingv-vlvh", "ingv-vvt", "ingv-scv", "ingv-sct",
           "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432",
           "mdsha-d6015dff0075004f0060d336c4235c0a", "mdsha-000109f6004b00a6004af03676235daa",
           "mdsha-00012848007300bc004c823633235daa", "mdsha-15026b78004600330063d336c4235c0a",
@@ -175,9 +176,9 @@ with sync_playwright() as p:
                     if entry["id"].startswith("geoslope-"):
                         panel = page.locator(".tw-camera-player").inner_text()
                         assert "Captured" in panel and "Archive may lag" in panel
-                    if entry["id"].startswith("usap-"):
+                    if entry["id"].startswith(("usap-", "ingv-")):
                         assert "Snapshot file updated" in page.locator(".tw-camera-player").inner_text()
-                    if entry["id"].startswith(("dwd-", "npolar-")):
+                    if entry["id"].startswith(("dwd-", "npolar-", "ingv-")):
                         assert page.get_by_role("link", name="CC BY 4.0").get_attribute("href") == (
                             "https://creativecommons.org/licenses/by/4.0/")
                 continue

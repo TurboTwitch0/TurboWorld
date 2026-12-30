@@ -15,6 +15,7 @@ import { japan, japanStations } from "../lib/japanImages.js";
 import { registerPublishedStream } from "./publishedStreams.js";
 import { nationalParks } from "./nationalParkCameras.js";
 import { slopeStations } from "./geonetArchive.js";
+import { ingvStations } from "../lib/ingvImages.js";
 
 /** @typedef {import("./types").Camera} Camera */
 
@@ -168,6 +169,10 @@ for (const [code, programme, uuid, lat, lon, name, coverage] of [
       ...videoDetails(true, "2026-12-30T08:41:47Z"),
       providerUrl: `https://www.ct.ingv.it/sezioniesterne/Streaming${programme}.php`,
     });
+}
+for (const { code, title, lat, lon, listing } of ingvStations.values()) {
+  add("ingv", code, lat, lon, title, "Sicily · INGV volcano camera. Observation times on the image are UTC.",
+    listing, 180, { playerOnlyImage: true, supportsMediaTime: false, providerUrl: listing });
 }
 for (const [code, lat, lon, name, media] of seattle.rows) {
   add("sdot", code, lat, lon, "Seattle · " + name, "SDOT traffic camera in Seattle, Washington.",

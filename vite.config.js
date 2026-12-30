@@ -8,32 +8,23 @@ import storms from "./api/storms.js";
 import keelung from "./api/keelung.js";
 import japan from "./api/japan.js";
 import usap from "./api/usap.js";
+import ingv from "./api/ingv.js";
 
 const cesiumAssets = cesium();
 // The 3D workspace loads the engine on demand. Keep Cesium's asset serving,
 // copying and Rollup configuration without injecting script and CSS into HTML.
 delete cesiumAssets.transformIndexHtml;
 
+function attachApi(server) {
+  for (const [name, handler] of Object.entries({ feed, country, markets, storms, keelung, japan, usap, ingv })) {
+    server.middlewares.use("/api/" + name, (req, res) => handler(req, res));
+  }
+}
+
 const localApi = {
   name: "turboworld-api",
-  configureServer(server) {
-    server.middlewares.use("/api/feed", (req, res) => feed(req, res));
-    server.middlewares.use("/api/country", (req, res) => country(req, res));
-    server.middlewares.use("/api/markets", (req, res) => markets(req, res));
-    server.middlewares.use("/api/storms", (req, res) => storms(req, res));
-    server.middlewares.use("/api/keelung", (req, res) => keelung(req, res));
-    server.middlewares.use("/api/japan", (req, res) => japan(req, res));
-    server.middlewares.use("/api/usap", (req, res) => usap(req, res));
-  },
-  configurePreviewServer(server) {
-    server.middlewares.use("/api/feed", (req, res) => feed(req, res));
-    server.middlewares.use("/api/country", (req, res) => country(req, res));
-    server.middlewares.use("/api/markets", (req, res) => markets(req, res));
-    server.middlewares.use("/api/storms", (req, res) => storms(req, res));
-    server.middlewares.use("/api/keelung", (req, res) => keelung(req, res));
-    server.middlewares.use("/api/japan", (req, res) => japan(req, res));
-    server.middlewares.use("/api/usap", (req, res) => usap(req, res));
-  },
+  configureServer: attachApi,
+  configurePreviewServer: attachApi,
 };
 export default defineConfig({
   plugins: [react(), cesiumAssets, localApi],

@@ -364,7 +364,8 @@ function DirectCameraPlayer({
   const recordingSupported = !viewOnly && cameraRecordingAvailable;
   const station = camera.details?.network === "klcg" ? String(camera.details.code) : "";
   const japanStation = camera.details?.network === "jma" || camera.details?.network === "moej";
-  const datedStation = japanStation || slopeArchive || camera.details?.network === "usap" ? camera.id : "";
+  const datedStation = japanStation || slopeArchive || camera.details?.network === "usap" ||
+    (!video && camera.details?.network === "ingv") ? camera.id : "";
   let snapshotUrl = media;
   if (media && !video && snapshotTick && !station && !datedStation) {
     const url = new URL(media);
@@ -1765,7 +1766,8 @@ function DirectCameraPlayer({
               <ExternalLink size={9} />
             </a>
           )}
-          {camera.details?.network === "ingv" && (
+          {camera.details?.network === "ingv" && !video && <span>{camera.description}</span>}
+          {camera.details?.network === "ingv" && video && (
             <>
               <span>{camera.description}</span>
               <details>

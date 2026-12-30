@@ -18,6 +18,7 @@ out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
 hosts = {"www.usap.gov", "images.geonet.org.nz", "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
+         "www.ct.ingv.it", "garr.tv",
          "tdcctv.data.one.gov.hk", "www.drivebc.ca",
          "weathercam.digitraffic.fi", "www.nps.gov",
          "www.data.jma.go.jp", "www.sizenken.biodic.go.jp", "camera.mics.kaiho.mlit.go.jp",
@@ -94,6 +95,43 @@ def volcano(browser):
                          for key in ("ruapehunorth", "ngauruhoe")], media
         capture(page, "volcano")
         print("PASS GeoNet mount, switchable volcano views, source and ten-minute refresh")
+    finally:
+        page.close()
+
+
+def etna(browser):
+    """The ground station has two independent stills and an optional HLS programme."""
+    page, media, _ = setup(browser, 390, 844, "3d")
+    page.clock.set_fixed_time("2026-12-30T08:35:00Z")
+    seen = []
+
+    def index(route):
+        code = urlsplit(route.request.url).query
+        keys = {"station=ingv-emov": "20261230080101", "station=ingv-emot": "20261230080102"}
+        seen.append(code)
+        route.fulfill(json={"key": keys[code], "station": code.split("=")[1],
+                            "time": "2026-12-30T08:32:00.000Z"})
+
+    page.route("**/api/ingv?*", index)
+    try:
+        page.goto(BASE + "/?camera=ingv-emov", wait_until="domcontentloaded")
+        player = image(page, "ingv-emov")
+        expect(player.get_by_role("checkbox", name="Refresh every 3 min")).to_be_checked()
+        expect(player).to_contain_text("Snapshot file updated")
+        picker = page.get_by_label("View at this location")
+        expect(picker.locator("option")).to_have_count(3)
+        expect(picker.locator("option[value=ingv-etna]")).to_have_count(1)
+        picker.select_option("ingv-emot")
+        thermal = image(page, "ingv-emot")
+        expect(thermal).to_contain_text("Observation times on the image are UTC")
+        expect(thermal.get_by_role("link", name="CC BY 4.0")).to_have_attribute(
+            "href", "https://creativecommons.org/licenses/by/4.0/")
+        expect(thermal.locator("video")).to_have_count(0)
+        assert seen == ["station=ingv-emov", "station=ingv-emot"], seen
+        assert media == [("GET", "/dati/webcams/Emov/20261230/0800/Emov0101.jpg"),
+                         ("GET", "/dati/webcams/Emot/20261230/0800/Emot0102.jpg")], media
+        capture(page, "etna-thermal")
+        print("PASS Two independent INGV snapshots share the Etna pin without starting a stream")
     finally:
         page.close()
 
@@ -730,6 +768,7 @@ with sync_playwright() as pw:
         japan(browser)
         antarctica(browser)
         volcano(browser)
+        etna(browser)
         slopes(browser)
         polar_atlas(browser)
         desk(browser)
