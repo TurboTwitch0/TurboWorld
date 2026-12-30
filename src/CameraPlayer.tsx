@@ -1668,6 +1668,9 @@ function DirectCameraPlayer({
               <ExternalLink size={9} />
             </a>
           )}
+          {camera.details?.network === "nps" && (
+            <span>Approximate viewpoint. Darkness, snow and fog can obscure the view.</span>
+          )}
           {camera.details?.network === "drivebc" && (
             <a className="tw-camera-provenance"
               href="https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc"

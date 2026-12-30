@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  cameraRegionName,
   isVerifiedLiveCamera,
   matchesCameraFilter,
   type CameraFilter,
@@ -50,8 +51,8 @@ function cameraDistance(km: number) {
 
 function cameraArea(camera: Camera) {
   const region = camera.details?.region;
-  if (region === "california") return "California";
-  if (region === "london") return "London";
+  if (region === "us-parks" || region === "california" || region === "london")
+    return cameraRegionName(region);
   const country = camera.details?.country;
   if (typeof country === "string" && country.trim()) return country.trim();
   if (typeof region !== "string" || !region.trim()) return "Other places";

@@ -26,7 +26,12 @@ sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hel
           "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432",
           "vegvesen-1029002_1", "vegvesen-0329007_1", "vegvesen-3001093_1",
           "vegvesen-1829016_2", "vegvesen-3000078_2", "vegvesen-3000806_1",
-          "iowa-dqtv37", "iowa-bntv01", "iowa-dmtv028", "iowa-cbtv67", "iowa-wltv02", "iowa-crtv33"]
+          "iowa-dqtv37", "iowa-bntv01", "iowa-dmtv028", "iowa-cbtv67", "iowa-wltv02", "iowa-crtv33",
+          "nps-yell-mammoth_electric", "nps-yell-mammoth_parade", "nps-yell-washburn_sw", "nps-yell-washburn_ne",
+          "nps-glac-ApgarLookout-01", "nps-glac-LakeMcDonald1", "nps-glac-lakemcdonaldptz",
+          "nps-glac-MiddleForkBridge", "nps-mora-mountain", "nps-mora-east", "nps-mora-west",
+          "nps-mora-tatoosh", "nps-mora-longmire", "nps-lavo-kyvc_webcam1", "nps-zion-camera2",
+          "nps-grca-air", "nps-mora-air"]
 kinds = os.getenv("TW_CAMERA_TYPES", "hls,clip,snapshot,embed,youtube").split(",")
 harness = base + "/__camera-audit"
 rows, errors = [], []

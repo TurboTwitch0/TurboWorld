@@ -568,7 +568,7 @@ export default function App() {
       c.abort();
     };
   }, [immersive, catalogMeta]);
-  const publicLink = /^(drivebc|hktd|fintraffic|sdot|qld|irca|vegvesen|iowa)-/.test(sharedCameraId || "");
+  const publicLink = /^(drivebc|hktd|fintraffic|sdot|qld|irca|vegvesen|iowa|nps)-/.test(sharedCameraId || "");
   const needsIndex = immersive ? globeCameras || publicLink || globeEntry?.kind === "cameras"
     : !!board && (enabled.cameras || drawer === "layers" || rightTab === "cameras" ||
       searchOpen || extension === "cameras" || cameraWallOpen);

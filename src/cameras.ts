@@ -11,6 +11,7 @@ export type CameraFilter =
 
 export function cameraRegionName(value: unknown) {
   const region = String(value || "");
+  if (region === "us-parks") return "US national parks";
   return region === "usa" ? "USA" : region.replace(/[-_]/g, " ")
     .replace(/\b[a-z]/g, letter => letter.toUpperCase());
 }

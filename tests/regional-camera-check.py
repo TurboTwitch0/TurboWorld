@@ -15,7 +15,7 @@ engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
-hosts = {"tdcctv.data.one.gov.hk", "www.drivebc.ca", "weathercam.digitraffic.fi",
+hosts = {"tdcctv.data.one.gov.hk", "www.drivebc.ca", "weathercam.digitraffic.fi", "www.nps.gov",
          "kamera.vegvesen.no", "video.iowadot.gov", "atmsqf.iowadot.gov",
          "www.vegagerdin.is", "cameras.qldtraffic.qld.gov.au", "61e0c5d388c2e.streamlock.net"}
 
@@ -235,6 +235,26 @@ def atlas(browser):
         capture(page, "same-station")
         by_button(page, "Close observation").click()
         print("PASS operator failure, Norway credits and Iowa same-station snapshot")
+        media.clear()
+        search.fill("Washburn Yellowstone")
+        expect(rows).to_have_count(0)
+        by_button(page, "Search all cameras").click()
+        expect(rows).to_have_count(2)
+        expect(search).to_have_value("Washburn Yellowstone")
+        assert not media, media
+        rows.filter(has_text="Washburn south").click()
+        player = image(page, "nps-yell-washburn_sw")
+        expect(player).to_contain_text("Approximate viewpoint")
+        expect(player.get_by_role("link", name="National Park Service")).to_have_attribute(
+            "href", "https://www.nps.gov/yell/learn/photosmultimedia/webcams.htm")
+        page.get_by_label("View at this location").select_option("nps-yell-washburn_ne")
+        player = image(page, "nps-yell-washburn_ne")
+        expect(player).to_contain_text("Refresh every 2 min")
+        assert media == [("GET", "/webcams-yell/washburn_sw.jpg"),
+                         ("GET", "/webcams-yell/washburn_ne.jpg")], media
+        capture(page, "yellowstone")
+        by_button(page, "Close observation").click()
+        print("PASS park search, two mountain views, correct official attribution and refresh")
         media.clear()
         dialog = extension(page, "Camera wall")
         by_button(dialog, "Choose cameras").first.click()

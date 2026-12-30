@@ -107,7 +107,7 @@ Data can be missing, delayed or approximate. Use official services for aviation,
 
 Open **Cameras** and choose **Browse all** on the globe. Search by place, operator or camera ID. Try `Seattle` for traffic video, `C01503` for Finnish road conditions or `H429F` for Hong Kong. At a shared location, **views here** changes the angle without moving the map. In Atlas, choose **HLS** for streams, **Images** for snapshots or **Live** for sources with previous playback checks.
 
-The [regional camera directory](docs/camera-sources.md) adds 1,055 operator-listed streams and 4,799 snapshots. It includes the source projects, publisher credits, refresh instructions and test commands. Current availability depends on the camera and network.
+The [regional camera directory](docs/camera-sources.md) adds 1,055 operator-listed streams and 4,816 snapshots. Search for Yellowstone or Mount Rainier in **Images** for park views. It includes the source projects, publisher credits, refresh instructions and test commands. Current availability depends on the camera and network.
 
 ## Check a browser or device
 

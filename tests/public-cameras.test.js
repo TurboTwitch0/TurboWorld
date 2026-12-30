@@ -13,7 +13,7 @@ const hosts = {
   drivebc: "www.drivebc.ca", hktd: "tdcctv.data.one.gov.hk",
   irca: "www.vegagerdin.is", fintraffic: "weathercam.digitraffic.fi",
   qld: "cameras.qldtraffic.qld.gov.au", sdot: "61e0c5d388c2e.streamlock.net",
-  vegvesen: "kamera.vegvesen.no", iowa: "video.iowadot.gov",
+  vegvesen: "kamera.vegvesen.no", iowa: "video.iowadot.gov", nps: "www.nps.gov",
 };
 
 test("regional cameras use unique, unsigned HTTPS sources and stable share IDs", () => {
@@ -39,7 +39,29 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     assert.ok(Math.abs(c.lat) <= 90 && Math.abs(c.lon) <= 180);
     assert.match(d.directoryDate, /^\d{4}-\d{2}-\d{2}$/);
   }
-  for (const key of Object.keys(hosts)) assert.ok(counts.get(key) >= 100, key);
+  for (const key of Object.keys(hosts)) {
+    if (key === "nps") assert.equal(counts.get(key), 17);
+    else assert.ok(counts.get(key) >= 100, key);
+  }
+});
+
+test("national park images keep case-sensitive names, station groups and publisher intervals", () => {
+  const parks = publicCameras.filter(c => c.details.network === "nps");
+  assert.equal(new Set(parks.map(c => c.url)).size, 6);
+  assert.equal(cameraMarkers(parks).length, 11);
+  assert.equal(viewsAtSite(parks, byId.get("nps-mora-east")).length, 5);
+  assert.ok(byId.get("nps-glac-ApgarLookout-01").details.streamUrl.endsWith("/ApgarLookout-01.jpg"));
+  for (const { id, details, url } of parks) {
+    const [, park, key] = id.match(/^nps-([a-z]{4})-([\w-]+)$/);
+    const air = key === "air";
+    assert.equal(url, `https://www.nps.gov/${park}/learn/photosmultimedia/webcams.htm`);
+    assert.equal(details.streamUrl, air
+      ? `https://www.nps.gov/featurecontent/ard/webcams/images/${park}large.jpg`
+      : `https://www.nps.gov/webcams-${park}/${key}.jpg`);
+    assert.equal(details.refreshSeconds, air ? 900 : 120);
+    assert.equal(details.supportsMediaTime, false);
+    assert.equal(details.mediaType, "snapshot");
+  }
 });
 
 test("a directory entry is never playback proof and a snapshot is never live video", () => {

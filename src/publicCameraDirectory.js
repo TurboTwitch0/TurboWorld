@@ -9,6 +9,7 @@ import iceland from "./camera-data/iceland.json" with { type: "json" };
 import norway from "./camera-data/norway.json" with { type: "json" };
 import iowa from "./camera-data/iowa.json" with { type: "json" };
 import { registerPublishedStream } from "./publishedStreams.js";
+import { nationalParks } from "./nationalParkCameras.js";
 
 /** @typedef {import("./types").Camera} Camera */
 
@@ -38,6 +39,10 @@ function videoDetails(verified, liveVerifiedAt) {
 }
 
 const networks = {
+  nps: {
+    source: "National Park Service", region: "us-parks",
+    country: "United States", continent: "North America", retrieved: "2026-12-30",
+  },
   vegvesen: {
     source: "Statens vegvesen · Norwegian Public Roads Administration", region: "norway",
     country: "Norway", continent: "Europe", retrieved: norway.retrieved,
@@ -84,7 +89,8 @@ const networks = {
 export const publicCameras = [];
 
 function add(network, code, lat, lon, title, description, streamUrl, refreshSeconds, extra = {}) {
-  const { source, region, country, continent, page, retrieved } = networks[network];
+  const { source, region, country, continent, retrieved } = networks[network];
+  const page = extra.providerUrl || networks[network].page;
   /** @type {Camera} */
   const camera = {
     id: network + "-" + code, kind: "cameras", lat, lon, title, description, source, url: page,
@@ -145,6 +151,20 @@ for (const [code, lat, lon, name, road] of iceland.rows) {
   add("irca", code, lat, lon, name, road ? `Vegagerðin · Iceland road ${road}.` : "Vegagerðin · Iceland.",
     `https://www.vegagerdin.is/vgdata/vefmyndavelar/${code}.jpg`, 600,
     { route: road, supportsMediaTime: false });
+}
+
+for (const [park, name, locations] of nationalParks) {
+  const providerUrl = `https://www.nps.gov/${park}/learn/photosmultimedia/webcams.htm`;
+  for (const [lat, lon, views] of locations) {
+    for (const [key, view] of Object.entries(views)) {
+      // NPS Air Resources Division cameras run on a separate 15-minute cycle.
+      const air = key === "air";
+      const image = air ? `featurecontent/ard/webcams/images/${park}large` : `webcams-${park}/${key}`;
+      add("nps", park + "-" + key, lat, lon, name + " · " + view,
+        name + " National Park · Approximate viewpoint.", `https://www.nps.gov/${image}.jpg`,
+        air ? 900 : 120, { supportsMediaTime: false, providerUrl });
+    }
+  }
 }
 
 // Some operators use the same caption for separate viewpoints. Include the
