@@ -60,6 +60,33 @@ measure = """() => {
     resources:performance.getEntriesByType("resource").filter(r=>r.name.endsWith(".js")).map(r=>[r.name.split('/').pop(),r.decodedBodySize])};
 }"""
 
+def check_globe_tools(pg, report):
+    # Checking the centre alone misses clipped end buttons, narrow targets
+    # and labels spilling over the next tool on compact phones.
+    nav = pg.get_by_role("navigation", name="3D workspace tools")
+    metrics = nav.evaluate("""nav => {
+      const dock = nav.getBoundingClientRect();
+      const footer = document.querySelector('.cinema-footer').getBoundingClientRect();
+      const buttons = Array.from(nav.querySelectorAll('button')).map(btn => {
+        const b = btn.getBoundingClientRect();
+        const label = btn.querySelector('span')?.getBoundingClientRect();
+        return {name:btn.innerText, width:b.width, height:b.height,
+          inside:b.left >= dock.left-0.5 && b.right <= dock.right+0.5 &&
+            b.top >= dock.top-0.5 && b.bottom <= dock.bottom+0.5,
+          labelInside:!label || (label.left >= b.left-0.5 && label.right <= b.right+0.5),
+          hit:btn.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2))};
+      });
+      return {buttons, creditGap:footer.top-dock.bottom};
+    }""")
+    report["globeTools"] = metrics
+    if len(metrics["buttons"]) != 7 or metrics["creditGap"] < -0.5:
+        report["failures"].append(f"Incomplete or overlapping globe dock: {metrics}")
+    for button in metrics["buttons"]:
+        if (min(button["width"], button["height"]) < 44 or not button["hit"]
+                or not button["inside"] or not button["labelInside"]):
+            report["failures"].append(f"Small, clipped or blocked globe tool: {button}")
+
+
 def snapshot(pg, filename, report):
     metrics = pg.evaluate(measure)
     pg.screenshot(path=out / (filename + ".png"), scale="css",timeout=60000)
@@ -165,6 +192,8 @@ def check_page(pg, view, width, height, filename, report):
         pg.wait_for_timeout(1800)
     report["ready"] = round(time.monotonic() - start, 2)
     metrics = snapshot(pg, filename, report)
+    if view == "3d":
+        check_globe_tools(pg, report)
     if [metrics["width"],metrics["height"]] != [width,height]:
         report["failures"].append("Unexpected visual viewport size")
     if not args.select:

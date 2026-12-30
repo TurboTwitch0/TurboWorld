@@ -1263,14 +1263,29 @@
   .cinema-nav {
     top: auto;
     bottom: calc(var(--cinema-credit-height) + 2px + var(--cinema-safe-bottom));
+    /* One surface leaves room for seven full-size touch targets, even at
+       320px. Keep the map clear of separate borders and blur layers. */
+    gap: 0;
+    padding: 2px;
+    border-radius: 10px;
+    background: #061620f7;
+    box-shadow: inset 0 0 0 1px #78b7d140;
   }
   .cinema-nav button {
     min-height: 48px;
-    background: #071720f7;
-    color: #e4f0f6;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    backdrop-filter: none;
+    color: #d5e5ee;
   }
   .cinema-nav button.active {
+    color: #c8fff2;
     background: #15483f;
+    box-shadow: inset 0 0 0 1px #6ed8bd80;
+  }
+  .cinema-nav button.active svg {
+    color: #77efd3;
   }
   .cinema-map-zoom,
   .cinema-error {
