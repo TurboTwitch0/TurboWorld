@@ -5,12 +5,15 @@ import { cameraMarkers, viewsAtSite } from "../src/cameraSites.js";
 import { exploreItems } from "../src/explorer.js";
 import { readSharedCameraId, sharedCameraUrl } from "../src/sharedGlobeView.js";
 import { parseWorkspace } from "../src/workspaceBackup.js";
+import { iowaCameras } from "../src/iowaCameras.js";
+import { publishedNetwork } from "../src/publishedStreams.js";
 
 const byId = new Map(publicCameras.map(c => [c.id, c]));
 const hosts = {
   drivebc: "www.drivebc.ca", hktd: "tdcctv.data.one.gov.hk",
   irca: "www.vegagerdin.is", fintraffic: "weathercam.digitraffic.fi",
   qld: "cameras.qldtraffic.qld.gov.au", sdot: "61e0c5d388c2e.streamlock.net",
+  vegvesen: "kamera.vegvesen.no", iowa: "video.iowadot.gov",
 };
 
 test("regional cameras use unique, unsigned HTTPS sources and stable share IDs", () => {
@@ -40,17 +43,33 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
 });
 
 test("a directory entry is never playback proof and a snapshot is never live video", () => {
-  const checked = new Set(["0230", "0261", "0302", "0303", "0389", "0432"]);
+  const checked = new Set([
+    "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432",
+    "vegvesen-1029002_1", "vegvesen-0329007_1", "vegvesen-3001093_1",
+    "vegvesen-1829016_2", "vegvesen-3000078_2", "vegvesen-3000806_1",
+    "iowa-dqtv37", "iowa-bntv01", "iowa-dmtv028", "iowa-cbtv67", "iowa-wltv02", "iowa-crtv33",
+  ]);
   for (const { id, details: d } of publicCameras) {
-    if (d.network === "sdot") {
-      assert.match(id, /^sdot-\d{4}$/); // Fixed city cameras only
+    if (["sdot", "iowa", "vegvesen"].includes(d.network)) {
       assert.equal(d.mediaType, "hls");
       assert.equal(d.playbackOnly, true);
-      assert.match(d.streamUrl, /\.stream\/playlist\.m3u8$/);
-      assert.equal(!!d.livePlaybackVerified, checked.has(d.code));
+      if (d.network === "sdot") {
+        assert.match(id, /^sdot-\d{4}$/); // Fixed city cameras only
+        assert.match(d.streamUrl, /\.stream\/playlist\.m3u8$/);
+      } else if (d.network === "vegvesen") {
+        assert.match(d.code, /^\d+_\d+$/);
+        assert.equal(d.streamUrl, "https://kamera.vegvesen.no/public/" + d.code + "/manifest.m3u8");
+      } else {
+        assert.match(d.code, /^[a-z\d]+$/);
+        assert.ok(d.streamUrl.endsWith("/" + d.code + "lb/playlist.m3u8"));
+        assert.ok(["hd", "lb"].some(suffix => d.snapshotUrl ===
+          "https://atmsqf.iowadot.gov/SNAPSHOTS/PUBLIC/Metro/" + d.code + suffix + ".jpeg"));
+      }
+      assert.equal(!!d.livePlaybackVerified, checked.has(id));
+      assert.equal(!!d.continuousLive, checked.has(id));
       if (d.livePlaybackVerified) {
         assert.ok(d.verificationMethod && Number.isFinite(Date.parse(d.liveVerifiedAt)));
-        checked.delete(d.code);
+        checked.delete(id);
       }
     } else {
       assert.equal(d.mode, "image");
@@ -61,8 +80,28 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     }
   }
   assert.equal(checked.size, 0);
+  for (const camera of iowaCameras) {
+    assert.ok(!byId.has(camera.id));
+    assert.ok(!publicCameras.some(c => c.details.streamUrl === camera.details.streamUrl));
+  }
   assert.ok(!byId.has("fintraffic-C1453301"), "preserve the existing Tana Valley entry");
   assert.equal(byId.get("hktd-H429F").details.refreshSeconds, 120);
+});
+
+test("only unmodified operator entries can enable automatic regional stream recovery", () => {
+  for (const camera of publicCameras) {
+    const d = camera.details;
+    assert.equal(publishedNetwork(camera), d.mediaType === "hls" ? d.network : undefined);
+    assert.equal(publishedNetwork(structuredClone(camera)), undefined);
+  }
+  const item = byId.get("iowa-crtv33");
+  const original = item.details.snapshotUrl;
+  try {
+    item.details.snapshotUrl = "https://example.com/unknown.jpeg";
+    assert.equal(publishedNetwork(item), undefined);
+  } finally {
+    item.details.snapshotUrl = original;
+  }
 });
 
 test("co-located cameras keep separate directions while sharing one selectable marker", () => {
@@ -90,6 +129,8 @@ test("find cameras by source, ID, accented place names and multiple words in any
     if (query === id) assert.equal(rows[0].id, id);
   }
   assert.equal(exploreItems(publicCameras, {query: "H429F", onlySaved: true, watchIds: []}).length, 0);
+  const pair = ["iowa-bntv01q", "iowa-bntv01"].map(id => byId.get(id));
+  assert.deepEqual(exploreItems(pair, { query: "IOWA-BNTV01" }), [pair[1], pair[0]]);
 });
 
 test("wall settings and saved observations survive a regional camera round trip", () => {

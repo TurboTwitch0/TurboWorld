@@ -18,6 +18,7 @@ import { atNativeLiveEnd, nativeHlsFirst, nativeLiveWindow } from "./nativeHls.j
 import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
 import { isIowaRoad } from "./iowaCameras.js";
+import { publishedNetwork } from "./publishedStreams.js";
 import { roadPlaylistWindow, studioPlaylistWindow } from "./roadPlaylist.js";
 import { prepareRecordingBlob } from "./webmRecording.js";
 import { download } from "./download";
@@ -249,7 +250,8 @@ function DirectCameraPlayer({
     (declaredType === "hls" || /\.m3u8(?:$|[?#])/i.test(media));
   const verifiedContinuous = declaredType === "hls" &&
     camera.details?.continuousLive === true && camera.details?.livePlaybackVerified === true;
-  const roadStream = !fallbackSnapshot && (isIowaRoad(camera) || isPreviewRoad(camera));
+  const roadStream = !fallbackSnapshot && (isIowaRoad(camera) || isPreviewRoad(camera) ||
+    !!publishedNetwork(camera));
   const video =
     !fallbackSnapshot && (camera.details?.mode === "video" || isHls);
   const mediaType = isHls
@@ -711,7 +713,7 @@ function DirectCameraPlayer({
     let nativeWindowClosed = false;
     const hasNativeLiveWindow = nativeLiveWindow(verifiedContinuous);
     const evidence = !transport || transport === "hls" ? undefined
-      : roadStream ? roadPlaylistWindow(media)
+      : roadStream ? roadPlaylistWindow(media, camera)
       : verifiedContinuous ? studioPlaylistWindow(media) : undefined;
 
     function fail(message: string, decodeFailure = false, refused = false) {
@@ -1680,7 +1682,20 @@ function DirectCameraPlayer({
           {camera.details?.network === "irca" && (
             <span>IRCA road cameras · Locations retrieved {String(camera.details.directoryDate)} · Unmodified images</span>
           )}
-          {(camera.id.startsWith("fintraffic-") || camera.details?.network === "irca") && (
+          {camera.details?.network === "vegvesen" && (
+            <>
+              <a className="tw-camera-provenance" href="https://data.norge.no/nlod/en/2.0"
+                target="_blank" rel="noreferrer">
+                Contains data under the Norwegian licence for Open Government data (NLOD) distributed by
+                Statens vegvesen (Norwegian Public Roads Administration).
+              </a>
+              <a className="tw-camera-provenance"
+                href="https://github.com/william-ricchiuti/Live-Environment-Streams/blob/v4.1.0/data/NO.json"
+                target="_blank" rel="noreferrer">Adapted listings · Live Environment Streams (William Ricchiuti)</a>
+            </>
+          )}
+          {(camera.id.startsWith("fintraffic-") || camera.details?.network === "irca" ||
+              camera.details?.network === "vegvesen") && (
             <a className="tw-camera-provenance" href="https://creativecommons.org/licenses/by/4.0/"
               target="_blank" rel="noreferrer">CC BY 4.0 <ExternalLink size={9} /></a>
           )}

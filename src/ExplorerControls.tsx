@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { Search, X, Bookmark, Clock, SlidersHorizontal } from "lucide-react";
 import "./product-polish.css";
 
 export default function ExplorerControls({
   mode,
+  searchRef,
   query,
   onQuery,
   sort,
@@ -20,6 +21,7 @@ export default function ExplorerControls({
   onClear,
 }: {
   mode: string;
+  searchRef?: Ref<HTMLInputElement>;
   query: string;
   onQuery: (value: string) => void;
   sort: string;
@@ -75,6 +77,7 @@ export default function ExplorerControls({
       <label className="explorer-search">
         <Search size={17} />
         <input
+          ref={searchRef}
           type="search"
           aria-label="Search this feed"
           value={query}

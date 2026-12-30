@@ -2950,12 +2950,6 @@ button:hover {
   color: #a3bac1;
   text-shadow: 0 1px 4px #000;
 }
-.activity-camera-thumb {
-  width: 29px;
-  height: 29px;
-  object-fit: cover;
-  border-radius: 3px;
-}
 .activity-tabs {
   gap: 12px;
   overflow: auto;

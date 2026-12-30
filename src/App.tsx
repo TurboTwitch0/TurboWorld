@@ -45,6 +45,7 @@ import {
   ExternalLink,
   Flame,
   Globe2,
+  Image as ImageIcon,
   Info,
   Layers3,
   LayoutDashboard,
@@ -427,6 +428,7 @@ export default function App() {
   }, [weather.data, target]);
   const detailItem = selected?.kind === "weather" ? forecast || selected : selected;
   const searchRef = useRef<HTMLInputElement>(null);
+  const feedSearchRef = useRef<HTMLInputElement>(null);
   const pulseRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (pulseRef.current) pulseRef.current.scrollTop = 0;
@@ -566,7 +568,7 @@ export default function App() {
       c.abort();
     };
   }, [immersive, catalogMeta]);
-  const publicLink = /^(drivebc|hktd|fintraffic|sdot|qld|irca)-/.test(sharedCameraId || "");
+  const publicLink = /^(drivebc|hktd|fintraffic|sdot|qld|irca|vegvesen|iowa)-/.test(sharedCameraId || "");
   const needsIndex = immersive ? globeCameras || publicLink || globeEntry?.kind === "cameras"
     : !!board && (enabled.cameras || drawer === "layers" || rightTab === "cameras" ||
       searchOpen || extension === "cameras" || cameraWallOpen);
@@ -1357,6 +1359,8 @@ export default function App() {
     [rightTab, matchingFeed, flightFilter],
   );
   const hiddenAircraft = rightTab === "flights" && !filteredFeed.length && matchingFeed.length > 0;
+  const broadenCameraSearch = rightTab === "cameras" && explorerQuery.trim().length > 0 &&
+    !savedOnly && (cameraFilter !== "all" || cameraRegion !== "all");
   const feedList = filteredFeed.slice(0, explorerLimit);
   const activityKeys = activitySourceKeys(rightTab, cameraFilter, cameraRegion);
   const sourcePending = !feedPool.length && ((!paused && activityKeys.some(key => !feeds[key])) ||
@@ -3012,6 +3016,7 @@ export default function App() {
           )}
           <ExplorerControls
             mode={rightTab}
+            searchRef={feedSearchRef}
             query={explorerQuery}
             onQuery={(value) =>
               setExplorerQueries((previous) => ({
@@ -3066,7 +3071,15 @@ export default function App() {
                 ) : feedPool.length > 0 && (
                   <button onClick={clearExplorer}>Clear filters</button>
                 )}
-                {rightTab === "cameras" && (
+                {broadenCameraSearch ? (
+                  <button type="button" onClick={() => {
+                    setCameraRegion("all");
+                    setCameraFilter("all");
+                    feedSearchRef.current?.focus({ preventScroll: true });
+                  }}>
+                    Search all cameras
+                  </button>
+                ) : rightTab === "cameras" && (
                   <button onClick={() => {
                     if (!mayChangeSelection()) return;
                     clearExplorer();
@@ -3102,22 +3115,11 @@ export default function App() {
                     className={`activity-symbol ${o.kind}`}
                     style={{ color: colorByKind[o.kind] || "#8bb5c2" }}
                   >
-                    {o.kind === "cameras" && !o.details?.directoryDate &&
-                    (o.details?.snapshotUrl ||
-                      o.details?.mediaType === "snapshot") ? (
-                      <img
-                        className="activity-camera-thumb"
-                        src={safeUrl(
-                          String(
-                            o.details?.snapshotUrl || o.details?.streamUrl,
-                          ),
-                        )}
-                        alt=""
-                        loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                        }}
-                      />
+                    {/* Don't fetch an operator's full-resolution frame for a list icon. */}
+                    {o.kind === "cameras" && o.details?.mediaType === "snapshot" ? (
+                      <ImageIcon size={17} aria-hidden="true" />
+                    ) : o.kind === "cameras" && o.details?.mediaType === "clip" ? (
+                      <Play size={17} aria-hidden="true" />
                     ) : o.kind === "earthquakes" ? (
                       <strong>{Number(o.details?.magnitude).toFixed(1)}</strong>
                     ) : (

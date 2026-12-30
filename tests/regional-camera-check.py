@@ -16,6 +16,7 @@ out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
 hosts = {"tdcctv.data.one.gov.hk", "www.drivebc.ca", "weathercam.digitraffic.fi",
+         "kamera.vegvesen.no", "video.iowadot.gov", "atmsqf.iowadot.gov",
          "www.vegagerdin.is", "cameras.qldtraffic.qld.gov.au", "61e0c5d388c2e.streamlock.net"}
 
 
@@ -28,7 +29,10 @@ def setup(browser, width, height, mode):
         url = urlsplit(route.request.url)
         if url.hostname in hosts:
             media.append((route.request.method, url.path))
-            if not url.path.lower().endswith(".jpg"):
+            if url.path.endswith(".m3u8"):
+                return route.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"},
+                                     body="Controlled operator outage")
+            if not url.path.lower().endswith((".jpg", ".jpeg")):
                 return route.abort()
             return route.fulfill(content_type="image/svg+xml", headers={
                 "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store",
@@ -172,6 +176,11 @@ def atlas(browser):
         expect(rows.first).to_contain_text("Alaskan Way")
         search.fill("sdot-0001")
         expect(rows).to_have_count(0)
+        by_button(page, "Search all cameras").click()
+        expect(search).to_have_value("sdot-0001")
+        expect(search).to_be_focused()
+        expect(rows.first).to_contain_text("11th Ave")
+        assert not media, media
         by_button(types, "HLS").click()
         expect(rows.first).to_contain_text("11th Ave")
         by_button(types, "Images").click()
@@ -197,6 +206,36 @@ def atlas(browser):
         page.get_by_label("View at this location").select_option("fintraffic-C0150309")
         image(page, "fintraffic-C0150309")
         by_button(page, "Close observation").click()
+        assert all(method == "GET" and path in ("/images/426.jpg", "/C0150301.jpg", "/C0150309.jpg")
+                   for method, path in media), media
+        media.clear()
+        by_button(types, "HLS").click()
+        search.fill("vegvesen-0329007_1")
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("Oslo")
+        rows.first.click()
+        player = page.locator('.tw-camera-player[data-camera-id="vegvesen-0329007_1"]')
+        expect(player).to_contain_text("Feed unavailable")
+        expect(player).to_contain_text("Norwegian licence for Open Government data")
+        expect(player.get_by_role("link", name="CC BY 4.0")).to_be_visible()
+        expect(player.get_by_role("link", name=re.compile("Live Environment Streams"))).to_be_visible()
+        expect(player).not_to_contain_text("Live HLS")
+        assert media and all(path == "/public/0329007_1/manifest.m3u8" for _, path in media), media
+        by_button(page, "Close observation").click()
+        media.clear()
+        search.fill("iowa-bntv01")
+        # bntv01q is also listed. An exact station ID must rank above it.
+        expect(rows).to_have_count(2)
+        rows.first.click()
+        player = image(page, "iowa-bntv01")
+        expect(player).to_contain_text("Snapshot fallback")
+        expect(player).not_to_contain_text("Live HLS")
+        assert set(media) == {("GET", "/hls/ames/bntv01lb/playlist.m3u8"),
+                              ("GET", "/SNAPSHOTS/PUBLIC/Metro/bntv01hd.jpeg")}, media
+        capture(page, "same-station")
+        by_button(page, "Close observation").click()
+        print("PASS operator failure, Norway credits and Iowa same-station snapshot")
+        media.clear()
         dialog = extension(page, "Camera wall")
         by_button(dialog, "Choose cameras").first.click()
         chooser = dialog.get_by_role("region", name="Choose wall cameras")
@@ -209,8 +248,7 @@ def atlas(browser):
         page.reload(wait_until="domcontentloaded")
         dialog = extension(page, "Camera wall")
         image(dialog, "hktd-H429F")
-        assert all(method == "GET" and path in ("/images/426.jpg", "/C0150301.jpg", "/C0150309.jpg",
-                                                 "/H429F.JPG") for method, path in media), media
+        assert media and set(media) == {("GET", "/H429F.JPG")}, media
         print("PASS verified versus listed video, snapshots, attribution, Atlas angles, ID search and persisted wall")
     except Exception:
         page.screenshot(path=out / "atlas-failure.png", timeout=60_000)

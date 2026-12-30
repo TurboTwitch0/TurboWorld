@@ -2,7 +2,8 @@
 
 Use a single low-bandwidth Caltrans stream by default. A fallback image,
 clock alone or a live manifest cannot pass this check. The browser fetches
-the California camera catalogue, map tiles, actual media and local app assets.
+actual media, map tiles, local assets and the California catalogue if needed.
+Published examples include vegvesen-0329007_1, iowa-bntv01 and sdot-0261.
 """
 import argparse
 from datetime import datetime, timezone
@@ -24,8 +25,9 @@ args = parser.parse_args()
 engine = os.getenv("TW_ENGINE","chromium")
 if not 1 <= args.minutes <= 120 or urlsplit(BASE).hostname not in ("localhost","127.0.0.1","terminal.local"):
     parser.error("Choose 1–120 minutes on a local preview")
-if not re.fullmatch("caltrans-[0-9]+-[0-9]+|live-wlng-studio", args.camera):
-    parser.error("Use a public Caltrans camera ID or live-wlng-studio")
+if not re.fullmatch(r"caltrans-[0-9]+-[0-9]+|live-wlng-studio|vegvesen-[0-9]+_[0-9]+|iowa-[a-z0-9]+|sdot-[0-9]{4}",
+                    args.camera):
+    parser.error("Use a published Caltrans, Statens vegvesen, Iowa DOT, SDOT or WLNG studio ID")
 out = OUTPUT/("stream-endurance-"+engine)
 out.mkdir(parents=True,exist_ok=True)
 report = {"camera":args.camera, "minutes":args.minutes, "started":datetime.now(timezone.utc).isoformat(),
@@ -105,13 +107,15 @@ def response(r):
     origin = url.hostname
     if re.search(r"/assets/hls-[\w-]+\.js$",url.path):
         report["hlsChunks"] += 1
-    if origin and (origin.endswith(".dot.ca.gov") or origin.endswith(".serverroom.net")):
+    if origin and (origin.endswith(".dot.ca.gov") or origin.endswith(".serverroom.net") or
+                   origin in {"kamera.vegvesen.no", "61e0c5d388c2e.streamlock.net",
+                              "video.iowadot.gov", "atmsqf.iowadot.gov"}):
         key = f"{origin} {r.status}"
         stats = report["responses"]
         stats[key] = stats.get(key,0)+1
         if r.status >= 400:
             kind = ("manifest" if url.path.endswith(".m3u8") else
-                    "segment" if url.path.endswith((".ts",".m4s")) else r.request.resource_type)
+                    "segment" if url.path.endswith((".ts",".m4s",".mp4")) else r.request.resource_type)
             report["interruptions"].append({"at":round(time.monotonic()-opened,1),
                                              "kind":kind,"status":r.status})
 
@@ -136,7 +140,7 @@ def check(page):
     expect(tile).to_have_attribute("data-camera-id", args.camera, timeout=55000)
     # Saved road cameras with unverified playback default to stills. Select
     # video explicitly as a user would, without changing the saved wall.
-    if args.camera.startswith("caltrans-") and by_button(tile,"Try video stream").count():
+    if args.camera.startswith(("caltrans-", "iowa-")) and by_button(tile,"Try video stream").count():
         by_button(tile,"Try video stream").click()
     by_button(dialog,"Fit grid").click()
     expect(tile.locator("[role=status]")).to_have_text("Live HLS",timeout=60000)

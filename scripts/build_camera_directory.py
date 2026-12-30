@@ -1,12 +1,13 @@
-"""Rebuild the on-demand public camera index from the publishing agencies.
+"""Rebuild the on-demand public camera index from documented public sources.
 
 Run manually, review the diff, then run the catalogue and playback checks.
-Only requests operator metadata. Never downloads camera images or playlists.
+Only requests directory metadata. Never downloads camera images or playlists.
 See docs/camera-sources.md for attribution, discovery and reuse conditions.
 """
 import argparse
 from datetime import datetime, timezone
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -24,6 +25,12 @@ SOURCES = {
     "finland": "https://tie.digitraffic.fi/api/weathercam/v1/stations",
     "presets": "https://tie.digitraffic.fi/api/weathercam/v1/stations/data",
     "iceland": "https://gagnaveita.vegagerdin.is/api/vefmyndavelar2014_1",
+    "norway": ("https://raw.githubusercontent.com/william-ricchiuti/"
+               "Live-Environment-Streams/v4.1.0/data/NO.json"),
+    "iowa": ("https://services.arcgis.com/8lRhdTsQyJpO52F1/arcgis/rest/services/"
+             "Traffic_Cameras_View/FeatureServer/0/query?where=1%3D1&outFields=device_id%2CDesc_"
+             "%2CImageURL%2CVideoURL%2Clatitude%2Clongitude%2CType%2CREGION%2CCOMMON_ID%2CFUNCTION"
+             "&returnGeometry=false&f=json"),
 }
 
 
@@ -145,21 +152,71 @@ def iceland(data):
                    title(c["Skyring"]), str(c["NrVegur"] or "")]
 
 
-def build(get, date):
+def norway(raw):
+    # Live Environment Streams (William Ricchiuti), CC BY 4.0. Keep NLOD
+    # attribution in the player. Review terms before changing this pin.
+    if hashlib.sha256(raw).hexdigest() != "4f22279834086b1a83e6896fb501771107d561cef69905fe38e94d114275bd58":
+        raise ValueError("Review the new Norwegian source and attribution before importing")
+    for entry in json.loads(raw)["features"]:
+        c = entry["properties"]
+        if (c["source_family"] != "vegvesen_video" or c["country_code"] != "NO" or
+                c["coordinates_quality"] != "exact" or c["status"] != "active" or
+                c["url_type"] != "hls" or c["source_url_requires"]):
+            continue
+        match = re.fullmatch(r"https://kamera\.vegvesen\.no/public/(\d+_\d+)/manifest\.m3u8", c["url"])
+        if match:
+            lon, lat = entry["geometry"]["coordinates"]
+            name = c["name"].removeprefix("NO - ").replace(" - ", " · ", 1)
+            yield [match[1], *location(lat, lon, (57, 72, 4, 32)), title(name)]
+
+
+def iowa(data):
+    # Keep the featured set in its original order with the original IDs.
+    existing = set(re.findall(r'code: "([a-z0-9]+)"', (ROOT / "src/iowaCameras.js").read_text()))
+    if data.get("exceededTransferLimit"):
+        raise ValueError("Incomplete Iowa DOT directory")
+    for entry in data["features"]:
+        c = entry["attributes"]
+        if c["Type"] != "Iowa DOT" or c["FUNCTION"] != "General" or not c["REGION"]:
+            continue
+        match = re.fullmatch(r"https://video\.iowadot\.gov/hls/([a-z]+)/([a-z0-9]+)lb/playlist\.m3u8",
+                             c["VideoURL"] or "")
+        if not match:
+            continue
+        server, code = match.groups()
+        if code != (c["COMMON_ID"] or "").lower() or code in existing:
+            continue
+        # Both its published playlist and still returned 404 on 30 December.
+        if code == "d6tv06":
+            continue
+        image = re.fullmatch(r"https://atmsqf\.iowadot\.gov/SNAPSHOTS/PUBLIC/Metro/([a-z0-9]+)(hd|lb)\.jpeg",
+                             c["ImageURL"] or "")
+        if image and image[1] == code:
+            area = title(c["REGION"])
+            road = title(c["Desc_"])
+            name = area + " · " + re.sub(r"^[A-Z0-9]{2} - ", "", road) if " - " in road[:6] else road
+            yield [code, *location(c["latitude"], c["longitude"], (40, 44, -97, -89)), name, server, image[2]]
+
+
+def build(get, date, regions=None):
     def read(name):
         return json.loads(get(name))
 
     sources = {
-        "drivebc": drivebc(read("bc")),
-        "hong-kong": hong_kong(get("hk")),
-        "seattle": seattle(read("seattle"), read("video")),
-        "queensland": queensland(read("qld")),
-        "finland": finland(read("finland"), read("presets")),
-        "iceland": iceland(read("iceland")),
+        "drivebc": lambda: drivebc(read("bc")),
+        "hong-kong": lambda: hong_kong(get("hk")),
+        "seattle": lambda: seattle(read("seattle"), read("video")),
+        "queensland": lambda: queensland(read("qld")),
+        "finland": lambda: finland(read("finland"), read("presets")),
+        "iceland": lambda: iceland(read("iceland")),
+        "norway": lambda: norway(get("norway")),
+        "iowa": lambda: iowa(read("iowa")),
     }
+    if regions and not set(regions).issubset(sources):
+        raise ValueError("Expected regions from " + ", ".join(sources))
     files = {}
-    for name, rows in sources.items():
-        rows = sorted(rows)
+    for name in dict.fromkeys(regions or sources):
+        rows = sorted(sources[name]())
         if len(rows) < 100 or len(set(r[0] for r in rows)) != len(rows):
             raise ValueError(f"Missing or duplicate records for {name}")
         lines = [json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in rows]
@@ -170,8 +227,9 @@ def build(get, date):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=DESTINATION)
+    parser.add_argument("--regions", nargs="+", help="Update only these regions, e.g. norway iowa")
     options = parser.parse_args()
-    result = build(fetch, datetime.now(timezone.utc).date().isoformat())
+    result = build(fetch, datetime.now(timezone.utc).date().isoformat(), options.regions)
     options.out.mkdir(exist_ok=True, parents=True)
     for region, contents in result.items():
         (options.out / f"{region}.json").write_text(contents, encoding="utf-8")

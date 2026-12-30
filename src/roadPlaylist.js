@@ -1,4 +1,5 @@
 import { iowaCameras } from "./iowaCameras.js";
+import { publishedNetwork } from "./publishedStreams.js";
 
 // Native WebKit can expose a growing HLS window as a finite video. Only
 // these known public playlists can supply independent evidence.
@@ -14,11 +15,14 @@ async function playlist(url, signal) {
     return text;
 }
 
-/** @param {string} url */
-export function roadPlaylistWindow(url) {
-  if (iowaCameras.some(camera => camera.details.streamUrl === url))
+/** @param {string} url @param {import("./types").Camera} [camera] */
+export function roadPlaylistWindow(url, camera) {
+  const network = camera?.details?.streamUrl === url ? publishedNetwork(camera) : undefined;
+  if (network === "iowa" || iowaCameras.some(camera => camera.details.streamUrl === url))
     return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(stream\.m3u8)\r?$/m);
-  if (!master.test(url)) return;
+  if (network === "vegvesen")
+    return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(hls_\d+_stream_\d+_orig\.m3u8)\r?$/m);
+  if (network !== "sdot" && !master.test(url)) return;
   return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(chunklist_[\w-]+\.m3u8)\r?$/m);
 }
 

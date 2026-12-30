@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
 import { roadPlaylistWindow, studioPlaylistWindow } from "../src/roadPlaylist.js";
 import { iowaCameras, iowaReserves, isIowaRoad } from "../src/iowaCameras.js";
+import { publicCameras } from "../src/publicCameraDirectory.js";
 
 const url = "https://wzmedia.dot.ca.gov/D3/test.stream/playlist.m3u8";
 const master = (target = "chunklist_w789.m3u8") =>
@@ -57,6 +58,37 @@ test("a native Iowa window requires the exact operator playlist and a rising seq
   assert.deepEqual(calls.map(c => c.href), [source, child, child, child]);
   check.dispose();
 });
+
+for (const [id, variant] of [
+  ["iowa-bntv01", "stream.m3u8"], ["vegvesen-0329007_1", "hls_1_stream_1_orig.m3u8"],
+  ["sdot-0261", "chunklist_w987.m3u8"],
+]) {
+  const camera = publicCameras.find(c => c.id === id);
+  const source = camera.details.streamUrl;
+
+  test(id + " requires a published variant and two increasing sequence samples", async t => {
+    assert.equal(roadPlaylistWindow(source), undefined);
+    assert.equal(roadPlaylistWindow(source + "?changed", camera), undefined);
+    assert.equal(roadPlaylistWindow(source, structuredClone(camera)), undefined);
+    const { calls, step, check } = mock(t, [master(variant), media(11), media(11), media(12)],
+      () => roadPlaylistWindow(source, camera));
+    assert.equal(await step(0), false);
+    assert.equal(await step(3000), false);
+    assert.equal(await step(3000), false);
+    assert.equal(await step(10), true);
+    const child = new URL(variant, source).href;
+    assert.deepEqual(calls.map(c => c.href), [source, child, child, child]);
+    check.dispose();
+  });
+
+  test(id + " never follows an off-origin child", async t => {
+    const { calls, step, check } = mock(t, [master("https://example.org/" + variant)],
+      () => roadPlaylistWindow(source, camera));
+    assert.equal(await step(0), false);
+    assert.deepEqual(calls.map(c => c.href), [source]);
+    check.dispose();
+  });
+}
 
 test("a substituted Iowa child playlist is never followed", async t => {
   const { calls, step } = mock(t, [master("../stream.m3u8")],

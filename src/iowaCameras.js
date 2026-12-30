@@ -46,7 +46,8 @@ export const iowaCameras = stations.map(({ code, server, lat, lon, title, road, 
       liveVerifiedAt: reserve ? "2026-12-29T20:12:07Z" : "2026-12-29T19:17:02Z",
       verificationMethod: "Advancing displayed frames and media clocks in Chromium and WebKit",
       country: "United States", continent: "North America", region: "iowa",
-      autoRefresh: true, refreshSeconds: 90,
+      // The official still host does not expose response headers to the app.
+      autoRefresh: true, refreshSeconds: 90, supportsMediaTime: false,
     },
   };
 });

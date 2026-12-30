@@ -23,7 +23,10 @@ out.mkdir(parents=True, exist_ok=True)
 engine = os.getenv("TW_CAMERA_ENGINE", "chromium")
 regional = os.getenv("TW_REGIONAL_CAMERAS") == "1"
 sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hellisheidi_1",
-          "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432"]
+          "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432",
+          "vegvesen-1029002_1", "vegvesen-0329007_1", "vegvesen-3001093_1",
+          "vegvesen-1829016_2", "vegvesen-3000078_2", "vegvesen-3000806_1",
+          "iowa-dqtv37", "iowa-bntv01", "iowa-dmtv028", "iowa-cbtv67", "iowa-wltv02", "iowa-crtv33"]
 kinds = os.getenv("TW_CAMERA_TYPES", "hls,clip,snapshot,embed,youtube").split(",")
 harness = base + "/__camera-audit"
 rows, errors = [], []
