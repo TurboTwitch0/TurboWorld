@@ -1,0 +1,48 @@
+.airfield-views {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  color: #b3ebdd;
+}
+
+.airfield-views > summary,
+.airfield-views > div > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  min-height: 44px;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+.airfield-views > summary {
+  list-style: none;
+}
+.airfield-views > summary::-webkit-details-marker {
+  display: none;
+}
+.airfield-views > summary > svg:last-child {
+  margin-left: auto;
+}
+.airfield-views[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.airfield-views > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.airfield-views > div > a {
+  flex: 1 0 auto;
+  justify-content: center;
+  border: 1px solid #34525b;
+  background: #102836;
+  text-decoration: none;
+}
+
+.airfield-views > summary:hover,
+.airfield-views > div > a:hover {
+  background: #173746;
+}

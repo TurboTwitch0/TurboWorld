@@ -1,6 +1,6 @@
 import { requestFeed } from "./feedRequest.js";
 import { isOnline, useOnline } from "./useOnline";
-import { rankMatches } from "./explorer.js";
+import { cameraAtAirfield, rankMatches } from "./explorer.js";
 import { coordinateSearch } from "./placeSearch.js";
 import { useEffect, useState, useMemo } from "react";
 import { combineMatches, findReferences, referenceBucket, referenceDirectory, referenceKey } from "./referenceSearch.js";
@@ -97,8 +97,13 @@ export function usePlaceSearch(text: string, open: boolean, view: "atlas" | "glo
   const catalog = useResults(referenceKey(name) ? name : "", true, connected);
   const items = useMemo(() => {
     if (point) return point.item ? [point.item] : empty;
-    return name ? rankMatches(combineMatches(observations,online.items,catalog.items),name) : empty;
-  }, [observations,online.items,catalog.items,name,point]);
+    if (!name) return empty;
+    // A nearby camera can arrive before the airport lookup. Don't let
+    // Enter on an airport code unexpectedly select a camera in that gap.
+    const matches = catalog.loading && /^[a-z]{3,4}$/i.test(name)
+      ? observations.filter(item => !cameraAtAirfield(item, name)) : observations;
+    return rankMatches(combineMatches(matches,online.items,catalog.items),name);
+  }, [observations,online.items,catalog.items,catalog.loading,name,point]);
   const message = point?.error || (!connected && name
     ? items.length ? "Offline · Previously loaded results" : "Offline. Try coordinates such as 40.7, -74."
     : "");

@@ -17,6 +17,7 @@ import { nationalParks } from "./nationalParkCameras.js";
 import { slopeStations } from "./geonetArchive.js";
 import { ltaCameras } from "./singaporeCameras.js";
 import { ingvStations } from "../lib/ingvImages.js";
+import { airfieldCameraPages } from "./airfieldPages.js";
 
 /** @typedef {import("./types").Camera} Camera */
 
@@ -143,6 +144,7 @@ const networks = {
 
 /** @type {Camera[]} */
 export const publicCameras = [];
+export const operatorPages = airfieldCameraPages();
 
 function add(network, code, lat, lon, title, description, streamUrl, refreshSeconds, extra = {}) {
   const { source, region, country, continent, retrieved } = networks[network];

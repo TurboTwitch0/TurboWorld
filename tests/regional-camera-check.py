@@ -76,6 +76,88 @@ def capture(page, label):
     page.screenshot(path=out / (label + ".png"), scale="css", timeout=60_000)
 
 
+def airfields(browser):
+    """Operator links have no playable media and never request remote photos."""
+    base = "https://aipchile.dgac.gob.cl/camara/show/id/"
+    external = []
+
+    def block_operator(route):
+        external.append(route.request.url)
+        route.abort()
+
+    def photos(panel):
+        group = panel.locator(".airfield-views")
+        expect(group).to_have_count(1, timeout=35000)
+        group.locator("summary").click()
+        links = group.get_by_role("link")
+        expect(links).to_have_count(2)
+        for index, (code, direction) in enumerate([("16", "Northeast"), ("17", "Southwest")]):
+            link = links.nth(index)
+            expect(link).to_have_attribute("href", base + code)
+            expect(link).to_have_attribute("target", "_blank")
+            expect(link).to_contain_text(direction)
+            assert link.bounding_box()["height"] >= 44
+
+    page, _, _ = setup(browser, 390, 844, "3d")
+    page.route("https://*.dgac.gob.cl/**", block_operator)
+    try:
+        page.goto(BASE + "/?camera=dgac-SCDA-16", wait_until="domcontentloaded")
+        wait_for_globe(page)
+        card = page.locator('.tw-camera-player[data-camera-id="dgac-SCDA-16"]')
+        expect(card).to_be_visible()
+        expect(card.locator(".tw-camera-playback-heading")).to_contain_text("LINK")
+        expect(card.locator("video,img,iframe")).to_have_count(0)
+        expect(card).to_contain_text("Diego Aracena (IQQ)")
+        expect(card.locator("a")).to_have_count(1)
+        expect(card.get_by_role("link", name="View source")).to_have_attribute("href", base + "16")
+        capture(page, "dgac-page")
+        by_button(page, "Close 3D camera").click()
+        page.get_by_label("3D camera type").select_option("all")
+        page.get_by_role("searchbox", name="Find a camera").fill("IQQ")
+        rows = page.locator(".cinema-camera-row-select")
+        expect(rows).to_have_count(2)
+        expect(rows.first).to_contain_text("Operator page")
+        expect(rows.last).to_contain_text("SCDA")
+        page.goto(BASE + "/?view=3d&scanLon=-70.18137&scanLat=-20.53627&lon=-70.18&lat=-20.53&height=100000&heading=0&pitch=-90", wait_until="domcontentloaded")
+        tabs = page.get_by_role("navigation", name="3D workspace tools")
+        controls = page.get_by_role("region", name="Flights controls")
+        expect(tabs).to_be_visible()
+        if not controls.is_visible():
+            by_button(tabs, "Flights").click()
+        by_button(controls, "Airfields").click()
+        controls.get_by_label("Find a nearby airfield").fill("SCDA")
+        photos(controls)
+        wait_for_globe(page)
+        capture(page, "dgac-nearby")
+    except Exception:
+        page.screenshot(path=out / "dgac-globe-failure.png", timeout=45_000)
+        raise
+    finally:
+        page.close()
+
+    page, _, _ = setup(browser, 1280, 860, "atlas")
+    page.route("https://*.dgac.gob.cl/**", block_operator)
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        field = page.get_by_role("textbox", name="Search the world")
+        field.fill("SCDA")
+        result = page.locator(".search-results > button").first
+        expect(result).to_contain_text("SCDA", timeout=20000)
+        expect(result).to_contain_text("Diego Aracena")
+        field.press("Enter")
+        card = page.locator(".observation-card")
+        expect(card).to_contain_text("Diego Aracena")
+        photos(card)
+        capture(page, "dgac-atlas")
+        assert not external, external
+        print("PASS DGAC official links in search, shared cameras, nearby airfields and Atlas with no embedded photos")
+    except Exception:
+        page.screenshot(path=out / "dgac-atlas-failure.png", timeout=45_000)
+        raise
+    finally:
+        page.close()
+
+
 def volcano(browser):
     """Two station lenses, independent URLs and an operator-matched refresh interval."""
     page, media, _ = setup(browser, 390, 844, "3d")
@@ -792,6 +874,7 @@ with sync_playwright() as pw:
         japan(browser)
         antarctica(browser)
         volcano(browser)
+        airfields(browser)
         etna(browser)
         slopes(browser)
         polar_atlas(browser)

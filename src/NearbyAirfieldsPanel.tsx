@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { MapPin, Search } from "lucide-react";
+import AirfieldViews from "./AirfieldViews";
 import { PMTiles } from "pmtiles";
 import type { FlightArea } from "./LiveFlightPanel";
 import {
@@ -179,6 +180,7 @@ export default function NearbyAirfields({
                   </small>
                 </span>
               </button>
+              <AirfieldViews code={item.icao || item.ident} />
             </li>
           ))}
         </ul>

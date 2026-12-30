@@ -261,6 +261,7 @@ function DirectCameraPlayer({
     media = url.href;
   }
   const link = safeLink(camera.details?.providerUrl || camera.url);
+  const airfieldPage = !media && !!link && camera.details?.network === "dgac";
   const isHls =
     !fallbackSnapshot &&
     (declaredType === "hls" || /\.m3u8(?:$|[?#])/i.test(media));
@@ -1602,11 +1603,13 @@ function DirectCameraPlayer({
           <div className="tw-camera-source">
             <CameraIcon size={25} />
             <span>
-              {wait?.auto ? "Retry scheduled" : failed || !link ? "Feed unavailable" : "Open the official camera"}
+              {wait?.auto ? "Retry scheduled" : failed || !link ? "Feed unavailable"
+                : airfieldPage ? "Airfield photo · DGAC Chile" : "Open the official camera"}
             </span>
             <p>
               {failed
                 ? waitMessage || playbackMessage || "The camera could not load."
+                : airfieldPage ? camera.description
                 : link ? "This provider publishes its camera on an external page." : "No camera link is available."}
             </p>
             {link && (
@@ -1757,7 +1760,7 @@ function DirectCameraPlayer({
           <CameraAlternatives camera={camera} compact={compact} occupied={occupied}
             onChoose={onSelectAlternative} />
         )}
-      <div className="tw-camera-freshness">
+      {!airfieldPage && <div className="tw-camera-freshness">
         <div className="tw-camera-credits">
           {link && (
             <a
@@ -1902,7 +1905,7 @@ function DirectCameraPlayer({
             Recorded footage loops and reloads every minute during playback.
           </small>
         )}
-      </div>
+      </div>}
       {media && !video && (!failed || refreshEnabled) && (
         <div className="tw-camera-controls">
           <label className="tw-camera-refresh">

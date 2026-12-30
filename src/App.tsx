@@ -595,6 +595,7 @@ export default function App() {
         ...(feeds.cameraCalifornia?.items || []),
         ...cameraExtras,
         ...(coverage.module?.publicCameras || []),
+        ...(coverage.module?.operatorPages || []),
       ] as Camera[],
     [cameraExtras, coverage.module, feeds.cameraLondon, feeds.cameraCalifornia],
   );
@@ -1122,7 +1123,8 @@ export default function App() {
     }
     window.dispatchEvent(new CustomEvent("tw-wall-changed"));
     setExtension("cameras");
-    notify("Camera added to your video wall");
+    notify(selected.details?.mediaType === "external"
+      ? "Camera link saved to your wall" : "Camera added to your video wall");
   }
   function toggleWatch(id: string, record?: Observation) {
     const remove = watchIds.includes(id);
@@ -3146,7 +3148,7 @@ export default function App() {
                         {o.kind === "cameras"
                           ? isContinuousWebcam(o)
                             ? "OPEN TO WATCH"
-                            : "OPERATOR FEED"
+                            : o.details?.mediaType === "external" ? "LINK" : "OPERATOR FEED"
                           : elapsed(o.time)}
                       </time>
                     </div>

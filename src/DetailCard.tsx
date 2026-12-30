@@ -2,6 +2,7 @@ import { useWeatherUnits, degrees, percentage, speed, WeatherGlyph } from "./Wea
 import { useDetailFocus } from "./useDetailFocus";
 import { beyondAtlas } from "./polarCoverage.js";
 import FlightRoutePanel from "./FlightRoutePanel";
+import AirfieldViews from "./AirfieldViews";
 import FlightGlyph from "./FlightGlyph";
 import FlightTrend from "./FlightTrend";
 import FindAircraft from "./FindAircraft";
@@ -402,9 +403,9 @@ export default function DetailCard(p: Props) {
             )}
             <button onClick={p.onWall}>
               <PlusSign />
-              Add to camera wall
+              {d.mediaType === "external" ? "Save link to wall" : "Add to camera wall"}
             </button>
-            {url(o.url) && (
+            {d.mediaType !== "external" && url(o.url) && (
               <a href={url(o.url)} target="_blank" rel="noreferrer">
                 Operator
                 <ExternalLink size={12} />
@@ -551,6 +552,7 @@ export default function DetailCard(p: Props) {
           </>}
         </div>
       ) : null}
+      {o.kind === "airports" && <AirfieldViews code={d.icao || d.ident} />}
       {p.onScanFlights && (
         <button className="nearby-flights-action" onClick={p.onScanFlights}>
           <Plane size={17} /> See flights nearby
@@ -908,7 +910,7 @@ export default function DetailCard(p: Props) {
           : o.source}
       </div>
       <div className="card-actions">
-        {url(o.url) && (
+        {d.mediaType !== "external" && url(o.url) && (
           <a href={url(o.url)} target="_blank" rel="noreferrer">
             Source details
             <ExternalLink size={12} />

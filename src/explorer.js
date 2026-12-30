@@ -149,6 +149,14 @@ export function exploreItems(items, {
   return filtered;
 }
 
+/** An airport code on a camera describes its location.
+ * @param {Observation} item @param {string} query */
+export function cameraAtAirfield(item, query) {
+  if (item.kind !== 'cameras' || !/^[a-z]{3,4}$/i.test(query)) return false;
+  const code = query.toUpperCase();
+  return item.details?.icao === code || item.details?.iata === code;
+}
+
 /** Rank already matched results, preserving provider order for equal scores.
  * Always evaluate expensive normalization once per record, not per comparison.
  * @template {Observation} T
@@ -165,7 +173,8 @@ export function rankMatches(items, query) {
       .map(key => normalize(item.details?.[key]).trim()).filter(Boolean);
     if (item.kind === 'cameras') codes.push(normalize(item.id));
     let score = 6;
-    if (title === needle || codes.includes(needle)) score = 0;
+    if (title === needle) score = 0;
+    else if (codes.includes(needle)) score = cameraAtAirfield(item, needle) ? 0.25 : 0;
     else if (title.startsWith(needle + ' ')) {
       // A populated place can have a longer catalogue name than the
       // geocoder returns. Keep it ahead of venues starting with that city
