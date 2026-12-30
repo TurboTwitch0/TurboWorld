@@ -40,7 +40,8 @@ sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hel
           "dwd-Hamburg-SO", "dwd-Wasserkuppe-SW", "dwd-Offenbach-W", "npolar-zeppelin",
           "moej-113", "jma-10401", "jcg-soyamisaki_lt", "moej-43", "jma-10403",
           "jcg-inubosaki_lt", "moej-51", "jma-11401", "usap-torgersen", "usap-palmer",
-          "usap-obhill", "usap-pier", "usap-aro", "usap-darksector"]
+          "usap-obhill", "usap-pier", "usap-aro", "usap-darksector",
+          "geoslope-FOXRB", "geoslope-FOXVF"]
 kinds = os.getenv("TW_CAMERA_TYPES", "hls,clip,snapshot,embed,youtube").split(",")
 harness = base + "/__camera-audit"
 rows, errors = [], []
@@ -160,6 +161,9 @@ with sync_playwright() as p:
                     assert label == "Snapshot", label
                     if entry["id"].startswith(("moej-", "jma-")):
                         assert "Operator time" in page.locator(".tw-camera-player").inner_text()
+                    if entry["id"].startswith("geoslope-"):
+                        panel = page.locator(".tw-camera-player").inner_text()
+                        assert "Captured" in panel and "Archive may lag" in panel
                     if entry["id"].startswith("usap-"):
                         assert "Snapshot file updated" in page.locator(".tw-camera-player").inner_text()
                     if entry["id"].startswith(("dwd-", "npolar-")):

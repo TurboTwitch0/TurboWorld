@@ -14,6 +14,7 @@ import { antarcticStations } from "../lib/antarcticStations.js";
 import { japan, japanStations } from "../lib/japanImages.js";
 import { registerPublishedStream } from "./publishedStreams.js";
 import { nationalParks } from "./nationalParkCameras.js";
+import { slopeStations } from "./geonetArchive.js";
 
 /** @typedef {import("./types").Camera} Camera */
 
@@ -49,6 +50,11 @@ function videoDetails(verified, liveVerifiedAt) {
 
 const japanInfo = { region: "japan", country: "Japan", continent: "Asia", retrieved: japan.retrieved };
 const networks = {
+  geoslope: {
+    source: "GeoNet · Fox Glacier Valley", region: "new-zealand",
+    country: "New Zealand", continent: "Oceania", retrieved: "2026-12-30",
+    page: "https://www.geonet.org.nz/landslide/fox-glacier-valley",
+  },
   usap: {
     source: "United States Antarctic Program", region: "antarctica",
     country: "Antarctica", continent: "Antarctica", retrieved: "2026-12-30",
@@ -196,6 +202,11 @@ for (const { source, code, lat, lon, title, localName, page, refreshSeconds } of
   add(source, code, lat, lon, title, `${localName} · ${category} in Japan.`, page, refreshSeconds, {
     providerUrl: page, playerOnlyImage: true, supportsMediaTime: false,
   });
+}
+for (const { code, name, lat, lon, listing } of slopeStations.values()) {
+  add("geoslope", code, lat, lon, "Fox Glacier · " + name,
+    "Landslide monitoring in Fox Glacier Valley, New Zealand. Archive images can be over an hour behind.",
+    listing, 600, { playerOnlyImage: true, supportsMediaTime: false });
 }
 for (const { code, lat, lon, title, page, listing } of antarcticStations.values()) {
   add("usap", code, lat, lon, title,

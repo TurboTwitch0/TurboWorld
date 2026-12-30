@@ -2054,6 +2054,7 @@
 }
 .tw-camera-provenance {
   display: flex;
+  text-wrap: balance;
   align-items: center;
   gap: 5px;
   color: #70b2be;

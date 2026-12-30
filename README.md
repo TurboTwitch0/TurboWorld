@@ -107,7 +107,7 @@ Data can be missing, delayed or approximate. Use official services for aviation,
 
 Open **Cameras** and choose **Browse all** on the globe. Search by place, operator or camera ID. Try `Seattle` for traffic video, `C01503` for Finnish road conditions or `H429F` for Hong Kong. At a shared location, **views here** changes the angle without moving the map. In Atlas, choose **HLS** for streams, **Images** for snapshots or **Live** for sources with previous playback checks.
 
-The [regional camera directory](docs/camera-sources.md) includes 1,593 operator-listed streams and 5,749 snapshots. Try `Yellowstone`, `Mt. Fuji`, `Kushimoto`, `Torgersen` or `Zeppelin` in **Images**. The globe loads the London and California traffic feeds only when a filter, a shared link or a source check calls for them. It includes the source projects, publisher credits, refresh instructions and test commands. Current availability depends on the camera and network.
+The [regional camera directory](docs/camera-sources.md) includes 1,593 operator-listed streams and 5,751 snapshots. Try `Yellowstone`, `Mt. Fuji`, `Kushimoto`, `Fox Glacier`, `Torgersen` or `Zeppelin` in **Images**. The globe loads the London and California traffic feeds only when a filter, a shared link or a source check calls for them. Current availability depends on the camera and network.
 
 ## Check a browser or device
 

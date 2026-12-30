@@ -1,6 +1,6 @@
 # Public camera directory
 
-The 30 December 2026 index adds **7,342 distinct views at 4,847 sites**. A site can have multiple viewing angles. The site count groups matching operator and coordinates within this index. Some Finnish stations also have a view in the original directory. A video with a backup still counts as one view.
+The 30 December 2026 index adds **7,344 distinct views at 4,849 sites**. A site can have multiple viewing angles. The site count groups matching operator and coordinates within this index. Some Finnish stations also have a view in the original directory. A video with a backup still counts as one view.
 
 On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots** or **Streaming video**. In Atlas use **Cameras → Images** for stills. Search for a name or ID, such as `H429F`, `C01503`, `drivebc-426`, `sdot-0261` or `klcg-T000046`. On a shared marker, **views here** switches the angle in place. Every angle has its own share link and can be saved separately.
 
@@ -33,6 +33,7 @@ GitHub projects provided discovery leads. The table links to the files reviewed.
 | [Japan Coast Guard](https://camera.mics.kaiho.mlit.go.jp/) | 16 still | 16 | [live-cam-japan](https://github.com/yosukeokawa7751-wq/live-cam-japan) and [Landfall](https://github.com/mzthzw/landfall) for NGA light locations |
 | [Deutscher Wetterdienst](https://www.dwd.de/DE/wetter/wetterundklima_vorort/wetterkameras/wetter_cams.html) | 9 still | 7 | [dwd-webcam](https://github.com/php-tootbot/dwd-webcam/blob/main/src/DWDWebcam.php) (`b009e76e6cc7`) |
 | [Norwegian Polar Institute](https://doi.org/10.21334/NPOLAR.2013.9FD6DAE0) | 1 still | 1 | [Ostromo for Android TV](https://github.com/Staiola/Ostromo-for-Android-TV/blob/main/nostromo-service/cams.js) (`b9db01671101`) |
+| [GeoNet](https://www.geonet.org.nz/landslide/fox-glacier-valley) | 2 still | 2 | [GeoNet/delta](https://github.com/GeoNet/delta/blob/main/network/mounts.csv) and [geonet-landslide-timelapse](https://github.com/jajera/geonet-landslide-timelapse) |
 | [United States Antarctic Program](https://www.usap.gov/videoclipsandmaps/palwebcam.cfm) | 6 still | 4 | [Ostromo for Android TV](https://github.com/Staiola/Ostromo-for-Android-TV/blob/main/nostromo-service/cams.js) (`b9db01671101`) |
 | [US National Park Service](https://www.nps.gov/yell/learn/photosmultimedia/webcams.htm) | 17 still | 11 | [Shadojus/open-world-cams](https://github.com/Shadojus/open-world-cams/blob/main/data/curated.json) (`d490eed187ed`) |
 | [Seattle Department of Transportation](https://web.seattle.gov/travelers/) | 390 HLS | 350 | [dewitt/seattle-cameras](https://github.com/dewitt/seattle-cameras/blob/main/scripts/fetch_cameras.py) (`27802d4b647d`) |
@@ -62,6 +63,9 @@ TurboWorld selects records, rounds station coordinates to six decimals, formats 
 
 ## Station images
 
+- © Earth Sciences New Zealand, [GeoNet](https://www.geonet.org.nz/data/types/camera), [CC BY 3.0 NZ](https://creativecommons.org/licenses/by/3.0/nz/). The 11 existing volcano views now use the [operator's mount locations](https://images.geonet.org.nz/volcano/cameras/all.json) rounded to six decimal places. At Discovery Lodge and Kaimanawa Tai Ping, use **2 views here** to change lenses. The image carries the local observation time. Opening a volcano view checks for new images every ten minutes.
+- Two additional **Fox Glacier** views show the valley from Victoria Falls and Rapanui Bluff. Station codes and coordinates come from GeoNet/delta's [mounts](https://github.com/GeoNet/delta/blob/main/network/mounts.csv) (`e2e3f67b1853`) and [views](https://github.com/GeoNet/delta/blob/main/network/views.csv) (`892c998b7283`). The images come from [GeoNet Open Data](https://registry.opendata.aws/geonet/). The operator publishes these stills in batches that can lag by over an hour. The player reads the capture time from the file name, checks for images from the last two hours and warns after 90 minutes. It requests only one image from a matching station and checks the previous day only near UTC midnight.
+
 - The [Japan Meteorological Agency](https://www.jma.go.jp/jma/kishou/info/coment.html) and [Biodiversity Center of Japan](https://www.biodic.go.jp/copyright/terms_of_service.html) publish timestamped frames under the Public Data License 1.0. Review the [exceptions](https://www.biodic.go.jp/copyright/img/exhibit.pdf) and credit on each page before adding a site. Separately operated feeds, reserved material, stale frames and maintenance views were excluded. `src/camera-data/japan.json` contains selected IDs, names, approximate locations and publisher directory keys. Display names have been condensed or translated.
 - On selection, `/api/japan` reads up to 128 KiB from a fixed, approved operator listing. The browser builds the image address from the known station and the returned Japan Standard Time stamp. A mismatched folder, invalid date or old image cannot replace a newer frame. Volcano listings refresh in the player every five minutes and nature views every 30 minutes. Try `jma-10401` or `moej-51`.
 - [Japan Coast Guard MICS](https://www6.kaiho.mlit.go.jp/info/mics_terms.html) publishes lighthouse thumbnails. Positions are approximate and use NGA List of Lights references. Never use this layer for navigation.
@@ -76,7 +80,7 @@ The build includes a separate directory chunk. Viewing a flight on the globe doe
 
 To refresh the transport networks, run `python3 scripts/build_camera_directory.py` and review the changes under `src/camera-data`. To work on one or two regions, add e.g. `--regions norway iowa`. The script uses the Python standard library. It downloads directory metadata without requesting images or video. A provider outage leaves the committed data usable. This command is independent of the production build.
 
-For regression checks, run `python3 tests/test_camera_directory.py`, `node --test tests/public-cameras.test.js tests/keelung.test.js tests/japan.test.js tests/usap.test.js` and the `cameras` browser group. The regional browser check uses controlled responses. To check the real, bounded sample separately, run the following against a local Vite development server.
+For regression checks, run `python3 tests/test_camera_directory.py`, `node --test tests/public-cameras.test.js tests/keelung.test.js tests/geonet-archive.test.js tests/japan.test.js tests/usap.test.js` and the `cameras` browser group. The regional browser check uses controlled responses. To check the real, bounded sample separately, run the following against a local Vite development server.
 
 ```sh
 TW_REGIONAL_CAMERAS=1 TW_CAMERA_ENGINE=chromium TURBOWORLD_TEST_URL=http://127.0.0.1:5173 python3 tests/camera-provider-audit.py

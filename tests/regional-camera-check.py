@@ -17,7 +17,9 @@ engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
-hosts = {"www.usap.gov", "tdcctv.data.one.gov.hk", "www.drivebc.ca", "weathercam.digitraffic.fi", "www.nps.gov",
+hosts = {"www.usap.gov", "images.geonet.org.nz", "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
+         "tdcctv.data.one.gov.hk", "www.drivebc.ca",
+         "weathercam.digitraffic.fi", "www.nps.gov",
          "www.data.jma.go.jp", "www.sizenken.biodic.go.jp", "camera.mics.kaiho.mlit.go.jp",
          "kamera.vegvesen.no", "kamera.atlas.vegvesen.no", "video.iowadot.gov", "atmsqf.iowadot.gov",
          "www.vegagerdin.is", "cameras.qldtraffic.qld.gov.au", "61e0c5d388c2e.streamlock.net"}
@@ -71,6 +73,71 @@ def capture(page, label):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.locator(".workspace-recovery,.cinema-error,.cesium-widget-errorPanel")).to_have_count(0)
     page.screenshot(path=out / (label + ".png"), scale="css", timeout=60_000)
+
+
+def volcano(browser):
+    """Two station lenses, independent URLs and an operator-matched refresh interval."""
+    page, media, _ = setup(browser, 390, 844, "3d")
+    try:
+        page.goto(BASE + "/?camera=geonet-ruapehunorth", wait_until="domcontentloaded")
+        player = image(page, "geonet-ruapehunorth")
+        expect(player.get_by_role("checkbox", name="Refresh every 10 min")).to_be_checked()
+        expect(player.get_by_role("link", name=re.compile("Earth Sciences New Zealand"))).to_have_attribute(
+            "href", "https://creativecommons.org/licenses/by/3.0/nz/")
+        expect(player).to_contain_text("Observation time appears on the image")
+        picker = page.get_by_label("View at this location")
+        expect(picker.locator("option")).to_have_count(2)
+        picker.select_option("geonet-ngauruhoe")
+        image(page, "geonet-ngauruhoe")
+        expect(picker).to_have_value("geonet-ngauruhoe")
+        assert media == [("GET", "/volcano/cameras/latest/" + key + ".jpg")
+                         for key in ("ruapehunorth", "ngauruhoe")], media
+        capture(page, "volcano")
+        print("PASS GeoNet mount, switchable volcano views, source and ten-minute refresh")
+    finally:
+        page.close()
+
+
+def slopes(browser):
+    """Archived JPEGs need the observation timestamp and cannot roll back."""
+    page, media, _ = setup(browser, 360, 800, "3d")
+    page.clock.set_fixed_time("2026-12-30T08:35:00Z")
+    root = "camera/landslide/images/2026/FOXVF/FOXVF.01/2026.364/"
+    calls = []
+
+    def listing(route):
+        calls.append(route.request.url)
+        clock = {1: "0730", 2: "0700", 3: "0820"}.get(len(calls), "0000")
+        key = root + "2026.364." + clock + ".00.FOXVF.01.jpg"
+        route.fulfill(content_type="application/xml", headers={"Access-Control-Allow-Origin": "*"},
+                      body=f"<ListBucketResult><Prefix>{root}</Prefix><IsTruncated>false</IsTruncated>"
+                           f"<Contents><Key>{key}</Key></Contents></ListBucketResult>")
+
+    page.route(re.compile(r"^https://geonet-open-data\.s3\.ap-southeast-2\.amazonaws\.com/\?"), listing)
+    try:
+        page.goto(BASE + "/?camera=geoslope-FOXVF", wait_until="domcontentloaded")
+        player = image(page, "geoslope-FOXVF")
+        expect(player).to_contain_text("Captured")
+        expect(player).to_contain_text("Archive may lag")
+        expect(player).not_to_contain_text("file updated")
+        photo = player.locator(".tw-camera-picture img")
+        original = photo.get_attribute("src")
+        assert original.endswith("2026.364.0730.00.FOXVF.01.jpg")
+        capture(page, "fox-glacier")
+        refresh = player.get_by_role("checkbox", name="Refresh every 10 min")
+        refresh.uncheck()
+        refresh.check()
+        expect(player).to_contain_text("Refresh failed. Showing the last loaded snapshot.")
+        expect(photo).to_have_attribute("src", original)
+        refresh.uncheck()
+        refresh.check()
+        expect(photo).to_have_attribute("src", re.compile(r"0820\.00\.FOXVF\.01\.jpg$"))
+        assert len(calls) == 3 and all("prefix=" + root in url for url in calls)
+        assert media == [("GET", "/" + root + "2026.364." + hhmm + ".00.FOXVF.01.jpg")
+                         for hhmm in ("0730", "0820")], media
+        print("PASS GeoNet dated archive, rollback protection and recovery")
+    finally:
+        page.close()
 
 
 def desk(browser):
@@ -662,6 +729,8 @@ with sync_playwright() as pw:
         keelung(browser)
         japan(browser)
         antarctica(browser)
+        volcano(browser)
+        slopes(browser)
         polar_atlas(browser)
         desk(browser)
     finally:

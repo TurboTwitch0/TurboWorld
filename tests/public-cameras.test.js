@@ -12,6 +12,7 @@ import japan from "../src/camera-data/japan.json" with { type: "json" };
 
 const byId = new Map(publicCameras.map(c => [c.id, c]));
 const hosts = {
+  geoslope: "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
   usap: "www.usap.gov",
   jma: "www.data.jma.go.jp", moej: "www.sizenken.biodic.go.jp", jcg: "camera.mics.kaiho.mlit.go.jp",
   drivebc: "www.drivebc.ca", hktd: "tdcctv.data.one.gov.hk",
@@ -34,13 +35,16 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     if (d.network === "mdsha") assert.match(url.origin, hosts.mdsha);
     else assert.equal(url.origin, "https://" + (stillOnly ? "kamera.atlas.vegvesen.no" : hosts[d.network]));
     const selector = d.network === "jma" ? "?VC=" + d.code : d.network === "moej" ? "?no=" + d.code :
+      d.network === "geoslope" ?
+        `?list-type=2&prefix=camera/landslide/images/${new Date().getUTCFullYear()}/${d.code}/${d.code}.01/&delimiter=/` :
       d.network === "usap" ? "?method=outputCurrentCamImage&cameraLocation=" + ({
         torgersen: "Palmer&camera=penguin", palmer: "Palmer&camera=palmer",
         obhill: "McMurdo&camera=boreSite", pier: "McMurdo&camera=mobileCam",
         aro: "South+Pole&camera=aro", darksector: "South+Pole&camera=darksector",
       })[d.code] : "";
     assert.equal(url.href, url.origin + url.pathname + selector);
-    assert.match(url.pathname, /^\/[\w./-]+$/);
+    if (d.network === "geoslope") assert.equal(url.pathname, "/"); // Public S3 listing endpoint
+    else assert.match(url.pathname, /^\/[\w./-]+$/);
     assert.ok(!media.has(url.href), c.id);
     media.add(url.href);
     counts.set(d.network, (counts.get(d.network) || 0) + 1);
@@ -59,6 +63,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     else if (key === "dwd") assert.equal(counts.get(key), 9);
     else if (key === "npolar") assert.equal(counts.get(key), 1);
     else if (key === "usap") assert.equal(counts.get(key), 6);
+    else if (key === "geoslope") assert.equal(counts.get(key), 2);
     else if (key === "klcg") assert.equal(counts.get(key), Object.keys(stations).length);
     else if (key === "jma" || key === "moej" || key === "jcg") {
       assert.equal(counts.get(key), japan[key].length);
@@ -165,6 +170,13 @@ test("a directory entry is never playback proof and a snapshot is never live vid
         assert.equal(d.refreshSeconds, volcano ? 300 : 1800);
         assert.equal(d.playerOnlyImage, true);
         assert.equal(d.supportsMediaTime, false);
+      } else if (d.network === "geoslope") {
+        assert.match(d.code, /^(FOXRB|FOXVF)$/);
+        assert.equal(d.providerUrl, "https://www.geonet.org.nz/landslide/fox-glacier-valley");
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.refreshSeconds, 600);
+        assert.equal(d.supportsMediaTime, false);
+        assert.equal(d.country, "New Zealand");
       } else if (d.network === "usap") {
         assert.equal(new URL(d.streamUrl).pathname, "/components/webcams.cfc");
         assert.match(d.providerUrl, /^https:\/\/www\.usap\.gov\/videoclipsandmaps\/(pal|mcm|sp)webcam\.cfm$/);

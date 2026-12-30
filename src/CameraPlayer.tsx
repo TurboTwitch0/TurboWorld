@@ -277,10 +277,12 @@ function DirectCameraPlayer({
   const refreshSeconds = typeof camera.details?.refreshSeconds === "number"
     ? Math.max(30, Math.min(3600, Math.round(camera.details.refreshSeconds))) : 30;
   const refreshLabel = refreshSeconds % 60 === 0 ? `${refreshSeconds / 60} min` : `${refreshSeconds}s`;
+  const slopeArchive = camera.details?.network === "geoslope";
   // A successful GET can keep returning an old file. Only compare file
   // timestamps from this image, never a catalogue or device load time.
+  const expectedAge = slopeArchive ? 90 * 60 : Math.max(1800, refreshSeconds * 3);
   const oldFile = playbackStatus === "snapshot" && !!camera.details?.directoryDate &&
-    !!providerMediaTime && Date.now() - Date.parse(providerMediaTime) > Math.max(1800, refreshSeconds * 3) * 1000;
+    !!providerMediaTime && Date.now() - Date.parse(providerMediaTime) > expectedAge * 1000;
   const shownStatus = !online ? "offline"
     : playbackStatus === "snapshot" && (imageFailures || oldFile) ? "staleSnapshot" : playbackStatus;
   const defaultSnapshotRefresh =
@@ -346,7 +348,7 @@ function DirectCameraPlayer({
   const recordingSupported = !viewOnly && cameraRecordingAvailable;
   const station = camera.details?.network === "klcg" ? String(camera.details.code) : "";
   const japanStation = camera.details?.network === "jma" || camera.details?.network === "moej";
-  const datedStation = japanStation || camera.details?.network === "usap" ? camera.id : "";
+  const datedStation = japanStation || slopeArchive || camera.details?.network === "usap" ? camera.id : "";
   let snapshotUrl = media;
   if (media && !video && snapshotTick && !station && !datedStation) {
     const url = new URL(media);
@@ -1751,6 +1753,10 @@ function DirectCameraPlayer({
           {camera.details?.network === "irca" && (
             <span>IRCA road cameras · Locations retrieved {String(camera.details.directoryDate)} · Unmodified images</span>
           )}
+          {(camera.details?.network === "geonet" || slopeArchive) && (
+            <a className="tw-camera-provenance" href="https://creativecommons.org/licenses/by/3.0/nz/"
+              target="_blank" rel="noreferrer">© Earth Sciences New Zealand · CC BY 3.0 NZ</a>
+          )}
           {japanStation && (
             <a className="tw-camera-provenance"
               href={camera.details?.network === "jma" ? "https://www.jma.go.jp/jma/kishou/info/coment.html"
@@ -1782,17 +1788,20 @@ function DirectCameraPlayer({
         </div>
         {loadedAt && (
           <span>
-            Loaded {mediaTimeLabel(loadedAt)} · device time
+            Loaded here {mediaTimeLabel(loadedAt)}
           </span>
         )}
         {media && <span>
           {mediaType === "hls"
             ? "Stream status reflects playback. Provider latency varies."
             : sourceTime && mediaTimeLabel(sourceTime)
-              ? japanStation
+              ? slopeArchive
+                ? `Captured ${mediaTimeLabel(sourceTime)} · Archive may lag by over an hour.`
+              : japanStation
                 ? `Operator time ${mediaTimeLabel(sourceTime)}`
                 : `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${mediaTimeLabel(sourceTime)}`
-              : camera.details?.network === "dwd" || camera.details?.network === "npolar"
+              : camera.details?.network === "dwd" || camera.details?.network === "npolar" ||
+                  camera.details?.network === "geonet"
                 ? "Observation time appears on the image."
               : "Provider frame time unavailable."}
         </span>}

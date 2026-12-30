@@ -1,8 +1,10 @@
 import { japanFrame, japanStations } from "../lib/japanImages.js";
 import { antarcticFrame, antarcticStations } from "../lib/antarcticStations.js";
+import { requestSlopeFrame } from "./geonetArchive.js";
 
 /** @param {string} id @param {string} listing @param {AbortSignal} signal */
 export async function requestStationFrame(id, listing, signal, request = fetch) {
+  if (id.startsWith("geoslope-")) return requestSlopeFrame(id, listing, signal, request);
   const usap = antarcticStations.get(id);
   const japan = japanStations.get(id);
   if (!listing || (usap?.listing ?? japan?.page) !== listing) throw new Error("Unrecognized camera");
