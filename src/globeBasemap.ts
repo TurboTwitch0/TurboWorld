@@ -3,6 +3,7 @@ import {
   buildModuleUrl,
   Credit,
   GeographicTilingScheme,
+  Resource,
   UrlTemplateImageryProvider,
   ImageryLayer,
   type Viewer,
@@ -59,6 +60,15 @@ export function attachGlobeBasemap(
     stopWaitingForPaint();
     onStatus("loading");
     try {
+      // Cesium 1.147 starts the ArcGIS missing-tile blob before it awaits its
+      // one-pixel bitmap test. A fast HTTP error can reject that blob before
+      // Cesium attaches its handler. Finish the cached local test first. The
+      // bundled overview keeps rendering while detailed imagery gets ready.
+      const resource = Resource as typeof Resource & {
+        supportsImageBitmapOptions?: () => Promise<boolean>;
+      };
+      await resource.supportsImageBitmapOptions?.();
+      if (!active || attempt !== generation || viewer.isDestroyed()) return;
       const provider = await ArcGisMapServerImageryProvider.fromUrl(
         worldImagery,
         { enablePickFeatures: false },

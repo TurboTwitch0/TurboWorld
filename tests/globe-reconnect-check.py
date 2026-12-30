@@ -18,6 +18,22 @@ responses = {"imagery": 0, "terrain": 0}
 def run(page):
     offline = True
 
+    # Reproduce a quick 503 racing a slow local image capability check. Keep
+    # real tile decoding, error listeners and the recovery assertions intact.
+    page.add_init_script("""(() => {
+      const decode = window.createImageBitmap;
+      if (!decode) return;
+      let probes = 0;
+      window.createImageBitmap = async function(...args) {
+        const blob = args[0];
+        if (blob instanceof Blob && blob.type === "image/png" && blob.size < 256 && probes < 2) {
+          probes++;
+          await new Promise(resolve => setTimeout(resolve, 2500));
+        }
+        return decode.apply(this, args);
+      };
+    })()""")
+
     def service(url):
         parsed = urlsplit(url)
         if parsed.hostname == "server.arcgisonline.com" and "/World_Imagery/MapServer/tile/" in parsed.path:
