@@ -98,8 +98,12 @@ export function useLiveFeeds(
       { signature: string; controller: AbortController; promise: Promise<void> }
     >(),
   );
+  // Deadlines use elapsed time so civil clock corrections can neither
+  // stall a feed nor shorten the provider's Retry-After.
   const cooldowns = useRef(new Map<string, number>());
-  const schedule = useRef(new Map<string, {address: string; failures: number; due: number}>());
+  const schedule = useRef(new Map<string, {
+    address: string; failures: number; due: number; wakeAt?: number;
+  }>());
   const lastStart = useRef(new Map<string, {address: string; at: number}>());
   const pending = useRef<Record<string, FeedResult>>({});
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -133,7 +137,7 @@ export function useLiveFeeds(
       const existing = requests.current.get(task.key);
       if (existing?.signature === signature && !existing.controller.signal.aborted) return existing.promise;
       existing?.controller.abort();
-      const started = Date.now();
+      const started = performance.now();
       for (const [key, until] of cooldowns.current) {
         if (until <= started) cooldowns.current.delete(key);
       }
@@ -148,7 +152,7 @@ export function useLiveFeeds(
       // An interrupted fetch has no result and never reaches finish(). Keep
       // one monotonic timestamp per feed. The guard must expire even if
       // the system clock stalls or moves back while the device reconnects.
-      lastStart.current.set(task.key, { address: addressFor(task, area), at: performance.now() });
+      lastStart.current.set(task.key, { address: addressFor(task, area), at: started });
       function finish(value: FeedResult) {
         // A scheduled Follow scan replaces a regular poll. Do not clear the
         // old region while it loads or move the map after the user leaves.
@@ -158,7 +162,7 @@ export function useLiveFeeds(
           if (!sameFeedCenter(current.center, area) || current.paused) return;
           if (current.followedId() !== target.id) {
             schedule.current.set(task.key, { address:addressFor(task, area), failures:0,
-              due:nextFeedAttempt({started, finished:Date.now(), interval:interval(task), failures:0}) });
+              due:nextFeedAttempt({started, finished:performance.now(), interval:interval(task), failures:0}) });
             return;
           }
           if (confirmsFollowScan(target, value)) {
@@ -178,9 +182,13 @@ export function useLiveFeeds(
         const failures = value.status === "unavailable"
           ? (previous?.address === activeAddress ? previous.failures : 0) + 1 : 0;
         const period = value.partial ? Math.min(60_000, interval(task)) : interval(task);
-        const due = nextFeedAttempt({started, finished:Date.now(), interval:period, failures,
+        const finished = performance.now();
+        const due = nextFeedAttempt({started, finished, interval:period, failures,
           retryAfter:cooldowns.current.get(address)});
-        schedule.current.set(task.key, {address:activeAddress, failures, due});
+        // Some engines pause the monotonic clock in device sleep. On wake
+        // allow a successful catalogue to expire by its wall time as well.
+        const wakeAt = failures ? undefined : Date.now() + (due - finished);
+        schedule.current.set(task.key, {address:activeAddress, failures, due, wakeAt});
         if (!target || activeAddress !== address) publish(task.key, value);
       }
       const controller = new AbortController();
@@ -205,7 +213,7 @@ export function useLiveFeeds(
             (response.status === 429 || response.status === 503)
           ) {
             const delay = retryDelayMs(retryAfter);
-            if (delay > 0) cooldowns.current.set(address, Date.now() + delay);
+            if (delay > 0) cooldowns.current.set(address, performance.now() + delay);
           } else if (response.ok) cooldowns.current.delete(address);
           finish(
             task.kind === "flights"
@@ -305,19 +313,20 @@ export function useLiveFeeds(
       const last = lastStart.current.get(task.key);
       const due = Math.max(previous?.address === address ? previous.due : 0,
         cooldowns.current.get(address) ?? 0);
-      const paced = last?.address !== address || performance.now() - last.at >= 1_000;
-      if (paced && Date.now() >= due) {
+      const now = performance.now();
+      const paced = last?.address !== address || now - last.at >= 1_000;
+      if (paced && now >= due) {
         const target = task === FLIGHTS
           ? followScan(area, latest.current.flights, latest.current.followedId()) : undefined;
-        const waiting = target && (cooldowns.current.get(addressFor(task, target.area)) ?? 0) > Date.now();
+        const waiting = target && (cooldowns.current.get(addressFor(task, target.area)) ?? 0) > now;
         await pull(task, area, waiting ? undefined : target);
       }
       if (stopped || document.hidden || !isOnline()) return;
       const current = addressFor(task, latest.current.center);
       if (current !== address) return;
       const next = schedule.current.get(task.key);
-      const delay = Math.max(1_000, (next?.address === current ? next.due : 0) - Date.now(),
-        (cooldowns.current.get(current) ?? 0) - Date.now());
+      const deadline = Math.max(next?.address === current ? next.due : 0, cooldowns.current.get(current) ?? 0);
+      const delay = Math.max(1_000, Math.ceil(deadline - performance.now()));
       clearTimeout(timers.get(task.key));
       timers.set(task.key, window.setTimeout(() => void cycle(task), delay));
     }
@@ -328,7 +337,12 @@ export function useLiveFeeds(
         for (const request of requests.current.values()) request.controller.abort();
         return;
       }
-      for (const task of tasks) void cycle(task);
+      const wallNow = Date.now();
+      for (const task of tasks) {
+        const previous = schedule.current.get(task.key);
+        if (previous?.wakeAt !== undefined && previous.wakeAt <= wallNow) previous.due = 0;
+        void cycle(task);
+      }
     }
     // Defer the first request until the effect survives setup. Short-lived
     // mounts (including Strict Mode's cleanup pass) never contact a provider.

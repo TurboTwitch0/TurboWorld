@@ -15,6 +15,11 @@ out.mkdir(parents=True, exist_ok=True)
 errors = []
 script = replay + """;(() => {
   const p = window.netProbe = { online:true, hidden:false, log:[], lag:false, block:false, pending:[], throttle:false };
+  // set_fixed_time controls the replay's Date but leaves the elapsed clock
+  // running. Advance the latter by the same two intervals during the outage.
+  const elapsed = performance.now.bind(performance);
+  p.skipped = 0;
+  Object.defineProperty(performance, "now", {value: () => elapsed() + p.skipped});
   Object.defineProperty(navigator,"onLine",{get:()=>p.online, configurable:true});
   Object.defineProperty(document,"hidden",{get:()=>p.hidden, configurable:true});
   Object.defineProperty(document,"visibilityState",{get:()=>p.hidden?"hidden":"visible",configurable:true});
@@ -31,7 +36,7 @@ script = replay + """;(() => {
     const url = new URL(input instanceof Request ? input.url : input,location.href);
     if (!url.pathname.startsWith("/api/")) return fetch.apply(this,arguments);
     const kind = url.searchParams.get('kind') || url.pathname;
-    const entry = { kind, at:Date.now(), offline:!p.online, hidden:p.hidden };
+    const entry = { kind, at:Date.now(), elapsed:performance.now(), offline:!p.online, hidden:p.hidden };
     p.log.push(entry);
     if (kind==="iss" && !p.missingStation) {
       // Historical Where the ISS at? positions for this ADS-B replay.
@@ -47,6 +52,7 @@ script = replay + """;(() => {
     if (kind==="flights" || kind==="flightRoute") {
       options?.signal?.addEventListener("abort",()=>{entry.aborted=true;},{once:true});
       if (kind==="flights" && p.lag) {
+        entry.delayed = true;
         await new Promise(resolve=>p.pending.push(resolve));
         if (p.block) return Response.json({status:"live",updatedAt:new Date().toISOString(),
           items:[], source:"Stale empty reply",center:{lat:40.7,lon:-74}});
@@ -99,7 +105,16 @@ def run():
     page.evaluate("netProbe.lag=false; netProbe.pending.shift()()")
     expect(source).to_contain_text("8 feeds connected")
     expect(card).not_to_contain_text("Last known")
-    assert page.evaluate("netProbe.log.filter(r=>r.kind==='flights').length") == 3
+    flights = page.evaluate("netProbe.log.filter(r=>r.kind==='flights')")
+    # On slow software rendering a real eight-second interval can pass
+    # before the first click. Check every regular interval, then exactly
+    # one cancelled request and one replacement after the three wake events.
+    first_delay = next(i for i, request in enumerate(flights) if request.get("delayed"))
+    assert first_delay >= 1, flights
+    assert all(b["elapsed"] - a["elapsed"] >= 7998
+               for a, b in zip(flights, flights[1:first_delay])), flights
+    assert len(flights[first_delay - 1:]) == 3, flights
+    assert flights[-2].get("aborted") and flights[-1].get("delayed") and not flights[-1].get("aborted"), flights
     print("PASS retained selection, cancelled requests, stale completion, hidden reconnection and no duplicate pulls",flush=True)
     page.evaluate("netProbe.throttle=true")
     refresh.click()
@@ -113,13 +128,15 @@ def run():
     # A rate-limited aircraft feed and an empty station response are both held.
     expect(source).to_have_text("6 feeds connected · 2 retrying")
     page.clock.set_fixed_time(when + timedelta(seconds=48))
-    page.evaluate("netProbe.background(false)")
+    page.evaluate("netProbe.skipped += 46000; netProbe.background(false)")
     page.wait_for_timeout(300)
     assert page.evaluate("netProbe.log.filter(r=>r.kind==='flights').length") == before
     page.evaluate("netProbe.missingStation=false")
     page.clock.set_fixed_time(when + timedelta(seconds=65))
-    page.evaluate("netProbe.background(false)")
+    page.evaluate("netProbe.skipped += 17000; netProbe.background(false)")
     page.wait_for_function("n=>netProbe.log.filter(r=>r.kind==='flights').length===n+1",arg=before)
+    throttled, retried = page.evaluate("netProbe.log.filter(r=>r.kind==='flights').slice(-2)")
+    assert retried["elapsed"] - throttled["elapsed"] >= 60000, (throttled, retried)
     expect(page.locator(".flight-feed-status").first).not_to_contain_text("moving")
     # The station recovered, but the ADS-B replay is now over a minute old.
     expect(source).to_have_text("7 feeds connected · 1 retrying")
