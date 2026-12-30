@@ -10,6 +10,7 @@ import iceland from "./camera-data/iceland.json" with { type: "json" };
 import norway from "./camera-data/norway.json" with { type: "json" };
 import iowa from "./camera-data/iowa.json" with { type: "json" };
 import { keelung, stationMedia } from "../lib/keelungStations.js";
+import { japan, japanStations } from "../lib/japanImages.js";
 import { registerPublishedStream } from "./publishedStreams.js";
 import { nationalParks } from "./nationalParkCameras.js";
 
@@ -45,7 +46,11 @@ function videoDetails(verified, liveVerifiedAt) {
   };
 }
 
+const japanInfo = { region: "japan", country: "Japan", continent: "Asia", retrieved: japan.retrieved };
 const networks = {
+  jma: { ...japanInfo, source: "Japan Meteorological Agency" },
+  moej: { ...japanInfo, source: "Ministry of the Environment, Japan · Biodiversity Center" },
+  jcg: { ...japanInfo, source: "Japan Coast Guard · MICS" },
   klcg: {
     source: "Keelung City Government · Department of Transportation", region: "taiwan",
     country: "Taiwan", continent: "Asia", retrieved: keelung.retrieved,
@@ -54,6 +59,16 @@ const networks = {
   nps: {
     source: "National Park Service", region: "us-parks",
     country: "United States", continent: "North America", retrieved: "2026-12-30",
+  },
+  dwd: {
+    source: "Deutscher Wetterdienst (DWD)", region: "germany",
+    country: "Germany", continent: "Europe", retrieved: "2026-12-30",
+    page: "https://www.dwd.de/DE/wetter/wetterundklima_vorort/wetterkameras/wetter_cams.html",
+  },
+  npolar: {
+    source: "C. Pedersen · Norwegian Polar Institute", region: "norway",
+    country: "Norway", continent: "Europe", retrieved: "2026-12-30",
+    page: "https://data.npolar.no/dataset/9fd6dae0-863b-11e2-8036-005056ad0004",
   },
   vegvesen: {
     source: "Statens vegvesen · Norwegian Public Roads Administration", region: "norway",
@@ -169,6 +184,21 @@ for (const [code, lat, lon, name] of keelung.rows) {
   add("klcg", code, lat, lon, "Keelung · " + name, "Taiwan · Periodic traffic snapshot.",
     stationMedia(code), 300, { supportsMediaTime: false, playerOnlyImage: true });
 }
+// The stable link is the publisher's camera page. Only the player
+// resolves a dated frame, so browsing the index starts no polling.
+for (const { source, code, lat, lon, title, localName, page, refreshSeconds } of japanStations.values()) {
+  const category = source === "jma" ? "Volcano camera" : "Nature camera";
+  add(source, code, lat, lon, title, `${localName} · ${category} in Japan.`, page, refreshSeconds, {
+    providerUrl: page, playerOnlyImage: true, supportsMediaTime: false,
+  });
+}
+for (const [code, lat, lon, title, localName] of japan.jcg) {
+  add("jcg", code, lat, lon, title, `${localName} · Japan · Approximate lighthouse position.`,
+    "https://camera.mics.kaiho.mlit.go.jp/thumbnail/" + code + ".jpg", 300, {
+      providerUrl: "https://camera.mics.kaiho.mlit.go.jp/camstream/" + code + "/",
+      supportsMediaTime: false,
+    });
+}
 for (const [code, lat, lon, name, media] of qld.rows) {
   add("qld", code, lat, lon, name, "QLDTraffic · Queensland road conditions.",
     `https://cameras.qldtraffic.qld.gov.au/${media}.jpg`, 120, { supportsMediaTime: false });
@@ -186,6 +216,28 @@ for (const [code, lat, lon, name, road] of iceland.rows) {
     { route: road, supportsMediaTime: false });
 }
 
+add("npolar", "zeppelin", 78.9072, 11.8867, "Ny-Ålesund · Zeppelin Observatory",
+  "Zeppelin Webcamera Time Series (2013). View over Ny-Ålesund, Svalbard. Expect darkness during polar night.",
+  "https://app.npolar.no/zeppelin-webcam/latest", 600, { supportsMediaTime: false });
+
+// DWD's open directory publishes each angle at several resolutions. One
+// 1200 px JPEG per view, with its original credit and capture time intact.
+// The Hamburg and Offenbach views use the offices, not the city's airport.
+for (const [code, lat, lon, name] of [
+  ["Hamburg-SO", 53.54674, 9.96717, "Hamburg · Elbe upstream"],
+  ["Hamburg-SW", 53.54674, 9.96717, "Hamburg · Elbe downstream"],
+  ["Hohenpeissenberg-S", 47.8009, 11.0108, "Hohenpeißenberg · South"],
+  ["Lindenberg-NNE", 52.2085, 14.118, "Lindenberg · North-northeast"],
+  ["Offenbach-O", 50.10302, 8.74874, "Offenbach · City view"],
+  ["Offenbach-W", 50.10302, 8.74874, "Offenbach · Towards Frankfurt"],
+  ["Schmuecke-SW", 50.6545, 10.7696, "Schmücke · Towards Suhl"],
+  ["Warnemuende-NW", 54.1803, 12.0808, "Warnemünde · Northwest"],
+  ["Wasserkuppe-SW", 50.4973, 9.9427, "Wasserkuppe · Southwest"],
+]) {
+  add("dwd", code, lat, lon, name, "DWD weather camera in Germany. See the image for the observation time.",
+    `https://opendata.dwd.de/weather/webcam/${code}/${code}_latest_1200.jpg`, 600,
+    { supportsMediaTime: false });
+}
 for (const [park, name, locations] of nationalParks) {
   const providerUrl = `https://www.nps.gov/${park}/learn/photosmultimedia/webcams.htm`;
   for (const [lat, lon, views] of locations) {

@@ -3,19 +3,21 @@ import assert from "node:assert/strict";
 import { publicCameras } from "../src/publicCameraDirectory.js";
 import { cameraMarkers, viewsAtSite } from "../src/cameraSites.js";
 import { exploreItems } from "../src/explorer.js";
-import { readSharedCameraId, sharedCameraUrl } from "../src/sharedGlobeView.js";
+import { needsRegionalDirectory, readSharedCameraId, sharedCameraUrl } from "../src/sharedGlobeView.js";
 import { parseWorkspace } from "../src/workspaceBackup.js";
 import { iowaCameras } from "../src/iowaCameras.js";
 import { publishedNetwork } from "../src/publishedStreams.js";
 import stations from "../scripts/keelung-stations.json" with { type: "json" };
+import japan from "../src/camera-data/japan.json" with { type: "json" };
 
 const byId = new Map(publicCameras.map(c => [c.id, c]));
 const hosts = {
+  jma: "www.data.jma.go.jp", moej: "www.sizenken.biodic.go.jp", jcg: "camera.mics.kaiho.mlit.go.jp",
   drivebc: "www.drivebc.ca", hktd: "tdcctv.data.one.gov.hk",
   irca: "www.vegagerdin.is", fintraffic: "weathercam.digitraffic.fi",
   qld: "cameras.qldtraffic.qld.gov.au", sdot: "61e0c5d388c2e.streamlock.net",
   vegvesen: "kamera.vegvesen.no", iowa: "video.iowadot.gov", nps: "www.nps.gov",
-  klcg: "cctv.klcg.gov.tw",
+  klcg: "cctv.klcg.gov.tw", dwd: "opendata.dwd.de", npolar: "app.npolar.no",
   mdsha: /^https:\/\/strmr(?:3|5|10)\.sha\.maryland\.gov$/,
 };
 
@@ -30,13 +32,15 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     const stillOnly = d.network === "vegvesen" && d.mediaType === "snapshot";
     if (d.network === "mdsha") assert.match(url.origin, hosts.mdsha);
     else assert.equal(url.origin, "https://" + (stillOnly ? "kamera.atlas.vegvesen.no" : hosts[d.network]));
-    assert.equal(url.href, url.origin + url.pathname);
+    const selector = d.network === "jma" ? "?VC=" + d.code : d.network === "moej" ? "?no=" + d.code : "";
+    assert.equal(url.href, url.origin + url.pathname + selector);
     assert.match(url.pathname, /^\/[\w./-]+$/);
     assert.ok(!media.has(url.href), c.id);
     media.add(url.href);
     counts.set(d.network, (counts.get(d.network) || 0) + 1);
     assert.equal(c.kind, "cameras");
     assert.equal(c.id, d.network + "-" + d.code);
+    assert.ok(needsRegionalDirectory(c.id), "load this region before resolving a shared link: " + c.id);
     assert.equal(c.id, readSharedCameraId(new URL(sharedCameraUrl("https://example.org", c.id)).search));
     assert.equal(d.site, d.network + ":" + c.lat + "," + c.lon);
     assert.ok(c.title && c.source && d.country && d.providerUrl === c.url);
@@ -46,8 +50,31 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
   }
   for (const key of Object.keys(hosts)) {
     if (key === "nps") assert.equal(counts.get(key), 17);
+    else if (key === "dwd") assert.equal(counts.get(key), 9);
+    else if (key === "npolar") assert.equal(counts.get(key), 1);
     else if (key === "klcg") assert.equal(counts.get(key), Object.keys(stations).length);
+    else if (key === "jma" || key === "moej" || key === "jcg") {
+      assert.equal(counts.get(key), japan[key].length);
+      assert.ok(japan[key].length > 0);
+    }
     else assert.ok(counts.get(key) >= 100, key);
+  }
+});
+
+test("German weather cameras use a single resolution per view and group views at the same office", () => {
+  const weather = publicCameras.filter(c => c.details.network === "dwd");
+  assert.equal(cameraMarkers(weather).length, 7);
+  assert.equal(viewsAtSite(weather, byId.get("dwd-Hamburg-SO")).length, 2);
+  assert.equal(viewsAtSite(weather, byId.get("dwd-Offenbach-O")).length, 2);
+  for (const { details, source, url } of weather) {
+    assert.equal(source, "Deutscher Wetterdienst (DWD)");
+    assert.equal(new URL(url).hostname, "www.dwd.de");
+    assert.equal(details.country, "Germany");
+    const path = "https://opendata.dwd.de/weather/webcam/" + details.code;
+    assert.equal(details.streamUrl, path + "/" + details.code + "_latest_1200.jpg");
+    assert.equal(details.refreshSeconds, 600);
+    assert.equal(details.supportsMediaTime, false);
+    assert.equal(details.mediaType, "snapshot");
   }
 });
 
@@ -121,6 +148,26 @@ test("a directory entry is never playback proof and a snapshot is never live vid
         assert.match(d.code, /^\d+_\d+$/);
         assert.equal(d.streamUrl, "https://kamera.atlas.vegvesen.no/api/images/" + d.code);
         assert.equal(d.snapshotUrl, undefined);
+      } else if (d.network === "jma" || d.network === "moej") {
+        const volcano = d.network === "jma";
+        assert.match(d.code, volcano ? /^\d{5}$/ : /^\d{1,3}$/);
+        assert.equal(d.providerUrl, d.streamUrl);
+        assert.equal(d.streamUrl, volcano
+          ? "https://www.data.jma.go.jp/vois/data/obs/volcam/volcam.php?VC=" + d.code
+          : "https://www.sizenken.biodic.go.jp/view_new.php?no=" + d.code);
+        assert.equal(d.refreshSeconds, volcano ? 300 : 1800);
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
+      } else if (d.network === "npolar") {
+        assert.equal(d.streamUrl, "https://app.npolar.no/zeppelin-webcam/latest");
+        assert.equal(d.providerUrl, "https://data.npolar.no/dataset/9fd6dae0-863b-11e2-8036-005056ad0004");
+        assert.equal(d.refreshSeconds, 600);
+        assert.equal(d.supportsMediaTime, false);
+      } else if (d.network === "jcg") {
+        assert.match(d.code, /^[a-z0-9_]+$/);
+        assert.equal(d.providerUrl, "https://camera.mics.kaiho.mlit.go.jp/camstream/" + d.code + "/");
+        assert.equal(d.streamUrl, "https://camera.mics.kaiho.mlit.go.jp/thumbnail/" + d.code + ".jpg");
+        assert.equal(d.refreshSeconds, 300);
       } else assert.match(d.streamUrl, /\.jpg$/i);
       assert.ok(d.autoRefresh && d.refreshSeconds >= 120 && d.refreshSeconds <= 3600);
       assert.ok(!d.continuousLive && !d.isLive && !d.livePlaybackVerified && !d.providerFrameTime);

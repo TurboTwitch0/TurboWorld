@@ -1,6 +1,6 @@
 # Public camera directory
 
-The 30 December 2026 index adds **7,200 distinct primary media URLs at 4,709 sites**. A site can have multiple viewing angles. The site count groups matching operator and coordinates within this index. Some Finnish stations also have a view in the original directory. A video with a backup still counts as one view.
+The 30 December 2026 index adds **7,336 distinct views at 4,843 sites**. A site can have multiple viewing angles. The site count groups matching operator and coordinates within this index. Some Finnish stations also have a view in the original directory. A video with a backup still counts as one view.
 
 On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots** or **Streaming video**. In Atlas use **Cameras → Images** for stills. Search for a name or ID, such as `H429F`, `C01503`, `drivebc-426`, `sdot-0261` or `klcg-T000046`. On a shared marker, **views here** switches the angle in place. Every angle has its own share link and can be saved separately.
 
@@ -28,12 +28,17 @@ GitHub projects provided discovery leads. The table links to the files reviewed.
 
 | Publisher | Views | Sites | GitHub lead |
 | --- | ---: | ---: | --- |
+| [Japan Meteorological Agency](https://www.data.jma.go.jp/vois/data/obs/volcam/volcam.php?VC=10401) | 81 still | 81 | [live-cam-japan](https://github.com/yosukeokawa7751-wq/live-cam-japan/blob/main/README.md) (`a8e0bf85bd83`) |
+| [Ministry of the Environment, Japan](https://www.sizenken.biodic.go.jp/) | 30 still | 30 | [live-cam-japan](https://github.com/yosukeokawa7751-wq/live-cam-japan) |
+| [Japan Coast Guard](https://camera.mics.kaiho.mlit.go.jp/) | 16 still | 16 | [live-cam-japan](https://github.com/yosukeokawa7751-wq/live-cam-japan) and [Landfall](https://github.com/mzthzw/landfall) for NGA light locations |
+| [Deutscher Wetterdienst](https://www.dwd.de/DE/wetter/wetterundklima_vorort/wetterkameras/wetter_cams.html) | 9 still | 7 | [dwd-webcam](https://github.com/php-tootbot/dwd-webcam/blob/main/src/DWDWebcam.php) (`b009e76e6cc7`) |
+| [Norwegian Polar Institute](https://doi.org/10.21334/NPOLAR.2013.9FD6DAE0) | 1 still | 1 | [Ostromo for Android TV](https://github.com/Staiola/Ostromo-for-Android-TV/blob/main/nostromo-service/cams.js) (`b9db01671101`) |
 | [US National Park Service](https://www.nps.gov/yell/learn/photosmultimedia/webcams.htm) | 17 still | 11 | [Shadojus/open-world-cams](https://github.com/Shadojus/open-world-cams/blob/main/data/curated.json) (`d490eed187ed`) |
 | [Seattle Department of Transportation](https://web.seattle.gov/travelers/) | 390 HLS | 350 | [dewitt/seattle-cameras](https://github.com/dewitt/seattle-cameras/blob/main/scripts/fetch_cameras.py) (`27802d4b647d`) |
 | [Statens vegvesen](https://dataut.vegvesen.no/en/dataset/webkamera) | 153 HLS and 747 still | 731 | [Live Environment Streams v4.1.0, Norway](https://github.com/william-ricchiuti/Live-Environment-Streams/blob/v4.1.0/data/NO.json) (`309577910ae1`) and [globescope](https://github.com/thevibegarage/globescope/blob/main/src/sources/norway.js) (`27836947b1ca`) |
 | [MDOT SHA / CHART](https://chart.maryland.gov/DataFeeds/GetDataFeeds) | 492 HLS | 481 | [Live Environment Streams source review](https://github.com/william-ricchiuti/Live-Environment-Streams/blob/v4.1.0/SOURCES-REVIEW.md) |
 | [Keelung City Government](https://data.gov.tw/en/datasets/59458) | 43 still | 43 | [Live Environment Streams, Taiwan](https://github.com/william-ricchiuti/Live-Environment-Streams/blob/main/data/TW.json) (`35b037641ae2`) |
-| [Iowa Department of Transportation](https://data.iowadot.gov/datasets/c4063f200a7b4da5826e2ac86c677cf5_0/explore) | 559 HLS | 559 | [Live Environment Streams source review](https://github.com/william-ricchiuti/Live-Environment-Streams/blob/v4.1.0/SOURCES-REVIEW.md) |
+| [Iowa Department of Transportation](https://data.iowadot.gov/datasets/c4063f200a7b4da5826e2ac86c677cf5_0/explore) | 558 HLS | 558 | [Live Environment Streams source review](https://github.com/william-ricchiuti/Live-Environment-Streams/blob/v4.1.0/SOURCES-REVIEW.md) |
 | [DriveBC](https://www.drivebc.ca/) | 956 still | 430 | [canada-cams/canada-cams](https://github.com/canada-cams/canada-cams/blob/main/scripts/collect.mjs) (`ceb765296915`) |
 | [Hong Kong Transport Department](https://data.gov.hk/en-data/dataset/hk-td-tis_2-traffic-snapshot-images) | 1,013 still | 1,013 | [achiralz/hk-smart-city-map](https://github.com/achiralz/hk-smart-city-map/blob/main/scripts/build_data.py) (`966fb43ec183`) |
 | [Queensland Transport and Main Roads](https://qldtraffic.qld.gov.au/more/Developers-and-Data/) | 137 still | 136 | [pfeerick/traffic-camera-viewer](https://github.com/pfeerick/traffic-camera-viewer/blob/main/README.md) (`11b1a660e6a1`) |
@@ -54,17 +59,24 @@ GitHub projects provided discovery leads. The table links to the files reviewed.
 
 TurboWorld selects records, rounds station coordinates to six decimals, formats labels and groups angles. Images are unchanged. Data is supplied as available without warranties, endorsement, a guarantee of coverage or a guarantee of timeliness. Consult official services before travelling.
 
+## Station images
+
+- The [Japan Meteorological Agency](https://www.jma.go.jp/jma/kishou/info/coment.html) and [Biodiversity Center of Japan](https://www.biodic.go.jp/copyright/terms_of_service.html) publish timestamped frames under the Public Data License 1.0. Review the [exceptions](https://www.biodic.go.jp/copyright/img/exhibit.pdf) and credit on each page before adding a site. Separately operated feeds, reserved material, stale frames and maintenance views were excluded. `src/camera-data/japan.json` contains selected IDs, names, approximate locations and publisher directory keys. Display names have been condensed or translated.
+- On selection, `/api/japan` reads up to 128 KiB from a fixed, approved operator listing. The browser builds the image address from the known station and the returned Japan Standard Time stamp. A mismatched folder, invalid date or old image cannot replace a newer frame. Volcano listings refresh in the player every five minutes and nature views every 30 minutes. Try `jma-10401` or `moej-51`.
+- [Japan Coast Guard MICS](https://www6.kaiho.mlit.go.jp/info/mics_terms.html) publishes lighthouse thumbnails. Positions are approximate and use NGA List of Lights references. Never use this layer for navigation.
+- [DWD weather cameras](https://www.dwd.de/EN/service/legal_notice/templates_dwd_as_source.html) retain the original credit and observation time. The Svalbard view is from C. Pedersen (2013), [Zeppelin Webcamera Time Series](https://doi.org/10.21334/NPOLAR.2013.9FD6DAE0), Norwegian Polar Institute. Both use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Images are displayed unmodified. Look for the UTC date on the Svalbard image during polar night.
+
 ## Refresh and verification
 
 The build includes a separate directory chunk. Viewing a flight on the globe does not load it. Browsing the new records never requests thousands of media URLs. Media loads on selection or on a visible camera wall. Video connects directly to operators. For snapshots, the player distinguishes file modification time, when supplied, from device load time. A file may predate the depicted conditions or lack a timestamp. After a failure the last good image stays marked as such.
 
 To refresh the transport networks, run `python3 scripts/build_camera_directory.py` and review the changes under `src/camera-data`. To work on one or two regions, add e.g. `--regions norway iowa`. The script uses the Python standard library. It downloads directory metadata without requesting images or video. A provider outage leaves the committed data usable. This command is independent of the production build.
 
-For regression checks, run `python3 tests/test_camera_directory.py`, `node --test tests/public-cameras.test.js tests/keelung.test.js` and the `cameras` browser group. The regional browser check uses controlled responses. To check the real, bounded sample separately, run the following against a local Vite development server.
+For regression checks, run `python3 tests/test_camera_directory.py`, `node --test tests/public-cameras.test.js tests/keelung.test.js tests/japan.test.js` and the `cameras` browser group. The regional browser check uses controlled responses. To check the real, bounded sample separately, run the following against a local Vite development server.
 
 ```sh
 TW_REGIONAL_CAMERAS=1 TW_CAMERA_ENGINE=chromium TURBOWORLD_TEST_URL=http://127.0.0.1:5173 python3 tests/camera-provider-audit.py
 TW_REGIONAL_CAMERAS=1 TW_CAMERA_ENGINE=webkit TURBOWORLD_TEST_URL=http://127.0.0.1:5173 python3 tests/camera-provider-audit.py
 ```
 
-This requests thirty stills and twenty-four HLS sources per browser. Video requires both an advancing clock and displayed-frame counter, together with a Live HLS player state. Keep a source out of the verified subset until there is decoded evidence for that exact media path. Set `TW_CAMERA_MATCH=vegvesen` to check just the Norwegian sample. A playlist response by itself cannot establish playback.
+This requests 42 stills and 24 HLS sources per browser. Video requires both an advancing clock and displayed-frame counter, together with a Live HLS player state. Keep a source out of the verified subset until there is decoded evidence for that exact media path. Set `TW_CAMERA_MATCH=vegvesen` to check just the Norwegian sample. A playlist response by itself cannot establish playback.

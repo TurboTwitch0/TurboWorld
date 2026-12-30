@@ -36,7 +36,10 @@ sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hel
           "nps-glac-MiddleForkBridge", "nps-mora-mountain", "nps-mora-east", "nps-mora-west",
           "nps-mora-tatoosh", "nps-mora-longmire", "nps-lavo-kyvc_webcam1", "nps-zion-camera2",
           "nps-grca-air", "nps-mora-air",
-          "klcg-T000046", "klcg-T000002", "klcg-T000003", "klcg-T000007"]
+          "klcg-T000046", "klcg-T000002", "klcg-T000003", "klcg-T000007",
+          "dwd-Hamburg-SO", "dwd-Wasserkuppe-SW", "dwd-Offenbach-W", "npolar-zeppelin",
+          "moej-113", "jma-10401", "jcg-soyamisaki_lt", "moej-43", "jma-10403",
+          "jcg-inubosaki_lt", "moej-51", "jma-11401"]
 kinds = os.getenv("TW_CAMERA_TYPES", "hls,clip,snapshot,embed,youtube").split(",")
 harness = base + "/__camera-audit"
 rows, errors = [], []
@@ -154,6 +157,11 @@ with sync_playwright() as p:
                     assert not page.locator(".tw-camera-record-start").count()
                 elif result == "snapshot":
                     assert label == "Snapshot", label
+                    if entry["id"].startswith(("moej-", "jma-")):
+                        assert "Operator time" in page.locator(".tw-camera-player").inner_text()
+                    if entry["id"].startswith(("dwd-", "npolar-")):
+                        assert page.get_by_role("link", name="CC BY 4.0").get_attribute("href") == (
+                            "https://creativecommons.org/licenses/by/4.0/")
                 continue
             if result in {"advancing frames", "snapshot", "snapshot fallback"} or entry["type"] == "youtube" and not any(r["type"] == "youtube" for r in rows[:-1]):
                 page.screenshot(path=out / f"{engine}-{entry['id']}.png")

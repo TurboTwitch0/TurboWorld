@@ -6,6 +6,7 @@ import country from "./api/country.js";
 import markets from "./api/markets.js";
 import storms from "./api/storms.js";
 import keelung from "./api/keelung.js";
+import japan from "./api/japan.js";
 
 const cesiumAssets = cesium();
 // The 3D workspace loads the engine on demand. Keep Cesium's asset serving,
@@ -20,6 +21,7 @@ const localApi = {
     server.middlewares.use("/api/markets", (req, res) => markets(req, res));
     server.middlewares.use("/api/storms", (req, res) => storms(req, res));
     server.middlewares.use("/api/keelung", (req, res) => keelung(req, res));
+    server.middlewares.use("/api/japan", (req, res) => japan(req, res));
   },
   configurePreviewServer(server) {
     server.middlewares.use("/api/feed", (req, res) => feed(req, res));
@@ -27,6 +29,7 @@ const localApi = {
     server.middlewares.use("/api/markets", (req, res) => markets(req, res));
     server.middlewares.use("/api/storms", (req, res) => storms(req, res));
     server.middlewares.use("/api/keelung", (req, res) => keelung(req, res));
+    server.middlewares.use("/api/japan", (req, res) => japan(req, res));
   },
 };
 export default defineConfig({

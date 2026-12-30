@@ -17,6 +17,7 @@ out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
 hosts = {"tdcctv.data.one.gov.hk", "www.drivebc.ca", "weathercam.digitraffic.fi", "www.nps.gov",
+         "www.data.jma.go.jp", "www.sizenken.biodic.go.jp", "camera.mics.kaiho.mlit.go.jp",
          "kamera.vegvesen.no", "kamera.atlas.vegvesen.no", "video.iowadot.gov", "atmsqf.iowadot.gov",
          "www.vegagerdin.is", "cameras.qldtraffic.qld.gov.au", "61e0c5d388c2e.streamlock.net"}
 
@@ -160,6 +161,60 @@ def keelung(browser):
         print("PASS Keelung deep link, bounded JPEG, attribution and same-station recovery")
     except Exception:
         page.screenshot(path=out / "keelung-failure.png", timeout=60_000)
+        raise
+    finally:
+        page.close()
+
+
+def japan(browser):
+    """A dated image must be published, current, and from the selected camera."""
+    page, media, indices = setup(browser, 360, 800, "3d")
+    page.clock.set_fixed_time("2026-12-30T04:26:00Z")
+    api = "/api/japan?station=jma-10401"
+    folder = "/vois/data/obs/camera/104_82002710/"
+    calls = []
+
+    def metadata(route):
+        url = urlsplit(route.request.url)
+        calls.append((route.request.method, url.path + "?" + url.query))
+        if len(calls) == 3:
+            # A static host can send the app page for an unknown API.
+            return route.fulfill(content_type="text/html", body="<title>Preview</title>")
+        stamps = {1: "20261230131600", 2: "20261230131500", 4: "20261230132000"}
+        return route.fulfill(json={"station": "jma-10401", "stamp": stamps.get(len(calls))})
+
+    page.route("**/api/japan**", metadata)
+    try:
+        page.goto(BASE + "/?camera=jma-10401", wait_until="domcontentloaded")
+        player = image(page, "jma-10401")
+        expect(player).to_contain_text("Operator time")
+        expect(player).to_contain_text("Japan Meteorological Agency")
+        expect(player.get_by_role("link", name="Public Data License 1.0 · Original image")).to_be_visible()
+        photo = player.locator(".tw-camera-picture img")
+        original = photo.get_attribute("src")
+        assert original.endswith(folder + "20261230131600.jpg") and len(indices) == 1
+        assert calls == [("GET", api)] and media == [("GET", folder + "20261230131600.jpg")]
+        capture(page, "japan")
+        refresh = player.get_by_role("checkbox", name="Refresh every 5 min")
+        for attempt in (2, 3):
+            refresh.uncheck()
+            refresh.check()
+            expect(page.locator(".tw-camera-playback-heading")).to_contain_text("LAST IMAGE")
+            expect(player).to_contain_text("Refresh failed. Showing the last loaded snapshot.")
+            expect(photo).to_have_attribute("src", original)
+            assert calls == [("GET", api)] * attempt
+            assert media == [("GET", folder + "20261230131600.jpg")]
+        refresh.uncheck()
+        refresh.check()
+        expect(photo).not_to_have_attribute("src", original)
+        assert photo.get_attribute("src").endswith(folder + "20261230132000.jpg")
+        expect(player).not_to_contain_text("Refresh failed")
+        image(page, "jma-10401")
+        assert calls == [("GET", api)] * 4
+        assert media == [("GET", folder + stamp + ".jpg") for stamp in ("20261230131600", "20261230132000")]
+        print("PASS Japanese observation time, out-of-order and static-host recovery")
+    except Exception:
+        page.screenshot(path=out / "japan-failure.png", timeout=60_000)
         raise
     finally:
         page.close()
@@ -469,6 +524,7 @@ with sync_playwright() as pw:
         globe(browser)
         wall_outage(browser)
         keelung(browser)
+        japan(browser)
         desk(browser)
     finally:
         browser.close()

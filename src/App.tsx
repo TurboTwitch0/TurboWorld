@@ -83,7 +83,7 @@ import { loadCesium } from "./loadCesium";
 import { OpeningTools, useAtlasTools, useOptionalModule, WorkspaceRecovery, WorkspaceBoundary } from "./WorkspaceLoader";
 import type { FlightArea } from "./LiveFlightPanel";
 import { localReportUrl, useReport } from "./useReport";
-import { readSharedCameraId, readSharedGlobeView } from "./sharedGlobeView.js";
+import { needsRegionalDirectory, readSharedCameraId, readSharedGlobeView } from "./sharedGlobeView.js";
 import { globeOverAtlas, type AtlasView } from "./mapViewHandoff.js";
 import {
   cameraSourceLabel,
@@ -570,7 +570,7 @@ export default function App() {
       c.abort();
     };
   }, [immersive, catalogMeta]);
-  const publicLink = /^(drivebc|hktd|fintraffic|sdot|qld|irca|vegvesen|iowa|nps|klcg|mdsha)-/.test(sharedCameraId || "");
+  const publicLink = needsRegionalDirectory(sharedCameraId);
   const needsIndex = immersive ? globeCameras !== "off" || publicLink || globeEntry?.kind === "cameras"
     : !!board && (enabled.cameras || drawer === "layers" || rightTab === "cameras" ||
       searchOpen || extension === "cameras" || cameraWallOpen);

@@ -345,8 +345,10 @@ function DirectCameraPlayer({
   const viewOnly = camera.details?.playbackOnly === true;
   const recordingSupported = !viewOnly && cameraRecordingAvailable;
   const station = camera.details?.network === "klcg" ? String(camera.details.code) : "";
+  const datedStation = camera.details?.network === "jma" || camera.details?.network === "moej"
+    ? camera.id : "";
   let snapshotUrl = media;
-  if (media && !video && snapshotTick && !station) {
+  if (media && !video && snapshotTick && !station && !datedStation) {
     const url = new URL(media);
     url.searchParams.set("_tw_refresh", String(snapshotTick));
     snapshotUrl = url.href;
@@ -440,10 +442,11 @@ function DirectCameraPlayer({
     const controller = new AbortController();
     // These operators allow cross-origin GETs. Read the file time from
     // that exact image. A second HEAD may fail or refer to a newer file.
-    const readHeaders = !!station || ["weathercam.digitraffic.fi", "gml.noaa.gov", "cwwp2.dot.ca.gov",
+    const readHeaders = !!station || !!datedStation || ["weathercam.digitraffic.fi", "gml.noaa.gov", "cwwp2.dot.ca.gov",
       "tdcctv.data.one.gov.hk", "www.drivebc.ca"]
       .includes(new URL(mediaBase).hostname);
-    let directImage = !station && imageOnly.current === mediaBase;
+    let directImage = !station && !datedStation && imageOnly.current === mediaBase;
+    let imageUrl = snapshotUrl;
     let temporaryUrl = "";
     let modified: string | null = null;
     const abort = () => {
@@ -475,7 +478,7 @@ function DirectCameraPlayer({
       if (directImage) imageOnly.current = mediaBase;
       retryFirstImage.current = false;
       snapshotLimit.current = 0;
-      setSnapshot({ base: mediaBase, url: temporaryUrl || snapshotUrl,
+      setSnapshot({ base: mediaBase, url: temporaryUrl || imageUrl,
         dimensions: next.naturalWidth + " × " + next.naturalHeight });
       temporaryUrl = "";
       setPlaybackStatus("snapshot");
@@ -484,21 +487,38 @@ function DirectCameraPlayer({
       if (readHeaders) setProviderMediaTime(modified);
       else updateMediaTime(snapshotUrl);
     };
+    async function requestPhoto() {
+      if (datedStation) {
+        const { requestJapanFrame } = await import("./japanPhotos.js");
+        return requestJapanFrame(datedStation, mediaBase, controller.signal);
+      }
+      const response = station
+        ? await import("./keelungImages.js").then(({ fetchStationImage }) =>
+            fetchStationImage(station, mediaBase, controller.signal))
+        : await fetch(snapshotUrl, { signal: controller.signal, credentials: "omit" });
+      return { response, frame: undefined };
+    }
     // A mount cancelled in the same turn (for example, React Strict Mode)
     // should not consume the operator's image request budget.
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
       if (readHeaders && !directImage) {
-        const request = station
-          ? import("./keelungImages.js").then(({ fetchStationImage }) =>
-              fetchStationImage(station, mediaBase, controller.signal))
-          : fetch(snapshotUrl, { signal: controller.signal, credentials: "omit" });
-        void request.then(async response => {
+        void requestPhoto()
+          .then(async ({ response, frame }) => {
             if (controller.signal.aborted) return;
             if (response.status === 429 || response.status === 503)
               snapshotLimit.current = Date.now() + retryDelayMs(response.headers.get("Retry-After"));
-            if (!response.ok || !response.headers.get("content-type")?.toLowerCase().startsWith("image/")) {
-              void response.body?.cancel();
+            if (frame) {
+              // A delayed operator page must never roll a visible frame back.
+              if (snapshot.base === mediaBase && providerMediaTime &&
+                  Date.parse(frame.time) < Date.parse(providerMediaTime)) return unavailable();
+              modified = frame.time;
+              imageUrl = frame.url;
+              next.src = imageUrl;
+              return;
+            }
+            if (!response.ok || datedStation || !response.headers.get("content-type")?.toLowerCase().startsWith("image/")) {
+              void response.body?.cancel().catch(() => {});
               unavailable(response.status >= 500 || response.status === 408);
               return;
             }
@@ -512,7 +532,7 @@ function DirectCameraPlayer({
             if (controller.signal.aborted) return;
             // A viewer's browser may allow displaying a cross-origin image
             // without exposing it to fetch. Never substitute an unrelated date.
-            if (!station && error instanceof TypeError && snapshot.base !== mediaBase) {
+            if (!station && !datedStation && error instanceof TypeError && snapshot.base !== mediaBase) {
               // Remember an image-only origin only after the browser
               // successfully decodes it. Future refreshes can then use img.
               directImage = true;
@@ -526,7 +546,7 @@ function DirectCameraPlayer({
       window.clearTimeout(timeout);
       abort();
     };
-  }, [snapshotUrl, snapshotTick, station, mediaBase, video, failed, retry]);
+  }, [snapshotUrl, snapshotTick, station, datedStation, mediaBase, video, failed, retry]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -1731,6 +1751,16 @@ function DirectCameraPlayer({
           {camera.details?.network === "irca" && (
             <span>IRCA road cameras · Locations retrieved {String(camera.details.directoryDate)} · Unmodified images</span>
           )}
+          {datedStation && (
+            <a className="tw-camera-provenance"
+              href={camera.details?.network === "jma" ? "https://www.jma.go.jp/jma/kishou/info/coment.html"
+                : "https://www.biodic.go.jp/copyright/terms_of_service.html"}
+              target="_blank" rel="noreferrer">Public Data License 1.0 · Original image</a>
+          )}
+          {camera.details?.network === "jcg" && (
+            <a className="tw-camera-provenance" href="https://www6.kaiho.mlit.go.jp/info/mics_terms.html"
+              target="_blank" rel="noreferrer">Japan Coast Guard · Image terms</a>
+          )}
           {camera.details?.network === "vegvesen" && (
             <>
               <a className="tw-camera-provenance" href="https://data.norge.no/nlod/en/2.0"
@@ -1744,7 +1774,8 @@ function DirectCameraPlayer({
             </>
           )}
           {(camera.id.startsWith("fintraffic-") || camera.details?.network === "irca" ||
-              camera.details?.network === "vegvesen") && (
+              camera.details?.network === "vegvesen" || camera.details?.network === "dwd" ||
+              camera.details?.network === "npolar") && (
             <a className="tw-camera-provenance" href="https://creativecommons.org/licenses/by/4.0/"
               target="_blank" rel="noreferrer">CC BY 4.0 <ExternalLink size={9} /></a>
           )}
@@ -1758,7 +1789,11 @@ function DirectCameraPlayer({
           {mediaType === "hls"
             ? "Stream status reflects playback. Provider latency varies."
             : sourceTime && mediaTimeLabel(sourceTime)
-              ? `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${mediaTimeLabel(sourceTime)}`
+              ? datedStation
+                ? `Operator time ${mediaTimeLabel(sourceTime)}`
+                : `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${mediaTimeLabel(sourceTime)}`
+              : camera.details?.network === "dwd" || camera.details?.network === "npolar"
+                ? "Observation time appears on the image."
               : "Provider frame time unavailable."}
         </span>}
         {oldFile && !imageFailures && <span className="tw-camera-playback-message">

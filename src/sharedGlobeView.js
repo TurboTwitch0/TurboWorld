@@ -55,6 +55,13 @@ export function sharedGlobeViewUrl(origin, view, area) {
   return url.href;
 }
 
+/** These links need the local index before a lookup can be declared missing.
+ * @param {string | undefined | null} id
+ */
+export function needsRegionalDirectory(id) {
+  return /^(drivebc|hktd|fintraffic|sdot|qld|irca|vegvesen|iowa|nps|klcg|mdsha|jma|moej|jcg|dwd|npolar)-/.test(id || "");
+}
+
 /** A camera link identifies an existing catalogue entry and carries no media URL. @param {string} search */
 export function readSharedCameraId(search) {
   const id = new URLSearchParams(search).get("camera");
