@@ -19,6 +19,8 @@ from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--minutes", type=int, default=10)
 parser.add_argument("--camera", default="caltrans-3-209")
+parser.add_argument("--globe", action="store_true",
+    help="Open the full-size player from the globe deep link instead of a wall tile")
 parser.add_argument("--native", action="store_true",
     help="Require a native HLS decoder and disable MediaSource in this test tab")
 args = parser.parse_args()
@@ -32,7 +34,7 @@ if not re.fullmatch(r"caltrans-[0-9]+-[0-9]+|live-wlng-studio|vegvesen-[0-9]+_[0
 out = OUTPUT/("stream-endurance-"+engine)
 out.mkdir(parents=True,exist_ok=True)
 report = {"camera":args.camera, "minutes":args.minutes, "started":datetime.now(timezone.utc).isoformat(),
-          "nativeOnly":args.native, "hlsChunks":0,
+          "nativeOnly":args.native, "globe":args.globe, "hlsChunks":0,
           "engine":engine, "errors":[], "samples":[], "responses":{}, "transitions":[], "interruptions":[]}
 
 start = """(id => {
@@ -130,21 +132,26 @@ def check(page):
     page.add_init_script(start)
     opened = time.monotonic()
     page.on("response", response)
-    page.goto(BASE,wait_until="domcontentloaded")
+    page.goto(BASE + ("/?camera=" + args.camera if args.globe else ""),wait_until="domcontentloaded")
     if args.native:
         assert page.evaluate("""() => {
           const v=document.createElement('video');
           return !('MediaSource' in window || 'ManagedMediaSource' in window) &&
             !!(v.canPlayType('application/vnd.apple.mpegurl') || v.canPlayType('application/x-mpegURL'));
         }"""), "Native HLS unavailable"
-    dialog = extension(page,"Camera wall")
-    tile = dialog.locator(".tw-camera-player")
+    if args.globe:
+        dialog = page
+        tile = page.locator(".tw-camera-player")
+    else:
+        dialog = extension(page,"Camera wall")
+        tile = dialog.locator(".tw-camera-player")
     expect(tile).to_have_attribute("data-camera-id", args.camera, timeout=55000)
     # Saved road cameras with unverified playback default to stills. Select
     # video explicitly as a user would, without changing the saved wall.
     if args.camera.startswith(("caltrans-", "iowa-")) and by_button(tile,"Try video stream").count():
         by_button(tile,"Try video stream").click()
-    by_button(dialog,"Fit grid").click()
+    if not args.globe:
+        by_button(dialog,"Fit grid").click()
     expect(tile.locator("[role=status]")).to_have_text("Live HLS",timeout=60000)
     assert page.locator("video").count()==1
     t0 = time.monotonic()
@@ -162,13 +169,14 @@ def check(page):
         print(row["seconds"],row["label"],row.get("displayed"),"frames,",row["bufferSeconds"],"s buffered",flush=True)
         if i in (0,args.minutes*2):
             page.screenshot(path=out/f"sample-{i}.png",scale="css")
-    by_button(dialog,"Edit wall").click()
+    if not args.globe:
+        by_button(dialog,"Edit wall").click()
     if args.camera.startswith("caltrans-") and tile.locator("video").count():
         by_button(tile,"Use snapshot instead").click()
         expect(tile.locator(".tw-camera-source-switch")).to_contain_text("Snapshot selected")
         expect(tile.locator("[role=status]")).to_have_text("Snapshot",timeout=30000)
         expect(tile).not_to_contain_text("Video unavailable")
-    by_button(dialog,"Close extensions").click()
+    by_button(dialog, "Close 3D camera" if args.globe else "Close extensions").click()
     expect(page.locator("video")).to_have_count(0)
     report["requestsAtClose"] = sum(report["responses"].values())
     page.wait_for_timeout(8000)
@@ -177,6 +185,9 @@ def check(page):
     if args.native:
         assert report["hlsChunks"] == 0, "HLS.js loaded during native playback"
         assert all(row["transport"] == "native" for row in report["samples"])
+        if args.camera.startswith("ingv-") and engine == "webkit" and page.evaluate("navigator.platform.startsWith('Linux')"):
+            expected = (1280, 720) if args.globe else (640, 360)
+            assert all((row["width"], row["height"]) == expected for row in report["samples"])
     for row in report["samples"]:
         assert row["label"]=="Live HLS" and row["playing"] and row.get("width") and row.get("displayed"), row
     for first,last in zip(report["samples"],report["samples"][1:]):
@@ -198,7 +209,7 @@ def save():
 with sync_playwright() as pw:
     browser = launch(pw, engine)
     try:
-        page = new_page(browser,960,680,"atlas",report["errors"])
+        page = new_page(browser,960,680,"3d" if args.globe else "atlas",report["errors"])
         check(page)
     finally:
         save()

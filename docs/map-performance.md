@@ -2,6 +2,12 @@
 
 The [29 December measurements](qa/2026-12-29-reliability/README.md) include entry sizes, a real ADS-B session and local HLS tests in both browsers.
 
+## Opening Atlas tools
+
+At startup the map limits simultaneous image requests to six on software or unidentified renderers. The first load, drag or zoom restores the original limit. A layout resize also fires `movestart`, so that event cannot reliably identify a user gesture. While the Tools menu or a workspace dialog covers Atlas, one request at a time keeps the queue moving and leaves time for the panel and media decoders. Unmounting restores the previous page-wide limit. The map requests the same tile levels and imagery.
+
+Run `tests/workspace-opening-check.py` on a local Vite server in Chromium and WebKit to check loading, editing, Escape, zoom and menu closure against MapLibre’s public request limit.
+
 ## Idle motion and on-demand data
 
 When an individual satellite tile drops while the browser is online, Cesium can request just that tile again. The layer budgets three retries per rolling 30 seconds and at most one per URL in that window. The short delays are staggered. An inactive, replaced or hidden layer cannot start a delayed retry. Rate limits, exposed `Retry-After` directives, missing tiles and access denials skip this path. `tests/globe-tile-retry-check.py` returns a single 503 without an offline event and checks that the map finishes on the first metadata request.

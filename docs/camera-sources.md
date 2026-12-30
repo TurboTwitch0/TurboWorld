@@ -1,6 +1,6 @@
 # Public camera directory
 
-The 30 December 2026 index adds **7,354 distinct views at 4,856 sites**. A site can have multiple viewing angles. The site count groups matching operator and coordinates within this index. Some Finnish stations also have a view in the original directory. A video with a backup still counts as one view.
+The 30 December 2026 index adds **7,362 distinct views at 4,864 sites**. A site can have multiple viewing angles. The site count groups matching operator and coordinates within this index. Some Finnish stations also have a view in the original directory. A video with a backup still counts as one view.
 
 On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots** or **Streaming video**. In Atlas use **Cameras → Images** for stills. Search for a name or ID, such as `H429F`, `C01503`, `drivebc-426`, `sdot-0261` or `klcg-T000046`. On a shared marker, **views here** switches the angle in place. Every angle has its own share link and can be saved separately.
 
@@ -32,12 +32,21 @@ Search **Images** for `La Montagnola`, `Nicolosi`, `Monte Cagliato`, `Vulcano` o
 
 These eight snapshots refresh every three minutes while visible. The UTC timestamp on each image gives its observation time. **Snapshot file updated** refers to the operator’s file date. `/api/ingv` reads one small station page and checks the headers of the referenced JPEG. It returns only the station, file key and date. The player verifies the key again and loads the photo directly from INGV. A different station, ambiguous link, invalid folder or file over 15 minutes old fails the check.
 
+On Linux WebKit builds without MediaSource, GARR video can freeze during a switch in resolution. The player selects the operator’s video-only 360p track for a wall tile and 720p track for the full globe player. It checks that same track for live playlist movement. Apple devices retain native adaptive playback. To exercise the full player with a native HLS decoder, run `TW_ENGINE=webkit python3 tests/stream-endurance-check.py --globe --native --camera ingv-etna --minutes 3` with the local preview URL set.
+
+## Singapore traffic images
+
+Choose **Roads** and search for `Woodlands`, `Tuas` or `Sentosa`. The Land Transport Authority (LTA) rotates the cameras in its [public index](https://api.data.gov.sg/v1/transport/traffic-images). TurboWorld checks up to four earlier five-minute slots if the latest index omits a station. It accepts only that camera's own coordinates, identifier, image host and recent capture time. The wall shares index requests across tiles. After 25 minutes a retained image is marked **Last image**.
+
+Contains information from [Traffic Images (API)](https://data.gov.sg/datasets/d_6cdb6b405b25aaaacbaf7689bcc6fae0/view), accessed on 30 December 2026 from LTA via data.gov.sg, available under the [Singapore Open Data Licence, version 1.0](https://data.gov.sg/open-data-licence).
+
 ## Discovery and attribution
 
 GitHub projects provided discovery leads. The table links to the files reviewed. TurboWorld reads the publishers' own directories where available. No third-party application code, player credentials, saved frames or stream recordings are bundled.
 
 | Publisher | Views | Sites | GitHub lead |
 | --- | ---: | ---: | --- |
+| [Land Transport Authority, Singapore](https://data.gov.sg/datasets/d_6cdb6b405b25aaaacbaf7689bcc6fae0/view) | 8 still | 8 | [traffic-dashboard-sg](https://github.com/nilankanayana/traffic-dashboard-sg/blob/main/README.md) (`b50582fcc839`), [weather-traffic-app](https://github.com/dilshankm/weather-traffic-app/blob/master/src/services/index.js) (`a377248c605e`) |
 | [Japan Meteorological Agency](https://www.data.jma.go.jp/vois/data/obs/volcam/volcam.php?VC=10401) | 81 still | 81 | [live-cam-japan](https://github.com/yosukeokawa7751-wq/live-cam-japan/blob/main/README.md) (`a8e0bf85bd83`) |
 | [Ministry of the Environment, Japan](https://www.sizenken.biodic.go.jp/) | 30 still | 30 | [live-cam-japan](https://github.com/yosukeokawa7751-wq/live-cam-japan) |
 | [Japan Coast Guard](https://camera.mics.kaiho.mlit.go.jp/) | 16 still | 16 | [live-cam-japan](https://github.com/yosukeokawa7751-wq/live-cam-japan) and [Landfall](https://github.com/mzthzw/landfall) for NGA light locations |
@@ -91,7 +100,7 @@ The build includes a separate directory chunk. Viewing a flight on the globe doe
 
 To refresh the transport networks, run `python3 scripts/build_camera_directory.py` and review the changes under `src/camera-data`. To work on one or two regions, add e.g. `--regions norway iowa`. The script uses the Python standard library. It downloads directory metadata without requesting images or video. A provider outage leaves the committed data usable. This command is independent of the production build.
 
-For regression checks, run `python3 tests/test_camera_directory.py`, `node --test tests/public-cameras.test.js tests/keelung.test.js tests/geonet-archive.test.js tests/japan.test.js tests/usap.test.js` and the `cameras` browser group. The regional browser check uses controlled responses. To check the real, bounded sample separately, run the following against a local Vite development server.
+For regression checks, run `python3 tests/test_camera_directory.py`, `node --test tests/public-cameras.test.js tests/keelung.test.js tests/geonet-archive.test.js tests/japan.test.js tests/usap.test.js tests/singapore.test.js tests/camera-listing.test.js` and the `cameras` browser group. The regional browser check uses controlled responses. To check the real, bounded sample separately, run the following against a local Vite development server.
 
 ```sh
 TW_REGIONAL_CAMERAS=1 TW_CAMERA_ENGINE=chromium TURBOWORLD_TEST_URL=http://127.0.0.1:5173 python3 tests/camera-provider-audit.py
@@ -100,4 +109,4 @@ TW_REGIONAL_CAMERAS=1 TW_CAMERA_ENGINE=webkit TURBOWORLD_TEST_URL=http://127.0.0
 
 The [NASA Blue Marble reference](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/) is available through NASA GIBS. The regional browser check interrupts this request to test the local fallback. To exercise a real southern strip, set `TW_REAL_POLAR=1` when running `tests/regional-camera-check.py`. The station frames in that check remain controlled.
 
-The real camera audit above requests 58 stills and 26 HLS sources per browser. Video requires both an advancing clock and displayed-frame counter, together with a Live HLS player state. Keep a source out of the verified subset until there is decoded evidence for that exact media path. Set `TW_CAMERA_MATCH=vegvesen` to check just the Norwegian sample. A playlist response by itself cannot establish playback.
+The real camera audit above requests 66 stills and 26 HLS sources per browser. Video requires both an advancing clock and displayed-frame counter, together with a Live HLS player state. Keep a source out of the verified subset until there is decoded evidence for that exact media path. Set `TW_CAMERA_MATCH=vegvesen` to check just the Norwegian sample. A playlist response by itself cannot establish playback.

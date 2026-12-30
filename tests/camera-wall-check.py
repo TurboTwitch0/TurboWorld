@@ -175,7 +175,11 @@ def run():
     picker=dialog.get_by_role("region",name="Choose wall cameras")
     query=picker.get_by_label("Find a camera")
     query.fill("South Pole")
-    add=picker.get_by_role("button",name=re.compile("^Add South Pole"))
+    # NOAA and the US Antarctic Program publish different views of the pole.
+    # Exercise search disambiguation before verifying the persisted NOAA ID.
+    for view in ("Elevated station from ARO", "Radio telescopes"):
+        expect(by_button(picker, "Add South Pole · " + view + " to wall")).to_have_count(1)
+    add=by_button(picker, "Add South Pole · Amundsen–Scott Station to wall")
     add.click()
     assert saved()==[stream,"noaa-spo"]
     query.fill("Utqia")
