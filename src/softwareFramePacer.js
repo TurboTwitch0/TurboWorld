@@ -13,6 +13,18 @@ export function softwareFramePacer(viewer, gl, host = window) {
   let callback;
   let started = 0;
   let paused = false;
+  let lastInput = -Infinity;
+  let interactiveUntil = -Infinity;
+
+  // Cesium consumes wheel/drag events and advances zoom steps on its render
+  // loop. A pending map draw mustn't hold a new gesture for the entire
+  // stalled-driver timeout. Only shorten waits at the start of an interaction.
+  // Wheel bursts and key repeat cannot keep extending the priority window.
+  function interact() {
+    const now = host.performance.now();
+    if (now - lastInput >= 750) interactiveUntil = now + 360;
+    lastInput = now;
+  }
 
   function cancel() {
     if (callback !== undefined) host.cancelAnimationFrame(callback);
@@ -30,7 +42,8 @@ export function softwareFramePacer(viewer, gl, host = window) {
     }
     const elapsed = host.performance.now() - started;
     // Never wait synchronously. A broken fence must not freeze navigation.
-    if (elapsed < 2500 && (gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED ||
+    const maxWait = started <= interactiveUntil ? 200 : 2500;
+    if (elapsed < maxWait && (gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED ||
         (paused && viewer.targetFrameRate && elapsed < 1000 / viewer.targetFrameRate))) {
       viewer.useDefaultRenderLoop = false;
       paused = true;
@@ -51,5 +64,5 @@ export function softwareFramePacer(viewer, gl, host = window) {
     callback = host.requestAnimationFrame(check);
   }
 
-  return { submitted, cancel };
+  return { submitted, interact, cancel };
 }

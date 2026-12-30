@@ -95,6 +95,16 @@ def interrupt_check():
             continue
     else:
         raise AssertionError("The page clock could not be paused")
+    # Optional stalled-driver regression. The regular run keeps the actual
+    # GPU fence. This variant still needs real Cesium gestures and draws.
+    stalled = os.getenv("TW_SLOW_GL_FENCE") == "1"
+    if stalled:
+        expect(globe).to_have_attribute("data-rendering-mode", "adaptive-software")
+        canvas.evaluate("""canvas => {
+          const gl = canvas.getContext("webgl2");
+          window.forcedWaits = 0;
+          gl.clientWaitSync = () => { window.forcedWaits++; return gl.TIMEOUT_EXPIRED; };
+        }""")
     # Moving the pointer while time is paused keeps the hover pick from running
     # before the drag; pointerdown clears the pending hover timer.
     page.mouse.move(560, 380)
@@ -132,12 +142,18 @@ def interrupt_check():
         page.mouse.move(560, 380)
 
     interrupt("buttonZoomDrag", button_zoom)
+    if stalled:
+        for index in range(2, 5):
+            interrupt("buttonZoomDrag" + str(index), button_zoom)
     # The same key without a drag reaches the zoom target once time advances.
     control_start = json.loads(globe.get_attribute("data-view"))
     key_zoom()
     page.clock.run_for(800)
     control = json.loads(globe.get_attribute("data-view"))
     assert abs(control["height"] - control_start["height"] / 1.5) < 10000, (control_start, control)
+    if stalled:
+        results["forcedWaits"] = page.evaluate("window.forcedWaits")
+        assert results["forcedWaits"] > 0
     results["interrupts"]["control"] = {"start": control_start, "after": control}
     print("interrupt control", round(control_start["height"]), "→", round(control["height"]), flush=True)
     page.clock.resume()

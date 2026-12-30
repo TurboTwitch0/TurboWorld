@@ -17,7 +17,7 @@ type Step = { started: number; from: number; last: number; to: number } & (
 /** Button and keyboard steps share the viewer's existing clock. Cesium still
  * owns drag, wheel and pinch, any of which can take over immediately. */
 export function globeNavigation(viewer: Cesium.Viewer, free: () => boolean, reduced: MediaQueryList,
-  selectedPoint: () => Cesium.Cartesian3 | undefined) {
+  selectedPoint: () => Cesium.Cartesian3 | undefined, onInput: () => void) {
   const { camera, scene, canvas } = viewer;
   let step: Step | undefined;
 
@@ -29,6 +29,11 @@ export function globeNavigation(viewer: Cesium.Viewer, free: () => boolean, redu
 
   function cancel() {
     step = undefined;
+  }
+
+  function interrupt() {
+    onInput();
+    cancel();
   }
 
   function tick() {
@@ -51,9 +56,11 @@ export function globeNavigation(viewer: Cesium.Viewer, free: () => boolean, redu
     }
     if (progress === 1) cancel();
     scene.requestRender();
+    return progress === 1;
   }
 
   function start(next: Step) {
+    onInput();
     camera.cancelFlight();
     step = next;
     if (reduced.matches) tick();
@@ -106,15 +113,15 @@ export function globeNavigation(viewer: Cesium.Viewer, free: () => boolean, redu
   canvas.tabIndex = 0;
   canvas.setAttribute("aria-label", "3D globe. In Free view use arrow keys to pan and plus or minus to zoom.");
   canvas.addEventListener("keydown", keydown);
-  canvas.addEventListener("wheel", cancel, { passive: true });
-  canvas.addEventListener("pointerdown", cancel);
+  canvas.addEventListener("wheel", interrupt, { passive: true });
+  canvas.addEventListener("pointerdown", interrupt);
   return {
     cancel, tick, zoomBy,
     dispose() {
       cancel();
       canvas.removeEventListener("keydown", keydown);
-      canvas.removeEventListener("wheel", cancel);
-      canvas.removeEventListener("pointerdown", cancel);
+      canvas.removeEventListener("wheel", interrupt);
+      canvas.removeEventListener("pointerdown", interrupt);
     },
   };
 }

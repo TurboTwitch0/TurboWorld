@@ -503,7 +503,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         viewerRef.current = viewer;
         navigation.current = globeNavigation(viewer,
           () => latest.current.mode === "orbit" && !latest.current.referenceRoute && !viewer.isDestroyed(),
-          reducedMotion, visibleFlightPoint);
+          reducedMotion, visibleFlightPoint, () => framePacer?.interact());
         keepOneCreditStyle();
         document.addEventListener("visibilitychange", visibilityChanged);
         if (document.hidden) visibilityChanged();
@@ -1160,7 +1160,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         updateMotion = () => {
           if (document.hidden || viewer.isDestroyed()) return;
           if (qualityPending) syncQuality();
-          navigation.current?.tick();
+          const navigationComplete = navigation.current?.tick();
           // Reports use UTC. Renderer intervals must keep advancing across
           // device clock corrections and while reviewing a fixed timestamp.
           const now = Date.now();
@@ -1474,7 +1474,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           }
           sizeChanged = false;
           if (changed || renderModelChanges) viewer.scene.requestRender();
-          if (host.current && (selectionChanged || modeChanged || elapsed - lastTickDiagnostic >= 500)) {
+          // Keep a completed camera step visible even if the renderer pauses
+          // on this frame and there is no following 500 ms sample.
+          if (host.current && (navigationComplete || selectionChanged || modeChanged || elapsed - lastTickDiagnostic >= 500)) {
             lastTickDiagnostic = elapsed;
             const { dataset } = host.current;
             dataset.renderCount = String(renderCount);

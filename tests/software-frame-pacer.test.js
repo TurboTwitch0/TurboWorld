@@ -98,3 +98,34 @@ test("missing, failed or unresponsive driver fences cannot stop navigation", () 
   assert.equal(gl.deleted, 2);
   assert.equal(viewer.useDefaultRenderLoop, true);
 });
+
+test("a new gesture bounds even an already pending frame, continuous input cannot defeat pacing", () => {
+  const { viewer, gl, tick, pacer } = harness();
+  pacer.submitted();
+  tick(300);
+  assert.equal(viewer.useDefaultRenderLoop, false);
+  pacer.interact();
+  tick(16);
+  assert.equal(viewer.useDefaultRenderLoop, true);
+  assert.equal(gl.deleted, 1);
+  // The input's next draw normally finishes, but a stalled one must also
+  // let the 260 ms zoom animation advance.
+  pacer.submitted();
+  tick(100);
+  assert.equal(viewer.useDefaultRenderLoop, false);
+  pacer.interact();
+  tick(100);
+  assert.equal(viewer.useDefaultRenderLoop, true);
+  tick(200);
+  pacer.submitted();
+  for (let i = 0; i < 12; i++) {
+    pacer.interact();
+    tick(100);
+    assert.equal(viewer.useDefaultRenderLoop, false);
+  }
+  tick(800);
+  pacer.interact();
+  tick(16);
+  assert.equal(viewer.useDefaultRenderLoop, true);
+  assert.equal(gl.deleted, 3);
+});
