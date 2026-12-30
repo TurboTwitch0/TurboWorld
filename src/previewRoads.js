@@ -37,7 +37,7 @@ export function missingRoadDistrict(prior, current) {
 // separated choices from the returned lists. Keep alternatives for a manual
 // change. Selection is metadata-only and never probes an extra playlist.
 const preferred = ["3-1", "7-1", "3-209", "7-268", "4-410", "3-72",
-  "4-204", "7-619", "3-128", "7-416", "3-232", "3-192"];
+  "4-36", "7-619", "3-128", "7-416", "3-232", "3-192"];
 
 /** @param {Camera[]} catalogue
  * @param {number} slots

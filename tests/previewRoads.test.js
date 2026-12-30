@@ -84,6 +84,20 @@ test("a small catalogue keeps one distinct road in reserve even if every preview
   assert.deepEqual(previewRoads([first],3),[first]);
 });
 
+test("a Bay Area preview prefers the checked I-80 feed and preserves manual access to 17th Street", () => {
+  const bay = n => ({
+    ...road(n, 37.77, {
+      streamUrl: `https://wzmedia.dot.ca.gov/D4/test_${n}.stream/playlist.m3u8`,
+      snapshotUrl: `https://cwwp2.dot.ca.gov/data/d4/cctv/image/test/${n}.jpg`,
+    }),
+    id: "caltrans-4-" + n,
+  });
+  const street = bay(204), interstate = bay(36);
+  assert.deepEqual(previewRoads([street, interstate], 1), [interstate]);
+  assert.equal(isPreviewRoad(street), true);
+  assert.equal(nearestPreviewRoad(interstate, [street, interstate], [interstate]).camera, street);
+});
+
 test("A partial catalogue fills empty preview slots with distinct eligible streams", () => {
   const main = road(1,38), distant = road(650,40), nearest = road(651,38.005);
   const alias = road(601,41,{streamUrl:main.details.streamUrl});
