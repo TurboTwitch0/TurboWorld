@@ -20,20 +20,13 @@ import {
   type CameraLayer,
 } from "./cameras";
 import { activitySourceKeys, exploreItems } from "./explorer.js";
+import { cameraFilters } from "./cameraFilters.js";
 import { haversineKm } from "./workspace.js";
 import type { Camera, FeedResult } from "./types";
 import "./immersive-camera-panel.css";
 
 const pageSize = 24;
 const noSavedCameras: readonly string[] = [];
-const cameraTypes: { id: CameraFilter; label: string }[] = [
-  { id: "live", label: "Verified live" },
-  { id: "streams", label: "Streaming video" },
-  { id: "youtube", label: "YouTube" },
-  { id: "snapshots", label: "Snapshots" },
-  { id: "clips", label: "Recent clips" },
-  { id: "all", label: "All cameras" },
-];
 
 type CameraCenter = { lat: number; lon: number };
 
@@ -252,7 +245,7 @@ export default function ImmersiveCameraPanel({
               setLimit(pageSize);
             }}
           >
-            {cameraTypes.map(({ id, label }) => (
+            {cameraFilters.map(({ id, label }) => (
               <option key={id} value={id}>
                 {label}
               </option>

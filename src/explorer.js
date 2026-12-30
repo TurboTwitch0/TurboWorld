@@ -1,4 +1,5 @@
 import { haversineKm } from './workspace.js';
+import { cameraSubject } from './cameraFilters.js';
 import { FLIGHT_REPORT_FRESH_MS, FLIGHT_REPORT_FUTURE_MS } from './flightSourceState.js';
 
 /** @typedef {import('./types').Observation} Observation */
@@ -51,7 +52,7 @@ function searchableText(item) {
   const camera = item.kind === 'cameras';
   if (camera && cameraIndex.has(item)) return cameraIndex.get(item);
   const parts = [item.title, item.description, item.source, ...SEARCH_DETAILS.map(key => item.details?.[key])];
-  if (camera) parts.push(item.id, item.details?.network, item.details?.route);
+  if (camera) parts.push(item.id, item.details?.network, item.details?.route, cameraSubject(item.id));
   const text = parts.map(normalize).join(' ');
   if (camera && item.details?.directoryDate) cameraIndex.set(item, text);
   return text;
@@ -191,7 +192,7 @@ export function activitySourceKeys(tab, cameraFilter, cameraRegion) {
   if (tab === 'events') return ['earthquakes', 'events'];
   if (tab === 'markets') return ['quotes'];
   if (tab !== 'cameras') return [tab];
-  if (['live', 'youtube'].includes(cameraFilter)) return [];
+  if (['live', 'youtube', 'nature'].includes(cameraFilter)) return [];
   const keys = [];
   if (cameraFilter !== 'streams' && ['all','london'].includes(cameraRegion)) keys.push('cameraLondon');
   if (cameraFilter !== 'clips' && ['all','california'].includes(cameraRegion)) keys.push('cameraCalifornia');

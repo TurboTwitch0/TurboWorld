@@ -1,6 +1,7 @@
 import { validateFence, validIdentifier } from "./workspace.js";
 import { normalizeDirectorScenes } from "./directorScenes.js";
 import { decodeHistory, encodeHistory } from "./historyStorage.js";
+import { cameraFilters } from "./cameraFilters.js";
 
 export const backupLimit = 10_000_000;
 export const noteLimit = 50_000;
@@ -67,7 +68,7 @@ const perFeed = validateValue => v => record(v) &&
 const atlasSettings = {
   globe: bool, autoScan: bool, freshOnly: bool, showFlightCoverage: bool, compactFlightOpen: bool,
   cameraRegion: v => string(v) && v.length > 0 && v.length <= 80,
-  cameraFilter: oneOf("live","streams","youtube","clips","snapshots","all"),
+  cameraFilter: oneOf(...cameraFilters.map(({id}) => id)),
   flightFilter: oneOf("airborne","all","jets","military","emergency"),
   explorerSaved: perFeed(bool), explorerSorts: perFeed(oneOf("default","speed","az","recent","nearest")),
 };

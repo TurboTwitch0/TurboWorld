@@ -491,7 +491,7 @@
 .app-shell .map-area:has(.search-results) .radar-timestamp { display: none }
 .app-shell .camera-feed-types {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr minmax(max-content, 1fr) 1fr;
 }
 .app-shell .camera-feed-types > button { padding: 6px 3px }
 .app-shell .camera-feed-types > button:focus-visible { outline-offset: -3px }

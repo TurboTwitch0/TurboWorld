@@ -95,6 +95,7 @@ import {
   type CameraFilter,
   type CameraLayer,
 } from "./cameras";
+import { cameraFilters } from "./cameraFilters.js";
 const loadExtensions = () => import("./Extensions");
 const loadPublicCameras = () => import("./publicCameraDirectory.js");
 const ImmersiveWorkspace = lazy(() => {
@@ -2140,12 +2141,7 @@ export default function App() {
                   setEnabled((v) => ({ ...v, cameras: true }));
                 }}
               >
-                <option value="live">Playback-verified live streams</option>
-                <option value="streams">HLS video streams</option>
-                <option value="youtube">YouTube alternatives</option>
-                <option value="clips">Recent traffic clips</option>
-                <option value="snapshots">Updating snapshots</option>
-                <option value="all">All camera sources</option>
+                {cameraFilters.map(({ id, full }) => <option key={id} value={id}>{full}</option>)}
               </select>
             </label>
             <label>
@@ -2963,18 +2959,10 @@ export default function App() {
                 role="group"
                 aria-label="Camera feed types"
               >
-                {(
-                  [
-                    ["live", "Live"],
-                    ["streams", "HLS"],
-                    ["youtube", "YouTube"],
-                    ["clips", "Clips"],
-                    ["snapshots", "Images"],
-                    ["all", "All"],
-                  ] as const
-                ).map(([id, label]) => (
+                {cameraFilters.map(({ id, tab, full }) => (
                   <button
                     key={id}
+                    title={full}
                     className={cameraFilter === id ? "selected" : ""}
                     aria-pressed={cameraFilter === id}
                     onClick={() => {
@@ -2983,23 +2971,11 @@ export default function App() {
                     }}
                   >
                     {id === "live" && <span className="status-dot" />}
-                    {label}
+                    {tab}
                   </button>
                 ))}
               </div>
-              <p>
-                {cameraFilter === "live"
-                  ? "Live sources checked for playback."
-                  : cameraFilter === "streams"
-                    ? "Operator HLS video. Availability varies."
-                  : cameraFilter === "youtube"
-                    ? "Official streams via YouTube."
-                    : cameraFilter === "clips"
-                      ? "Recent traffic clips. Capture times vary."
-                      : cameraFilter === "snapshots"
-                        ? "Still images that refresh periodically."
-                        : "Video, recent clips, snapshots and links."}
-              </p>
+              <p>{cameraFilters.find(({ id }) => id === cameraFilter)?.note}</p>
             </div>
           )}
           {(rightTab !== "flights" || compactLayout) && <div className="feed-heading">

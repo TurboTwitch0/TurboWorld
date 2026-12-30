@@ -367,7 +367,8 @@ def cameras():
     close_layers()
     activate(by_button(nav,"Cameras"))
     types=pulse.get_by_role("group",name="Camera feed types")
-    labels={"Live":"live","HLS":"streams","Clips":"clips","Images":"snapshots","YouTube":"youtube","All":"all"}
+    labels={"Live":"live","HLS":"streams","Clips":"clips","Images":"snapshots","YouTube":"youtube",
+            "Nature":"nature","Roads":"roads","All":"all"}
     totals={}
     for label,key in labels.items():
         activate(by_button(types,label))

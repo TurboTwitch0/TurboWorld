@@ -1,5 +1,6 @@
 import type { Camera } from "./types";
 import { approvedCameraEmbed } from "./providerCameras";
+import { cameraFilters, cameraSubject } from "./cameraFilters.js";
 
 // Local player metadata and the two traffic directories load independently.
 export type CameraLayer = "off" | "local" | "cameraLondon" | "cameraCalifornia" | "both";
@@ -9,13 +10,7 @@ export function cameraTrafficSource(id?: string) {
   if (id?.startsWith("caltrans-")) return "cameraCalifornia";
 }
 
-export type CameraFilter =
-  | "live"
-  | "streams"
-  | "youtube"
-  | "clips"
-  | "snapshots"
-  | "all";
+export type CameraFilter = typeof cameraFilters[number]["id"];
 
 export function cameraRegionName(value: unknown) {
   const region = String(value || "");
@@ -60,6 +55,7 @@ export function isVerifiedLiveCamera(camera: Camera) {
 export function matchesCameraFilter(camera: Camera, filter: CameraFilter) {
   if (!hasCameraPlayer(camera)) return filter === "all" && camera.details?.mediaType === "external" && !!camera.url;
   if (filter === "live") return isVerifiedLiveCamera(camera);
+  if (filter === "nature" || filter === "roads") return cameraSubject(camera.id) === filter;
   if (filter === "streams") return camera.details?.mediaType === "hls";
   if (filter === "youtube")
     return (

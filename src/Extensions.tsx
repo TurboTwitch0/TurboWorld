@@ -11,6 +11,7 @@ import ScreenAwake from "./ScreenAwake";
 import type { CameraPlaybackStatus } from "./CameraPlayer";
 import { createId } from "./id";
 import { cameraRegionName, isContinuousWebcam, isVerifiedLiveCamera } from "./cameras";
+import { cameraSubject } from "./cameraFilters.js";
 import { directCameras } from "./directCameras";
 import { missingRoadDistrict } from "./previewRoads.js";
 import {
@@ -523,9 +524,11 @@ export default function Extensions(props: Props) {
   useEffect(() => setCameraLimit(100), [cameraRegion, cameraQuery]);
   const matchingCameras = useMemo(() => {
     if (!cameraPicker || mode !== "cameras") return [];
-    const eligible = cameraRegion === "all" ? mergedCameras : mergedCameras.filter(camera =>
-      String(camera.details?.region || (camera.source === "Your camera" ? "custom" : "other"))
-        .toLowerCase() === cameraRegion);
+    const eligible = cameraRegion === "all" ? mergedCameras : mergedCameras.filter(camera => {
+      if (cameraRegion.startsWith("@")) return cameraSubject(camera.id) === cameraRegion.slice(1);
+      return String(camera.details?.region || (camera.source === "Your camera" ? "custom" : "other"))
+        .toLowerCase() === cameraRegion;
+    });
     return exploreItems(eligible, { query: cameraQuery });
   }, [cameraPicker, mode, mergedCameras, cameraRegion, cameraQuery]);
   const regions = useMemo(() => [
@@ -1205,7 +1208,7 @@ export default function Extensions(props: Props) {
                         />
                       </label>
                       <label>
-                        Region
+                        Region or subject
                         <select
                           value={cameraRegion}
                           onChange={(event) =>
@@ -1213,11 +1216,17 @@ export default function Extensions(props: Props) {
                           }
                         >
                           <option value="all">All regions</option>
-                          {regions.map((region) => (
-                            <option value={region} key={region}>
-                              {cameraRegionName(region)}
-                            </option>
-                          ))}
+                          <optgroup label="By subject">
+                            <option value="@nature">Nature</option>
+                            <option value="@roads">Road cameras</option>
+                          </optgroup>
+                          <optgroup label="By region">
+                            {regions.map((region) => (
+                              <option value={region} key={region}>
+                                {cameraRegionName(region)}
+                              </option>
+                            ))}
+                          </optgroup>
                         </select>
                       </label>
                     </div>

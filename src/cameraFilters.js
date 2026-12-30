@@ -1,0 +1,29 @@
+// Keep the saved key, the short Atlas label and the full selector names
+// together. A subject can include multiple formats, including stills.
+export const cameraFilters = /** @type {const} */ ([
+  { id: "live", tab: "Live", label: "Verified live", full: "Playback-verified live streams", note: "Live sources checked for playback." },
+  { id: "streams", tab: "HLS", label: "Streaming video", full: "HLS video streams", note: "Operator HLS video. Availability varies." },
+  { id: "youtube", tab: "YouTube", label: "YouTube", full: "YouTube alternatives", note: "Official streams via YouTube." },
+  { id: "clips", tab: "Clips", label: "Recent clips", full: "Recent traffic clips", note: "Recent traffic clips. Capture times vary." },
+  { id: "snapshots", tab: "Images", label: "Snapshots", full: "Updating snapshots", note: "Still images that refresh periodically." },
+  { id: "nature", tab: "Nature", label: "Nature", full: "Nature and weather", note: "Wildlife, parks, coastlines and weather stations." },
+  { id: "roads", tab: "Roads", label: "Road cameras", full: "Road and traffic cameras", note: "Road conditions, traffic and crossings." },
+  { id: "all", tab: "All", label: "All cameras", full: "All camera sources", note: "Video, recent clips, snapshots and links." },
+]);
+
+// Use stable catalogue IDs. A title such as "Mountain Road" or "Park Avenue"
+// is not evidence that a traffic camera shows wildlife or a national park.
+const nature = new Set([
+  "live-royal-cam", "live-alma-sky", "live-kalahari-desert", "live-nazare-coast",
+  "live-koh-samui-bang-po", "live-fort-myers-beach", "live-portillo-laguna-del-inca",
+  "live-camps-bay-beach", "live-durban-blue-waters", "live-ohope-beach",
+  "live-douarnenez-beach", "live-penestin-beach", "live-tybee-beach",
+]);
+
+/** @param {string} id */
+export function cameraSubject(id) {
+  if (/^(?:jma|moej|jcg|geonet|geoslope|dwd|arso|nps|npolar|usap|noaa|nature|live-jeju)-/.test(id)
+      || nature.has(id)) return "nature";
+  if (/^(?:tfl|caltrans|sdot|iowa|mdsha|drivebc|qld|hktd|klcg|irca|vegvesen|fintraffic)-/.test(id))
+    return "roads";
+}
