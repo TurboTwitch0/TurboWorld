@@ -1,0 +1,141 @@
+/* Keep the map mounted behind the wall without compositing a blurred
+   full-window layer for every decoded frame. */
+.tw-ext-backdrop[data-panel="cameras"] {
+  background: #040a10;
+  backdrop-filter: none;
+}
+
+/* A single camera in the regular grid has room for a larger picture and
+   a side column for its controls. Keep the fit grid and previews independent. */
+[data-wall-editor="single"] > .tw-ext-wall.wall-grid {
+  container: single-camera / inline-size;
+  grid-template-columns: minmax(0, 1fr);
+}
+@container single-camera (min-width: 650px) {
+  .tw-camera-tile:only-child > .tw-camera-player:has(> .tw-camera-picture > :is(video, img)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(264px, 35%, 348px);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+  }
+  .tw-camera-tile:only-child > .tw-camera-player > .tw-camera-playback-heading {
+    grid-column: 1 / -1;
+  }
+  .tw-camera-tile:only-child > .tw-camera-player > .tw-camera-picture {
+    grid-column: 1;
+    grid-row: 2 / span 4;
+    align-self: center;
+    width: 100%;
+  }
+  .tw-camera-tile:only-child > .tw-camera-player > :is(.tw-camera-controls, .tw-camera-freshness, .tw-camera-source-switch) {
+    grid-column: 2;
+    min-width: 0;
+  }
+}
+/* While the editor already shows cameras, keep the current wall's status
+   and actions above the fold. The panel name remains in the switcher. */
+.tw-ext-main[data-wall-editor] {
+  padding-block-start: 12px;
+}
+.tw-ext-main[data-wall-editor] > .tw-wall-toolbar {
+  margin-bottom: 10px;
+  gap: 8px;
+}
+.tw-ext-main[data-wall-editor] > .tw-wall-view-controls {
+  padding-bottom: 0;
+  border: 0;
+  margin-bottom: 12px;
+}
+@media (max-width: 900px) {
+  .tw-ext-main[data-wall-editor] {
+    padding-block-start: 8px;
+  }
+  .tw-ext-main[data-wall-editor] > .tw-wall-toolbar h3 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: 10px;
+  }
+  .tw-ext-main[data-wall-editor] > .tw-wall-toolbar h3 small {
+    margin: 0;
+  }
+  .tw-ext-main[data-wall-editor] > .tw-wall-view-controls .tw-wall-media-count {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .tw-ext-main[data-wall-editor] > .tw-wall-toolbar > .tw-wall-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .tw-ext-main[data-wall-editor] > .tw-wall-toolbar > .tw-wall-actions > button {
+    flex: 1 0 auto;
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .tw-ext-main[data-wall-editor] > .tw-wall-toolbar > .tw-wall-actions > .tw-ext-icon {
+    flex-grow: 0;
+  }
+}
+@media (max-width: 480px), (max-height: 500px) {
+  [data-wall-editor="single"] .tw-camera-tile:has(.tw-camera-provenance) > .tw-camera-meta {
+    min-height: 52px;
+    padding-block: 4px;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  /* The source link below the player already contains this credit. */
+  [data-wall-editor="single"] .tw-camera-tile:has(.tw-camera-provenance) > .tw-camera-meta small {
+    display: none;
+  }
+  [data-wall-editor] .tw-camera-tile > .tw-camera-player .tw-camera-playback-heading {
+    padding-block: 4px;
+  }
+  [data-wall-editor] .tw-camera-tile .tw-camera-media-controls { padding: 6px }
+}
+@media (min-width: 540px) and (max-width: 1080px) and (max-height: 500px) {
+  .tw-ext-main[data-wall-editor="single"] {
+    display: grid;
+    grid-template-columns: minmax(222px, 39%) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    column-gap: 12px;
+    align-items: start;
+    align-content: start;
+    padding: 8px 12px;
+  }
+  [data-wall-editor="single"] > .tw-wall-toolbar {
+    flex-flow: column;
+    align-items: start;
+  }
+  [data-wall-editor="single"] > .tw-wall-toolbar .tw-wall-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  [data-wall-editor="single"] > .tw-wall-toolbar .tw-wall-actions > button {
+    flex-basis: auto;
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  [data-wall-editor="single"] .tw-wall-layout-buttons {
+    width: 100%;
+    max-width: 100%;
+  }
+  [data-wall-editor="single"] .tw-wall-layout-buttons button {
+    flex: 1 1 auto;
+    padding-inline: 5px;
+  }
+  [data-wall-editor="single"] .tw-wall-layout-buttons svg { display: none }
+  [data-wall-editor="single"] > .tw-ext-wall.wall-grid {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    min-width: 0;
+  }
+  [data-wall-editor="single"] > .tw-ext-wall.wall-grid .tw-camera-picture:has(> :is(video,img)) {
+    width: 100%;
+    aspect-ratio: auto;
+    height: clamp(82px, calc(100dvh - 216px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 258px);
+  }
+  [data-wall-editor="single"] > .tw-wall-custom { grid-column: 1 / -1 }
+}

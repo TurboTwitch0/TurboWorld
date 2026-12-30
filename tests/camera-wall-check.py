@@ -37,6 +37,30 @@ def saved(key="wallIds"):
     return page.evaluate("key => JSON.parse(localStorage.getItem('turboworld.'+key))",key)
 
 
+def check_one_camera(dialog, tile, video):
+    """The picture and playback actions stay reachable through phone rotation."""
+    before=video.element_handle()
+    dims=[]
+    for width,height in [(320,568), (390,844), (844,390), (568,320), (932,430), (1280,860), (1440,960)]:
+        page.set_viewport_size({"width":width, "height":height})
+        page.wait_for_function("size=>innerWidth===size[0] && innerHeight===size[1]", arg=[width,height])
+        expect(video).to_be_in_viewport(ratio=0.99)
+        buttons=tile.locator(".tw-camera-record-actions button")
+        expect(buttons.first).to_be_in_viewport(ratio=0.99)
+        assert before.evaluate("v => v===document.querySelector('.tw-camera-tile video')")
+        assert dialog.evaluate("d=>d.scrollWidth<=d.clientWidth+1")
+        assert buttons.evaluate_all("""nodes => nodes.every(btn => {
+            const r=btn.getBoundingClientRect();
+            return r.width>=44 && r.height>=44 && btn.scrollWidth<=btn.clientWidth+1 &&
+                btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        })"""), (width, height)
+        size=video.bounding_box()
+        assert size["height"]>=100 and (width<1280 or size["width"]>=500), (width,height,size)
+        dims.append((width,round(size["width"]),round(size["height"])))
+    assert_video_advances(video,timeout=30000)
+    record(f"One camera stays mounted with its picture and usable playback buttons {dims}")
+
+
 def run():
     if os.environ.get("TW_CANVAS_RECORD"):
         page.add_init_script("""for (const name of ["captureStream","mozCaptureStream"])
@@ -58,6 +82,7 @@ def run():
     capabilities["initialTransport"] = video.evaluate("v=>v.currentSrc.startsWith('blob:')?'MSE':'native'")
     if not native:
         assert hls
+    check_one_camera(dialog, tile, video)
     snap("playing")
     record(f"Real WLNG frame and time progression, native HLS capability {native}, HLS.js fetched {hls}")
     start = by_button(tile, "Start recording "+name)

@@ -52,6 +52,7 @@ import { parseGeoJSON, toCSV, toGeoJSON, validateFence } from "./workspace.js";
 import { exploreItems } from "./explorer.js";
 import "./extensions.css";
 import ObservedHistory from "./ObservedHistory";
+import "./wall-editor.css";
 import "./wall-stage.css";
 
 type Props = {
@@ -447,6 +448,8 @@ export default function Extensions(props: Props) {
             ...wallCameras.filter((_, index) => index !== activeIndex),
           ]
         : wallCameras;
+  const wallEditor = needsPlayers && !preview && !inStage;
+  const singleGrid = wallEditor && wallLayout === "grid" && visibleCameras.length === 1 && !cameraPicker;
   useLayoutEffect(() => {
     const next = mode === "cameras" && !preview ? visibleCameras : [];
     if (next.length !== openCameras.length || next.some((c, i) => c !== openCameras[i]))
@@ -758,6 +761,7 @@ export default function Extensions(props: Props) {
   return (
     <div
       className={`tw-ext-backdrop${inStage ? " tw-wall-stage" : ""}`}
+      data-panel={mode}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeDialog();
       }}
@@ -816,8 +820,9 @@ export default function Extensions(props: Props) {
               <p>Your notes, zones and saved items stay in this browser.</p>
             </div>
           </nav>
-          <main className="tw-ext-main">
-            <div className={mode === "cameras" && preview && players ? "sr-only" : "tw-ext-heading"}>
+          <main className="tw-ext-main"
+            data-wall-editor={singleGrid ? "single" : wallEditor ? "active" : undefined}>
+            <div className={needsPlayers && players ? "sr-only" : "tw-ext-heading"}>
               <h2 aria-live="polite">{current.title}</h2>
               <p>{current.description}</p>
             </div>
