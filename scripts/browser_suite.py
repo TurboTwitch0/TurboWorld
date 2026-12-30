@@ -21,6 +21,7 @@ GROUPS = {
     "compat": """feed-compatibility-check polish-recovery-check product-polish-check
                  unified-site-check live-camera-smoke live-flight-ui-check safari-flight-check
                  globe-texture-reuse-check globe-imagery-recovery-check
+                 globe-first-paint-check globe-first-paint-check:webkit
                  globe-reconnect-check globe-reconnect-check:webkit safari-hosted-fallback-check""",
     "atlas": """atlas-tiles-check atlas-tiles-check:webkit atlas-label-zoom-check:webkit
                 flight-navigation-check flight-navigation-check:webkit flight-hover-check flight-hover-check:webkit

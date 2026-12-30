@@ -28,7 +28,18 @@
   white-space: pre-line;
   pointer-events: none;
 }
-.immersive-globe-loading,
+.immersive-globe-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  background: radial-gradient(ellipse at center, #0c2733, #030d16 70%);
+  color: #d3e6ee;
+  font: 500 14px/1.5 Inter, sans-serif;
+  pointer-events: none;
+}
 .immersive-globe-failure {
   position: absolute;
   z-index: 4;
@@ -53,6 +64,9 @@
   border-right-color: transparent;
   border-radius: 50%;
   animation: immersive-load 1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .immersive-globe-loading i { animation: none; }
 }
 .immersive-globe-failure {
   max-width: 80%;

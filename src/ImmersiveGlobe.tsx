@@ -310,6 +310,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
     const stormSource = useRef<Cesium.GeoJsonDataSource | null>(null);
     const lastMode = useRef(props.mode);
     const [ready, setReady] = useState(false);
+    const [surfaceVisible, setSurfaceVisible] = useState(false);
     const [failure, setFailure] = useState("");
     const [terrainState, setTerrainState] = useState("Loading terrain");
     const [tilesLoading, setTilesLoading] = useState(true);
@@ -468,7 +469,12 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         }
       }
       let qualitySettleTimer: ReturnType<typeof setTimeout> | undefined;
-      const resizeQuality = () => applyQuality.current?.();
+      const resizeQuality = () => {
+        // An orientation change clears the drawing buffer. Don't hold the
+        // first frame at its new size behind a previous, slow frame fence.
+        framePacer?.interact();
+        applyQuality.current?.();
+      };
       Cesium.Ion.defaultAccessToken = "";
       try {
         viewer = new Cesium.Viewer(host.current, {
@@ -601,7 +607,9 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         }
         viewer.scene.globe.depthTestAgainstTerrain = true;
         viewer.scene.globe.tileCacheSize = 256;
-        viewer.scene.globe.loadingDescendantLimit = 4;
+        // Skip more intermediate zoom levels during long camera jumps.
+        // The final screen-space error and imagery resolution are unchanged.
+        viewer.scene.globe.loadingDescendantLimit = 12;
         viewer.scene.globe.preloadAncestors = false;
         stopTileListener =
           viewer.scene.globe.tileLoadProgressEvent.addEventListener(
@@ -690,8 +698,32 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           },
         });
         let renderCount = 0;
+        let firstSurface = false;
+        let lastTilesLoaded: boolean | undefined;
+        const firstViewPoint = new Cesium.Cartesian2();
         viewer.scene.postRender.addEventListener(() => {
           renderCount++;
+          const { globe, canvas } = viewer.scene;
+          // The render loop can stop before the next throttled diagnostic
+          // tick. Report the tile state that was actually drawn.
+          if (host.current && lastTilesLoaded !== globe.tilesLoaded) {
+            lastTilesLoaded = globe.tilesLoaded;
+            host.current.dataset.tilesLoaded = String(lastTilesLoaded);
+          }
+          if (!firstSurface && !disposed && canvas.clientWidth && canvas.clientHeight) {
+            // The terrain mesh can be picked before it has any colour.
+            // Wait for a rendered texture, including the local overview.
+            // A settled view with no imagery (e.g. looking at the sky)
+            // must still be usable.
+            firstViewPoint.x = canvas.clientWidth / 2;
+            firstViewPoint.y = canvas.clientHeight * 0.6;
+            const ray = viewer.camera.getPickRay(firstViewPoint);
+            if ((ray && viewer.imageryLayers.pickImageryLayers(ray, viewer.scene)?.length) ||
+                (renderCount > 1 && globe.tilesLoaded)) {
+              firstSurface = true;
+              setSurfaceVisible(true);
+            }
+          }
           framePacer?.submitted();
         });
         basemap.current = attachGlobeBasemap(viewer, (status) => {
@@ -1486,7 +1518,6 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             dataset.quality = latest.current.quality || "auto";
             dataset.nearbyModels = String(nearbyAircraft.current.size);
             dataset.aircraftIcons = String(aircraftMarkers.current.size);
-            dataset.tilesLoaded = String(viewer.scene.globe.tilesLoaded);
             dataset.aircraft = String(tracks.current.size);
             dataset.cameraMode = mode;
             dataset.selectedAirframe = selected?.kind === "aircraft" ? family : "";
@@ -1929,10 +1960,10 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           aria-hidden="true"
           hidden
         />
-        {!ready && !failure && (
-          <div className="immersive-globe-loading">
-            <i />
-            Loading satellite globe…
+        {!surfaceVisible && !failure && (
+          <div className="immersive-globe-loading" role="status">
+            <i aria-hidden="true" />
+            Loading map imagery…
           </div>
         )}
         {showOrbitOverlay && OrbitOverlay && viewerRef.current && (
