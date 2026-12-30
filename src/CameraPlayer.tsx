@@ -14,7 +14,7 @@ import {
 import type { Camera } from "./types";
 import CameraAlternatives from "./CameraAlternatives";
 import { captureVideo, directVideoCapture, cameraRecordingAvailable, finishVideoCapture } from "./videoCapture";
-import { atNativeLiveEnd, nativeHlsFirst, nativeLiveWindow } from "./nativeHls.js";
+import { atNativeLiveEnd, nativeHlsFirst, nativeIngvVideo, nativeLiveWindow } from "./nativeHls.js";
 import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
 import { isIowaRoad } from "./iowaCameras.js";
@@ -742,16 +742,19 @@ function DirectCameraPlayer({
     // Do not download the MSE engine for snapshots, direct files or a
     // working native Safari session. Check the actual codec on import.
     const canUseHls = isHls && ("MediaSource" in window || "ManagedMediaSource" in window);
-    const preferNative = canPlayNative && nativeHlsFirst({
+    const capabilities = {
       mse: "MediaSource" in window, managed: "ManagedMediaSource" in window,
       platform: navigator.platform, userAgent: navigator.userAgent, touchPoints: navigator.maxTouchPoints,
-    });
+    };
+    const preferNative = canPlayNative && nativeHlsFirst(capabilities);
     type Transport = "native" | "hls" | "uncaptured";
     const transports: Transport[] = [];
     if (!isHls || preferNative) transports.push("native");
     if (canUseHls) transports.push("hls");
     if (!isHls || canPlayNative) transports.push("uncaptured");
     const transport = transports[attempt];
+    const nativeVideo = isHls && transport === "native"
+      ? nativeIngvVideo(camera, capabilities, compact) : undefined;
 
     let hls: HlsEngine | null = null;
     const current = transport === "hls" ? (segments.current ??= recentSegments()).begin() : undefined;
@@ -787,7 +790,7 @@ function DirectCameraPlayer({
     let nativeWindowClosed = false;
     const hasNativeLiveWindow = nativeLiveWindow(verifiedContinuous);
     const evidence = !transport || transport === "hls" ? undefined
-      : roadStream ? roadPlaylistWindow(media, camera)
+      : roadStream ? roadPlaylistWindow(media, camera, nativeVideo)
       : verifiedContinuous ? studioPlaylistWindow(media) : undefined;
 
     function fail(message: string, decodeFailure = false, refused = false) {
@@ -940,7 +943,7 @@ function DirectCameraPlayer({
       setReady(true);
       if (liveManifest && frames !== undefined) recovery.live(performance.now() - stableSince > 30000);
       setHasLiveWindow(liveManifest === true && player.seekable.length > 0);
-      setPlaybackMessage("");
+      setPlaybackMessage(nativeVideo ? "Video only. Using a fixed quality for this browser." : "");
       setPlaybackStatus(
         liveManifest === true && frames !== undefined
           ? "live"
@@ -1188,7 +1191,7 @@ function DirectCameraPlayer({
       });
     } else {
       player.disableRemotePlayback = false;
-      player.src = media;
+      player.src = nativeVideo || media;
       player.load();
       play();
     }

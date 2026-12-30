@@ -1,3 +1,25 @@
+import { publishedNetwork } from "./publishedStreams.js";
+
+/**
+ * On Linux without MediaSource, GStreamer can stop presenting frames when
+ * the GARR master switches resolution. Both INGV masters publish 1.m3u8
+ * (360p) and 2.m3u8 (720p) as independent video tracks. 0.m3u8 is audio.
+ * The full master remains the fallback. Never derive a URL for custom or
+ * restored data, or change default playback on Apple devices.
+ * @param {import("./types").Camera} camera
+ * @param {{mse:boolean, managed:boolean, platform:string, userAgent:string}} options
+ * @param {boolean} compact
+ */
+export function nativeIngvVideo(camera, {mse, managed, platform, userAgent}, compact) {
+  if (mse || managed || !/^Linux\b/.test(platform) ||
+      /iPad|iPhone|iPod|Android|CrOS|Chrome|Chromium/.test(userAgent) ||
+      publishedNetwork(camera) !== "ingv") return;
+  const master = camera.details?.streamUrl;
+  if (typeof master === "string" &&
+      /^https:\/\/garr\.tv\/static\/streaming-playlists\/hls\/[0-9a-f-]{36}\/master\.m3u8$/.test(master))
+    return new URL(compact ? "1.m3u8" : "2.m3u8", master).href;
+}
+
 /**
  * Apple devices keep native HLS first. The Linux WebKit GStreamer player
  * can block the main thread resuming a stream after an outage or scrolling

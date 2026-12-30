@@ -15,9 +15,16 @@ async function playlist(url, signal) {
     return text;
 }
 
-/** @param {string} url @param {import("./types").Camera} [camera] */
-export function roadPlaylistWindow(url, camera) {
+/** @param {string} url @param {import("./types").Camera} [camera] @param {string} [nativeVideo] */
+export function roadPlaylistWindow(url, camera, nativeVideo) {
   const network = camera?.details?.streamUrl === url ? publishedNetwork(camera) : undefined;
+  if (nativeVideo) {
+    // Measure the track the decoder is actually using, never an audio
+    // track or another resolution whose sequence could advance separately.
+    if (network !== "ingv" || (nativeVideo !== new URL("1.m3u8", url).href &&
+        nativeVideo !== new URL("2.m3u8", url).href)) return;
+    return playlistWindow(nativeVideo);
+  }
   if (network === "iowa" || iowaCameras.some(camera => camera.details.streamUrl === url))
     return playlistWindow(url, /^#EXT-X-STREAM-INF:[^\r\n]+\r?\n(stream\.m3u8)\r?$/m);
   // GARR TV has a separate audio rendition (0.m3u8). Check a video
@@ -42,10 +49,10 @@ export function studioPlaylistWindow(url) {
  * Call only on advancing displayed frames. One master and two media
  * playlists usually suffice. A stale response gets one more interval.
  * @param {string} url
- * @param {RegExp} variantPattern
+ * @param {RegExp} [variantPattern]
  */
 function playlistWindow(url, variantPattern) {
-  let media = "";
+  let media = variantPattern ? "" : url;
   let sequence;
   let targetSeconds = 0;
   let next = 0;
@@ -56,7 +63,7 @@ function playlistWindow(url, variantPattern) {
   async function check() {
     const timeout = setTimeout(() => abort.abort(), 8000);
     try {
-      if (!media) {
+      if (!media && variantPattern) {
         const index = await playlist(url, abort.signal);
         const variant = index?.match(variantPattern)?.[1];
         if (!variant) return;

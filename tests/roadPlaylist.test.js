@@ -105,6 +105,23 @@ for (const [id, variant] of [
   });
 }
 
+for (const file of ["1.m3u8","2.m3u8"]) {
+  test("fixed GARR playback checks the actual " + file + " video track", async t => {
+    const camera = publicCameras.find(c => c.id === "ingv-eolie");
+    const url = camera.details.streamUrl;
+    const track = new URL(file, url).href;
+    for (const other of ["0.m3u8","3.m3u8","//example.org/1.m3u8","2.m3u8?x"])
+      assert.equal(roadPlaylistWindow(url, camera, new URL(other, url).href), undefined);
+    assert.equal(roadPlaylistWindow(url, structuredClone(camera), track), undefined);
+    const { calls, step, check } = mock(t, [media(8), media(9)], () => roadPlaylistWindow(url, camera, track));
+    assert.equal(await step(0), false);
+    assert.equal(await step(3000), false);
+    assert.equal(await step(10), true);
+    assert.deepEqual(calls.map(c => c.href), [track, track]);
+    check.dispose();
+  });
+}
+
 test("a GARR TV audio variant cannot establish a live video window", async t => {
   const camera = publicCameras.find(c => c.id === "ingv-etna");
   const url = camera.details.streamUrl;
