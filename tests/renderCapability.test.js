@@ -27,6 +27,15 @@ test("motion checks use measured intervals and reject instant or invalid samples
   for (const times of [[], [10], [3, 1004], [0, 1, 1, 1100], [0, 1, NaN], [0, 33, 66]])
     assert.equal(frameTiming(times), null);
   assert.deepEqual(frameTiming([50, 150, 250, 450, 650, 1050]), {
-    samples: 6, elapsedMs: 1000, fps: 5, p95Ms: 400,
+    samples: 6, elapsedMs: 1000, fps: 5, p95Ms: 400, maxGapMs: 400,
   });
+});
+
+test("a single long stall stays visible even when normal frames dominate the percentile", () => {
+  const timestamps = Array.from({ length: 61 }, (_, i) => i * 20);
+  const result = frameTiming([...timestamps, 4900]);
+  assert.equal(result.maxGapMs, 3700);
+  assert.equal(result.p95Ms, 20);
+  assert.equal(result.elapsedMs, 4900);
+  assert.equal(result.fps, 12.4);
 });

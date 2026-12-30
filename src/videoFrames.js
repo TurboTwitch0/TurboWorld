@@ -15,6 +15,20 @@ export function captureRateLimit(settings, cores, quality) {
   return frameRate > limit ? limit : undefined;
 }
 
+/** Return a physical frame count when the browser exposes usable statistics.
+ * @param {HTMLVideoElement} video */
+export function displayedFrames(video) {
+  try {
+    const q = video.getVideoPlaybackQuality?.();
+    if (Number.isInteger(q?.totalVideoFrames) && q.totalVideoFrames >= 0 &&
+        Number.isInteger(q.droppedVideoFrames) && q.droppedVideoFrames >= 0 &&
+        q.droppedVideoFrames <= q.totalVideoFrames)
+      return q.totalVideoFrames - q.droppedVideoFrames;
+  } catch {
+    // Some media backends expose the method but do not implement it.
+  }
+}
+
 /**
  * Sample the browser's displayed-frame counter. On browsers without usable
  * quality statistics, request one compositor reading per poll. No animation
@@ -35,29 +49,22 @@ export function videoFrames(video) {
     read() {
       if (disposed) return;
       if (!callbacks) {
-        try {
-          const q = video.getVideoPlaybackQuality?.();
-          if (Number.isInteger(q?.totalVideoFrames) && q.totalVideoFrames >= 0 &&
-              Number.isInteger(q.droppedVideoFrames) && q.droppedVideoFrames >= 0 &&
-              q.droppedVideoFrames <= q.totalVideoFrames) {
-            // Some WebKit decoders reset statistics during a rendition
-            // change. A rebound from that lower count is not proof that a
-            // new picture was presented. Ask the compositor from now on.
-            const count = q.totalVideoFrames - q.droppedVideoFrames;
-            // A backend can also return valid but frozen statistics while
-            // it decodes. Media time only tells us when to switch methods.
-            // The next frame must still come from the compositor.
-            const time = video.currentTime;
-            if (count !== displayed || lastChange === undefined || time < lastChange ||
-                video.paused || video.seeking) lastChange = time;
-            const stuck = time - lastChange >= 1.5 && typeof video.requestVideoFrameCallback === "function";
-            if (count >= displayed && !stuck) {
-              displayed = count;
-              return count;
-            }
+        const count = displayedFrames(video);
+        if (count !== undefined) {
+          // Some WebKit decoders reset statistics during a rendition
+          // change. A rebound from that lower count is not proof that a
+          // new picture was presented. Ask the compositor from now on.
+          // A backend can also return valid but frozen statistics while
+          // it decodes. Media time only tells us when to switch methods.
+          // The next frame must still come from the compositor.
+          const time = video.currentTime;
+          if (count !== displayed || lastChange === undefined || time < lastChange ||
+              video.paused || video.seeking) lastChange = time;
+          const stuck = time - lastChange >= 1.5 && typeof video.requestVideoFrameCallback === "function";
+          if (count >= displayed && !stuck) {
+            displayed = count;
+            return count;
           }
-        } catch {
-          // Some media backends expose the method but do not implement it.
         }
         if (typeof video.requestVideoFrameCallback !== "function") return;
         callbacks = true;

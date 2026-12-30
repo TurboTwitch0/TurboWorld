@@ -1,4 +1,4 @@
-import { captureRateLimit } from "./videoFrames.js";
+import { captureRateLimit, displayedFrames } from "./videoFrames.js";
 
 type CaptureVideo = HTMLVideoElement & {
   captureStream?: () => MediaStream;
@@ -99,25 +99,48 @@ export function captureVideo(video: CaptureVideo) {
   const stream = canvas.captureStream(24);
   let stopped = false, handle = 0, last = -Infinity;
   const nativeFrames = typeof video.requestVideoFrameCallback === "function";
+  let check: number | undefined;
+  let copied: number | undefined;
+  function playable() {
+    return video.readyState >= 2 && !video.paused && !video.ended && !video.seeking;
+  }
   function draw(now: number) {
     if (stopped) return;
-    if (video.readyState >= 2 && !video.paused && now - last >= 1000 / 24) {
+    if (playable() && now - last >= 1000 / 24) {
       paint();
+      copied = nativeFrames ? displayedFrames(video) : undefined;
       last = now;
     }
     handle = nativeFrames ? video.requestVideoFrameCallback(draw) : requestAnimationFrame(draw);
+  }
+  // A busy compositor may defer callbacks for seconds while the underlying
+  // video keeps advancing. Copy only when the player has actually displayed
+  // a newer frame. Neither elapsed time nor a moving audio clock suffices.
+  function catchUp() {
+    const now = performance.now();
+    if (stopped || now - last < 160 || !playable()) return;
+    const count = displayedFrames(video);
+    if (count === undefined || copied === undefined || count <= copied) return;
+    paint();
+    copied = count;
+    last = now;
   }
   // Stop copying immediately, but keep the track alive until MediaRecorder
   // has finished writing the actual frames queued before the user hit Stop.
   function stopDrawing() {
     if (stopped) return;
     stopped = true;
+    window.clearInterval(check);
     if (nativeFrames) video.cancelVideoFrameCallback(handle);
     else cancelAnimationFrame(handle);
   }
   return {
     stream,
-    startDrawing: () => draw(performance.now()),
+    startDrawing() {
+      if (nativeFrames && typeof video.getVideoPlaybackQuality === "function")
+        check = window.setInterval(catchUp, 160);
+      draw(performance.now());
+    },
     stopDrawing,
     dispose() {
       stopDrawing();

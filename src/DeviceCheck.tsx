@@ -58,6 +58,8 @@ function MapCheck({ globe, finish }: { globe: boolean; finish: Finish }) {
     let last = map.getView();
     let stop: (() => void) | undefined;
     let done: number;
+    let finalFrame: "moving" | "waiting" | "seen" = "moving";
+    const atTarget = () => last && Math.abs(last.lon - end.lon) < 0.1 && Math.abs(last.lat - end.lat) < 0.1;
     const warmup = window.setTimeout(() => {
       stop = map.subscribeFrames(node => {
         const view = map.getView();
@@ -65,15 +67,28 @@ function MapCheck({ globe, finish }: { globe: boolean; finish: Finish }) {
         canvas = node;
         times.push(performance.now());
         last = view;
+        if (finalFrame === "waiting" && atTarget()) {
+          finalFrame = "seen";
+          clearTimeout(done);
+          done = window.setTimeout(readMotion, 0);
+        }
       });
       if (globe)
         globeRef.current?.flyTo({ ...end, height: 2_700_000, heading: 0, pitch: -90, duration: duration / 1000 });
       else
         atlasRef.current?.flyTo(end.lon, end.lat, 5, [0, 0], duration);
-      done = window.setTimeout(() => {
+      done = window.setTimeout(readMotion, duration + 650);
+      function readMotion() {
+        // The animation clock can finish before the renderer presents its
+        // final frame. Count the delay in the real intervals and require
+        // the destination as before. A cancelled move must still time out.
+        if (times.length && !atTarget() && finalFrame === "moving") {
+          finalFrame = "waiting";
+          done = window.setTimeout(readMotion, 4000);
+          return;
+        }
         const timing = frameTiming(times);
-        const reached = last && Math.abs(last.lon - end.lon) < 0.1 && Math.abs(last.lat - end.lat) < 0.1;
-        if (!canvas || !timing || !reached) {
+        if (!canvas || !timing || !atTarget()) {
           finish({ measured: false, detail: "Motion did not complete. Check reduced motion settings and leave the map untouched." });
           return;
         }
@@ -91,7 +106,7 @@ function MapCheck({ globe, finish }: { globe: boolean; finish: Finish }) {
           data: { ...timing, buffer, rendererHint: kind, rendererName: name || null, tiles,
             webgl: gl?.getParameter(gl.VERSION) ?? null },
         });
-      }, duration + 650);
+      }
     }, 1200);
     return () => {
       clearTimeout(warmup);

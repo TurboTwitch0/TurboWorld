@@ -1,6 +1,7 @@
 """Exercise recording with a local HD test card and a real Chromium encoder.
 
 The second clip deliberately stops producing frames before the download.
+Canvas mode also delays compositor callbacks while real frames keep playing.
 Run with TW_CANVAS_RECORD=1 to exercise the video-only fallback instead
 of the browser's original audio and video tracks.
 """
@@ -71,7 +72,19 @@ def check(tile, label, interrupted=False):
     else:
         page.wait_for_function("()=>rec.stream.getVideoTracks()[0].getSettings().frameRate<=20")
     assert_video_advances(video, min_frames=45)
-    page.wait_for_timeout(1800)
+    if canvas and label == "slow-compositor":
+        copies = page.evaluate("() => { window.holdFrames = true; return clock.copies; }")
+        displayed = """v => {
+          const q = v.getVideoPlaybackQuality();
+          return q.totalVideoFrames - q.droppedVideoFrames;
+        }"""
+        initial_frames = video.evaluate(displayed)
+        page.wait_for_timeout(2900)
+        assert video.evaluate(displayed) > initial_frames
+        assert page.evaluate("clock.copies") > copies
+        assert page.evaluate("heldCallbacks > 0")
+    else:
+        page.wait_for_timeout(1800)
     if interrupted:
         # A device which ends capture unexpectedly must not be reported as
         # a full download. Pause the actual encoder, leaving the app alone.
@@ -139,9 +152,19 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
               window.addEventListener("click",event=>{
                 if (event.target.closest(".tw-camera-record-stop")) clock.clicked=performance.now();
               },true);
+              // The decoder and clock continue to run. Only the presentation
+              // callbacks become late. Never feed the player synthetic frames.
+              const callback = HTMLVideoElement.prototype.requestVideoFrameCallback;
+              window.heldCallbacks=0;
+              HTMLVideoElement.prototype.requestVideoFrameCallback = function(fn) {
+                return callback.call(this,(t,m)=>{
+                  if (window.holdFrames) { heldCallbacks++; setTimeout(()=>fn(t,m),4500); }
+                  else fn(t,m);
+                });
+              };
               const draw = CanvasRenderingContext2D.prototype.drawImage;
               CanvasRenderingContext2D.prototype.drawImage = function(source,...args) {
-                if (source instanceof HTMLVideoElement && window.clock && rec.state !== "inactive") {
+                if (source instanceof HTMLVideoElement && window.clock && (rec.state !== "inactive" || window.holdFrames)) {
                   clock.copies = (clock.copies || 0) + 1;
                   clock.afterStop = (clock.afterStop || 0) + Number(!!clock.clicked);
                 }
@@ -153,6 +176,13 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         tile = dialog.locator(".tw-camera-tile")
         check(tile,"normal")
         check(tile,"ended-early",True)
+        if canvas:
+            page.reload(wait_until="domcontentloaded")
+            dialog = extension(page,"Camera wall")
+            tile = dialog.locator(".tw-camera-tile")
+            check(tile, "slow-compositor")
+            page.wait_for_timeout(1700)
+            assert page.evaluate("clock.afterStop") == 0
         assert not report["errors"], report["errors"]
     finally:
         (out/"report.json").write_text(json.dumps(report,indent=2))

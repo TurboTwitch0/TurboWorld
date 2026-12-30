@@ -64,6 +64,26 @@ def check():
     by_button(root, "Stop check").click()
     expect(root).to_have_attribute("data-check-state","idle")
     expect(page.locator("video,canvas")).to_have_count(0)
+    if os.getenv("TW_DELAY_MAP_FRAME"):
+        # Keep the normal duration, destination, rendered-frame callbacks
+        # and clock. Simulate compositor backpressure over the final frame.
+        page.evaluate("""() => {
+          const fly = Cesium.Camera.prototype.flyTo;
+          const raf = requestAnimationFrame.bind(window);
+          let started;
+          window.delayedMapFrames = 0;
+          Cesium.Camera.prototype.flyTo = function(options) {
+            if (options.duration === 5) started = performance.now();
+            return fly.call(this, options);
+          };
+          window.requestAnimationFrame = fn => raf(function frame(t) {
+            const elapsed = performance.now() - started;
+            if (elapsed > 3150 && elapsed < 6800) {
+              delayedMapFrames++;
+              raf(frame);
+            } else fn(t);
+          });
+        }""")
     by_button(root, "Run again").click()
     for stage, css in [("globe",".immersive-globe canvas"),("atlas",".world-map canvas"),("camera","video")]:
         expect(root.locator(css).first).to_be_visible(timeout=50000)
@@ -87,6 +107,9 @@ def check():
         assert row["data"]["fps"] > 0 and row["data"]["elapsedMs"] >= 1000
         assert row["data"]["rendererHint"] in ("software","unidentified","hardware")
         assert "WebGL" in row["data"]["webgl"]
+    if os.getenv("TW_DELAY_MAP_FRAME"):
+        assert page.evaluate("delayedMapFrames > 0")
+        assert report["checks"][0]["data"]["maxGapMs"] >= 3000, report["checks"][0]
     playback = report["checks"][2]
     assert playback["measured"] and playback["data"]["frames"] >= 6 and playback["data"]["seconds"] >= 2
     assert playback["data"]["method"] in ("Native HLS","HLS via MediaSource")

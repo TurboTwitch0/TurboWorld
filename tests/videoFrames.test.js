@@ -1,6 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { captureRateLimit, videoFrames } from "../src/videoFrames.js";
+import { captureRateLimit, displayedFrames, videoFrames } from "../src/videoFrames.js";
+
+test("a canvas recording cannot use dropped frames or unsupported counters as new pictures", () => {
+  const read = (totalVideoFrames, droppedVideoFrames) => displayedFrames({
+    getVideoPlaybackQuality: () => ({ totalVideoFrames, droppedVideoFrames }),
+  });
+  assert.equal(read(12, 1), 11);
+  assert.equal(read(14, 3), 11);
+  assert.equal(read(15, 3), 12);
+  for (const values of [[1, -1], [1, 2], [NaN, 0], [1.5, 0], [Infinity, 1], [7, undefined]])
+    assert.equal(read(...values), undefined);
+  assert.equal(displayedFrames({}), undefined);
+  assert.equal(displayedFrames({ getVideoPlaybackQuality() { throw new Error("unsupported"); } }), undefined);
+});
 
 test("limit only a demanding HD recording on a constrained or dropping player", () => {
   const hd = { width:1280, height:720, frameRate:30 };

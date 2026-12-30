@@ -41,5 +41,6 @@ export function frameTiming(times) {
     elapsedMs: Math.round(elapsed),
     fps: Math.round(intervals.length * 10000 / elapsed) / 10,
     p95Ms: Math.round(intervals[Math.ceil(intervals.length * 0.95) - 1]),
+    maxGapMs: Math.round(intervals[intervals.length - 1]),
   };
 }
