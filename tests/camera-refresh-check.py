@@ -562,6 +562,46 @@ def limited_stream(page, pause=False):
     note("Visible playback resumes after a live playlist 503, operator delay and hidden interval")
 
 
+def reopened_snapshot(page):
+    """Neither a new wall tile nor a different map mode resets a camera's budget."""
+    page.clock.install()
+    seen=[]
+    data=io.BytesIO()
+    Image.new("RGB",(320,240),"#3c9383").save(data,format="JPEG")
+    def limit(route):
+        seen.append(urlsplit(route.request.url).path)
+        headers={"Access-Control-Allow-Origin":"*", "Cache-Control":"no-store"}
+        if len(seen)==1:
+            return route.fulfill(status=503,headers={**headers,
+                "Access-Control-Expose-Headers":"Retry-After","Retry-After":"35"})
+        if len(seen)==2:
+            return route.fulfill(status=429,headers=headers)
+        return route.fulfill(content_type="image/jpeg",headers=headers,body=data.getvalue())
+
+    page.route("https://tdcctv.data.one.gov.hk/**",limit)
+    connect(page,"hktd-H429F",compact=True)
+    retry=page.get_by_role("button",name="Retry feed")
+    expect(retry).to_be_visible()
+    assert len(seen)==1, seen
+    page.evaluate("twUnmount()")
+    connect(page,"hktd-H429F")
+    expect(retry).to_be_visible()
+    assert len(seen)==1, ("Reopened the camera before the 503 wait expired",seen)
+    page.clock.fast_forward(36_000)
+    retry.click()
+    expect(page.locator(".tw-camera-player")).to_contain_text("asked us to wait")
+    assert len(seen)==2, seen
+    page.clock.fast_forward(45_000)
+    retry.click()
+    page.wait_for_timeout(250)
+    assert len(seen)==2, ("Unexposed Retry-After on 429 must still delay retries",seen)
+    page.clock.fast_forward(16_000)
+    retry.click()
+    first_picture(page)
+    assert len(seen)==3 and len(set(seen))==1, seen
+    note("Snapshot cooldown survives reopening, then expires even when 429 headers are unavailable")
+
+
 def snapshot_deadline(page):
     """A device clock adjustment must not defeat Retry-After."""
     times=[]
@@ -679,7 +719,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " parkTile notice olderFile heldFile snapshotClock cooldowns limited pausedLimit"
+        steps += " parkTile notice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
             page.on("request",lambda r:results["mediaRequests"].append(urlsplit(r.url).hostname) if not r.url.startswith(BASE) else None)
@@ -698,7 +738,7 @@ with sync_playwright() as p:
             page.goto(harness)
             try:
                 {"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
-                 "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,"olderFile":older_file,"heldFile":held_file,
+                 "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,"olderFile":older_file,"heldFile":held_file,"reopenSnapshot":reopened_snapshot,
                  "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,"snapshotClock":snapshot_deadline,
                  "background":background,"reconnect":reconnect}[step](page)
                 final=first_picture(page) if step=="snapshot" else None

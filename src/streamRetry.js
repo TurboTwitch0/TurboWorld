@@ -99,6 +99,19 @@ export function streamDeadline(url, now = performance.now()) {
   return deadlines.get(url) ?? 0;
 }
 
+// Shared by photo and video requests. Key by the original address, before
+// adding any refresh parameters. A second tile must not shorten the wait.
+/** @param {string} url @param {number} code @param {string | null} header */
+export function operatorDeadline(url, code, header, now = performance.now(), wallTime = Date.now()) {
+  if (code !== 429 && code !== 503) return 0;
+  const delay = retryDelayMs(header, wallTime) || (code === 429 ? 60_000 : 0);
+  if (!delay) return 0;
+  const until = Math.max(streamDeadline(url, now), now + delay);
+  if (!deadlines.has(url) && deadlines.size >= 128) deadlines.delete(deadlines.keys().next().value);
+  deadlines.set(url, until);
+  return until;
+}
+
 function exposedHeader(details) {
   try {
     // A cross-origin XHR can omit Retry-After. Read only exposed headers.
@@ -117,14 +130,9 @@ function exposedHeader(details) {
  */
 export function streamRetry(url, error, session, now = performance.now(), wallTime = Date.now()) {
   const code = error.response?.code || error.networkDetails?.status || 0;
-  const delay = (code === 429 || code === 503)
-    ? retryDelayMs(exposedHeader(error.networkDetails), wallTime) || (code === 429 ? 60_000 : 0)
-    : 0;
-  if (delay) {
-    const until = Math.max(streamDeadline(url, now), now + delay);
-    if (!deadlines.has(url) && deadlines.size >= 128) deadlines.delete(deadlines.keys().next().value);
-    deadlines.set(url, until);
-    return { until, operator:true, auto:session.attempts < 2 };
+  if (code === 429 || code === 503) {
+    const until = operatorDeadline(url, code, exposedHeader(error.networkDetails), now, wallTime);
+    if (until) return { until, operator:true, auto:session.attempts < 2 };
   }
   // Allow the decoder to recover ordinary nonfatal errors. Only a stream
   // that previously proved live gets further attempts after a network loss.

@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bufferedLiveTarget, exhaustedStreamDelay, interruptedLiveRetry, recentSegments, shortLiveWindow, streamDeadline, streamRetry } from "../src/streamRetry.js";
+import { bufferedLiveTarget, exhaustedStreamDelay, interruptedLiveRetry, operatorDeadline, recentSegments, shortLiveWindow, streamDeadline, streamRetry } from "../src/streamRetry.js";
+
+test("a snapshot cooldown is shared across players until the latest deadline for that image", () => {
+  const url = "https://example.org/camera.jpg";
+  assert.equal(operatorDeadline(url, 200, "99", 500), 0);
+  assert.equal(operatorDeadline(url, 503, null, 500), 0);
+  assert.equal(operatorDeadline(url, 503, "90", 500), 90500);
+  assert.equal(operatorDeadline(url, 429, null, 1000), 90500);
+  assert.equal(streamDeadline(url + "?view=2", 1100), 0);
+  assert.equal(streamDeadline(url, 90499), 90500);
+  assert.equal(streamDeadline(url, 90500), 0);
+  assert.equal(operatorDeadline(url, 429, null, 91000), 151000);
+  assert.equal(streamDeadline(url, 151000), 0);
+});
 
 test("an interrupted native stream needs live evidence and gets at most two delayed attempts", () => {
   assert.equal(interruptedLiveRetry({live:false, attempts:0}, 0), undefined);
