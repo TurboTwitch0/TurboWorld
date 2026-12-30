@@ -92,6 +92,7 @@ import {
   isVerifiedLiveCamera,
   matchesCameraFilter,
   type CameraFilter,
+  type CameraLayer,
 } from "./cameras";
 const loadExtensions = () => import("./Extensions");
 const loadPublicCameras = () => import("./publicCameraDirectory.js");
@@ -340,7 +341,7 @@ export default function App() {
     setAtlasRevision(revision => revision + 1);
   }
   const [paused, setPaused] = useState(false);
-  const [globeCameras, setGlobeCameras] = useState(false);
+  const [globeCameras, setGlobeCameras] = useState<CameraLayer>("off");
   const [cameraWallOpen, setCameraWallOpen] = useState(false);
   const [globeStation, setGlobeStation] = useState(false);
   const [toast, setToast] = useState("");
@@ -570,7 +571,7 @@ export default function App() {
     };
   }, [immersive, catalogMeta]);
   const publicLink = /^(drivebc|hktd|fintraffic|sdot|qld|irca|vegvesen|iowa|nps|klcg|mdsha)-/.test(sharedCameraId || "");
-  const needsIndex = immersive ? globeCameras || publicLink || globeEntry?.kind === "cameras"
+  const needsIndex = immersive ? globeCameras !== "off" || publicLink || globeEntry?.kind === "cameras"
     : !!board && (enabled.cameras || drawer === "layers" || rightTab === "cameras" ||
       searchOpen || extension === "cameras" || cameraWallOpen);
   const coverage = useOptionalModule(loadPublicCameras, needsIndex, "publicCameras");

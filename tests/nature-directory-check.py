@@ -5,7 +5,7 @@ status handling only. Confirm broadcaster availability separately.
 """
 import json
 import os
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from browser_helpers import BASE, OUTPUT, by_button, launch, new_page, tools, wait_for_globe, workspace_tab
@@ -40,6 +40,7 @@ def setup(browser, mode):
 
 def directory(browser):
     page, attempted = setup(browser, "3d")
+    listings = traffic_requests(page)
     try:
         page.goto(BASE, wait_until="domcontentloaded", timeout=60_000)
         wait_for_globe(page)
@@ -47,11 +48,30 @@ def directory(browser):
         before = json.loads(scene.get_attribute("data-view"))
         by_button(page, "Cameras").tap()
         panel = page.get_by_role("region", name="Cameras controls")
+        rows = panel.locator(".cinema-camera-row-select")
+        media = panel.get_by_label("3D camera type")
+        expect(media).to_have_value("live")
+        expect(rows.first).to_be_visible(timeout=35_000)
+        media.select_option("youtube")
+        expect(rows.filter(has_text="Hummingbird feeders").first).to_be_visible(timeout=35_000)
+        assert not listings, listings
+        notice = panel.locator(".cinema-traffic-status")
+        media.select_option("clips")
+        expect(notice).to_contain_text("London · unavailable", timeout=35_000)
+        expect(notice).not_to_contain_text("California")
+        assert listings == ["london"], listings
+        media.select_option("streams")
+        expect(notice).to_contain_text("California · unavailable", timeout=35_000)
+        expect(notice).not_to_contain_text("London")
+        assert listings == ["london", "california"], listings
+        print("PASS camera filters request only the relevant traffic sources", listings)
         by_button(panel, "Browse all").tap()
-        panel.get_by_label("3D camera type").select_option("youtube")
+        expect(notice).to_contain_text("London · unavailable")
+        expect(notice).to_contain_text("California · unavailable")
+        media.select_option("youtube")
+        expect(notice).to_have_count(0)
         panel.get_by_label("3D camera area").select_option("Ecuador")
         panel.get_by_role("searchbox", name="Find a camera").fill("Mindo")
-        rows = panel.locator(".cinema-camera-row-select")
         expect(rows).to_have_count(1, timeout=35_000)
         expect(rows.first).to_contain_text("Hummingbird feeders")
         bookmark = by_button(panel, "Save camera Mindo · Hummingbird feeders")
@@ -78,8 +98,39 @@ def directory(browser):
         page.close()
 
 
+def traffic_requests(page):
+    listings = []
+
+    def observe(request):
+        query = parse_qs(urlsplit(request.url).query)
+        if query.get("kind") == ["cameras"]:
+            listings.append(query.get("region", [""])[0])
+
+    page.on("request", observe)
+    return listings
+
+
+def shared(browser):
+    page, attempted = setup(browser, "3d")
+    listings = traffic_requests(page)
+    try:
+        # The missing local link must not wake any road service. An absent
+        # traffic result has exactly one operator to consult.
+        for camera, expected in [("nature-unlisted", []), ("caltrans-3-209", ["california"])]:
+            page.goto(BASE + "/?camera=" + camera, wait_until="domcontentloaded", timeout=60_000)
+            panel = page.get_by_role("region", name="Cameras controls")
+            expect(panel).to_contain_text("This shared camera isn’t in the available listings", timeout=65_000)
+            expect(panel.locator(".cinema-camera-row-select").first).to_be_visible(timeout=35_000)
+            assert listings == expected, listings
+            assert not attempted and not errors, (attempted, errors)
+        print("PASS missing shared links request only their own operator and return to the directory")
+    finally:
+        page.close()
+
+
 def legacy(browser):
     page, attempted = setup(browser, "3d")
+    listings = traffic_requests(page)
     try:
         page.goto(BASE + "/?camera=live-naledi-dam", wait_until="domcontentloaded", timeout=60_000)
         panel = page.get_by_role("complementary", name="Geolocated camera", exact=True)
@@ -90,7 +141,7 @@ def legacy(browser):
         expect(panel.locator(".tw-camera-playback-heading")).to_contain_text("LINK")
         expect(panel).not_to_contain_text("Provider frame time")
         page.screenshot(path=out / "operator.png", scale="css", timeout=60_000)
-        assert not attempted and not errors, (attempted, errors)
+        assert not attempted and not errors and not listings, (attempted, errors, listings)
         print("PASS legacy link opens the same camera with operator directory access, no embed")
     finally:
         page.close()
@@ -134,6 +185,7 @@ with sync_playwright() as pw:
     try:
         directory(browser)
         legacy(browser)
+        shared(browser)
         wall(browser)
     finally:
         browser.close()

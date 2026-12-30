@@ -13,13 +13,15 @@ import {
 } from "lucide-react";
 import {
   cameraRegionName,
+  cameraTrafficSource,
   isVerifiedLiveCamera,
   matchesCameraFilter,
   type CameraFilter,
+  type CameraLayer,
 } from "./cameras";
-import { exploreItems } from "./explorer.js";
+import { activitySourceKeys, exploreItems } from "./explorer.js";
 import { haversineKm } from "./workspace.js";
-import type { Camera } from "./types";
+import type { Camera, FeedResult } from "./types";
 import "./immersive-camera-panel.css";
 
 const pageSize = 24;
@@ -81,6 +83,12 @@ export default function ImmersiveCameraPanel({
   cameras,
   selectedId,
   catalogPending = false,
+  trafficFeeds,
+  trafficPending,
+  onLayerChange,
+  onRetry,
+  online,
+  paused,
   watchIds = noSavedCameras,
   onSelect,
   onToggleSaved,
@@ -90,6 +98,12 @@ export default function ImmersiveCameraPanel({
   cameras: Camera[];
   selectedId?: string;
   catalogPending?: boolean;
+  trafficFeeds: (FeedResult | undefined)[];
+  trafficPending: boolean;
+  onLayerChange: (layer: CameraLayer) => void;
+  onRetry: (layer: CameraLayer) => void;
+  online: boolean;
+  paused: boolean;
   watchIds?: readonly string[];
   onSelect: (camera: Camera) => void;
   onToggleSaved?: (camera: Camera) => void;
@@ -194,9 +208,26 @@ export default function ImmersiveCameraPanel({
     setLimit(pageSize);
   }
 
-  const waitingForCatalog =
-    catalogPending &&
-    (onlySaved || ["streams", "clips", "snapshots", "all"].includes(type));
+  const sources = activitySourceKeys("cameras", selectedType, selectedArea.toLowerCase() || "all");
+  const traffic = [
+    { key: "cameraLondon", name: "London", feed: trafficFeeds[0] },
+    { key: "cameraCalifornia", name: "California", feed: trafficFeeds[1] },
+  ].filter(({ key }) => sources.includes(key) &&
+    (!onlySaved || watchIds.some(id => cameraTrafficSource(id) === key)));
+  const layer: CameraLayer = traffic.length === 2 ? "both"
+    : !traffic.length ? "local" : traffic[0].key === "cameraLondon" ? "cameraLondon" : "cameraCalifornia";
+  // Keep the scheduler in sync with the visible selection even if the
+  // phone is suspended immediately after changing this filter.
+  useLayoutEffect(() => onLayerChange(layer), [layer, onLayerChange]);
+  const loadingTraffic = traffic.length > 0 && (trafficPending ||
+    (online && !paused && traffic.some(({ feed }) => !feed)));
+  const waitingForCatalog = catalogPending || loadingTraffic;
+  const loadingLabel = loadingTraffic ? "Loading traffic camera directories…" : "Loading camera directory…";
+  const warnings = traffic.flatMap(({ name, feed }) => {
+    if (!feed) return online && !paused ? [] : [name + (online ? " · paused" : " · offline")];
+    if (feed.status !== "unavailable" && !feed.stale && !feed.partial) return [];
+    return [name + (!feed.items.length ? " · unavailable" : feed.stale ? " · last known" : " · partial")];
+  });
   const showing = Math.min(limit, matches.length);
   const canBroaden = Boolean(
     !onlySaved && (type !== "all" || selectedArea) && query.trim(),
@@ -276,7 +307,7 @@ export default function ImmersiveCameraPanel({
       </div>
       {waitingForCatalog && matches.length > 0 && (
         <p className="cinema-camera-count" role="status">
-          Loading traffic camera directories…
+          {loadingLabel}
         </p>
       )}
       <div className="cinema-camera-results">
@@ -287,7 +318,7 @@ export default function ImmersiveCameraPanel({
           tabIndex={-1}
         >
           {waitingForCatalog && matches.length === 0 ? (
-            "Loading traffic camera directories…"
+            loadingLabel
           ) : (
             <>
               {showing < matches.length &&
@@ -437,6 +468,14 @@ export default function ImmersiveCameraPanel({
             </button>
           )}
         </>
+      )}
+      {!trafficPending && warnings.length > 0 && (
+        <div className="cinema-traffic-status cinema-notice cinema-search-retry" role="status">
+          <span>{warnings.join(" / ")}</span>
+          <button type="button" onClick={() => onRetry(layer)} disabled={!online}>
+            {paused && traffic.some(({ feed }) => !feed) ? "Load" : "Retry"}
+          </button>
+        </div>
       )}
       {matches.length === 0 && !waitingForCatalog && (
         <div className="cinema-camera-empty">

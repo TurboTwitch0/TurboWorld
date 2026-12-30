@@ -1,6 +1,14 @@
 import type { Camera } from "./types";
 import { approvedCameraEmbed } from "./providerCameras";
 
+// Local player metadata and the two traffic directories load independently.
+export type CameraLayer = "off" | "local" | "cameraLondon" | "cameraCalifornia" | "both";
+
+export function cameraTrafficSource(id?: string) {
+  if (id?.startsWith("tfl-")) return "cameraLondon";
+  if (id?.startsWith("caltrans-")) return "cameraCalifornia";
+}
+
 export type CameraFilter =
   | "live"
   | "streams"

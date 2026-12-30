@@ -2,6 +2,7 @@ import { pollInterval } from "../lib/feedTiming.js";
 import { isOnline, useOnline, useResumeVersion } from "./useOnline";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FeedResult } from "./types";
+import type { CameraLayer } from "./cameras";
 import { requestFeed } from "./feedRequest.js";
 import { stationResult } from "./satellitePosition.js";
 import { confirmsFollowScan, followScan } from "./automaticFlightScan.js";
@@ -10,7 +11,7 @@ type Center = { lat: number; lon: number };
 type View = {
   atlasVisible: boolean;
   showVessels: boolean;
-  globeCameras: boolean;
+  globeCameras: CameraLayer;
   globeStation: boolean;
   followedId: () => string | null | undefined;
   moveScan: (area: Center & { name:string }) => void;
@@ -31,8 +32,9 @@ const CAMERA_CATALOGS: Task[] = [
 const CATALOG: Task[] = [{ key: "events", kind: "events" }, ...CAMERA_CATALOGS];
 const ALL = [...FAST, ...REGIONAL_AND_WORLD, ...CATALOG];
 const GLOBE = [FLIGHTS];
-const GLOBE_CAMERAS = [FLIGHTS, ...CAMERA_CATALOGS];
-const GLOBE_SPACE_CAMERAS = [...FAST, ...CAMERA_CATALOGS];
+function cameraTasks(layer: CameraLayer) {
+  return layer === "both" ? CAMERA_CATALOGS : CAMERA_CATALOGS.filter(task => task.key === layer);
+}
 const WITH_MARINE = [...ALL, SHIPS];
 function interval(task: Task) {
   return pollInterval(task.kind);
@@ -54,9 +56,12 @@ export function useLiveFeeds(
 ) {
   const online = useOnline();
   const enabledTasks = showVessels && atlasVisible ? WITH_MARINE : ALL;
-  const globeTasks = globeStation ? (globeCameras ? GLOBE_SPACE_CAMERAS : FAST)
-    : (globeCameras ? GLOBE_CAMERAS : GLOBE);
-  const scheduledTasks = atlasVisible ? enabledTasks : globeTasks;
+  const scheduledTasks = useMemo(() => {
+    if (atlasVisible) return enabledTasks;
+    const common = globeStation ? FAST : GLOBE;
+    const traffic = cameraTasks(globeCameras);
+    return traffic.length ? [...common, ...traffic] : common;
+  }, [atlasVisible, enabledTasks, globeStation, globeCameras]);
   const [received, setFeeds] = useState<Record<string, FeedResult>>({});
   const resumed = useResumeVersion();
   // Filter before the next effect or network response can run. All consumers
@@ -337,7 +342,7 @@ export function useLiveFeeds(
       window.removeEventListener("pageshow", resume);
     };
   }, [scheduledTasks, paused, pull, center.lat, center.lon, online]);
-  const loadCameraCatalogs = useCallback(() => run(CAMERA_CATALOGS), [run]);
+  const loadCameraCatalogs = useCallback((layer: CameraLayer = "both") => run(cameraTasks(layer)), [run]);
   return {
     online,
     feeds,

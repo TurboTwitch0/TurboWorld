@@ -87,7 +87,7 @@ import { validGlobeView } from "./globeVisibility.js";
 import DirectorDurationInput from "./DirectorDurationInput";
 import { observedFlightSegments } from "./observedFlightTrail.js";
 import { sharedCameraUrl, sharedGlobeViewUrl } from "./sharedGlobeView.js";
-import { isContinuousWebcam, matchesCameraFilter } from "./cameras";
+import { cameraTrafficSource, isContinuousWebcam, matchesCameraFilter, type CameraLayer } from "./cameras";
 import { useOptionalModule } from "./WorkspaceLoader";
 import type { BasemapStatus } from "./globeBasemap";
 import type { ArchiveStatus } from "./globeArchive";
@@ -186,8 +186,8 @@ export default function ImmersiveWorkspace({
   loadingCoverage: boolean;
   waitingForSharedIndex: boolean;
   cameraCatalogs: (FeedResult | undefined)[];
-  onLoadCameraCatalogs: () => Promise<unknown>;
-  onCameraLayerChange: (active: boolean) => void;
+  onLoadCameraCatalogs: (layer?: CameraLayer) => Promise<unknown>;
+  onCameraLayerChange: (layer: CameraLayer) => void;
   sharedView?: GlobeView;
   sharedCameraId?: string;
   entryItem?: Observation;
@@ -325,15 +325,17 @@ export default function ImmersiveWorkspace({
   const requestedCameraLinkCatalogs = useRef(false);
   const openedEntryItem = useRef(false);
   const [cameraCatalogLoading, setCameraCatalogLoading] = useState(false);
+  const [cameraLayer, setCameraLayer] = useState<CameraLayer>("local");
   const [visibleCameras, setVisibleCameras] = useState<CameraSource[]>([]);
-  const cameraCatalogsResolved = cameraCatalogs.every(Boolean);
+  const sharedTraffic = cameraTrafficSource(sharedCameraId);
+  const linkedCatalog = sharedTraffic === "cameraLondon" ? cameraCatalogs[0] : cameraCatalogs[1];
   // Keep the operator directory current while its markers are on the map,
   // even if the drawer is folded. Other 3D scenes need no traffic listings.
-  const watchCatalogs = panel === "cameras" ||
-    (panel === "sources" && panelOpen && cameraCatalogs.some(Boolean));
-  useEffect(() => {
+  const watchCatalogs = panel === "cameras" ? (cameraTrafficSource(camera?.id) ?? cameraLayer)
+    : panel === "sources" && panelOpen && cameraCatalogs.some(Boolean) ? "both" : "off";
+  useLayoutEffect(() => {
     onCameraLayerChange(watchCatalogs);
-    return () => onCameraLayerChange(false);
+    return () => onCameraLayerChange("off");
   }, [watchCatalogs, onCameraLayerChange]);
   const cameraIndex = camera
     ? visibleCameras.findIndex((item) => item.id === camera.id)
@@ -467,12 +469,12 @@ export default function ImmersiveWorkspace({
       }
       return;
     }
-    if (!cameraCatalogsResolved && !requestedCameraLinkCatalogs.current) {
+    if (sharedTraffic && !linkedCatalog && !requestedCameraLinkCatalogs.current) {
       requestedCameraLinkCatalogs.current = true;
-      loadCameraCatalogs();
+      loadCameraCatalogs(sharedTraffic);
       return;
     }
-    if (cameraCatalogLoading || !cameraCatalogsResolved) return;
+    if (cameraCatalogLoading || (sharedTraffic && !linkedCatalog && directory.online)) return;
     if (directory.module) {
       handledCameraLink.current = true;
       setSharedCameraMissing(true);
@@ -489,7 +491,9 @@ export default function ImmersiveWorkspace({
     directory.failed,
     ready,
     cameraCatalogLoading,
-    cameraCatalogsResolved,
+    sharedTraffic,
+    linkedCatalog,
+    directory.online,
   ]);
   useEffect(() => {
     if (!entryItem || !ready || openedEntryItem.current) return;
@@ -545,8 +549,6 @@ export default function ImmersiveWorkspace({
         if (cameraRecording) return;
         setCamera(undefined);
         setPanelOpen(true);
-        if (!cameraCatalogLoading && !cameraCatalogsResolved)
-          loadCameraCatalogs();
         toolButtons.current.cameras?.focus({ preventScroll: true });
       } else if (routeView) {
         returnFromRoute();
@@ -562,8 +564,6 @@ export default function ImmersiveWorkspace({
   }, [
     camera,
     cameraRecording,
-    cameraCatalogLoading,
-    cameraCatalogsResolved,
     selectedId,
     selectedQuake,
     routeView,
@@ -837,9 +837,9 @@ export default function ImmersiveWorkspace({
       }
     }
   }
-  function loadCameraCatalogs() {
+  function loadCameraCatalogs(layer: CameraLayer = "both") {
     setCameraCatalogLoading(true);
-    void onLoadCameraCatalogs().finally(() => setCameraCatalogLoading(false));
+    void onLoadCameraCatalogs(layer).finally(() => setCameraCatalogLoading(false));
   }
   function chooseCamera(item: CameraSource) {
     if (cameraRecording || recordingGlobe) return;
@@ -1161,16 +1161,7 @@ export default function ImmersiveWorkspace({
               }
               if (id !== "cameras") setCamera(undefined);
               if (id !== "weather") setSelectedQuake(undefined);
-              if (id === "cameras") {
-                setCameraPanelVisited(true);
-                if (
-                  !cameraCatalogLoading &&
-                  cameraCatalogs.some(
-                    (catalog) => !catalog || catalog.partial || catalog.status === "unavailable",
-                  )
-                )
-                  loadCameraCatalogs();
-              }
+              if (id === "cameras") setCameraPanelVisited(true);
               if (id === "cameras" && panel !== "cameras") {
                 setMode("orbit");
                 setSelectedId(undefined);
@@ -1264,7 +1255,7 @@ export default function ImmersiveWorkspace({
                 onRefresh={onRefresh}
                 cameraCatalogs={cameraCatalogs}
                 cameraCatalogLoading={cameraCatalogLoading}
-                onLoadCameraCatalogs={loadCameraCatalogs}
+                onLoadCameraCatalogs={() => loadCameraCatalogs()}
               />
               <a className="tw-device-link" href="?check=device" target="_blank" rel="noopener noreferrer">
                 Check map performance and video on this device <ExternalLink size={15} />
@@ -1702,22 +1693,17 @@ export default function ImmersiveWorkspace({
             watchIds={watchIds}
             onToggleSaved={onToggleSaved}
             selectedId={camera?.id}
-            catalogPending={loadingCoverage || cameraCatalogLoading || (!directory.module && !directory.failed)}
+            catalogPending={loadingCoverage || (!directory.module && !directory.failed)}
+            trafficFeeds={cameraCatalogs}
+            trafficPending={cameraCatalogLoading}
+            onLayerChange={setCameraLayer}
+            onRetry={loadCameraCatalogs}
+            paused={paused}
+            online={directory.online}
             onSelect={chooseCamera}
             onVisibleCameras={setVisibleCameras}
             getNearbyCenter={() => globe.current?.getMapCenter()}
           />
-          {!cameraCatalogLoading &&
-            cameraCatalogs.some(
-              (catalog) => catalog?.partial || catalog?.stale || catalog?.status === "unavailable",
-            ) && (
-              <div className="cinema-notice cinema-search-retry" role="status">
-                <span>Some traffic camera listings are unavailable.</span>
-                <button type="button" onClick={loadCameraCatalogs}>
-                  Retry
-                </button>
-              </div>
-            )}
         </section>
       )}
       {ready && mode === "orbit" && !camera && !routeView && (
@@ -2047,8 +2033,6 @@ export default function ImmersiveWorkspace({
                 setCamera(undefined);
                 setShareLink("");
                 setPanelOpen(true);
-                if (!cameraCatalogLoading && !cameraCatalogsResolved)
-                  loadCameraCatalogs();
                 toolButtons.current.cameras?.focus({ preventScroll: true });
               }}
             >

@@ -29,13 +29,21 @@ script = """() => {
   p.log.push(e);
   p.active[name]=(p.active[name]||0)+1;
   p.maximum[name]=Math.max(p.maximum[name]||0,p.active[name]);
+  const finish=()=>{p.active[name]--; e.finished=Date.now();};
   try {
    const result=await fetcher(input,init);
    e.status=result.status;
+   // fetch resolves at the headers. Aborting while a real feed is still
+   // being decoded would legitimately need a replacement on resume.
+   const read=result.json.bind(result);
+   result.json=async () => {
+     try {return await read();}
+     finally {finish();}
+   };
    return result;
-  } finally {
-   p.active[name]--;
-   e.finished=Date.now();
+  } catch (error) {
+   finish();
+   throw error;
   }
  };
 }"""
@@ -77,19 +85,42 @@ def hidden_interval(view):
 
 def run():
     page.add_init_script("("+script+")()")
+    # Keep shader compilation outside the 450 ms no-burst probe. The original
+    # map module loads unmodified before measuring rendering, pause and resume.
+    maps = []
+    page.route("**/assets/WorldMap-*.js", lambda route: maps.append(route))
     page.goto(BASE,wait_until="domcontentloaded")
     # Exercise the rapid switches as soon as the initial requests settle.
     # Waiting for a software GPU first can cross the next 8 s flight / ISS poll.
-    page.wait_for_function("pollProbe.log.length>=8 && Object.values(pollProbe.active).every(n=>!n)", polling=50)
-    initial = page.evaluate("pollProbe.log.map(e=>e.name)")
+    # Dispatch on separate browser turns. Six synchronous Playwright round trips
+    # can take longer than a normal poll when WebGL is compiling its first frame.
+    # Capture the result in the browser, without pausing or changing its clock.
+    result = page.evaluate("""async () => {
+        const p = pollProbe;
+        const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+        const start = performance.now();
+        while (p.log.length < 8 || Object.values(p.active).some(Boolean)) {
+            if (performance.now() - start > 30000) throw Error('Initial feed requests did not settle');
+            await wait(50);
+        }
+        const initial = p.log.map(e => e.name);
+        for (let i=0; i<3; i++) {
+            p.change(true);
+            await wait(10);
+            p.change(false);
+            await wait(10);
+        }
+        await wait(450);
+        return {initial, requests:p.log.slice(), elapsed:Date.now() - p.log[0].at};
+    }""")
+    initial = result["initial"]
+    for route in maps:
+        route.continue_()
+    page.unroute("**/assets/WorldMap-*.js")
     assert sorted(initial) == sorted(["flights","iss","cameraslondon","camerascalifornia",
                                       "events","markets","earthquakes","news"]), initial
-    for _ in range(3):
-        change(True)
-        change(False)
-    page.wait_for_timeout(450)
-    assert calls()==8,page.evaluate("pollProbe.log")
-    report["rapidSwitchElapsedMs"] = page.evaluate("Date.now()-pollProbe.log[0].at")
+    assert len(result["requests"]) == 8, result
+    report["rapidSwitchElapsedMs"] = result["elapsed"]
     record("Eight independent sources, no duplicate initial polls or refetch burst after rapid tab switches")
     page.wait_for_function("Number(document.querySelector('.world-map')?.dataset.trackedAircraft)>0",timeout=70000)
     hidden_interval("atlas")
@@ -129,6 +160,10 @@ def run():
     expect(page.locator(".cinema-camera-search")).to_be_visible()
     page.wait_for_timeout(500)
     assert calls("cameraslondon")==calls("camerascalifornia")==1
+    expect(page.get_by_label("3D camera type")).to_have_value("live")
+    by_button(page.get_by_role("region", name="Cameras controls"), "Browse all").click()
+    expect(page.get_by_label("3D camera type")).to_have_value("all")
+    assert calls("cameraslondon")==calls("camerascalifornia")==1
     # Simulate resuming a long-suspended phone. Move only the scheduler
     # clock during the synchronous visibility event. Sources stay unmodified.
     page.evaluate("""() => {
@@ -158,6 +193,6 @@ with sync_playwright() as pw:
         page.screenshot(path=out/"failure.png",scale="css")
         raise
     finally:
-        report["requests"]=page.evaluate("pollProbe.log")
+        report["requests"]=page.evaluate("window.pollProbe?.log || []")
         (out/"report.json").write_text(json.dumps(report,indent=2))
         b.close()
