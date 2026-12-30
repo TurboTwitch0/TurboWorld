@@ -6,7 +6,7 @@ import { exploreItems } from "../src/explorer.js";
 import { needsRegionalDirectory, readSharedCameraId, sharedCameraUrl } from "../src/sharedGlobeView.js";
 import { parseWorkspace } from "../src/workspaceBackup.js";
 import { iowaCameras } from "../src/iowaCameras.js";
-import { publishedNetwork } from "../src/publishedStreams.js";
+import { compactPhoto, publishedNetwork } from "../src/publishedStreams.js";
 import stations from "../scripts/keelung-stations.json" with { type: "json" };
 import japan from "../src/camera-data/japan.json" with { type: "json" };
 
@@ -105,6 +105,12 @@ test("national park images keep case-sensitive names, station groups and publish
     assert.equal(details.streamUrl, air
       ? `https://www.nps.gov/featurecontent/ard/webcams/images/${park}large.jpg`
       : `https://www.nps.gov/webcams-${park}/${key}.jpg`);
+    const preview = air && park !== "mora" ? `https://www.nps.gov/featurecontent/ard/webcams/images/${park}.jpg` : undefined;
+    const camera = byId.get(id);
+    assert.equal(details.imageUrl, preview);
+    assert.equal(compactPhoto(camera), preview);
+    assert.equal(compactPhoto(structuredClone(camera)), undefined);
+    assert.equal(compactPhoto({ ...camera, details: { ...details, imageUrl: "https://example.org/other.jpg" } }), undefined);
     assert.equal(details.refreshSeconds, air ? 900 : 120);
     assert.equal(details.supportsMediaTime, false);
     assert.equal(details.mediaType, "snapshot");

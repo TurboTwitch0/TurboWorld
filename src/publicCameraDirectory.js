@@ -288,7 +288,11 @@ for (const [park, name, locations] of nationalParks) {
       const image = air ? `featurecontent/ard/webcams/images/${park}large` : `webcams-${park}/${key}`;
       add("nps", park + "-" + key, lat, lon, name + " · " + view,
         name + " National Park · Approximate viewpoint.", `https://www.nps.gov/${image}.jpg`,
-        air ? 900 : 120, { supportsMediaTime: false, providerUrl });
+        air ? 900 : 120, {
+          supportsMediaTime: false, providerUrl,
+          // At Paradise the operator's "large" frame is already 512 px.
+          ...(air && park !== "mora" && { imageUrl: `https://www.nps.gov/featurecontent/ard/webcams/images/${park}.jpg` }),
+        });
     }
   }
 }

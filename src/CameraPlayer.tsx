@@ -19,7 +19,7 @@ import { atNativeLiveEnd, nativeHlsFirst, nativeLiveWindow } from "./nativeHls.j
 import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
 import { isIowaRoad } from "./iowaCameras.js";
-import { publishedNetwork } from "./publishedStreams.js";
+import { compactPhoto, publishedNetwork } from "./publishedStreams.js";
 import { roadPlaylistWindow, studioPlaylistWindow } from "./roadPlaylist.js";
 import { prepareRecordingBlob } from "./webmRecording.js";
 import { download } from "./download";
@@ -237,10 +237,9 @@ function DirectCameraPlayer({
   const declaredType = fallbackSnapshot
     ? "snapshot"
     : String(camera.details?.mediaType || "");
+  const thumbnail = compact && compactPhoto(camera);
   const mediaBase = safeLink(
-    String(
-      fallbackSnapshot ? snapshotFallback : camera.details?.streamUrl || "",
-    ),
+    String(fallbackSnapshot ? snapshotFallback : thumbnail || camera.details?.streamUrl || ""),
   );
   let media = mediaBase;
   if (declaredType === "clip" && mediaBase && clipTick) {

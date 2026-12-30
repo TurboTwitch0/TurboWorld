@@ -38,7 +38,7 @@ def connect(page,id,compact=False):
         await Promise.all([import('/node_modules/.vite/deps/react.js'),
         import('/node_modules/.vite/deps/react-dom_client.js'),import('/src/CameraPlayer.tsx'),
         import('/src/featuredCameras.ts')]);
-      const cameras = id.startsWith('hktd-')
+      const cameras = id.startsWith('nps-') || id.startsWith('hktd-')
         ? (await import('/src/publicCameraDirectory.js')).publicCameras : featuredCameras;
       const source=cameras.find(c=>c.id===id);
       if(!source) throw Error("Missing real camera "+id);
@@ -56,6 +56,33 @@ def first_picture(page):
     }""",timeout=30000)
     expect(page.locator(".tw-camera-playback-status")).to_have_text("Snapshot")
     return page.locator(".tw-camera-picture img").get_attribute("src")
+
+
+def park_tile(page):
+    paths=[]
+    def image(route):
+        path=urlsplit(route.request.url).path
+        paths.append(path)
+        sizes={"grca.jpg":(640,360),"grcalarge.jpg":(3840,2160),"moralarge.jpg":(512,288)}
+        data=io.BytesIO()
+        Image.new("RGB",sizes[path.split("/")[-1]],"green").save(data,"JPEG")
+        route.fulfill(content_type="image/jpeg",body=data.getvalue())
+    folder="https://www.nps.gov/featurecontent/ard/webcams/images/"
+    page.route(folder+"*",image)
+    connect(page,"nps-grca-air",compact=True)
+    assert first_picture(page)==folder+"grca.jpg",paths
+    preview=page.locator(".tw-camera-picture img")
+    assert preview.evaluate("img=>img.naturalWidth") == 640
+    assert all(path.endswith("/grca.jpg") for path in paths),paths
+    page.evaluate("twUnmount()")
+    connect(page,"nps-grca-air")
+    assert first_picture(page)==folder+"grcalarge.jpg", paths
+    assert preview.evaluate("img=>img.naturalWidth") == 3840
+    page.evaluate("twUnmount()")
+    # Mount Rainier's nominal 'large' file is already smaller than 640 px.
+    connect(page,"nps-mora-air",compact=True)
+    assert first_picture(page)==folder+"moralarge.jpg",paths
+    note("The wall requests the park's thumbnail only and the open player keeps the full-resolution view")
 
 
 def picture(page):
@@ -620,7 +647,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " notice olderFile snapshotClock cooldowns limited pausedLimit"
+        steps += " parkTile notice olderFile snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
             page.on("request",lambda r:results["mediaRequests"].append(urlsplit(r.url).hostname) if not r.url.startswith(BASE) else None)
@@ -638,7 +665,7 @@ with sync_playwright() as p:
             page.route(harness,lambda r:r.fulfill(content_type="text/html",body='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#07151f;color:white}</style><main></main>'))
             page.goto(harness)
             try:
-                {"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
+                {"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
                  "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,"olderFile":older_file,
                  "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,"snapshotClock":snapshot_deadline,
                  "background":background,"reconnect":reconnect}[step](page)
