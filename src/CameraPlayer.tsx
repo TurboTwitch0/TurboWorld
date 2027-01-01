@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { isOnline, useOnline } from "./useOnline";
 import { useStreamRetry } from "./useStreamRetry";
-import { bufferedLiveTarget, bufferedRecoveryTarget, exhaustedStreamDelay, operatorDeadline, recentSegments, shortLiveWindow, streamDeadline } from "./streamRetry.js";
+import {
+  bufferedLiveTarget, bufferedRecoveryTarget, exhaustedStreamDelay, liveBufferExhausted,
+  operatorDeadline, recentSegments, shortLiveWindow, streamDeadline,
+} from "./streamRetry.js";
 import type HlsEngine from "hls.js";
 import {
   Camera as CameraIcon,
@@ -864,7 +867,7 @@ function DirectCameraPlayer({
           transport && transport !== "hls" &&
           !recorderRef.current &&
           (!player.error || player.error.code === MediaError.MEDIA_ERR_NETWORK) &&
-          recovery.nativeInterrupted()) {
+          recovery.playbackInterrupted()) {
         // Native HLS has no HLS.js network event. A timed-out or disconnected
         // camera that proved live can use the same bounded, cancellable retry.
         // Restore the preferred decoder. A video-only station shows the
@@ -875,6 +878,20 @@ function DirectCameraPlayer({
         return;
       setPlaybackStatus("unavailable");
       setPlaybackMessage(message);
+      setFailed(true);
+    }
+
+    function waitForStream() {
+      finished = true;
+      if (recorderRef.current?.state === "recording") stopRecording();
+      hls?.stopLoad();
+      setReady(false);
+      // The official road camera stills use a separate image host.
+      // Keep the view useful while the stream respects its deadline.
+      // Never poll an arbitrary alternate or start an invisible video.
+      if (roadStream && showSnapshotFallback("The video stream was interrupted.", true)) return;
+      setPlaybackStatus("unavailable");
+      setPlaybackMessage("The camera stream was interrupted.");
       setFailed(true);
     }
 
@@ -1183,17 +1200,7 @@ function DirectCameraPlayer({
           if (data.type === Hls.ErrorTypes.NETWORK_ERROR &&
               recovery.interrupt(data, !userPaused && !autoplayBlocked && !recorderRef.current &&
                 (!hasPlayed || !player.paused || pausedOffscreen || (suspended && resumePlayback)))) {
-            finished = true;
-            if (recorderRef.current?.state === "recording") stopRecording();
-            hls?.stopLoad();
-            setReady(false);
-            // The official road camera stills use a separate image host.
-            // Keep the view useful while the stream respects its deadline.
-            // Never poll an arbitrary alternate or start an invisible video.
-            if (roadStream && showSnapshotFallback("The video stream was interrupted.", true)) return;
-            setPlaybackStatus("unavailable");
-            setPlaybackMessage("The camera stream was interrupted.");
-            setFailed(true);
+            waitForStream();
             return;
           }
           if (!data.fatal) return;
@@ -1415,11 +1422,23 @@ function DirectCameraPlayer({
               return;
             }
           }
-          const canReopen = liveManifest && hasPlayed && !resumedLiveAttempt.current &&
-            !recorderRef.current && !player.seeking && inView && !autoplayBlocked;
-          const deadline = canReopen ? exhaustedStreamDelay(player.buffered, player.currentTime, targetSeconds)
+          const waitingForLive = liveManifest && hasPlayed && inView && !player.seeking &&
+            !recorderRef.current && !autoplayBlocked && !userPaused && !player.paused && !replayByChoice;
+          // A stalled encoder can return a valid, unchanged playlist with
+          // HTTP 200 even after the immediate reconnect. A different decoder
+          // cannot produce new segments. Use the same bounded backoff as a
+          // network failure, only after a published stream has proved live.
+          const stalledAgain = waitingForLive && hls && roadStream && resumedLiveAttempt.current &&
+            !checkingWindow && player.playbackRate === 1 && isOnline() &&
+            liveBufferExhausted(player.buffered, player.currentTime);
+          const deadline = waitingForLive && (!resumedLiveAttempt.current || stalledAgain)
+            ? exhaustedStreamDelay(player.buffered, player.currentTime, targetSeconds)
             : mediaRecoveryUsed && !hasPlayed ? 6500 : 20000;
           if (stalledFor > deadline) {
+            if (stalledAgain && recovery.playbackInterrupted()) {
+              waitForStream();
+              return;
+            }
             fail("Playback stalled. Reconnect the camera or open its source.", mediaRecoveryUsed);
           } else if (hasPlayed) {
             setPlaybackStatus("connecting");

@@ -34,6 +34,7 @@ setup = """(() => {
       state.last = now;
       state.time = meta.mediaTime;
       state.frames++;
+      if (document.querySelector(".tw-camera-playback-status")?.textContent === "Live HLS") state.live = true;
       v.requestVideoFrameCallback(frame);
     });
   },true);
@@ -86,6 +87,7 @@ def check(mode):
     masters, lists, segments = [], [], []
     log = report[mode] = {"masters": masters, "lists": lists, "segments": segments}
     close = False
+    restored = False
 
     def intercept(route):
         u = urlsplit(route.request.url)
@@ -103,6 +105,8 @@ def check(mode):
             end = mode == "clip" or (close and len(masters) == 1)
             # Separate every post-restart segment from the earlier recording.
             first = (30 if len(masters) > 1 else 0) + int(t//2)
+            if mode == "outage":
+                first = 40 + int(t//2) if restored else min(3, int(t//2))
             lists.append([round(t, 3), first, end])
             body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
             # A short playlist could expire under the playhead and trigger
@@ -127,7 +131,28 @@ def check(mode):
         video = tile.locator("video")
         expect(label).to_have_text("Recent clip" if mode == "clip" else "Live HLS", timeout=35000)
         page.wait_for_function("loads.length === 1 && loads[0].frames > 15")
-        if mode == "buffered":
+        if mode == "outage":
+            # The encoder now serves the same playlist indefinitely. The
+            # first immediate restart can decode those segments a second
+            # time. That still cannot establish a fresh live window.
+            cancel = tile.get_by_role("button", name="Cancel retry")
+            expect(cancel).to_be_visible(timeout=52000)
+            expect(tile).to_contain_text("Stream interrupted")
+            assert len(masters) == 2 and lists[-1][1] == 3, log
+            before = (len(lists), len(segments))
+            page.wait_for_timeout(5000)
+            expect(label).not_to_have_text("Live HLS")
+            assert before == (len(lists), len(segments)), log
+            restored = True
+            page.wait_for_function("loads.length === 3 && loads[2].frames > 15", timeout=21000)
+            expect(label).to_have_text("Live HLS", timeout=8000)
+            loads = page.evaluate("loads")
+            assert len(masters) == 3 and lists[-1][1] >= 40 and len(loads) == 3, log
+            assert not loads[1].get("live"), ("Replayed footage was labelled live", loads)
+            quiet = masters[-1] - (masters[0] + max(t for t, first, _ in lists if first <= 3))
+            assert quiet >= 14 and loads[2]["time"] > 0 and not video.evaluate("v => v.paused"), (quiet, loads)
+            print("PASS a frozen stream observed backoff and returned to new video", round(quiet, 1))
+        elif mode == "buffered":
             buffered_freeze(page, video, label, masters, log)
         elif mode == "clip":
             page.wait_for_function("document.querySelector('video').ended", timeout=20000)
@@ -172,14 +197,14 @@ def check(mode):
 with TemporaryDirectory() as temp, sync_playwright() as pw:
     pattern = Path(temp)
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=12",
-                    "-t", "180", "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-threads", "1",
+                    "-t", "240", "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-threads", "1",
                     "-preset", "ultrafast", "-g", "24", "-sc_threshold", "0", "-f", "hls", "-hls_time", "2",
                     "-hls_list_size", "0", "-hls_segment_filename", "s%d.ts", "live.m3u8"], cwd=temp, check=True)
     browser = launch(pw, engine)
     try:
-        for case in ("restart", "pause", "clip", "buffered"):
+        for case in ("restart", "pause", "clip", "buffered", "outage"):
             check(case)
-        print("PASS a closed live window recovers, a pause is respected and a finite clip stays ended")
+        print("PASS live recovery, pause, finite video, buffered stall and frozen playlist")
     finally:
         (out/"report.json").write_text(json.dumps(report, indent=2))
         browser.close()

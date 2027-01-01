@@ -99,11 +99,16 @@ export function bufferedRecoveryTarget(ranges, time, start, sync) {
   }
 }
 
+/** @param {TimeRanges} ranges @param {number} time */
+export function liveBufferExhausted(ranges, time) {
+  return !ranges.length || ranges.end(ranges.length - 1) <= time + 0.25;
+}
+
 // Give the normal HLS gap controller at least one segment to catch up.
 // Only use the earlier retry when the player has no more video to show.
 /** @param {TimeRanges} ranges @param {number} time @param {number} targetSeconds */
 export function exhaustedStreamDelay(ranges, time, targetSeconds) {
-  if (ranges.length && ranges.end(ranges.length - 1) > time + 0.25) return 20000;
+  if (!liveBufferExhausted(ranges, time)) return 20000;
   if (!Number.isFinite(targetSeconds) || targetSeconds <= 0) return 20000;
   return Math.min(20000, Math.max(8000, (targetSeconds + 1) * 1000));
 }

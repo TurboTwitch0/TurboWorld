@@ -71,7 +71,7 @@ export function useStreamRetry(url: string, picture: RefObject<HTMLElement | nul
       setPlan({ url, until, operator:true, auto:true });
       return true;
     },
-    nativeInterrupted() {
+    playbackInterrupted() {
       const next = interruptedLiveRetry(session.current);
       if (!next) return false;
       setPlan({ ...next, url });
