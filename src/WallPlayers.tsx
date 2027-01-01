@@ -5,6 +5,7 @@ import type { CameraPlaybackStatus } from "./CameraPlayer";
 import { StageIcon } from "./PlayerLoader";
 import { isPreviewRoad, nearestPreviewRoad } from "./previewRoads.js";
 import { directCameras, nearbyDirect } from "./directCameras";
+import { trafficPreview } from "./trafficPreview.js";
 import { RegionalMedia } from "./RegionalStreams";
 import { cameraRegionName } from "./cameras";
 
@@ -51,6 +52,9 @@ export function CameraTile({
   const [showTools, setShowTools] = useState(false);
   const expanded = showTools || recording;
   const camera = temporary ?? savedCamera;
+  const place = direct && typeof camera.details?.location === "string" && camera.details.location.trim()
+    ? camera.details.location.trim()
+    : cameraRegionName(camera.details?.region);
   const tile = useRef<HTMLElement>(null);
   const changed = useRef(false);
   function swap(alternative?: Camera) {
@@ -100,11 +104,7 @@ export function CameraTile({
           <strong>{camera.title}</strong>
           <small>
             {camera.source}
-            {lastListing ? " · Last known listing" : direct && camera.details?.location
-              ? ` · ${camera.details.location}`
-              : camera.details?.region
-              ? ` · ${cameraRegionName(camera.details.region)}`
-              : ""}
+            {lastListing ? " · Last known listing" : place && !camera.source.includes(place) ? ` · ${place}` : ""}
           </small>
         </span>
         {onRemove && !temporary && (
@@ -200,6 +200,9 @@ export function DirectCameraPreview({ Player, cameras: initial, catalogue, onRet
   const [start, setStart] = useState(0);
   const [cameras, setCameras] = useState(initial);
   const [used, setUsed] = useState(initial);
+  const { streams } = useContext(RegionalMedia);
+  const traffic = useMemo(() => trafficPreview(streams), [streams]);
+  const [lowResolution, setLowResolution] = useState(false);
   const [withRoads, setWithRoads] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, CameraPlaybackStatus>>({});
   const grid = useRef<HTMLDivElement>(null);
@@ -216,6 +219,7 @@ export function DirectCameraPreview({ Player, cameras: initial, catalogue, onRet
     wasInStage.current = inStage;
   }, [inStage]);
   const visible = inStage ? cameras : cameras.slice(start, start + pageSize);
+  const regionOption = !lowResolution && (withRoads || catalogue.some(isPreviewRoad));
   const roadIndex = withRoads ? cameras.findIndex(isPreviewRoad) : -1;
   const live = visible.filter(camera => statuses[camera.id] === "live").length;
   function focusTile(index: number) {
@@ -224,21 +228,24 @@ export function DirectCameraPreview({ Player, cameras: initial, catalogue, onRet
       if (tile instanceof HTMLElement) tile.focus();
     });
   }
-  function changeRegion(checked: boolean) {
-    if (recording) return;
-    const next = checked ? directCameras(catalogue) : initial;
-    setWithRoads(checked);
+  function changeMix(roads: boolean, lower: boolean) {
+    const next = lower ? traffic : roads ? directCameras(catalogue) : initial;
+    if (!next || recording) return;
+    const offset = lower === lowResolution ? start : 0;
+    setStart(offset);
+    setLowResolution(lower);
+    setWithRoads(roads);
     setCameras(next);
     setUsed(next);
     // Keep evidence only from players that stay mounted.
     setStatuses(previous => Object.fromEntries(visible
-      .filter((item, i) => next[start + i]?.id === item.id && previous[item.id])
+      .filter((item, i) => next[offset + i]?.id === item.id && previous[item.id])
       .map(item => [item.id, previous[item.id]])));
   }
   return (
     <section className="tw-direct-preview" data-page-size={pageSize} aria-label="Direct camera preview">
       <div className="tw-wall-toolbar">
-        <h3><span>Direct cameras</span>{inStage && <small>{live} of {visible.length} live</small>}</h3>
+        <h3><span>{lowResolution ? "Traffic cameras" : "Direct cameras"}</span>{inStage && <small>{live} of {visible.length} live</small>}</h3>
         <div className="tw-wall-actions">
           {pageSize > 1 && cameras.length > pageSize && (
             <button type="button" className="tw-ext-secondary tw-fit-grid" ref={stageButton}
@@ -252,23 +259,23 @@ export function DirectCameraPreview({ Player, cameras: initial, catalogue, onRet
           </button>
         </div>
       </div>
-      <p>Your saved wall stays unchanged.
+      <p>{lowResolution && "Iowa, Maryland and Norway. "}Your saved wall stays unchanged.
         {pageSize > 1 && cameras.length > pageSize && " Opening all feeds uses more data and may slow your device."}</p>
-      {!inStage && (withRoads || catalogue.some(isPreviewRoad)) && (
+      {!inStage && (traffic || regionOption) && (
         <div className="tw-direct-options">
-          <label className="tw-direct-region">
-            <input type="checkbox" checked={withRoads} disabled={recording}
-              onChange={event => changeRegion(event.target.checked)} />
-            Include California traffic cameras
-          </label>
-          {roadIndex >= 0 && !visible.some(isPreviewRoad) && (
-            <button type="button" className="tw-ext-secondary" disabled={recording} onClick={() => {
-              const slot = roadIndex % pageSize;
-              setStart(roadIndex - slot);
-              focusTile(slot);
-            }}>
-              Go to camera {roadIndex + 1} <ChevronRight size={16} />
-            </button>
+          {traffic && (
+            <label className="tw-direct-region">
+              <input type="checkbox" checked={lowResolution} disabled={recording}
+                onChange={event => changeMix(false, event.target.checked)} />
+              Lower-resolution traffic
+            </label>
+          )}
+          {regionOption && (
+            <label className="tw-direct-region">
+              <input type="checkbox" checked={withRoads} disabled={recording}
+                onChange={event => changeMix(event.target.checked, false)} />
+              Include California traffic cameras
+            </label>
           )}
         </div>
       )}
@@ -278,6 +285,15 @@ export function DirectCameraPreview({ Player, cameras: initial, catalogue, onRet
           <ChevronLeft size={17} />
         </button>
         <span role="status">{start + 1}{visible.length > 1 ? "–" + (start + visible.length) : ""} of {cameras.length}</span>
+        {roadIndex >= 0 && !visible.some(isPreviewRoad) && (
+          <button type="button" className="tw-ext-secondary tw-direct-jump" disabled={recording} onClick={() => {
+            const slot = roadIndex % pageSize;
+            setStart(roadIndex - slot);
+            focusTile(slot);
+          }}>
+            Go to camera {roadIndex + 1} <ChevronRight size={16} />
+          </button>
+        )}
         <button className="tw-ext-secondary" aria-label="Next cameras"
           disabled={recording || start + pageSize >= cameras.length} onClick={() => setStart(start + pageSize)}>
           <ChevronRight size={17} />

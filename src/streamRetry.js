@@ -105,10 +105,17 @@ export function recentSegments() {
 /** @param {import("hls.js").LevelDetails} details */
 export function shortLiveWindow(details) {
   const clips = details.fragments;
-  return details.live && clips.length === 3 && !details.partTarget && !details.holdBack &&
-    details.startTimeOffset == null && details.targetduration > 0 &&
-    clips.every(clip => !clip.gap && clip.duration > 0 && Number.isFinite(clip.start)) &&
-    clips[1].duration + clips[2].duration >= 1.5 * details.targetduration;
+  const target = details.targetduration;
+  if (!details.live || clips.length !== 3 || details.partTarget || details.holdBack ||
+      details.startTimeOffset != null || !Number.isFinite(target) || target <= 0 ||
+      !clips.every(clip => !clip.gap && Number.isFinite(clip.duration) &&
+        clip.duration > 0 && Number.isFinite(clip.start))) return false;
+  // TARGETDURATION is an upper bound. CHART sometimes advertises 7–9 s
+  // for three 4–6 s segments. Keep enough for a full playlist reload
+  // and at least 1½ of the longest observed segment in that case.
+  const remaining = clips[1].duration + clips[2].duration;
+  return remaining >= 1.5 * target ||
+    (remaining > target && clips.every(clip => remaining >= 1.5 * clip.duration));
 }
 
 // After a long pause MSE can contain both the old footage and a disjoint

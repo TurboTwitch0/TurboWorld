@@ -28,16 +28,18 @@ notice = ("color=c=white:size=352x240:rate=12,"
           "drawbox=x=21:y=160:w=257:h=10:color=black:t=fill,scroll=h=0.01")
 
 
-def generate(folder, pattern, key):
+def generate(folder, pattern, key, seconds=2):
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", pattern,
                     "-t", "90", "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-threads", "1",
-                    "-preset", "ultrafast", "-g", "24", "-sc_threshold", "0", "-f", "hls", "-hls_time", "2",
+                    "-preset", "ultrafast", "-g", str(12*seconds), "-sc_threshold", "0", "-f", "hls",
+                    "-hls_time", str(seconds),
                     "-hls_list_size", "0", "-hls_segment_filename", key+"%d.ts", key+".m3u8"],
                    cwd=folder, check=True)
 
 
-def check(browser, folder):
-    phase = "notice"
+def check(browser, folder, padded=False):
+    phase = "window" if padded else "notice"
+    windows = []
     lost_at = None
     start = time.monotonic()
     requests = []
@@ -53,13 +55,17 @@ def check(browser, folder):
         name = url.path.rsplit("/", 1)[-1]
         requests.append(name)
         if name == "playlist.m3u8":
-            first = int((time.monotonic() - start) / 2)
-            body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
-            for index in range(first, first + 6):
+            # CHART also publishes three five-second segments with a
+            # seven-second target. The oldest one expires during startup.
+            seconds, count, target = (5, 3, 7) if padded else (2, 6, 2)
+            first = int((time.monotonic() - start) / seconds)
+            windows.append(first)
+            body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:{target}\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
+            for index in range(first, first + count):
                 key = "notice" if lost_at is not None and index >= lost_at else phase
-                body += f"#EXTINF:2.000,\n{key}{index}.ts\n"
+                body += f"#EXTINF:{seconds}.000,\n{key}{index}.ts\n"
             return route.fulfill(body=body, content_type="application/vnd.apple.mpegurl", headers=headers)
-        assert name.endswith(".ts") and name[:-3].removeprefix("notice").removeprefix("clear").isdigit()
+        assert name.endswith(".ts") and name[:-3].removeprefix("notice").removeprefix("clear").removeprefix("window").isdigit()
         return route.fulfill(path=str(folder / name), content_type="video/mp2t", headers=headers)
 
     try:
@@ -77,6 +83,22 @@ def check(browser, folder):
         wall = extension(page, "Camera wall")
         tile = wall.locator(".tw-camera-player")
         status = tile.get_by_role("status")
+        if padded:
+            expect(status).to_have_text("Live HLS", timeout=30000)
+            video = tile.locator("video")
+            motion = "v=>[v.currentTime, v.getVideoPlaybackQuality().totalVideoFrames]"
+            before = video.evaluate(motion)
+            page.wait_for_timeout(11400)
+            after = video.evaluate(motion)
+            assert after[0] > before[0] + 9 and after[1] > before[1] + 90, (before, after)
+            assert windows[-1] >= windows[0] + 2, windows
+            initial = next(name for name in requests if name.endswith(".ts"))
+            assert initial == f"window{windows[0]+1}.ts", (initial, windows, page.evaluate("labels"))
+            labels = page.evaluate("labels")
+            assert labels[labels.index("Live HLS"):] == ["Live HLS"], labels
+            assert not errors, errors
+            print("PASS padded target, uninterrupted live frames across two moving windows", engine)
+            return
         expect(status).to_have_text("Feed unavailable", timeout=30000)
         expect(tile).to_contain_text("Maryland CHART reports no video")
         expect(tile.locator("video")).to_have_count(0)
@@ -108,8 +130,9 @@ def check(browser, folder):
         assert not errors, errors
         print("PASS moving notice rejected at startup and mid-stream, requests stopped and retry worked", engine)
     finally:
-        (out/"report.json").write_text(json.dumps({"errors": errors, "requests": requests,
-                                                     "labels": page.evaluate("window.labels"), "lostAt": lost_at}))
+        path = out / ("padded.json" if padded else "report.json")
+        path.write_text(json.dumps({"errors": errors, "requests": requests, "windows": windows,
+                                    "labels": page.evaluate("window.labels"), "lostAt": lost_at}))
         page.close()
 
 
@@ -119,5 +142,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     browser = launch(pw, engine)
     try:
         check(browser, Path(tmp))
+        generate(tmp, "testsrc2=size=352x240:rate=12", "window", 5)
+        check(browser, Path(tmp), padded=True)
     finally:
         browser.close()

@@ -66,6 +66,27 @@ test("only ordinary three-segment live windows need an extra segment behind the 
   ]) assert.equal(shortLiveWindow({...stream,...change}),false);
 });
 
+test("a padded target duration need not put the playhead at the expiring edge", () => {
+  function choose(targetduration, durations, options={}) {
+    let start = 0;
+    const fragments = durations.map(duration => {
+      const clip = {duration, start};
+      start += duration;
+      return clip;
+    });
+    return shortLiveWindow({live:true, targetduration, fragments, ...options});
+  }
+  assert.equal(choose(7,[5,4.999,5]),true);
+  assert.equal(choose(9,[6,4,6]),true);
+  assert.equal(choose(9,[4,6,4]),true);
+  assert.equal(choose(10,[5,5,5]),false); // no reserve beyond one reload
+  assert.equal(choose(8,[8,4,5]),false);  // too little relative to the longest segment
+  assert.equal(choose(7,[5,Infinity,5]),false);
+  assert.equal(choose(7,[5,5,5],{holdBack:15}),false);
+  assert.equal(choose(7,[5,5,5],{partTarget:1}),false);
+  assert.equal(choose(7,[5,5,5],{startTimeOffset:0}),false);
+});
+
 const now = Date.UTC(2026, 11, 28, 1);
 const first = { live:false, attempts:0 };
 const live = { live:true, attempts:0 };

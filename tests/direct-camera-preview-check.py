@@ -7,11 +7,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
-from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
+from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page, mark_playback_runs
 
 engine = os.environ.get("TW_ENGINE", "chromium")
 camera_set = os.getenv("TW_CAMERA_SET", "caltrans")
-assert camera_set in ("built-in", "caltrans")
+assert camera_set in ("built-in", "caltrans", "traffic")
 out = OUTPUT / ("direct-preview-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 catalog = (Path(__file__).resolve().parents[1]/"src/featuredCameras.ts").read_text()
@@ -31,6 +31,7 @@ def sample():
       const v = row.querySelector('video');
       const quality = v?.getVideoPlaybackQuality();
       return {id: row.dataset.cameraId, status: row.querySelector('[role="status"]').textContent,
+        session: v && window.playbackRun(v),
         width: v?.videoWidth, height: v?.videoHeight, seconds: v?.currentTime,
         frames: quality && quality.totalVideoFrames - quality.droppedVideoFrames,
         method: v?.currentSrc.startsWith('blob:') ? 'MediaSource' : v?.currentSrc ? 'direct' : null,
@@ -57,13 +58,18 @@ def verify_rotation():
             assert video.evaluate("(el, original) => el === original", original)
             if not row["playing"] or row["ended"]:
                 first = None
-            elif not first or row["method"] != first["method"] or (
+            elif not first or row["session"] != first["session"] or row["method"] != first["method"] or (
                 row["seconds"] < first["seconds"] or row["frames"] < first["frames"]
             ):
                 first = row
             elif (row["status"] == "Live HLS" and row["seconds"] > first["seconds"] + 1
                   and row["frames"] > first["frames"] + 5):
                 expect(video).to_be_in_viewport(ratio=0.98)
+                if w == 844:
+                    for label in ("Go live", "Reconnect"):
+                        action = by_button(preview, label)
+                        expect(action).to_be_in_viewport(ratio=0.99)
+                        assert action.bounding_box()["height"] >= 44
                 report["viewportPlayback"][str(w)] = {
                     "id": row["id"], "frames": row["frames"] - first["frames"],
                     "seconds": round(row["seconds"] - first["seconds"], 3),
@@ -82,8 +88,15 @@ def check():
     }}""")
     page.on("request", lambda req: youtube_requests.append("embed")
             if urlsplit(req.url).hostname == "www.youtube-nocookie.com" else None)
-    page.on("response", lambda res: report["failures"].append([urlsplit(res.url).hostname, res.status])
-            if res.status >= 400 else None)
+    def response(res):
+        if res.status < 400:
+            return
+        report["failures"].append([urlsplit(res.url).hostname, res.status])
+        # A test must not manually request another attempt after a
+        # permission failure or an explicit wait from the operator.
+        if res.status in (401, 403, 429) or "retry-after" in res.headers:
+            report["manualRetriesBlocked"] = True
+    page.on("response", response)
     page.goto(BASE, wait_until="domcontentloaded")
     dialog = extension(page, "Camera wall")
     expect(dialog.locator(".tw-youtube-idle")).to_have_count(16)
@@ -99,6 +112,13 @@ def check():
     expect(preview).to_be_visible()
     expect(by_button(preview, "Back to my wall")).to_be_focused()
     region = preview.get_by_role("checkbox", name="Include California traffic cameras", exact=True)
+    mix = preview.get_by_role("checkbox", name="Lower-resolution traffic", exact=True)
+    if camera_set == "traffic":
+        expect(mix).to_be_visible(timeout=45000)
+        expect(mix).not_to_be_checked()
+        mix.check()
+        expect(region).to_have_count(0)
+        expect(preview.locator(".tw-camera-player").first).to_have_attribute("data-camera-id", "iowa-d6tv04")
     if camera_set == "caltrans":
         expect(region).not_to_be_checked()
         region.check()
@@ -120,20 +140,20 @@ def check():
                 if row["status"] in ("Feed unavailable", "Snapshot") and key not in retries:
                     tile = preview.locator(f'[data-camera-id="{key}"]')
                     label = "Retry feed" if row["status"] == "Feed unavailable" else "Try video stream"
-                    if by_button(tile, label).is_visible():
+                    if not report.get("manualRetriesBlocked") and by_button(tile, label).is_visible():
                         retries[key] = {"status": row["status"], "elapsed": time.monotonic() - start}
                         page.screenshot(path=out/(key + "-before-retry.png"))
                         by_button(tile, label).click()
                         first.pop(key, None)
                         continue
-                if not row["playing"]:
+                if not row["playing"] or (camera_set == "traffic" and row["status"] != "Live HLS"):
                     first.pop(key, None)
                     continue
                 initial = first.setdefault(key, row)
                 # WPE can report playing before the first seekable range
                 # exists. A missing edge can never establish growth. Start
                 # at a measurable sample and require a later one to pass.
-                if initial["method"] != row["method"] or (
+                if initial["session"] != row["session"] or initial["method"] != row["method"] or (
                     row["method"] == "direct" and row["ended"] and
                     any(initial[k] is None or initial[k] <= 0 for k in ("duration", "seekEnd"))
                 ):
@@ -170,6 +190,8 @@ def check():
         for row in rows:
             assert row["id"] not in seen
             seen.add(row["id"])
+        if camera_set == "traffic":
+            expect(preview.locator(".tw-camera-record-start")).to_have_count(0)
         report["pages"].append({"first":first, "advanced":evidence, "last":rows, "retries":retries})
         report["advancing"] = sorted(verified)
         print(i+1, "verified", len(verified), [r["id"] for r in rows if r["id"] not in verified], flush=True)
@@ -183,6 +205,9 @@ def check():
                 expect(stop).to_be_visible(timeout=10000)
                 for button in ("Back to my wall", "Previous cameras", "Next cameras"):
                     expect(by_button(preview, button)).to_be_disabled()
+                mix = preview.get_by_role("checkbox", name="Lower-resolution traffic", exact=True)
+                if mix.count():
+                    expect(mix).to_be_disabled()
                 if region.count():
                     expect(region).to_be_disabled()
                     if camera_set == "caltrans":
@@ -211,6 +236,10 @@ def check():
     report["savedWallUnchanged"] = True
     page.set_viewport_size({"width":320, "height":568})
     by_button(dialog, "Try direct cameras").click()
+    if camera_set == "traffic":
+        expect(mix).not_to_be_checked()
+        mix.check()
+        expect(preview.locator(".tw-camera-player")).to_have_attribute("data-camera-id", "iowa-d6tv04")
     expect(preview.locator(".tw-direct-pages")).to_contain_text("1 of 16")
     expect(preview.locator(".tw-camera-player")).to_have_count(1)
     by_button(preview, "Next cameras").click()
@@ -218,7 +247,7 @@ def check():
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert preview.evaluate("node => node.scrollWidth <= node.clientWidth + 1")
     page.screenshot(path=out/"phone.png")
-    if camera_set == "built-in":
+    if camera_set in ("built-in", "traffic"):
         verify_rotation()
     by_button(preview, "Back to my wall").click()
     expect(dialog.locator(".tw-youtube-idle")).to_have_count(16)
@@ -229,11 +258,15 @@ def check():
         assert any(key.startswith("caltrans-") for key in seen), seen
     else:
         assert sum(key.startswith("iowa-") for key in seen) == 6, seen
+    if camera_set == "traffic":
+        assert sum(key.startswith("mdsha-") for key in seen) == 7, seen
+        assert sum(key.startswith("vegvesen-") for key in seen) == 3, seen
 
 
 with sync_playwright() as p:
     browser = launch(p, engine)
     page = new_page(browser, 1440, 1200, "atlas")
+    mark_playback_runs(page)
     page.on("pageerror", lambda exc: report["errors"].append(re.sub(r"\?\S+", "?[redacted]", str(exc))))
     preview = page.get_by_role("region", name="Direct camera preview")
     try:

@@ -22,7 +22,7 @@ def check_preview_size(page, dialog, picture):
     # A phone may suspend a video if repeated headings push it offscreen.
     # Measure at the top of the sheet, before any scrolling to player controls.
     main = dialog.locator(".tw-ext-main")
-    sizes = [(320, 568), (360, 800), (390, 844), (430, 932), (768, 1024), (844, 390)]
+    sizes = [(320, 568), (360, 800), (390, 844), (430, 932), (768, 1024), (844, 390), (568, 320)]
     measurements = []
     for w, h in sizes:
         page.set_viewport_size({"width": w, "height": h})
@@ -36,6 +36,10 @@ def check_preview_size(page, dialog, picture):
         assert main.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
         top = box["y"] - area["y"]
         room = area["height"] - top - box["height"]
+        if w > h:
+            retry = by_button(dialog, "Try video stream")
+            expect(retry).to_be_in_viewport(ratio=0.99)
+            assert retry.bounding_box()["height"] >= 44
         measurements.append((w, round(top), round(box["height"]), round(room)))
         page.screenshot(path=out/f"picture-{w}.png")
     print("Picture positions (width, top, height, room below)", measurements)
@@ -233,6 +237,39 @@ with sync_playwright() as p:
         assert before == saved()
         assert not errors, errors
         print("PASS explicit replacement, identity, focus, page history and unchanged saved wall", engine)
+        # A second list changes the actual cameras, not the quality of the
+        # current stream. Starting on a later page must reset to the first.
+        by_button(dialog, "Try direct cameras").click()
+        region.check()
+        jump.click()
+        expect(player).to_have_attribute("data-camera-id", "caltrans-3-1")
+        mix = preview.get_by_role("checkbox", name="Lower-resolution traffic", exact=True)
+        expect(mix).not_to_be_checked()
+        assert mix.locator("..").bounding_box()["height"] >= 44
+        mix.focus()
+        page.keyboard.press("Space")
+        expect(mix).to_be_checked()
+        expect(mix).to_be_focused()
+        expect(region).to_have_count(0)
+        expect(player).to_have_count(1)
+        expect(player).to_have_attribute("data-camera-id", "iowa-d6tv04")
+        expect(by_button(preview, "Previous cameras")).to_be_disabled()
+        expect(by_button(preview, "Open all 16 feeds")).to_have_count(0)
+        expect(preview).to_contain_text("Iowa, Maryland and Norway")
+        assert preview.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        expect(player.locator(".tw-camera-picture")).to_be_in_viewport(ratio=0.98)
+        page.screenshot(path=out/"traffic-preview.png")
+        next_page.click()
+        expect(player).to_have_attribute("data-camera-id", re.compile(r"^mdsha-"))
+        expect(preview.locator(".tw-camera-meta small")).to_have_text("State of Maryland · MDOT SHA / CHART")
+        expect(player).to_have_count(1)
+        mix.uncheck()
+        expect(region).not_to_be_checked()
+        expect(by_button(preview, "Previous cameras")).to_be_disabled()
+        by_button(preview, "Back to my wall").click()
+        expect(dialog.locator(".tw-youtube-idle")).to_have_count(1)
+        assert before == saved() and not errors, errors
+        print("PASS traffic preview resets its page and keeps one player on a phone", engine)
         # On desktop the first road camera is the right tile in a pair.
         # Taking the shortcut must not briefly load the intervening pages.
         page.set_viewport_size({"width": 1280, "height": 860})

@@ -77,6 +77,23 @@ def new_page(browser, width=1440, height=1000, mode="3d", errors=None, dpr=1, to
     return page
 
 
+def mark_playback_runs(page):
+    # Comparing two different loads can make a stalled camera appear to
+    # advance if both use MSE. Identify loads by document and sequence number.
+    page.add_init_script("""(() => {
+      let generation = 0;
+      const runs = new WeakMap();
+      const mark = video => runs.set(video, performance.timeOrigin + '/' + ++generation);
+      window.playbackRun = video => {
+        if (!runs.has(video)) mark(video);
+        return runs.get(video);
+      };
+      document.addEventListener('loadstart', e => {
+        if (e.target instanceof HTMLVideoElement) mark(e.target);
+      }, true);
+    })()""")
+
+
 def tools(page, name):
     nav = page.get_by_role("navigation", name="TurboWorld sections")
     nav.get_by_role("button", name="Tools", exact=True).click()

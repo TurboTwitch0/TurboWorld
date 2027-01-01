@@ -47,6 +47,21 @@ setup = """(() => {
 
 
 def buffered_freeze(page, video, label, masters, log):
+    # A decoder can briefly signal "waiting" between pictures while
+    # several seconds of playable data remain. Don't flash Connecting.
+    probe = log["transient"] = video.evaluate("""async v => {
+      const status = document.querySelector(".tw-camera-playback-status");
+      const labels = [status.textContent], frames = loads[0].frames;
+      const observer = new MutationObserver(() => labels.push(status.textContent));
+      observer.observe(status, {childList:true,subtree:true,characterData:true});
+      const remaining = v.buffered.end(v.buffered.length-1)-v.currentTime;
+      v.dispatchEvent(new Event('waiting'));
+      await new Promise(resolve => setTimeout(resolve, 900));
+      observer.disconnect();
+      return {labels, remaining, advance:loads[0].frames-frames};
+    }""")
+    assert probe["remaining"] >= 1 and probe["advance"] > 2, probe
+    assert set(probe["labels"]) == {"Live HLS"}, probe
     # Stop the real decoder clock with playbackRate=0. The player sees its
     # ordinary rate of one, as on a decoder that has stopped advancing
     # mid-buffer. Only an actual seek into newer footage can release it.
@@ -70,7 +85,12 @@ def buffered_freeze(page, video, label, masters, log):
       }});
     }""")
     try:
-        page.wait_for_timeout(3000)
+        page.wait_for_timeout(650)
+        video.evaluate("v => v.dispatchEvent(new Event('waiting'))")
+        # The same event while pictures have stopped must take effect
+        # promptly, well before the five-second decoder recovery.
+        expect(label).to_have_text("Connecting", timeout=1200)
+        page.wait_for_timeout(2350)
         paused = page.evaluate("""() => {
           const v = document.querySelector('video');
           return [hold.time, v.currentTime, v.paused, v.buffered.end(v.buffered.length-1)];

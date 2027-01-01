@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
-from browser_helpers import launch
+from browser_helpers import launch, mark_playback_runs
 from playwright.sync_api import sync_playwright, Error
 
 base = os.getenv("TURBOWORLD_TEST_URL", "http://127.0.0.1:4175").rstrip("/")
@@ -95,20 +95,7 @@ if engine == "webkit" and sys.platform.startswith("linux"):
 with sync_playwright() as p:
     browser = launch(p, engine)
     page = browser.new_page(viewport={"width": 720, "height": 720})
-    # Comparing two different loads can make a stalled camera appear to
-    # advance if both use MSE. Identify loads by document and sequence number.
-    page.add_init_script("""(() => {
-      let generation = 0;
-      const runs = new WeakMap();
-      const mark = video => runs.set(video, performance.timeOrigin + '/' + ++generation);
-      window.playbackRun = video => {
-        if (!runs.has(video)) mark(video);
-        return runs.get(video);
-      };
-      document.addEventListener('loadstart', e => {
-        if (e.target instanceof HTMLVideoElement) mark(e.target);
-      }, true);
-    })()""")
+    mark_playback_runs(page)
     page.on("pageerror", lambda e: errors.append(str(e).splitlines()[0][:200]))
     failures, restricted, recent = set(), set(), {}
     def observe(response):

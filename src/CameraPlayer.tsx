@@ -829,6 +829,7 @@ function DirectCameraPlayer({
     let loadOnPlay = false;
     let suspendTimer: number | undefined;
     let pauseTimer: number | undefined;
+    let waitingTimer: number | undefined;
     let resumeTimer: number | undefined;
     let autoplayBlocked = false;
     let userPaused = false;
@@ -970,6 +971,7 @@ function DirectCameraPlayer({
       lastTime = player.currentTime;
       lastFrame = frames;
       if (!advanced) return;
+      cancelWaiting();
       if (performance.now() - lastProgressAt > 5000) stableSince = 0;
       lastProgressAt = performance.now();
       hasPlayed = true;
@@ -1065,6 +1067,7 @@ function DirectCameraPlayer({
       startedPlaying = true;
     }
     function onPause() {
+      cancelWaiting();
       stableSince = 0;
       restartUntil = 0;
       if (suspended || !player.paused) return;
@@ -1089,8 +1092,27 @@ function DirectCameraPlayer({
         if (pausedOffscreen && shouldRest()) closeNativeWindow();
       }
     }
+    function cancelWaiting() {
+      if (waitingTimer === undefined) return;
+      window.clearTimeout(waitingTimer);
+      waitingTimer = undefined;
+    }
     function onWaiting() {
-      if (!finished && !suspended && !player.paused) setPlaybackStatus("connecting");
+      if (finished || suspended || player.paused) return;
+      // Chromium can briefly emit waiting between decoded frames with
+      // seconds of live video in the buffer. Allow one timeupdate for
+      // proven picture progress. An empty buffer has no grace period.
+      if (liveManifest && hasPlayed && !player.seeking && player.readyState >= 2 &&
+          !liveBufferExhausted(player.buffered, player.currentTime)) {
+        waitingTimer ??= window.setTimeout(() => {
+          waitingTimer = undefined;
+          if (!finished && !suspended && !player.paused && !player.ended)
+            setPlaybackStatus("connecting");
+        }, 300);
+      } else {
+        cancelWaiting();
+        setPlaybackStatus("connecting");
+      }
     }
     function broadcastStopped() {
       // Two genuine ENDLISTs before the player stabilises are an encoder
@@ -1546,6 +1568,7 @@ function DirectCameraPlayer({
       evidence?.dispose();
       visibility?.disconnect();
       window.clearInterval(watchdog);
+      cancelWaiting();
       window.clearTimeout(suspendTimer);
       window.clearTimeout(pauseTimer);
       window.clearTimeout(resumeTimer);

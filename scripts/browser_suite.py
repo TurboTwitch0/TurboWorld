@@ -166,8 +166,8 @@ def main():
     parser.add_argument("--dev", type=server, default="http://127.0.0.1:4175")
     parser.add_argument("--out", type=Path, help="New output directory, defaults to a timestamp under playwright-results")
     parser.add_argument("--endurance", action="store_true", help="Use twelve longer round trips in session-check")
-    parser.add_argument("--camera-set", choices=("caltrans", "built-in", "alternatives"), default="caltrans",
-                        help="Direct preview and wall sources. Only wall supports switching to alternatives.")
+    parser.add_argument("--camera-set", choices=("caltrans", "built-in", "alternatives", "traffic"), default="caltrans",
+                        help="Direct preview and wall sources. Alternatives require the simultaneous wall.")
     parser.add_argument("--webkit", action="store_true",
                         help="Exercise WebKit including cross-browser playback. Defaults to the all group.")
     parser.add_argument("--list", action="store_true")
@@ -176,8 +176,10 @@ def main():
     unknown = set(choices).difference(GROUPS, {"all"})
     if unknown:
         parser.error("Unknown group " + ", ".join(sorted(unknown)))
+    if args.camera_set == "traffic" and not ({"direct", "wall"} & set(choices)):
+        parser.error("Use --camera-set traffic with direct or wall")
     if args.camera_set == "alternatives" and ("direct" in choices or "wall" not in choices):
-        parser.error("Use --camera-set alternatives with wall only")
+        parser.error(f"Use --camera-set {args.camera_set} with wall only")
     if "all" in choices:
         choices = [key for key in GROUPS if key not in ("youtube", "direct", "wall") or key in choices]
     if args.list:

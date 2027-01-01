@@ -36,15 +36,17 @@ These eight snapshots refresh every three minutes while visible. The UTC timesta
 
 ## Venice and the Adriatic
 
-Search for [Acqua Alta](https://www.ismar.cnr.it/en/what-we-do/oceanographic-infrastructures/acqua-alta-oceanographic-tower/) to see the south, west and underwater cameras at one oceanographic tower. The underwater view is six metres below the surface and depends on daylight and sea conditions. [Palazzina Canonica](https://www.ismar.cnr.it/palazzina-canonica-di-venezia/) is the separate Riva dei Sette Martiri site in Venice.
+Search **Nature** for `Acqua Alta` to switch between the south, west and underwater cameras on the [CNR-ISMAR oceanographic tower](https://www.ismar.cnr.it/en/what-we-do/oceanographic-infrastructures/acqua-alta-oceanographic-tower/). The underwater view is six metres below the surface and depends on daylight and sea conditions. The fourth stream looks west along Riva dei Sette Martiri from [Palazzina Canonica](https://www.ismar.cnr.it/palazzina-canonica-di-venezia/). The shore pin is approximate.
 
-CNR-ISMAR via GARR TV, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each player links back to its programme. The four channels carry video without audio.
+CNR-ISMAR via GARR TV, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The player links each stream to its own GARR page. All four channels carry video without audio. All four produced moving pictures during the 30 December checks across initial runs and retries. The operator sometimes restarts the playlist. A restarted stream has to deliver new pictures to regain the Live label.
 
 ## How a stream recovers
 
 A wall tile can change quality as bandwidth or decoding capacity changes. If the browser reports sustained frame drops, HLS.js can choose a smaller rendition. For CNR-ISMAR and INGV on native-only Linux WebKit, the player starts with the operator's 360p video track on the wall or 720p on the globe to avoid a GStreamer freeze during quality changes. The master playlist remains available as a fallback. Linux WebKit wall tiles using MediaSource also limit the two-resolution ISMAR stream to 360p. For a long playlist with four-second segments and no requested start or hold-back, a tile can start five segments behind the edge. That adds about eight seconds of delay to protect against a slow segment. Full-size MediaSource players keep adaptive quality. Safari on Apple devices keeps native adaptive playback.
 
-When a live encoder closes its playlist, the player can finish the remaining frames and reconnect once. If the next live playlist closes before HLS.js playback stabilizes, the player waits before trying again. Choose **Cancel retry** to stop. A finite clip stays ended. If the reconnected playlist still returns the same expired segments, the player can wait and retry without calling the replay live. If a verified HLS.js decoder stops moving with newer video in the same buffer, the player can seek forward to the normal live position. It keeps at least a second of buffer ahead. A manual rewind, pause, hidden tile or active recording blocks that automatic seek. Snapshot tiles wait until both the tile and tab are visible before retrying a failed initial image.
+For a live playlist with only three complete segments, starting with the oldest segment can put the picture outside the live window at the first update. When the last two segments leave enough playback time, HLS.js starts on the second. This includes short CHART playlists where the advertised target duration exceeds the length of every segment. Operator start and hold-back instructions take priority.
+
+When a live encoder closes its playlist, the player can finish the remaining frames and reconnect once. If the encoder withdraws its final segment, the player drains the video it already received before reconnecting. If the next live playlist closes before HLS.js playback stabilizes, the player waits before trying again. Choose **Cancel retry** to stop. A finite clip stays ended. If the reconnected playlist still returns the same expired segments, the player can wait and retry without calling the replay live. If a verified HLS.js decoder stops moving with newer video in the same buffer, the player can seek forward to the normal live position. It keeps at least a second of buffer ahead. A manual rewind, pause, hidden tile or active recording blocks that automatic seek. Snapshot tiles wait until both the tile and tab are visible before retrying a failed initial image.
 
 Run `TW_ENGINE=webkit python3 tests/stream-endurance-check.py --globe --native --camera ingv-etna --minutes 3` with the local preview URL set to check native playback. The opt-in test checks the media clock, valid frame counters, and the interval between presented frames where available. A gap longer than five seconds fails even when all 30-second samples happen to show Live HLS.
 
@@ -56,12 +58,6 @@ The [Chilean DGAC](https://aipchile.dgac.gob.cl/camara/) publishes 88 reviewed l
 - In Atlas, type `SCDA`, press Enter, and expand **Airfield photos · DGAC** on Diego Aracena International Airport. The two links point northeast and southwest.
 - On the globe, open **Flights → Airfields** near an airport or search **Cameras → Browse all** by airport code. For example, `IQQ` matches both Iquique views. Camera links retain the chosen angle.
 - [terra-mctl](https://github.com/DraxCodes/terra-mctl/blob/main/src/cam_client.rs) (file `25b4d7a7c546`) identified the publisher. The list uses the agency's own airfield markers, direction labels and active page IDs. No DGAC images are stored or embedded.
-
-## Venice and the Adriatic
-
-Search **Nature** for `Acqua Alta` to switch between the south, west and underwater cameras on the [CNR-ISMAR oceanographic tower](https://www.ismar.cnr.it/en/what-we-do/oceanographic-infrastructures/acqua-alta-oceanographic-tower/). The fourth stream looks west along Riva dei Sette Martiri from [Palazzina Canonica](https://www.ismar.cnr.it/palazzina-canonica-di-venezia/). The shore pin is approximate.
-
-CNR-ISMAR via GARR TV, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The player links each stream to its own GARR page. All four produced moving pictures during the 30 December checks across initial runs and retries. The operator sometimes restarts the playlist. A restarted stream has to deliver new pictures to regain the Live label.
 
 ## Road photos and weather stations
 

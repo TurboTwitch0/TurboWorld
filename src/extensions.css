@@ -643,19 +643,57 @@
 .tw-direct-preview[data-page-size="1"] .tw-wall-actions { width: auto; max-width: 100% }
 .tw-direct-preview[data-page-size="1"] .tw-wall-edit { padding-inline: 9px; flex-basis: auto }
 .tw-direct-preview[data-page-size="1"] .tw-direct-pages { margin: 6px 0 8px }
-@media (min-width: 630px) and (max-height: 500px) {
+/* Leave room for the full first picture when the California shortcut is
+   available. Keep the explanation below it on short phones. */
+@media (max-width: 540px) {
+  .tw-direct-preview .tw-direct-region { flex: 1; gap: 6px }
+  .tw-direct-preview .tw-direct-region input { margin: 0 }
+  .tw-direct-pages { gap: 6px }
+  .tw-direct-pages > span { flex: none }
+  .tw-direct-pages > .tw-direct-jump { flex: 0 1 auto; padding: 4px 8px }
+  .tw-direct-jump svg { display: none }
+}
+@media (max-width: 629px) and (max-height: 680px) {
   .tw-direct-preview[data-page-size="1"] {
     display: grid;
-    grid-template-columns: minmax(0, 296px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tw-direct-preview[data-page-size="1"] > p:not([role]) { order: 1 }
+}
+@media (min-width: 560px) and (max-height: 500px) {
+  .tw-direct-preview[data-page-size="1"] {
+    display: grid;
+    grid-template-columns: min(36%, 296px) minmax(0, 1fr);
     grid-template-rows: repeat(5, max-content) 1fr;
     align-items: start;
-    column-gap: 16px;
+    column-gap: 12px;
+  }
+  .tw-direct-preview[data-page-size="1"] > p:not([role]) { order: 1 }
+  /* Keep the live controls or snapshot retry on screen after rotation.
+     Only trim surrounding space, preserving the 44px button targets. */
+  .tw-direct-preview[data-page-size="1"] .tw-camera-meta {
+    min-height: 0;
+    padding-block: 5px;
+  }
+  .tw-direct-preview[data-page-size="1"] .tw-camera-meta small { margin-top: 2px }
+  .tw-direct-preview[data-page-size="1"] :is(.tw-camera-playback-heading, .tw-camera-controls, .tw-camera-source-switch) {
+    padding-block: 4px;
   }
   .tw-direct-preview[data-page-size="1"] > .tw-ext-wall { grid-area: 1 / 2 / 7 / 3 }
   .tw-direct-preview[data-page-size="1"] .tw-camera-picture:not(.tw-camera-picture-unavailable) {
     width: 100%;
-    max-height: max(140px, calc(100dvh - 210px));
+    max-height: max(140px, calc(100dvh - 210px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
   }
+}
+@media (min-width: 560px) and (max-width: 830px) and (max-height: 500px) {
+  .tw-direct-preview[data-page-size="1"] .tw-direct-pages { flex-wrap: wrap; gap: 6px }
+  .tw-direct-preview[data-page-size="1"] .tw-direct-jump { order: 1; flex-basis: 100% }
+}
+@media (min-width: 560px) and (max-height: 345px) {
+  .tw-ext-dialog:has(.tw-direct-preview) .tw-ext-top { min-height: 48px }
+  .tw-ext-dialog:has(.tw-direct-preview) .tw-ext-switcher { padding-block: 2px }
+  .tw-ext-main:has(.tw-direct-preview) { padding-top: 4px }
+  .tw-direct-preview[data-page-size="1"] .tw-camera-meta { padding-block: 3px }
 }
 .tw-camera-tile {
   background: #0b141b;
