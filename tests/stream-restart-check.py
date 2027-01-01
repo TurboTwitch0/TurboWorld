@@ -98,6 +98,7 @@ def check(mode):
     if mode == "rendition":
         log["quality"] = quality
     close = False
+    second_end = False
     restored = False
     restart_at = None
     epoch = datetime.now(timezone.utc) - timedelta(minutes=4)
@@ -114,13 +115,15 @@ def check(mode):
         if name == "master.m3u8":
             masters.append(now)
             body = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=320x180\n0.m3u8\n"
-            if mode == "rendition":
+            if mode in ("rendition", "reserve"):
                 body = ("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=911900,RESOLUTION=640x360\n0.m3u8\n"
                         "#EXT-X-STREAM-INF:BANDWIDTH=2676300,RESOLUTION=1280x720\n1.m3u8\n")
         elif name == "0.m3u8" or mode == "rendition" and name == "1.m3u8":
-            end = mode == "clip" or (close and len(masters) == 1)
+            end = mode == "clip" or (close and len(masters) == 1) or (second_end and len(masters) == 2)
             # Separate every post-restart segment from the earlier recording.
             first = (30 if len(masters) > 1 else 0) + int(t//2)
+            if mode == "repeated" and len(masters) > 2:
+                first += 30
             if mode == "outage":
                 first = 40 + int(t//2) if restored else min(3, int(t//2))
             if mode == "reset":
@@ -128,16 +131,23 @@ def check(mode):
                 # closing it. Lower sequence numbers, newer programme times.
                 assert not close
                 first = 40 + int(t//2) if restart_at is None else int((now - restart_at)//2)
+            duration = 4 if mode == "reserve" else 2
+            if mode == "reserve":
+                # Model a 15-segment live window. Delay its first update
+                # until the ordinary three-segment buffer would run dry.
+                first = 0 if t < 15.25 else int(t // duration)
             lists.append([round(t, 3), first, end])
-            body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
+            body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:{duration}\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
             # A short playlist could expire under the playhead and trigger
             # ordinary drift recovery instead of the frozen-clock path.
             window = 20 if mode == "buffered" else 5
             prefix = "s"
+            if mode == "reserve":
+                window, prefix = 15, "r"
             if mode == "rendition":
                 prefix = "a" if name == "0.m3u8" else "b"
             for i in range(first, first+window):
-                body += "#EXTINF:2.000,\n"
+                body += f"#EXTINF:{duration}.000,\n"
                 if mode == "reset":
                     published = epoch + timedelta(seconds=2*i + (160 if restart_at else 0))
                     body += f"#EXT-X-PROGRAM-DATE-TIME:{published.isoformat()}\n"
@@ -146,6 +156,8 @@ def check(mode):
                 body += "#EXT-X-ENDLIST\n"
         else:
             prefixes = ("a", "b") if mode == "rendition" else ("s",)
+            if mode == "reserve":
+                prefixes = ("r",)
             assert name.startswith(prefixes) and name.endswith(".ts") and name[1:-3].isdigit()
             if mode == "rendition":
                 quality.append(name[0])
@@ -184,6 +196,16 @@ def check(mode):
             quiet = masters[-1] - (masters[0] + max(t for t, first, _ in lists if first <= 3))
             assert quiet >= 14 and loads[2]["time"] > 0 and not video.evaluate("v => v.paused"), (quiet, loads)
             print("PASS a frozen stream observed backoff and returned to new video", round(quiet, 1))
+        elif mode == "reserve":
+            page.evaluate("window.rollover={last:performance.now(),gap:0}")
+            start = video.evaluate("v => v.currentTime")
+            page.wait_for_timeout(20000)
+            log["rollover"] = page.evaluate("rollover")
+            assert segments[0] == 10 and max(segments) >= 15 and len(masters) == 1, log
+            assert video.evaluate("v => v.currentTime") > start + 17, log
+            assert log["rollover"]["gap"] < 2000, log
+            expect(label).to_have_text("Live HLS")
+            print("PASS delayed ISMAR playlist update with no visible stall", log["rollover"])
         elif mode == "reset":
             assert min(segments) >= 40, log
             # A browser can either accept the reset in place or need one
@@ -240,6 +262,24 @@ def check(mode):
                 # Trigger before the ordinary stalled-playback watchdog fires.
                 assert b["start"] - a["last"] < 6500, (a, b)
             print("PASS", mode, "reopened once with new video", a, b)
+            if mode == "repeated":
+                # The replacement playlist also ends before playback
+                # stabilises. Wait instead of immediately swapping decoder.
+                second_end = True
+                cancel = tile.get_by_role("button", name="Cancel retry")
+                expect(cancel).to_be_visible(timeout=23500)
+                expect(tile).to_contain_text("Stream interrupted")
+                assert len(masters) == 2 and lists[-1][2], log
+                quiet_start = time.monotonic()
+                counts = len(lists), len(segments)
+                page.wait_for_timeout(4500)
+                expect(label).not_to_have_text("Live HLS")
+                assert counts == (len(lists), len(segments)), log
+                page.wait_for_function("loads.length === 3 && loads[2].frames > 15", timeout=21000)
+                expect(label).to_have_text("Live HLS")
+                assert len(masters) == 3 and masters[2] - quiet_start >= 13.5, log
+                assert max(segments) >= 60 and 60 <= lists[-1][1], log
+                print("PASS backoff after a second playlist closure and new footage")
         by_button(wall, "Close extensions").click()
         expect(video).to_have_count(0)
         counts = len(masters), len(lists), len(segments)
@@ -253,16 +293,22 @@ def check(mode):
 
 with TemporaryDirectory() as temp, sync_playwright() as pw:
     pattern = Path(temp)
-    for size, prefix, seconds in [("320x180", "s", 240), ("640x360", "a", 32), ("1280x720", "b", 32)]:
+    patterns = [("320x180", "s", 240), ("640x360", "a", 32), ("1280x720", "b", 32)]
+    if engine == "webkit":
+        patterns.append(("640x360", "r", 120))
+    for size, prefix, seconds in patterns:
+        duration = 4 if prefix == "r" else 2
         subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"testsrc2=size={size}:rate=12",
                         "-t", str(seconds), "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-threads", "1",
-                        "-preset", "ultrafast", "-g", "24", "-sc_threshold", "0", "-f", "hls", "-hls_time", "2",
+                        "-preset", "ultrafast", "-g", str(12 * duration), "-sc_threshold", "0", "-f", "hls", "-hls_time", str(duration),
                         "-hls_list_size", "0", "-hls_segment_filename", prefix+"%d.ts", prefix+".m3u8"],
                        cwd=temp, check=True)
     browser = launch(pw, engine)
     try:
-        for case in ("restart", "pause", "clip", "buffered", "outage", "rendition", "reset"):
+        for case in ("restart", "pause", "clip", "buffered", "outage", "rendition", "reset", "repeated"):
             check(case)
+        if engine == "webkit":
+            check("reserve")
         print("PASS live recovery, pause, finite video, buffered stall, frozen playlist and wall quality")
     finally:
         (out/"report.json").write_text(json.dumps(report, indent=2))

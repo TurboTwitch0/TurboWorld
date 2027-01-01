@@ -1090,10 +1090,22 @@ function DirectCameraPlayer({
     function onWaiting() {
       if (!finished && !suspended && !player.paused) setPlaybackStatus("connecting");
     }
+    function broadcastStopped() {
+      // Two genuine ENDLISTs before the player stabilises are an encoder
+      // outage. Changing decoder cannot produce a new live segment. Reuse
+      // the bounded, cancellable backoff for interrupted live playlists.
+      const repeated = !!hls && endedBroadcast() && resumedLiveAttempt.current &&
+        !recorderRef.current && !userPaused && !autoplayBlocked;
+      if (repeated && recovery.playbackInterrupted()) {
+        waitForStream();
+        return;
+      }
+      fail("The live camera stopped. Reconnect or open its source.", false, repeated);
+    }
     function onEnded() {
       if (finished) return;
       if (liveManifest || endedBroadcast()) {
-        fail("The live camera stopped. Reconnect or open its source.");
+        broadcastStopped();
       } else {
         setPlaybackStatus("paused");
         setPlaybackMessage("Video ended.");
@@ -1135,6 +1147,7 @@ function DirectCameraPlayer({
         }
         if ("ManagedMediaSource" in window) player.disableRemotePlayback = true;
         const syncCount = [3, 4, 2, 5][decodeRetries.current] ?? 3;
+        let ismarTile = false;
         hls = new Hls({
           enableWorker: true,
           lowLatencyMode: true,
@@ -1175,7 +1188,13 @@ function DirectCameraPlayer({
         hls.on(Hls.Events.LEVEL_UPDATED, (_event, { details }) => {
           if (!hls || finished) return;
           const short = shortLiveWindow(details);
-          hls.config.liveSyncDurationCount = short ? 2 : syncCount;
+          // A cold four-second ISMAR playlist can initially deliver the
+          // next segment just as GStreamer runs dry. Leave two extra
+          // segments behind the edge on this known, long-running feed.
+          const reserve = ismarTile && details.live && details.targetduration === 4 &&
+            details.fragments.length >= 9 && !details.partTarget && !details.holdBack &&
+            details.startTimeOffset == null && !failedStarts.current.size;
+          hls.config.liveSyncDurationCount = short ? 2 : reserve ? 5 : syncCount;
           hls.config.liveMaxLatencyDurationCount = short && !recorderRef.current && !replayByChoice &&
             !player.paused && !player.seeking && player.playbackRate === 1 ? 3 : Infinity;
           const start = details.live ? details.fragmentStart : 0;
@@ -1206,9 +1225,9 @@ function DirectCameraPlayer({
           if (!clips.length) return;
           // HLS.js already computed its initial load position before this
           // event. Set that position once, using the actual segment times.
-          const target = short ? 1 : Math.max(0, clips.length - 3);
+          const target = short ? 1 : Math.max(0, clips.length - (reserve ? 5 : 3));
           const newer = current?.afterReplay(details, target, failed);
-          if (!newer && !short && !failed.size) return;
+          if (!newer && !short && !reserve && !failed.size) return;
           const next = newer ?? clips.filter(frag => typeof frag.sn === "number" && !frag.gap && !failed.has(frag.sn))
             .sort((a,b) => Math.abs(a.start - clips[target].start) - Math.abs(b.start - clips[target].start))[0];
           if (next) hls.startLoad(next.start + Math.min(0.1, next.duration / 2));
@@ -1240,6 +1259,8 @@ function DirectCameraPlayer({
             // Do not let a resize reset the cap mid-playback.
             hls.capLevelToPlayerSize = false;
             hls.autoLevelCapping = 0;
+            ismarTile = true;
+            hls.config.maxBufferLength = 21;
           }
           play();
         });
@@ -1449,8 +1470,8 @@ function DirectCameraPlayer({
           // ended. Drain the final video first, then use the same bounded
           // reconnect as onEnded. Respect an intentional pause or rewind.
           if (endedBroadcast() && stalledFor > 3000 && inView && !player.seeking && !userPaused &&
-              !autoplayBlocked && !recorderRef.current && !resumedLiveAttempt.current) {
-            fail("The live camera stopped. Reconnect or open its source.");
+              !autoplayBlocked && !recorderRef.current) {
+            broadcastStopped();
             return;
           }
           if (now < restartUntil && stalledFor > 1200 && now - lastMotionAt > 1000 &&
