@@ -4,8 +4,9 @@ Only the empty host document is local to the test. The catalogue, player code,
 operator pages, media, frame counters and playback clocks are real. No credentials
 or signed URLs appear in the output. An iframe load never counts as playback.
 Set TW_REGIONAL_CAMERAS=1 for a bounded operator sample from the regional index.
-TW_REGIONAL_IDS accepts up to 24 comma-separated local catalogue IDs. This
-mode spaces requests to one operator by a minute and stops on access limits.
+TW_REGIONAL_IDS accepts 1–24 unique IDs. Caltrans entries must be eligible
+for preview in the current California feed. Other IDs use the local catalogue.
+This mode spaces starts for each operator by a minute and stops on access limits.
 """
 import json
 import os
@@ -124,8 +125,18 @@ with sync_playwright() as p:
       const items = sample ? [] : [...featuredCameras,...featuredStreams,...natureCameras];
       if (sample) {
         const {publicCameras} = await import('/src/publicCameraDirectory.js');
+        let roads = [];
+        if (sample.some(key => key.startsWith('caltrans-'))) {
+          // Camera numbers can move or disappear. Use only entries from
+          // the current public catalogue that the wall itself would offer.
+          const {isPreviewRoad} = await import('/src/previewRoads.js');
+          const reply = await fetch('/api/feed?kind=cameras&region=california');
+          if (!reply.ok) throw new Error("California camera directory failed " + reply.status);
+          roads = (await reply.json()).items.filter(isPreviewRoad);
+        }
         for (const id of sample) {
-          const camera = publicCameras.find(c => c.id === id);
+          const directory = id.startsWith('caltrans-') ? roads : publicCameras;
+          const camera = directory.find(c => c.id === id);
           if (!camera) throw new Error("Missing regional sample " + id);
           items.push(camera);
         }
@@ -138,11 +149,12 @@ with sync_playwright() as p:
       window.render = (i) => {
         if (i < 0) return root.render(null);
         const camera = items[i];
-        root.render(React.createElement(CameraPlayer, {key:camera.id,camera}));
+        const playbackOnly = Boolean(sample && camera.id.startsWith('caltrans-'));
+        root.render(React.createElement(CameraPlayer, {key:camera.id,camera,playbackOnly}));
       };
       return items.map((c,i)=>({
         index:i, id:c.id, type:c.details.mediaType, title:c.title,
-        // Record only canonical public HLS paths from our bundled catalogue.
+        // Record only canonical public HLS paths from approved catalogues.
         // Never export a redirected URL, a query token or a custom camera.
         ...(sample && c.details.mediaType==='hls' && /^https:[/][/][^?#@]+[.]m3u8$/.test(c.details.streamUrl)
           ? {published:c.details.streamUrl} : {}),
