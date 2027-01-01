@@ -59,18 +59,30 @@ function safeLink(value?: string) {
     return "";
   }
 }
-function whenReady(start: () => void) {
+function whenReady(start: () => void, picture?: HTMLElement | null) {
+  let cancelled = false;
+  // A compact player can be open in a foreground tab but below the wall's
+  // scroll area. Wait for its own intersection as well as connectivity.
+  let visible = !picture || typeof IntersectionObserver === "undefined";
+  const observer = visible ? undefined : new IntersectionObserver(entries => {
+    visible = entries[entries.length - 1].isIntersecting;
+    check();
+  });
   function cancel() {
+    cancelled = true;
+    observer?.disconnect();
     window.removeEventListener("online", check);
     document.removeEventListener("visibilitychange", check);
   }
   function check() {
-    if (document.hidden || !isOnline()) return;
+    if (cancelled || !visible || document.hidden || !isOnline()) return;
     cancel();
     start();
   }
   window.addEventListener("online", check);
   document.addEventListener("visibilitychange", check);
+  if (picture) observer?.observe(picture);
+  check();
   return cancel;
 }
 
@@ -648,14 +660,13 @@ function DirectCameraPlayer({
       setRetry(value => value + 1);
     };
     const timer = window.setTimeout(() => {
-      if (!isOnline() || document.hidden) cancel = whenReady(retryLoad);
-      else retryLoad();
+      cancel = whenReady(retryLoad, compact ? pictureRef.current : null);
     }, 4000);
     return () => {
       window.clearTimeout(timer);
       cancel?.();
     };
-  }, [imageFailures, failed, media, video, defaultSnapshotRefresh, refreshEnabled]);
+  }, [imageFailures, failed, media, video, defaultSnapshotRefresh, refreshEnabled, compact]);
 
   useEffect(() => {
     if (!refreshEnabled || video || !media) return;

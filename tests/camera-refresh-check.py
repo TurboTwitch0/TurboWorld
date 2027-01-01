@@ -380,6 +380,36 @@ def first_frame(page):
     note("A transient initial 503 retries once on return to the foreground with an unchanged URL")
 
 
+def offscreen_first(page):
+    """An initial transient failure is still a wall refresh. Respect the viewport."""
+    attempts=[]
+    def image(route):
+        attempts.append(route.request.url)
+        if len(attempts)==1:
+            return route.fulfill(status=404, body="Image not published",headers={"Cache-Control":"no-store"})
+        photo=io.BytesIO()
+        Image.new("RGB",(640,360),"#405870").save(photo,format="JPEG")
+        route.fulfill(body=photo.getvalue(),content_type="image/jpeg",headers={"Cache-Control":"no-store"})
+
+    page.route("https://download.data.grandlyon.com/**",image)
+    connect(page,"lyon-CWL9018",compact=True)
+    picture=page.locator(".tw-camera-picture")
+    expect(page.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable")
+    page.evaluate("document.querySelector('main').style.transform='translateY(120vh)'")
+    expect(picture).not_to_be_in_viewport()
+    page.wait_for_timeout(4400)
+    assert len(attempts)==1,attempts
+    page.evaluate("twVisibility(true);document.querySelector('main').style.transform=''")
+    expect(picture).to_be_in_viewport()
+    page.wait_for_timeout(300)
+    assert len(attempts)==1,attempts
+    page.evaluate("twVisibility(false)")
+    first_picture(page)
+    page.wait_for_timeout(400)
+    assert len(attempts)==2 and attempts[0]==attempts[1],attempts
+    note("A failed wall photo waits until both the tile and its tab are visible, then retries once")
+
+
 def outage(page):
     transfers=[]
     pattern="https://weathercam.digitraffic.fi/**"
@@ -852,7 +882,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " earlyPause"
+        steps += " earlyPause offscreenFirst"
         steps += " singapore parkTile notice dgtNotice citaNotice lyonNotice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
@@ -871,7 +901,7 @@ with sync_playwright() as p:
             page.route(harness,lambda r:r.fulfill(content_type="text/html",body='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#07151f;color:white}</style><main></main>'))
             page.goto(harness)
             try:
-                {"earlyPause":pause_before_live,"singapore":singapore,"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
+                {"offscreenFirst":offscreen_first,"earlyPause":pause_before_live,"singapore":singapore,"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
                  "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,
                  "lyonNotice":lambda p:road_notice(p,"lyon"),
                  "dgtNotice":lambda p:road_notice(p,"dgt"),"citaNotice":lambda p:road_notice(p,"cita"),
