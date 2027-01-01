@@ -782,6 +782,10 @@ function DirectCameraPlayer({
     let hls: HlsEngine | null = null;
     const current = transport === "hls" ? (segments.current ??= recentSegments()).begin() : undefined;
     let liveManifest: boolean | null = null;
+    let confirmedLive = false;
+    // Some encoders close a moving playlist with EXT-X-ENDLIST during
+    // a restart. An initially finite HLS file is still an ordinary clip.
+    const endedBroadcast = () => confirmedLive && liveManifest === false && !replayByChoice;
     let targetSeconds = 0;
     let windowStart = 0;
     let checkingWindow = false;
@@ -967,7 +971,10 @@ function DirectCameraPlayer({
         }
       }
       setReady(true);
-      if (liveManifest && frames !== undefined) recovery.live(performance.now() - stableSince > 30000);
+      if (liveManifest && frames !== undefined) {
+        confirmedLive = verifiedContinuous && roadStream;
+        recovery.live(performance.now() - stableSince > 30000);
+      }
       setHasLiveWindow(liveManifest === true && player.seekable.length > 0);
       setPlaybackMessage(nativeVideo ? "Video only. Using a fixed quality for this browser." : "");
       setPlaybackStatus(
@@ -1032,7 +1039,7 @@ function DirectCameraPlayer({
     }
     function onEnded() {
       if (finished) return;
-      if (liveManifest) {
+      if (liveManifest || endedBroadcast()) {
         fail("The live camera stopped. Reconnect or open its source.");
       } else {
         setPlaybackStatus("paused");
@@ -1156,6 +1163,10 @@ function DirectCameraPlayer({
         hls.on(Hls.Events.LEVEL_LOADED, (_event, data) => {
           liveManifest = data.details.live;
           targetSeconds = data.details.targetduration;
+          if (confirmedLive && !liveManifest) {
+            setHasLiveWindow(false);
+            if (!player.paused) setPlaybackStatus("clip");
+          }
         });
         hls.on(Hls.Events.FRAG_CHANGED, (_event, { frag }) => {
           if (frag.type === "main") current?.select(frag);
@@ -1372,6 +1383,14 @@ function DirectCameraPlayer({
             setPlaybackStatus("paused");
             setPlaybackMessage("Playback suspended outside the visible wall.");
             pausedOffscreen = true;
+            return;
+          }
+          // MSE sometimes stops at the last frame without dispatching
+          // ended. Drain the final video first, then use the same bounded
+          // reconnect as onEnded. Respect an intentional pause or rewind.
+          if (endedBroadcast() && stalledFor > 3000 && inView && !player.seeking && !userPaused &&
+              !autoplayBlocked && !recorderRef.current && !resumedLiveAttempt.current) {
+            fail("The live camera stopped. Reconnect or open its source.");
             return;
           }
           if (stalledFor <= 5000) return;
