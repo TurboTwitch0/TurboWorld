@@ -13,6 +13,7 @@ import usap from "./api/usap.js";
 import arso from "./api/arso.js";
 import sct from "./api/sct.js";
 import ingv from "./api/ingv.js";
+import nps from "./api/nps.js";
 import galicia from "./api/galicia.js";
 
 const cesiumAssets = cesium();
@@ -29,7 +30,7 @@ cesiumAssets.writeBundle = async ({ dir }) => {
 };
 
 function attachApi(server) {
-  for (const [name, handler] of Object.entries({ feed, country, markets, storms, keelung, japan, usap, arso, sct, ingv, galicia })) {
+  for (const [name, handler] of Object.entries({ feed, country, markets, storms, keelung, japan, usap, arso, sct, ingv, galicia, nps })) {
     server.middlewares.use("/api/" + name, (req, res) => handler(req, res));
   }
 }

@@ -1,4 +1,5 @@
-import { readCameraListing } from "../lib/cameraListing.js";
+import { readCameraListing, missingCameraFunction } from "../lib/cameraListing.js";
+import { parkObservation, parkStation } from "../lib/parkAir.js";
 import { japanFrame, japanStations } from "../lib/japanImages.js";
 import { antarcticFrame, antarcticStations } from "../lib/antarcticStations.js";
 import { requestSingaporeFrame } from "./singaporeCameras.js";
@@ -6,7 +7,14 @@ import { requestSlopeFrame } from "./geonetArchive.js";
 import { arsoFrame, arsoStations } from "../lib/arsoImages.js";
 import { ingvFrame, ingvStations } from "../lib/ingvImages.js";
 
-function lookup(id) {
+function lookup(id, image) {
+  const park = parkStation(id);
+  if (park && (image === park.photo || image === park.preview)) {
+    return {
+      endpoint: "/api/nps", listing: image,
+      decode: data => ({ url: image, time: parkObservation(park, data.stamp) }),
+    };
+  }
   const usap = antarcticStations.get(id);
   if (usap) return { endpoint: "/api/usap", listing: usap.listing, decode: data => antarcticFrame(usap, data) };
   const arso = arsoStations.get(id);
@@ -21,13 +29,17 @@ function lookup(id) {
 export async function requestStationFrame(id, listing, signal, request = fetch) {
   if (id.startsWith("lta-")) return requestSingaporeFrame(id, listing, signal);
   if (id.startsWith("geoslope-")) return requestSlopeFrame(id, listing, signal, request);
-  const source = lookup(id);
+  const source = lookup(id, listing);
   if (!listing || source?.listing !== listing) throw new Error("Unrecognized camera");
   signal.throwIfAborted();
   const response = await request(source.endpoint + "?station=" + id, {
     signal, credentials: "omit", redirect: "error",
   });
   signal.throwIfAborted();
+  if (source.endpoint === "/api/nps" && missingCameraFunction(response)) {
+    void response.body?.cancel().catch(() => {});
+    return { response, frame: { url: listing, time: null } };
+  }
   if (!response.ok) return { response };
   const data = JSON.parse(await readCameraListing(response, 8_192, "application/json"));
   signal.throwIfAborted();

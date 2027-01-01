@@ -122,7 +122,22 @@ def singapore(page):
 
 
 def park_tile(page):
+    from datetime import datetime, timedelta, timezone
+    listings=[]
     paths=[]
+    expired=False
+    def listing(route):
+        key=urlsplit(route.request.url).query.split("=")[1]
+        listings.append(key)
+        now=datetime.now(timezone.utc)
+        if expired:
+            old=(now-timedelta(days=2)).isoformat()
+            route.fulfill(status=503,headers={"Retry-After":"30","X-Camera-Stale-At":old})
+            return
+        zone,offset=("MST",7) if key=="nps-grca-air" else ("PST",8)
+        stamp=(now-timedelta(hours=offset,minutes=15)).strftime("Updated %m/%d/%Y %I:%M %p ")+zone
+        route.fulfill(json={"station":key,"stamp":stamp})
+    page.route("**/api/nps?station=*",listing)
     def image(route):
         path=urlsplit(route.request.url).path
         paths.append(path)
@@ -145,7 +160,17 @@ def park_tile(page):
     # Mount Rainier's nominal 'large' file is already smaller than 640 px.
     connect(page,"nps-mora-air",compact=True)
     assert first_picture(page)==folder+"moralarge.jpg",paths
+    expect(page.locator(".tw-camera-player")).to_contain_text("NPS observation time")
+    assert listings==["nps-grca-air","nps-grca-air","nps-mora-air"]
     note("The wall requests the park's thumbnail only and the open player keeps the full-resolution view")
+    page.evaluate("twUnmount()")
+    expired=True
+    before=paths[:]
+    connect(page,"nps-grca-air")
+    expect(page.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable")
+    expect(page.locator(".tw-camera-player")).to_contain_text("Station file is too old. Last updated")
+    assert len(listings)==4 and paths==before
+    note("An expired park observation prevents a request for the reissued image")
 
 
 def galicia(page):

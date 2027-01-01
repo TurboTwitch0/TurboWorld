@@ -389,14 +389,15 @@ function DirectCameraPlayer({
   const galicia = network === "galicia" ? camera.id : "";
   const station = camera.details?.network === "klcg" ? String(camera.details.code) : sequence || galicia;
   const japanStation = camera.details?.network === "jma" || camera.details?.network === "moej";
-  const operatorStamped = japanStation || camera.details?.network === "arso";
+  const parkAir = network === "nps" && /^nps-[a-z]{4}-air$/.test(camera.id);
+  const operatorStamped = japanStation || network === "arso" || parkAir;
   const datedStation = operatorStamped || camera.details?.network === "lta" || slopeArchive || camera.details?.network === "usap" ||
     (!video && camera.details?.network === "ingv") ? camera.id : "";
   const waitForImage = station || datedStation
     ? "Station temporarily unavailable. Please wait before retrying."
     : "The camera operator asked us to wait before retrying.";
   let snapshotUrl = media;
-  if (media && !video && snapshotTick && (!station || galicia) && !datedStation) {
+  if (media && !video && snapshotTick && (!station || galicia) && (!datedStation || parkAir)) {
     const url = new URL(media);
     url.searchParams.set("_tw_refresh", String(snapshotTick));
     snapshotUrl = url.href;
@@ -592,7 +593,7 @@ function DirectCameraPlayer({
               if (snapshot.base === mediaBase && providerMediaTime &&
                   (!frame.time || Date.parse(frame.time) < Date.parse(providerMediaTime))) return unavailable();
               modified = frame.time;
-              imageUrl = galicia ? snapshotUrl : frame.url;
+              imageUrl = galicia || parkAir ? snapshotUrl : frame.url;
               next.src = imageUrl;
               return;
             }
@@ -2183,6 +2184,8 @@ function DirectCameraPlayer({
                 ? `Operator time ${sourceLabel} · ${oldFile ? "Over 25 minutes old." : "Images can lag by up to 25 minutes."}`
               : slopeArchive
                 ? `Captured ${sourceLabel} · Archive may lag by over an hour.`
+              : parkAir
+                ? `NPS observation time ${sourceLabel}`
               : operatorStamped
                 ? `Operator time ${sourceLabel}`
                 : `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${sourceLabel}`
