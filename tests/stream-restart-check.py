@@ -94,6 +94,7 @@ def check(mode):
     page = new_page(browser, width, height, "atlas", report["errors"], touch=False, dpr=dpr)
     masters, lists, segments = [], [], []
     log = report[mode] = {"masters": masters, "lists": lists, "segments": segments}
+    missing = log["missing"] = []
     quality = []
     if mode == "rendition":
         log["quality"] = quality
@@ -122,6 +123,8 @@ def check(mode):
             end = mode == "clip" or (close and len(masters) == 1) or (second_end and len(masters) == 2)
             # Separate every post-restart segment from the earlier recording.
             first = (30 if len(masters) > 1 else 0) + int(t//2)
+            if mode == "missing" and end:
+                first += 1  # the final segment wasn't present before the playlist closed
             if mode == "repeated" and len(masters) > 2:
                 first += 30
             if mode == "outage":
@@ -159,6 +162,11 @@ def check(mode):
             if mode == "reserve":
                 prefixes = ("r",)
             assert name.startswith(prefixes) and name.endswith(".ts") and name[1:-3].isdigit()
+            if mode == "missing" and lists[-1][2] and name == f"s{lists[-1][1] + 4}.ts":
+                # Encoder discarded the last file as it stopped. Browsers
+                # can see a network error instead of an HTTP status.
+                missing.append(round(t, 2))
+                return route.abort("failed")
             if mode == "rendition":
                 quality.append(name[0])
             segments.append(int(name[1:-3]))
@@ -258,6 +266,11 @@ def check(mode):
             a, b = page.evaluate("loads")
             assert len(masters) == 2 and min(segments) < 30 <= max(segments), log
             assert b["time"] > 0 and b["last"] > b["start"] and b["frames"] > 15
+            if mode == "missing":
+                assert len(missing) == 1 and len(masters) == 2, log
+                final = next(first + 4 for _, first, closed in lists if closed)
+                assert final - 1 in segments and a["time"] >= final * 2 - .5, (a, log)
+                assert b["start"] - a["last"] < 5200, (a, b)
             if mode == "restart":
                 # Trigger before the ordinary stalled-playback watchdog fires.
                 assert b["start"] - a["last"] < 6500, (a, b)
@@ -305,7 +318,7 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
                        cwd=temp, check=True)
     browser = launch(pw, engine)
     try:
-        for case in ("restart", "pause", "clip", "buffered", "outage", "rendition", "reset", "repeated"):
+        for case in ("restart", "pause", "clip", "buffered", "outage", "rendition", "reset", "repeated", "missing"):
             check(case)
         if engine == "webkit":
             check("reserve")

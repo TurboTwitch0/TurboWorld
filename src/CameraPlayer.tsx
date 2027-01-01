@@ -800,6 +800,8 @@ function DirectCameraPlayer({
     let hls: HlsEngine | null = null;
     const current = transport === "hls" ? (segments.current ??= recentSegments()).begin() : undefined;
     let liveManifest: boolean | null = null;
+    let closingSegment: import("hls.js").Fragment | undefined;
+    let missingEnd = false;
     let confirmedLive = false;
     // Some encoders close a moving playlist with EXT-X-ENDLIST during
     // a restart. An initially finite HLS file is still an ordinary clip.
@@ -1243,6 +1245,7 @@ function DirectCameraPlayer({
             restartUntil = performance.now() + 15_000;
           }
           liveManifest = data.details.live;
+          closingSegment = endedBroadcast() ? data.details.fragments.at(-1) : undefined;
           targetSeconds = data.details.targetduration;
           if (confirmedLive && !liveManifest) {
             setHasLiveWindow(false);
@@ -1270,6 +1273,17 @@ function DirectCameraPlayer({
               recovery.interrupt(data, !userPaused && !autoplayBlocked && !recorderRef.current &&
                 (!hasPlayed || !player.paused || pausedOffscreen || (suspended && resumePlayback)))) {
             waitForStream();
+            return;
+          }
+          // An encoder restart can remove the last segment advertised by
+          // ENDLIST. Stop fetching that file and play the remaining buffer
+          // before reconnecting. Ordinary live and VOD retries stay intact.
+          if (closingSegment && data.frag === closingSegment && endedBroadcast() &&
+              data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR && !data.fatal &&
+              !suspended && isOnline() && !recorderRef.current && !player.seeking &&
+              [0, 404, 410].includes(data.response?.code ?? 0)) {
+            missingEnd = true;
+            hls?.stopLoad();
             return;
           }
           if (!data.fatal) return;
@@ -1469,7 +1483,9 @@ function DirectCameraPlayer({
           // MSE sometimes stops at the last frame without dispatching
           // ended. Drain the final video first, then use the same bounded
           // reconnect as onEnded. Respect an intentional pause or rewind.
-          if (endedBroadcast() && stalledFor > 3000 && inView && !player.seeking && !userPaused &&
+          const drained = missingEnd && stalledFor > 800 && now - lastMotionAt > 800 &&
+            liveBufferExhausted(player.buffered, player.currentTime);
+          if (endedBroadcast() && (drained || stalledFor > 3000) && inView && !player.seeking && !userPaused &&
               !autoplayBlocked && !recorderRef.current) {
             broadcastStopped();
             return;
