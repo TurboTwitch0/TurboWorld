@@ -13,7 +13,7 @@ from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
 engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("direct-recovery-" + engine)
 out.mkdir(parents=True, exist_ok=True)
-errors, playlists, iowa = [], [], []
+errors, playlists, iowa, maryland = [], [], [], []
 limited = []
 no_catalogue = False
 
@@ -72,6 +72,9 @@ def intercept(route):
             "items": [road(1, "Test junction", 38), road(209, "Other page", 38.001),
                       road(1001, "Next junction", 38.012)],
         })
+    if url.hostname and url.hostname.endswith(".sha.maryland.gov"):
+        maryland.append(url.path)
+        return route.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"})
     if url.hostname == "wzmedia.dot.ca.gov":
         playlists.append(url.path)
         if limited:
@@ -190,6 +193,22 @@ with sync_playwright() as p:
         expect(preview.get_by_role("article", name="I-80 · Missouri River")).to_be_focused()
         expect(player.get_by_role("status")).to_have_text("Snapshot", timeout=35000)
         assert any("/cbtv01lb/" in path for path in iowa)
+        # A different-operator built-in is no longer available. The public
+        # directory has other verified streams. Never silently replace this
+        # location or contact the alternate operator before selection.
+        alternate = preview.get_by_role("button", name=re.compile(r"Try State of Maryland .*km away"))
+        expect(alternate).to_be_visible(timeout=10000)
+        assert not maryland, maryland
+        assert saved() == before
+        alternate.focus()
+        page.keyboard.press("Enter")
+        expect(player).to_have_attribute("data-camera-id", re.compile(r"^mdsha-[a-f0-9]{32}$"))
+        expect(preview.locator(".tw-camera-tile")).to_be_focused()
+        expect(player.get_by_role("status")).to_have_text("Feed unavailable", timeout=35000)
+        station = player.get_attribute("data-camera-id").removeprefix("mdsha-")
+        assert maryland and set(maryland) == {f"/rtplive/{station}/playlist.m3u8"}, maryland
+        assert saved() == before and preview.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        page.screenshot(path=out/"regional-operator.png")
         next_page.click()
         expect(player).to_have_attribute("data-camera-id", "caltrans-3-209")
         next_page.click()

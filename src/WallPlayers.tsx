@@ -1,10 +1,11 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { Camera } from "./types";
 import type { CameraPlaybackStatus } from "./CameraPlayer";
 import { StageIcon } from "./PlayerLoader";
 import { isPreviewRoad, nearestPreviewRoad } from "./previewRoads.js";
 import { directCameras, nearbyDirect } from "./directCameras";
+import { RegionalStreams } from "./RegionalStreams";
 import { cameraRegionName } from "./cameras";
 
 export { YouTubeWall } from "./YouTubePlayer";
@@ -157,8 +158,18 @@ function DirectAlternatives({ camera, catalogue, used, disabled, onChoose }: {
   onChoose: (next: Camera) => void;
 }) {
   const next = useMemo(() => nearestPreviewRoad(camera, catalogue, used), [camera, catalogue, used]);
-  const other = useMemo(() => nearbyDirect(camera, new Set(used.map(item => item.id)))
-    .find(item => item.camera.details?.operator !== camera.details?.operator), [camera, used]);
+  const regional = useContext(RegionalStreams);
+  const other = useMemo(() => {
+    const occupied = new Set(used.map(item => item.id));
+    // Keep built-in spares first. When the remaining ones are all from the
+    // failed provider, use the already-loaded directory. Iowa DOT uses two
+    // different credit lines in these catalogues but the same region.
+    const different = ({ camera: next }: { camera: Camera }) =>
+      next.details?.operator !== camera.details?.operator &&
+      (!camera.details?.region || next.details?.region !== camera.details.region);
+    return nearbyDirect(camera, occupied).find(different) ??
+      nearbyDirect(camera, occupied, regional).find(different);
+  }, [camera, used, regional]);
   return (
     <>
       {next && <button type="button" className="tw-road-alternative" disabled={disabled}
