@@ -1080,6 +1080,9 @@ function DirectCameraPlayer({
           lowLatencyMode: true,
           liveSyncDurationCount: syncCount,
           capLevelToPlayerSize: true,
+          // Bandwidth alone cannot tell if a phone can decode every wall
+          // tile. Allow HLS.js to cap the rendition after sustained drops.
+          capLevelOnFPSDrop: true,
           // Avoid retaining a long live session in every camera-wall tile.
           backBufferLength: compact ? 12 : 30,
           maxBufferLength: compact ? 15 : 30,

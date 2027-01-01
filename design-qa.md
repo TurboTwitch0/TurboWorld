@@ -34,6 +34,8 @@ The controlled stream test serves a locally generated moving pattern. It freezes
 
 In `tests/stream-stall-check.py` the available video then moves ahead faster than playback. Check for three successive advancing pictures inside the current window without a reload. After a deliberate rewind, **Video playback** must remain visible through playlist updates with six and three segments. Press **Go live** to return. The last step holds the browser’s frame statistics constant and checks that the compositor still presents new pictures.
 
+`tests/camera-quality-check.py` serves two locally encoded HLS renditions. Once the larger picture is moving, the test supplies a high dropped-frame ratio to the browser quality API. Require actual compositor callbacks at the lower resolution with an advancing clock and no second player load. This verifies adaptation to the signal. Measure real frame drops on the target device separately.
+
 While recording, interrupt the request for the workspace tools module. Closing the failure dialog must leave the original video and stop control connected. Check the saved duration against the interval from Start to Pause or Stop. Verify that a seek works, that the clip has no audio beyond the last video frame and that the browser did not capture extra footage while preparing the download.
 
 The recording pressure check uses a local HD test pattern with audio. It checks both a normal recording and a real encoder pause before the device stops. Confirm the partial clip warning is in view. On a phone with Safari, also run the device check on a direct stream. A Linux WebKit pass alone cannot establish iPhone behavior.
