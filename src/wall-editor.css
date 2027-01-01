@@ -5,9 +5,9 @@
   backdrop-filter: none;
 }
 
-/* A single camera in the regular grid has room for a larger picture and
+/* A single camera in the editor has room for a larger picture and
    a side column for its controls. Keep the fit grid and previews independent. */
-[data-wall-editor="single"] > .tw-ext-wall.wall-grid {
+[data-wall-editor="single"] > .tw-ext-wall:is(.wall-grid, .wall-hero, .wall-rotate) {
   container: single-camera / inline-size;
   grid-template-columns: minmax(0, 1fr);
 }
@@ -59,9 +59,6 @@
   .tw-ext-main[data-wall-editor] > .tw-wall-toolbar h3 small {
     margin: 0;
   }
-  .tw-ext-main[data-wall-editor] > .tw-wall-view-controls .tw-wall-media-count {
-    display: none;
-  }
 }
 @media (max-width: 620px) {
   .tw-ext-main[data-wall-editor] > .tw-wall-toolbar > .tw-wall-actions {
@@ -94,11 +91,41 @@
   }
   [data-wall-editor] .tw-camera-tile .tw-camera-media-controls { padding: 6px }
 }
+/* Keep the rotating picture in view. In a narrow column the select
+   already names the interval and the play button has an accessible name. */
+@media (max-width: 480px), (max-height: 500px) and (max-width: 1080px) {
+  [data-wall-editor="single"] .tw-wall-actions .tw-wall-extra,
+  [data-wall-editor="single"] .tw-wall-rotation :is(button, label) > span {
+    display: none;
+  }
+  [data-wall-editor="single"] > .tw-wall-rotation {
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 8px;
+  }
+  [data-wall-editor="single"] > .tw-wall-rotation .tw-ext-secondary {
+    width: 44px;
+    padding-inline: 0;
+    justify-content: center;
+  }
+  [data-wall-editor="single"] > .tw-wall-rotation select {
+    width: 90px;
+    padding-inline: 6px;
+  }
+}
+@media (min-width: 540px) and (max-width: 720px) and (max-height: 500px) {
+  [data-wall-editor="single"] > .tw-wall-toolbar .tw-wall-edit svg { display: none }
+  .tw-ext-main[data-wall-editor="single"] > .tw-wall-toolbar { margin-bottom: 4px }
+  .tw-ext-main[data-wall-editor="single"] > .tw-wall-view-controls { margin-bottom: 4px }
+  [data-wall-editor="single"] > .tw-wall-rotation label { margin-inline: auto }
+}
 @media (min-width: 540px) and (max-width: 1080px) and (max-height: 500px) {
   .tw-ext-main[data-wall-editor="single"] {
     display: grid;
     grid-template-columns: minmax(222px, 39%) minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
+    /* A tall picture in column two must not spread the controls in
+       column one across the full, scrollable height of the tile. */
+    grid-template-rows: max-content max-content minmax(max-content, 1fr);
     column-gap: 12px;
     align-items: start;
     align-content: start;
@@ -127,12 +154,12 @@
     padding-inline: 5px;
   }
   [data-wall-editor="single"] .tw-wall-layout-buttons svg { display: none }
-  [data-wall-editor="single"] > .tw-ext-wall.wall-grid {
+  [data-wall-editor="single"] > .tw-ext-wall:is(.wall-grid, .wall-hero, .wall-rotate) {
     grid-row: 1 / span 3;
     grid-column: 2;
     min-width: 0;
   }
-  [data-wall-editor="single"] > .tw-ext-wall.wall-grid .tw-camera-picture:has(> :is(video,img)) {
+  [data-wall-editor="single"] > .tw-ext-wall:is(.wall-grid, .wall-hero, .wall-rotate) .tw-camera-picture:has(> :is(video,img)) {
     width: 100%;
     aspect-ratio: auto;
     height: clamp(82px, calc(100dvh - 216px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 258px);

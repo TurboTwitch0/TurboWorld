@@ -61,6 +61,7 @@ GROUPS = {
                   globe-camera-budget-check globe-camera-budget-check:webkit
                   temporary-camera-check temporary-camera-check:webkit
                   wall-grid-check wall-grid-check:webkit
+                  wall-presets-check wall-presets-check:webkit
                   wall-snapshot-check wall-snapshot-check:webkit
                   wall-catalogue-check wall-catalogue-check:webkit
                   direct-camera-recovery-check direct-camera-recovery-check:webkit

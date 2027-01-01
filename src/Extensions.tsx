@@ -355,66 +355,47 @@ export default function Extensions(props: Props) {
     return index;
   }, [customCameras, cameras, mode, wallIds, cameraPicker]);
   const mergedCameras = useMemo(() => [...cameraById.values()], [cameraById]);
-  const playableCameras = useMemo(
-    () => wallIds ? [] :
-      mergedCameras
-        .filter((camera) => safeLink(String(camera.details?.streamUrl || "")))
-        .sort((a, b) => {
-          const priority = (camera: Camera) =>
-            isVerifiedLiveCamera(camera)
-              ? 0
-              : camera.details?.mediaType === "hls" ||
-                  /\.m3u8(?:$|[?#])/i.test(
-                    String(camera.details?.streamUrl || ""),
-                  )
-                ? 1
-                : camera.details?.mode === "video"
-                  ? 2
-                  : 3;
-          return priority(a) - priority(b);
-        }),
-    [mergedCameras, wallIds],
-  );
+  const verifiedWallIds = useMemo(() => {
+    // A saved wall only indexes its selected cameras until the picker
+    // opens. The preset must come from the full, current catalogue.
+    if (wallIds && !cameraPicker) return [];
+    const first: string[] = [], other: string[] = [];
+    const regions = new Set<string>();
+    for (const camera of mergedCameras) {
+      if (!isVerifiedLiveCamera(camera) || camera.id.startsWith("camera-custom-") ||
+          !safeLink(String(camera.details?.streamUrl || ""))) continue;
+      const region = String(camera.details?.continent || camera.details?.region || camera.id);
+      if (regions.has(region)) {
+        if (other.length < 3) other.push(camera.id);
+      } else {
+        regions.add(region);
+        first.push(camera.id);
+        if (first.length === 4) break;
+      }
+    }
+    return [...first, ...other].slice(0, 4);
+  }, [wallIds, cameraPicker, mergedCameras]);
   const defaultWallIds = useMemo(() => {
-    const seenContinents = new Set<string>();
-    const globalLive = playableCameras.filter((camera) => {
-      if (!isVerifiedLiveCamera(camera)) return false;
-      const region = String(
-        camera.details?.continent || camera.details?.region || camera.id,
-      );
-      if (seenContinents.has(region)) return false;
-      seenContinents.add(region);
-      return true;
-    });
+    // Keep the mixed fallback for first use only. Never substitute a
+    // snapshot or clip when someone requests verified live sources.
+    if (wallIds || verifiedWallIds.length) return verifiedWallIds;
+    const priority = (camera: Camera) =>
+      camera.details?.mediaType === "hls" || /\.m3u8(?:$|[?#])/i.test(String(camera.details?.streamUrl || ""))
+        ? 1 : camera.details?.mode === "video" ? 2 : 3;
+    const playable = mergedCameras
+      .filter(camera => safeLink(String(camera.details?.streamUrl || "")))
+      .sort((a,b) => priority(a) - priority(b));
     const candidates = [
-      ...globalLive,
-      ...playableCameras.filter(isContinuousWebcam),
-      ...playableCameras
-        .filter(
-          (camera) =>
-            camera.details?.region === "london" &&
-            camera.details?.mediaType === "clip",
-        )
-        .slice(0, 2),
-      ...playableCameras
-        .filter(
-          (camera) =>
-            camera.details?.region === "california" &&
-            (camera.details?.snapshotUrl || camera.details?.mode === "image"),
-        )
-        .slice(0, 2),
+      ...playable.filter(isContinuousWebcam),
+      ...playable.filter(camera => camera.details?.region === "london" &&
+        camera.details.mediaType === "clip").slice(0, 2),
+      ...playable.filter(camera => camera.details?.region === "california" &&
+        (camera.details.snapshotUrl || camera.details.mode === "image")).slice(0, 2),
+      ...playable.filter(camera => camera.details?.mediaType !== "hls"),
+      ...playable,
     ];
-    const preferred = globalLive.length
-      ? [...globalLive, ...playableCameras.filter(isVerifiedLiveCamera)]
-      : [
-          ...candidates,
-          ...playableCameras.filter(
-            (camera) => camera.details?.mediaType !== "hls",
-          ),
-          ...playableCameras,
-        ];
-    return [...new Set(preferred.map(camera => camera.id))].slice(0,4);
-  }, [playableCameras]);
+    return [...new Set(candidates.map(camera => camera.id))].slice(0, 4);
+  }, [mergedCameras, wallIds, verifiedWallIds]);
   const selectedWallIds = wallIds || defaultWallIds;
   // Remember only mounted players in this open wall. If a catalogue fails
   // for one district, don't unmount a working picture or lose a recording.
@@ -460,7 +441,7 @@ export default function Extensions(props: Props) {
           ]
         : wallCameras;
   const wallEditor = needsPlayers && !preview && !inStage;
-  const singleGrid = wallEditor && wallLayout === "grid" && visibleCameras.length === 1 && !cameraPicker;
+  const singleTile = wallEditor && visibleCameras.length === 1 && !cameraPicker;
   useLayoutEffect(() => {
     const next = mode === "cameras" && !preview ? visibleCameras : [];
     if (next.length !== openCameras.length || next.some((c, i) => c !== openCameras[i]))
@@ -835,7 +816,7 @@ export default function Extensions(props: Props) {
             </div>
           </nav>
           <main className="tw-ext-main"
-            data-wall-editor={singleGrid ? "single" : wallEditor ? "active" : undefined}>
+            data-wall-editor={singleTile ? "single" : wallEditor ? "active" : undefined}>
             <div className={needsPlayers && players ? "sr-only" : "tw-ext-heading"}>
               <h2 aria-live="polite">{current.title}</h2>
               <p>{current.description}</p>
@@ -1075,6 +1056,7 @@ export default function Extensions(props: Props) {
                       </button>
                     )}
                     <button className={blockedGrid ? "tw-ext-primary" : "tw-ext-primary tw-wall-edit"}
+                      aria-label="Try direct cameras"
                       title="Preview other locations without changing your saved wall"
                       ref={previewButton} disabled={isRecording}
                       onClick={() => {
@@ -1084,15 +1066,16 @@ export default function Extensions(props: Props) {
                         setWallStatuses({});
                         setPreview({ cameras: directCameras([]), fromGrid: inStage });
                       }}>
-                      <Radio size={14} /> Try direct cameras
+                      <Radio size={14} /> <span>Try direct<span className="tw-wall-extra"> cameras</span></span>
                     </button>
                     <button
                       className="tw-ext-secondary tw-wall-edit"
                       onClick={() => setCameraPicker((value) => !value)}
+                      aria-label={cameraPicker ? "Hide chooser" : "Choose cameras"}
                       aria-expanded={cameraPicker}
                     >
                       <Plus size={14} />
-                      {cameraPicker ? "Hide chooser" : "Choose cameras"}
+                      <span>{cameraPicker ? "Hide" : "Choose"}<span className="tw-wall-extra">{cameraPicker ? " chooser" : " cameras"}</span></span>
                     </button>
                     <button
                       className="tw-ext-secondary"
@@ -1148,10 +1131,6 @@ export default function Extensions(props: Props) {
                       One at a time
                     </button>
                   </div>
-                  <span className="tw-wall-media-count">
-                    {playableCameras.length.toLocaleString()} media sources in
-                    catalog
-                  </span>
                 </div>
                 {wallLayout === "rotate" && (
                   <div className="tw-wall-rotation">
@@ -1183,14 +1162,15 @@ export default function Extensions(props: Props) {
                     </button>
                     <button
                       className="tw-ext-secondary"
+                      aria-label={rotating ? "Pause rotation" : "Start rotation"}
                       onClick={() => setRotating((value) => !value)}
                       disabled={wallCameras.length < 2}
                     >
                       {rotating ? <Pause size={13} /> : <Play size={13} />}{" "}
-                      {rotating ? "Pause rotation" : "Start rotation"}
+                      <span>{rotating ? "Pause rotation" : "Start rotation"}</span>
                     </button>
                     <label>
-                      Every
+                      <span>Every</span>
                       <select
                         aria-label="Camera rotation interval"
                         value={rotationSeconds}
@@ -1254,7 +1234,10 @@ export default function Extensions(props: Props) {
                         {matchingCameras.length.toLocaleString()} matching{" "}
                         {matchingCameras.length === 1 ? "source" : "sources"} · select up to 16
                       </span>
-                      <button disabled={isRecording} onClick={() => saveWall(defaultWallIds)}>
+                      <button disabled={isRecording || !verifiedWallIds.length}
+                        onClick={() => {
+                          if (verifiedWallIds.length) saveWall(verifiedWallIds);
+                        }}>
                         Load verified live wall
                       </button>
                     </div>
