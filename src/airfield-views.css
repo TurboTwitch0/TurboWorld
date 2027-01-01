@@ -5,7 +5,7 @@
 }
 
 .airfield-views > summary,
-.airfield-views > div > a {
+.airfield-views > div > :is(a, button) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -34,15 +34,18 @@
   flex-wrap: wrap;
 }
 
-.airfield-views > div > a {
+.airfield-views > div > :is(a, button) {
   flex: 1 0 auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   justify-content: center;
+  text-align: center;
   border: 1px solid #34525b;
   background: #102836;
   text-decoration: none;
 }
 
 .airfield-views > summary:hover,
-.airfield-views > div > a:hover {
+.airfield-views > div > :is(a, button):hover {
   background: #173746;
 }

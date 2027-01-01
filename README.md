@@ -1,6 +1,6 @@
 # TurboWorld
 
-[Open TurboWorld](https://turboworld.vercel.app/) · [Reliability checks and screenshots](docs/qa/2026-12-29-reliability/README.md) · [Release status](docs/deployment.md) · [Design QA](design-qa.md) · [Data sources](docs/catalog-sources.md) · [Map performance](docs/map-performance.md)
+[Open TurboWorld](https://turboworld.vercel.app/) · [January verification](docs/qa/2027-01-01/README.md) · [December checks and screenshots](docs/qa/2026-12-29-reliability/README.md) · [Release status](docs/deployment.md) · [Design QA](design-qa.md) · [Data sources](docs/catalog-sources.md) · [Map performance](docs/map-performance.md)
 
 TurboWorld is a free global observation workspace. Follow a reported aircraft, explore a region in 3D, compare satellite images, watch public cameras, or use Atlas to investigate a place. The application has no sign-in, premium tiers, paid API keys or hosted account storage. This README describes the working tree. See [deployment status](docs/deployment.md) for what has reached the public site.
 
@@ -13,7 +13,7 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 4175 --strictPort
 ```
 
-Vite serves the same four API handlers in development and preview. Rebuild the production bundle in a second terminal. Use the production preview for browser QA.
+Vite serves the same twelve API handlers in development and preview. Rebuild the production bundle in a second terminal. Use the production preview for browser QA.
 
 ```sh
 npx tsc --noEmit
@@ -81,7 +81,7 @@ After a coverage gap, **Find aircraft** can check for a held selection outside t
 
 After a flight has at least two stored positions, open its Atlas **Details**. **Review track** freezes those reports on the map. Altitude and ground speed charts use the last ten minutes of source readings. A blank interval means the source skipped a reading or more than a minute separated reports.
 
-In a busy scan, TurboWorld protects recent reports for your selection, saved aircraft and the ISS. After 20 minutes, it can keep one actual report per two-minute interval in the remaining reserved space. After an hour it uses ten-minute intervals. These older points are for reviewing a trip. The map leaves gaps in the observed trail, and no intermediate positions are saved. Switching selections can change which reports are retained.
+In a busy scan, TurboWorld protects recent reports for your selection, saved aircraft and the ISS. After 20 minutes, it can keep one actual report per two-minute interval in the remaining reserved space. After an hour it uses ten-minute intervals. When the reserved space allows, it also protects the earliest recorded position. These older points are for reviewing a trip. The map leaves gaps in the observed trail, and no intermediate positions are saved. Switching selections can change which reports are retained.
 
 Use the arrows or drag the time slider to inspect individual positions. The purple pin stays on the chosen report as new scans arrive. Other aircraft keep moving. **Return to aircraft** is available when the same flight is still in the current scan. Following resumes only when you choose **Follow**.
 
@@ -107,7 +107,11 @@ Data can be missing, delayed or approximate. Use official services for aviation,
 
 Open **Cameras** and choose **Browse all** on the globe. Search by place, operator or camera ID. Try `Seattle` for traffic video, `C01503` for Finnish road conditions or `H429F` for Hong Kong. At a shared location, **views here** changes the angle without moving the map. In Atlas, choose **HLS** for streams, **Images** for snapshots or **Live** for sources with previous playback checks.
 
-The [regional camera directory](docs/camera-sources.md) includes 1,595 operator-listed streams and 5,767 snapshots. Try `Yellowstone`, `Mt. Fuji`, `Kushimoto`, `Fox Glacier`, `Torgersen` or `Zeppelin` in **Images**. Search **Roads** for `Woodlands` to see timed traffic photos from Singapore. At `La Montagnola` you can switch between two Etna snapshots and the live volcano channel. The globe loads the London and California traffic feeds only when a filter, a shared link or a source check calls for them. Current availability depends on the camera and network.
+The [regional camera directory](docs/camera-sources.md) lists coverage by operator, the number of streams with verified playback, image credits and how to check for updates. Try `Yellowstone`, `Mt. Fuji`, `Kushimoto`, `Fox Glacier`, `Torgersen` or `Zeppelin` in **Images**. Search **Roads** for `Woodlands` to see timed traffic photos from Singapore. At `La Montagnola` you can switch between two Etna snapshots and the live volcano channel. The globe loads the London and California traffic feeds only when a filter, a shared link or a source check calls for them. Current availability depends on the camera and network.
+
+Search **Airfields** in Flights on the globe, or search Atlas for `K4S9`. On a supported airfield, expand **Airport photos** and choose a direction. The player requests the selected photo only. For wider views use **Enlarge** to pan and **Fit image** to see the full frame. Use official weather reports for flight planning.
+
+Use **Nature** for weather and outdoor views. Try `MeteoSwiss`, `USGS` or `MeteoGalicia`. You can type an unaccented name. **Snapshot** identifies a photo. It may refresh minutes apart, and a time printed on it can be much earlier than the time it loaded in your browser.
 
 ## Check a browser or device
 
@@ -191,6 +195,10 @@ Large logs use compressed local storage. Existing history arrays still load. Ver
 | `/api/feed?kind=iss`, `issOrbit`, `spaceWeather` | Where the ISS at?, CelesTrak, SatNOGS DB and NOAA SWPC |
 | `/api/feed?kind=earthquakes`, `events`, `news`, `ships` | USGS, NASA EONET, BBC World and Fintraffic |
 | `/api/feed?kind=cameras` | `region=london` or `region=california` for TfL or Caltrans. Additional cameras use the [regional index](docs/camera-sources.md) and built-in directory. |
+| `/api/japan`, `/api/arso`, `/api/ingv`, `/api/usap` | `station` is a listed camera ID such as `jma-10401`, `arso-1402-n`, `ingv-emov` or `usap-torgersen`. The response identifies a dated operator photo. |
+| `/api/keelung`, `/api/sct` | `station` is a listed camera code such as `T000002` for Keelung or the camera ID `sct-nc85` for Catalonia. These routes return one photo. |
+| `/api/galicia` | `station=galicia-13` returns the original JPEG and file date. Use `galicia-13-wall` for the smaller file. |
+| `/api/nps` | `station=nps-grca-air` provides the park's observation time for the corresponding public photo. |
 | `/api/country?code=USA` | World Bank indicators and country metadata |
 | `/api/markets` | Coinbase Exchange BTC, ETH and SOL quotes |
 | `/api/storms?mode=active` or `mode=archive` | Current advisories or a separately labelled historical case |
@@ -205,6 +213,7 @@ Use Python 3.11 or newer. Install FFmpeg with ffprobe and libx264, then run thes
 python3 -m pip install -r tests/requirements.txt
 python3 -m playwright install chromium webkit
 python3 scripts/check_browser_runtime.py --https
+python3 tests/test_camera_directory.py
 node scripts/verify_catalog.js --lookup public
 python3 scripts/verify_live.py
 python3 scripts/browser_suite.py --list

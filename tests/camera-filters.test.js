@@ -30,7 +30,7 @@ test("camera links load the optional directory only for networks that need it", 
 });
 
 test("every directory has an explicit camera subject, independent of playback status and name", () => {
-  const nature = new Set(["fweu","eso","ismar","ingv","nps","jma","moej","jcg","dwd","metno","chmi","galicia","npolar","usap","geoslope","arso"]);
+  const nature = new Set(["fweu","avwx","meteoswiss","eso","ismar","ingv","usgs","nps","jma","moej","jcg","dwd","metno","chmi","galicia","npolar","usap","geoslope","arso"]);
   for (const camera of publicCameras) {
     assert.equal(cameraSubject(camera.id), nature.has(camera.details.network) ? "nature" : "roads", camera.id);
   }

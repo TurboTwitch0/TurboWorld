@@ -4,6 +4,14 @@ import { fotoWebcamPage } from "./publishedStreams.js";
 // A fitted wall hides individual player footers. Keep required notices
 // visible even when a temporary camera changes the operator.
 const notices = new Map([
+  ["avwx", {
+    text: "Weather data from AviationWX.org",
+    href: "https://terms.aviationwx.org/",
+  }],
+  ["meteoswiss", {
+    text: "Source: MeteoSwiss",
+    href: "https://www.meteoswiss.admin.ch/about-us/legal-basis.html",
+  }],
   ["metno", {
     text: "MET Norway · CC BY 4.0",
     href: "https://creativecommons.org/licenses/by/4.0/",
@@ -25,6 +33,13 @@ const notices = new Map([
     href: "https://data.calgary.ca/stories/s/Open-Calgary-Terms-of-Use/u45n-7awa/",
   }],
 ]);
+
+// These source links lead directly to the published station. Use the
+// required credit as the link text instead of a second operator link.
+export function stationCredit(camera: Camera) {
+  const network = camera.details?.network;
+  return network === "avwx" || network === "meteoswiss" ? notices.get(network)?.text : undefined;
+}
 
 // A long list in front of the wall can push even the first picture
 // off a landscape phone. In that case keep notices with the pictures.

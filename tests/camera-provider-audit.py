@@ -50,7 +50,7 @@ sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hel
           "moej-113", "jma-10401", "jcg-soyamisaki_lt", "moej-43", "jma-10403",
           "jcg-inubosaki_lt", "moej-51", "jma-11401", "usap-torgersen", "usap-palmer",
           "usap-obhill", "usap-pier", "usap-aro", "usap-darksector",
-          "geoslope-FOXRB", "geoslope-FOXVF", "arso-1402-n", "sct-nc85",
+          "geoslope-FOXRB", "geoslope-FOXVF", "usgs-021989773", "arso-1402-n", "sct-nc85",
           "cita-3", "dgt-3", "lyon-CWL9018", "calgary-0"]
 chosen = os.getenv("TW_REGIONAL_IDS")
 if chosen is not None:
@@ -278,6 +278,11 @@ with sync_playwright() as p:
                         assert panel.locator(".tw-camera-picture img").get_attribute("src").startswith("blob:")
                         assert panel.get_by_role("link", name="View the photo sequence at SCT").get_attribute(
                             "href") == "https://mct.gencat.cat/mct2bo/RenderService?sctidcam=" + entry["id"][4:] + ".gif"
+                    if entry["id"].startswith("usgs-"):
+                        panel = page.locator(".tw-camera-player")
+                        assert "U.S. Geological Survey" in panel.inner_text()
+                        assert "Snapshot file updated" in panel.inner_text()
+                        assert panel.locator(".tw-camera-picture img").get_attribute("src").startswith("blob:")
                     if entry["id"].startswith("arso-"):
                         panel = page.locator(".tw-camera-player").inner_text()
                         assert "Operator time" in panel and "Vir: ARSO" in panel

@@ -104,7 +104,7 @@ export function usePlaceSearch(text: string, open: boolean, view: "atlas" | "glo
     if (!name) return empty;
     // A nearby camera can arrive before the airport lookup. Don't let
     // Enter on an airport code unexpectedly select a camera in that gap.
-    const matches = catalog.loading && /^[a-z]{3,4}$/i.test(name)
+    const matches = catalog.loading && /^[a-z0-9-]{3,10}$/i.test(name)
       ? observations.filter(item => !cameraAtAirfield(item, name)) : observations;
     return rankMatches(combineMatches(matches,online.items,catalog.items),name);
   }, [observations,online.items,catalog.items,catalog.loading,name,point]);

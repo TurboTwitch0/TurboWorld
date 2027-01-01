@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MapPin, Search } from "lucide-react";
 import AirfieldViews from "./AirfieldViews";
 import { PMTiles } from "pmtiles";
+import type { Camera } from "./types";
 import type { FlightArea } from "./LiveFlightPanel";
 import {
   loadNearbyAirfields,
@@ -28,9 +29,11 @@ const airfieldTypes: Record<string, string> = {
 
 export default function NearbyAirfields({
   area,
+  onCamera,
   onPlace,
 }: {
   area: FlightArea;
+  onCamera: (camera: Camera) => void;
   onPlace: (place: FlightArea) => void;
 }) {
   const { lat, lon } = area;
@@ -180,7 +183,7 @@ export default function NearbyAirfields({
                   </small>
                 </span>
               </button>
-              <AirfieldViews code={item.icao || item.ident} />
+              <AirfieldViews airportId={item.id} code={item.icao || item.ident} onPhoto={onCamera} />
             </li>
           ))}
         </ul>

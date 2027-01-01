@@ -15,7 +15,7 @@ import { FLIGHT_REPORT_FRESH_MS, FLIGHT_REPORT_FUTURE_MS } from './flightSourceS
  */
 
 const JET_TYPES = /^(C25|C56|C68|CL3|CL6|GLF|G150|G280|GALX|FA[0-9]|BE4|E50|E55|HDJT|LJ)/;
-const CODE_FIELDS = ['callsign', 'registration', 'icao', 'iata', 'ident', 'hex', 'code', 'iso3', 'callSign', 'mmsi', 'imo', 'indicator'];
+const CODE_FIELDS = ['callsign', 'registration', 'icao', 'iata', 'ident', 'faa', 'hex', 'code', 'iso3', 'callSign', 'mmsi', 'imo', 'indicator'];
 const SEARCH_DETAILS = ['aircraftType', 'country', 'operator', 'region', 'countryCode', 'iso3', 'municipality', 'collection'];
 const titleCollator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
@@ -185,9 +185,12 @@ export function exploreItems(items, {
 /** An airport code on a camera describes its location.
  * @param {Observation} item @param {string} query */
 export function cameraAtAirfield(item, query) {
-  if (item.kind !== 'cameras' || !/^[a-z]{3,4}$/i.test(query)) return false;
+  if (item.kind !== 'cameras' || typeof query !== 'string') return false;
   const code = query.toUpperCase();
-  return item.details?.icao === code || item.details?.iata === code;
+  const d = item.details;
+  if (d?.network === 'avwx' && /^[A-Z0-9-]{3,10}$/.test(code))
+    return d.ident === code || d.faa === code || d.icao === code;
+  return /^[A-Z]{3,4}$/.test(code) && (d?.icao === code || d?.iata === code);
 }
 
 /** Rank already matched results, preserving provider order for equal scores.

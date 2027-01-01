@@ -1490,6 +1490,7 @@ export default function ImmersiveWorkspace({
           onFlight={chooseFlight}
           onLookupFlight={chooseLookupFlight}
           onPlace={goToPlace}
+          onCamera={chooseCamera}
           onScan={scanAircraftHere}
           onRefresh={onRefresh}
           watchIds={watchIds}

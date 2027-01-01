@@ -1,5 +1,7 @@
 # TurboWorld design and browser QA
 
+The [January checks](docs/qa/2027-01-01/README.md) cover flight-panel hit targets, slow searches, panorama controls and camera playback on Linux.
+
 See the [29 December verification](docs/qa/2026-12-29-reliability/README.md) for real camera results, screen comparisons and partial long-session observations.
 
 [Endurance checks](docs/qa/2026-12-28-endurance/README.md) · [Flight map checks](docs/qa/2026-12-26-flight-map/README.md) · [22 December results](docs/qa/2026-12-22/README.md) · [Previous audit](docs/verification-2026-12-21.md) · [Performance](docs/map-performance.md) · [Provider coverage](docs/catalog-sources.md) · [Release status](docs/deployment.md)

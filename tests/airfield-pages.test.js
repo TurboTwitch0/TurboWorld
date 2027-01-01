@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import airfields from "../src/camera-data/avwx-airfields.json" with { type: "json" };
 import { airfieldViews } from "../src/airfieldPages.js";
 import { operatorPages, publicCameras } from "../src/publicCameraDirectory.js";
 import { cameraAtAirfield, exploreItems, rankMatches } from "../src/explorer.js";
@@ -48,6 +49,29 @@ test("exact ICAO and IATA results precede cameras at the airport", () => {
     assert.deepEqual(rankMatches([...views, airport], query), [airport, ...views]);
     assert.equal(rankMatches([airport, ...views], views[1].id)[0], views[1]);
   }
+});
+
+test("reviewed AviationWX images attach to a single airfield and never outrank its exact code", () => {
+  const views = publicCameras.filter(camera => camera.details.network === "avwx");
+  const found = new Set();
+  for (const item of views) {
+    const { airfieldId, ident, icao, faa } = item.details;
+    const [key, code] = airfields[airfieldId];
+    assert.ok(item.id.startsWith("avwx-" + key + "-"));
+    assert.equal(ident, code);
+    const airport = { id: airfieldId, title: "Airfield", kind: "airports", details: { ident, icao, faa } };
+    found.add(airfieldId);
+    for (const query of new Set([ident, icao, faa].filter(Boolean))) {
+      assert.ok(cameraAtAirfield(item, query.toLowerCase()));
+      assert.ok(exploreItems(views, { query }).includes(item));
+      assert.deepEqual(rankMatches([item, airport], query), [airport, item]);
+      assert.equal(rankMatches([airport, item], item.id)[0], item);
+    }
+  }
+  assert.ok(found.size >= 20);
+  assert.deepEqual([...found].sort(), Object.keys(airfields).sort());
+  assert.equal(cameraAtAirfield(views[0], undefined), false);
+  assert.equal(cameraAtAirfield(views[0], "constructor"), false);
 });
 
 test("airfield lookup ignores unreviewed codes and URLs, with names and aliases searchable", () => {

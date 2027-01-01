@@ -4,6 +4,9 @@ import streamChecks from "./camera-data/stream-checks.json" with { type: "json" 
 import metno from "./camera-data/metno.json" with { type: "json" };
 import chmi from "./camera-data/chmi.json" with { type: "json" };
 import { galicia, galiciaPhoto } from "../lib/galiciaPhotos.js";
+import aviation from "./camera-data/avwx.json" with { type: "json" };
+import fields from "./camera-data/avwx-airfields.json" with { type: "json" };
+import swiss from "./camera-data/meteoswiss.json" with { type: "json" };
 import fotoWebcams from "./camera-data/fweu.json" with { type: "json" };
 import bc from "./camera-data/drivebc.json" with { type: "json" };
 import hk from "./camera-data/hong-kong.json" with { type: "json" };
@@ -25,7 +28,9 @@ import { keelung, stationMedia } from "../lib/keelungStations.js";
 import { antarcticStations } from "../lib/antarcticStations.js";
 import { japan, japanStations } from "../lib/japanImages.js";
 import { registerPublishedStream } from "./publishedStreams.js";
+import { airViews, parkStation } from "../lib/parkAir.js";
 import { nationalParks } from "./nationalParkCameras.js";
+import rivers from "./camera-data/rivers.json" with { type: "json" };
 import { slopeStations } from "./geonetArchive.js";
 import { arsoDate, arsoStations } from "../lib/arsoImages.js";
 import { ltaCameras } from "./singaporeCameras.js";
@@ -106,6 +111,10 @@ const networks = {
     country: "Taiwan", continent: "Asia", retrieved: keelung.retrieved,
     page: "https://data.gov.tw/en/datasets/59458",
   },
+  usgs: {
+    source: "U.S. Geological Survey", region: "us-water",
+    country: "United States", continent: "North America", retrieved: rivers.retrieved,
+  },
   nps: {
     source: "National Park Service", region: "us-parks",
     country: "United States", continent: "North America", retrieved: "2026-12-30",
@@ -114,6 +123,15 @@ const networks = {
     source: "Deutscher Wetterdienst (DWD)", region: "germany",
     country: "Germany", continent: "Europe", retrieved: "2026-12-30",
     page: "https://www.dwd.de/DE/wetter/wetterundklima_vorort/wetterkameras/wetter_cams.html",
+  },
+  avwx: {
+    source: "AviationWX.org", region: "airfields", continent: "North America",
+    retrieved: aviation.retrieved, page: "https://aviationwx.org/",
+  },
+  meteoswiss: {
+    source: "MeteoSwiss", region: "switzerland",
+    country: "Switzerland", continent: "Europe", retrieved: swiss.retrieved,
+    page: "https://www.meteoswiss.admin.ch/services-and-publications/applications/measurement-values.html",
   },
   metno: {
     source: "MET Norway · Norwegian Meteorological Institute", region: "norway",
@@ -223,6 +241,31 @@ function add(network, code, lat, lon, title, description, streamUrl, refreshSeco
   };
   registerPublishedStream(camera);
   publicCameras.push(camera);
+}
+
+// Only the operator's public, pre-sized JPEGs. The reviewed catalogue
+// IDs also connect an airport card to its cameras without guessing a code.
+const airportIds = new Map(Object.entries(fields).map(([id, [key, ident]]) => [key, { id, ident }]));
+for (const [code, lat, lon, view, name, cc, state, icao, faa] of aviation.rows) {
+  const [field, index] = code.split("-");
+  const match = airportIds.get(field);
+  if (!match) throw new Error("Missing reviewed airfield for " + code);
+  const country = cc === "CA" ? "Canada" : "United States";
+  add("avwx", code, lat, lon, name + " · " + view,
+    state + " · " + country + ". Airport weather photo. Use official reports for flight planning.",
+    `https://api.aviationwx.org/v1/airports/${field}/webcams/${index}/image?size=720`, 900, {
+      country, location: state, playerOnlyImage: true, airfieldId: match.id, view,
+      ident: match.ident, ...(icao && { icao }), ...(faa && { faa }),
+      providerUrl: "https://" + field + ".aviationwx.org/",
+    });
+}
+
+for (const [code, lat, lon, name, key, altitude] of swiss.rows) {
+  add("meteoswiss", code, lat, lon, name + " · " + code,
+    "Switzerland · Weather panorama at " + altitude + " m. Fog and snow can obscure the view.",
+    "https://backend.roundshot.com/cams/" + key + "/thumbnail", 600,
+    { playerOnlyImage: true,
+      providerUrl: networks.meteoswiss.page + "#param=messnetz-webcams&station=" + code });
 }
 
 for (const [code, lat, lon, name, testing] of metno.rows) {
@@ -471,22 +514,38 @@ for (const [code, lat, lon, name] of [
     `https://opendata.dwd.de/weather/webcam/${code}/${code}_latest_1200.jpg`, 600,
     { supportsMediaTime: false });
 }
+// One published USGS angle per water station. Use the stable, zero-padded
+// monitoring number in shared links and the camera name only for the photo.
+for (const [code, lat, lon, name, folder, minutes] of rivers.rows) {
+  add("usgs", code, lat, lon, name + " · " + folder.slice(0, 2),
+    "USGS HiVIS water station " + code + ". Check the time on the image before using it.",
+    `https://usgs-nims-images.s3.amazonaws.com/720/${folder}/${folder}_newest.jpg`, minutes * 60,
+    { providerUrl: "https://waterdata.usgs.gov/monitoring-location/USGS-" + code + "/", playerOnlyImage: true });
+}
+function addParkPhoto(code, lat, lon, title, description, providerUrl) {
+  const station = parkStation("nps-" + code + "-air");
+  add("nps", code + "-air", lat, lon, title, description, station.photo, 900, {
+    supportsMediaTime: false, providerUrl,
+    // At Paradise the operator's "large" frame is already 512 px.
+    ...(code !== "mora" && { imageUrl: station.preview }),
+  });
+}
 for (const [park, name, locations] of nationalParks) {
   const providerUrl = `https://www.nps.gov/${park}/learn/photosmultimedia/webcams.htm`;
   for (const [lat, lon, views] of locations) {
     for (const [key, view] of Object.entries(views)) {
-      // NPS Air Resources Division cameras run on a separate 15-minute cycle.
-      const air = key === "air";
-      const image = air ? `featurecontent/ard/webcams/images/${park}large` : `webcams-${park}/${key}`;
-      add("nps", park + "-" + key, lat, lon, name + " · " + view,
-        name + " National Park · Approximate viewpoint.", `https://www.nps.gov/${image}.jpg`,
-        air ? 900 : 120, {
-          supportsMediaTime: false, providerUrl,
-          // At Paradise the operator's "large" frame is already 512 px.
-          ...(air && park !== "mora" && { imageUrl: `https://www.nps.gov/featurecontent/ard/webcams/images/${park}.jpg` }),
-        });
+      const title = name + " · " + view;
+      const description = name + " National Park · Approximate viewpoint.";
+      if (key === "air") addParkPhoto(park, lat, lon, title, description, providerUrl);
+      else add("nps", park + "-" + key, lat, lon, title, description,
+        `https://www.nps.gov/webcams-${park}/${key}.jpg`, 120, { supportsMediaTime: false, providerUrl });
     }
   }
+}
+for (const [code, , lat, lon, name, view] of airViews) {
+  addParkPhoto(code, lat, lon, name + " · " + view,
+    name + " · Air Resources Division visibility camera. Approximate viewpoint.",
+    "https://www.nps.gov/subjects/air/webcams.htm?site=" + code);
 }
 
 // Some operators use the same caption for separate viewpoints. Include the

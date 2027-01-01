@@ -8,6 +8,8 @@ import io
 import json
 import os
 import re
+import time
+from email.utils import formatdate
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -603,6 +605,191 @@ def catalonia(browser):
         print("PASS Catalonia single frame, loop link, static host and refresh recovery")
     except Exception:
         page.screenshot(path=out / "sct-failure.png", timeout=45_000)
+        raise
+    finally:
+        page.close()
+
+
+def airport_photos(browser, globe):
+    """A pre-sized still is requested only after selecting one of the airport views."""
+    width, height = (390, 844) if globe else (1280, 860)
+    page, _, _ = setup(browser, width, height, "3d" if globe else "atlas")
+    page.set_default_timeout(75000)
+    requests = []
+    label = "airport-globe" if globe else "airport-atlas"
+
+    def photo(route):
+        requests.append((route.request.method, route.request.url))
+        age = 4200 if len(requests) == 1 else 5
+        width = 2400 if len(requests) == 1 else 1280
+        return route.fulfill(content_type="image/svg+xml", headers={
+            "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store",
+            "Last-Modified": formatdate(time.time() - age, usegmt=True),
+        }, body=f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="720">'
+                f'<rect width="{width}" height="720" fill="#24435a"/>'
+                '<text x="40" y="285" font-size="60" fill="white">Controlled airport photo</text></svg>')
+
+    page.route("https://api.aviationwx.org/**", photo)
+    try:
+        if globe:
+            loc = "?view=3d&scanLon=-122.59&scanLat=45.216&lon=-122.59&lat=45.216&height=100000&heading=0&pitch=-90"
+            page.goto(BASE + "/" + loc, wait_until="domcontentloaded")
+            tabs = page.get_by_role("navigation", name="3D workspace tools")
+            root = page.get_by_role("region", name="Flights controls")
+            expect(tabs).to_be_visible(timeout=30000)
+            if not root.is_visible():
+                by_button(tabs, "Flights").click()
+            by_button(root, "Airfields").click()
+            root.get_by_label("Find a nearby airfield").fill("K4S9")
+            wait_for_globe(page)
+        else:
+            page.goto(BASE, wait_until="domcontentloaded")
+            search = page.get_by_role("textbox", name="Search the world")
+            search.fill("K4S9")
+            result = page.locator(".search-results > button").first
+            expect(result).to_contain_text("Portland Mulino", timeout=35000)
+            search.press("Enter")
+            root = page.locator(".observation-card")
+            expect(root).to_contain_text("Portland Mulino")
+        menu = root.locator(".airfield-views").filter(has_text="Airport photos")
+        menu.locator("summary").click()
+        view = by_button(menu, "Mulino 4S9 - East Facing")
+        expect(view).to_be_visible(timeout=30000)
+        print(label, "requests before choosing a photo", requests)
+        assert view.bounding_box()["height"] >= 44
+        capture(page, label + "-list")
+        assert view.evaluate("""node => {
+            const r = node.getBoundingClientRect();
+            return [r.top + 3, r.bottom - 3].every(y => node.contains(
+                document.elementFromPoint(r.left + r.width/2, y)));
+        }"""), "Airport photo choice is clipped by the flight panel"
+        assert not requests
+        view.click()
+        player = image(page, "avwx-4s9-1", 2400)
+        expect(player).to_contain_text("The operator’s file is older than expected.")
+        expect(player).to_contain_text("Use official weather reports")
+        credit = player.get_by_role("link", name="Weather data from AviationWX.org", exact=True)
+        expect(credit).to_have_attribute("href", "https://4s9.aviationwx.org/")
+        expect(credit).to_be_visible()
+        refresh = player.get_by_role("checkbox", name="Refresh every 15 min")
+        expect(refresh).to_be_checked()
+        path = "https://api.aviationwx.org/v1/airports/4s9/webcams/1/image?size=720"
+        assert requests == [("GET", path)], requests
+        picture = player.locator(".tw-camera-picture")
+        expect(picture).to_have_attribute("data-panorama", "fit")
+        capture(page, label + "-photo")
+        by_button(player, "Enlarge").click()
+        expect(picture).to_be_focused()
+        assert picture.evaluate("p => p.scrollWidth > p.clientWidth")
+        by_button(player, "Fit image").click()
+        assert requests == [("GET", path)]
+        refresh.uncheck()
+        refresh.check()
+        expect(player).not_to_contain_text("older than expected")
+        expect(picture.locator("img")).to_have_js_property("naturalWidth", 1280)
+        expect(player.locator("[data-panorama]")).to_have_count(0)
+        assert requests == [("GET", path)] * 2, requests
+        print("PASS airport shortcut, photo time and single request per load", label)
+    except Exception:
+        print(page.locator("body").inner_text()[-1100:], requests, errors[:3])
+        capture(page, label + "-failure")
+        raise
+    finally:
+        page.close()
+
+
+
+def swiss_panorama(browser, wall=False):
+    """Expand a single angle without replacing the image or losing its credit."""
+    page, _, _ = setup(browser, 320, 568, "atlas" if wall else "3d")
+    camera_id = "meteoswiss-DIS"
+    requests = []
+
+    def station(route):
+        requests.append((route.request.method, route.request.url))
+        # Second file predates the displayed photo, third is a real advance.
+        age = [120, 500, 10][min(2, len(requests) - 1)]
+        route.fulfill(content_type="image/svg+xml", headers={
+            "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store",
+            "Last-Modified": formatdate(time.time() - age, usegmt=True),
+        }, body='<svg xmlns="http://www.w3.org/2000/svg" width="980" height="150">'
+                '<rect width="980" height="150" fill="#24435a"/>'
+                '<path fill="#789992" d="M0 135L80 50 174 120 254 27 401 92 600 15 810 98 900 20 980 110V150H0Z"/>'
+                '<text x="10" y="30" font-size="20" fill="white">Controlled panorama %s</text></svg>' % len(requests))
+
+    page.route("https://backend.roundshot.com/**", station)
+    if wall:
+        page.add_init_script(f"""if (self === top) {{
+          localStorage.setItem('turboworld.wallIds', JSON.stringify(['{camera_id}']));
+          localStorage.setItem('turboworld.wallLayout', JSON.stringify("grid"));
+        }}""")
+    try:
+        page.goto(BASE if wall else BASE + "/?camera=" + camera_id, wait_until="domcontentloaded")
+        root = extension(page, "Camera wall") if wall else page
+        player = image(root, camera_id, 980)
+        credit = player.get_by_role("link", name="Source: MeteoSwiss", exact=True)
+        expect(credit).to_have_attribute("href", "https://www.meteoswiss.admin.ch/services-and-publications/"
+                                        "applications/measurement-values.html#param=messnetz-webcams&station=DIS")
+        expect(player).to_contain_text("Snapshot file updated")
+        photo = player.locator(".tw-camera-picture img")
+        first = photo.get_attribute("src")
+        if wall:
+            by_button(root, "Fit grid").tap()
+            notice = root.locator(".tw-wall-credits").get_by_role("link", name="Source: MeteoSwiss", exact=True)
+            expect(notice).to_have_attribute("href", "https://www.meteoswiss.admin.ch/about-us/legal-basis.html")
+            for width, height in [(844, 390), (320, 568)]:
+                page.set_viewport_size({"width": width, "height": height})
+                expect(notice).to_be_in_viewport()
+                expect(root.locator("[data-panorama]")).to_have_count(0)
+                expect(photo).to_be_in_viewport()
+                capture(page, "swiss-wall-" + str(width))
+            caption = root.locator(".tw-tile-caption")
+            expect(caption).to_contain_text("MeteoSwiss · Disentis · DIS")
+            caption.tap()
+        picture = player.locator(".tw-camera-picture")
+        expect(picture).to_have_attribute("data-panorama", "pan")
+        fit = by_button(player, "Fit image")
+        expect(credit).to_be_in_viewport(ratio=0.98)
+        expect(fit).to_be_in_viewport(ratio=0.98)
+        assert abs(credit.bounding_box()["y"] - fit.bounding_box()["y"]) <= 1
+        assert fit.bounding_box()["height"] >= 44
+        assert picture.evaluate("el => el.scrollWidth === 980 && el.clientWidth >= 245 && el.clientWidth < 980")
+        capture(page, "swiss-wall-controls" if wall else "swiss-pan")
+        picture.press("ArrowRight")
+        expect(picture).not_to_have_js_property("scrollLeft", 0)
+        fit.tap()
+        expect(picture).to_have_attribute("data-panorama", "fit")
+        assert picture.evaluate("""el => {
+          const photo = el.querySelector("img");
+          return el.scrollWidth === el.clientWidth && photo.clientWidth === el.clientWidth &&
+            el.scrollLeft === 0 && Math.abs(photo.clientHeight - photo.clientWidth * 150 / 980) < 1;
+        }""")
+        by_button(player, "Enlarge").tap()
+        expect(picture).to_be_focused()
+        expect(picture).to_have_attribute("data-panorama", "pan")
+        expect(photo).to_have_attribute("src", first)
+        assert len(requests) == 1 and requests[0][0] == "GET" and requests[0][1].endswith("/thumbnail"), requests
+        if wall:
+            caption.tap()
+            expect(root.locator("[data-panorama]")).to_have_count(0)
+            expect(notice).to_be_in_viewport()
+            expect(photo).to_have_attribute("src", first)
+            assert len(requests) == 1
+        else:
+            refresh = player.get_by_role("checkbox", name="Refresh every 10 min")
+            expect(refresh).to_be_checked()
+            refresh.uncheck()
+            refresh.check()
+            expect(player).to_contain_text("The operator returned an older file.")
+            expect(photo).to_have_attribute("src", first)
+            refresh.uncheck()
+            refresh.check()
+            expect(photo).not_to_have_attribute("src", first)
+            expect(player).not_to_contain_text("older file")
+            assert requests == [requests[0]] * 3, requests
+        print("PASS MeteoSwiss panorama, credits and single GET on", "saved wall" if wall else "direct link")
+    except Exception:
+        capture(page, "swiss-issue")
         raise
     finally:
         page.close()
@@ -1507,6 +1694,10 @@ with sync_playwright() as pw:
         slovenia(browser)
         calgary(browser)
         observatories(browser)
+        swiss_panorama(browser)
+        swiss_panorama(browser, wall=True)
+        airport_photos(browser, globe=False)
+        airport_photos(browser, globe=True)
         catalonia(browser)
         antarctica(browser)
         volcano(browser)

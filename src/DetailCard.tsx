@@ -552,7 +552,7 @@ export default function DetailCard(p: Props) {
           </>}
         </div>
       ) : null}
-      {o.kind === "airports" && <AirfieldViews code={d.icao || d.ident} />}
+      {o.kind === "airports" && <AirfieldViews airportId={o.id} code={d.icao || d.ident} onPhoto={p.onSelect} />}
       {p.onScanFlights && (
         <button className="nearby-flights-action" onClick={p.onScanFlights}>
           <Plane size={17} /> See flights nearby

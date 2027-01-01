@@ -22,7 +22,7 @@ import { currentLookupReport } from "./aircraftLookup.js";
 import FlightSourceStatus from "./FlightSourceStatus";
 import { flightRegions } from "./flightRegions";
 import type { FlightArea } from "./LiveFlightPanel";
-import type { FeedResult, Observation } from "./types";
+import type { Camera, FeedResult, Observation } from "./types";
 import { haversineKm } from "./workspace.js";
 import "./immersive-flight-panel.css";
 
@@ -122,6 +122,7 @@ export default function ImmersiveFlightPanel({
   onFlight,
   onLookupFlight,
   onPlace,
+  onCamera,
   onScan,
   onRefresh,
   onMapMatches,
@@ -144,6 +145,7 @@ export default function ImmersiveFlightPanel({
   onFlight: (flight: Observation) => void;
   onLookupFlight: (flight: Observation) => void;
   onPlace: (place: FlightArea & { title?: string }, closeUp: boolean) => void;
+  onCamera: (camera: Camera) => void;
   onScan: () => void;
   onRefresh: () => void;
   onMapMatches: (ids: ReadonlySet<string> | undefined) => void;
@@ -454,7 +456,7 @@ export default function ImmersiveFlightPanel({
             <p className="cinema-muted" role="status">Opening airfield search…</p>
           }
         >
-          <NearbyAirfields area={area} onPlace={(place) => goToPlace(place, true)} />
+          <NearbyAirfields area={area} onCamera={onCamera} onPlace={(place) => goToPlace(place, true)} />
         </Suspense>
       )}
       {exactIds.size > 0 && !visibleExactFlights.length && (

@@ -24,6 +24,18 @@
     "27", "28", "3", "30", "31", "32", "33", "34",
     "35", "36", "37", "38", "4", "5", "8", "9"
   ],
+  "meteoswiss": [
+    "BIV", "BRS", "CAS", "CEV", "CHD", "COV", "DIS", "EIC",
+    "ETZ", "EVO", "FBG", "FLP", "FRF", "GOD", "HLS", "KSL",
+    "LAN", "LEI", "MRT", "MTG", "MTP", "MUG", "NOV", "OLI",
+    "RDO", "ROW", "SHA", "SMA", "SPS", "STC", "YVN"
+  ],
+  "avwx": [
+    "05s-0", "12id-0", "12id-1", "12or-2", "1xs0-0", "1xs0-1", "42b-0", "4s2-0",
+    "4s2-1", "4s9-1", "56s-1", "56s-2", "66s-0", "66s-1", "69v-0", "69v-1",
+    "69v-2", "7s5-2", "7s9-0", "7s9-1", "cyav-0", "kaoc-0", "kaoc-1", "kboi-0",
+    "kboi-1", "kcul-0", "kcul-1", "kdls-0", "kdls-1", "keul-0", "kgic-0", "khie-0"
+  ],
   "metno": [
     "bjornoya1", "boe", "buholmsrasa", "drag", "haukeliseter", "hopen1", "hurum", "janmayen1",
     "snaasa", "trolltinden"

@@ -8,6 +8,7 @@ import {
 } from "./streamRetry.js";
 import type HlsEngine from "hls.js";
 import {
+  ArrowLeftRight,
   Camera as CameraIcon,
   ExternalLink,
   RefreshCw,
@@ -16,7 +17,7 @@ import {
   Square,
 } from "lucide-react";
 import type { Camera } from "./types";
-import CameraLicences from "./CameraLicences";
+import CameraLicences, { stationCredit } from "./CameraLicences";
 import CameraAlternatives from "./CameraAlternatives";
 import { captureVideo, directVideoCapture, cameraRecordingAvailable, finishVideoCapture } from "./videoCapture";
 import { atNativeLiveEnd, limitIsmarTile, nativeHlsFirst, nativeGarrVideo, nativeLiveWindow } from "./nativeHls.js";
@@ -105,6 +106,7 @@ export type CameraPlaybackStatus =
 type CameraPlayerProps = {
   camera: Camera;
   compact?: boolean;
+  expandedTile?: boolean;
   preferSnapshot?: boolean;
   playbackOnly?: boolean;
   onSelectAlternative?: (camera: Camera) => void;
@@ -191,6 +193,7 @@ function ProviderCameraPlayer({
 function DirectCameraPlayer({
   camera,
   compact = false,
+  expandedTile = false,
   occupied,
   onSelectAlternative,
   onStatus,
@@ -227,12 +230,13 @@ function DirectCameraPlayer({
   const segments = useRef<ReturnType<typeof recentSegments> | null>(null);
   const decodeRetries = useRef(0);
   const failedStarts = useRef(new Set<number>());
-  const [snapshot, setSnapshot] = useState({ base: "", url: "", dimensions: "" });
+  const [snapshot, setSnapshot] = useState({ base: "", url: "", dimensions: "", wide: false });
   const [videoDimensions, setVideoDimensions] = useState("");
   const [clipTick, setClipTick] = useState(0);
   const [loadedAt, setLoadedAt] = useState<string | null>(null);
   const [refreshEnabled, setRefreshEnabled] = useState(false);
   const [snapshotTick, setSnapshotTick] = useState(0);
+  const [fitPanorama, setFitPanorama] = useState(false);
   const [ready, setReady] = useState(false);
   const [hasLiveWindow, setHasLiveWindow] = useState(false);
   const [useCors, setUseCors] = useState(true);
@@ -317,7 +321,7 @@ function DirectCameraPlayer({
   // timestamps from this image, never a catalogue or device load time.
   const network = camera.details?.network;
   const expectedAge = network === "usap" || network === "ingv" ? stationFileSeconds[network] :
-    network === "lta" ? 25 * 60 : slopeArchive ? 90 * 60 : Math.max(1800, refreshSeconds * 3);
+    network === "avwx" ? 30 * 60 : network === "lta" ? 25 * 60 : slopeArchive ? 90 * 60 : Math.max(1800, refreshSeconds * 3);
   const expiresAt = playbackStatus === "snapshot" && camera.details?.directoryDate && providerMediaTime
     ? Date.parse(providerMediaTime) + expectedAge * 1000 : Infinity;
   const [agedAt, setAgedAt] = useState<number>();
@@ -389,6 +393,9 @@ function DirectCameraPlayer({
   const galicia = network === "galicia" ? camera.id : "";
   const station = camera.details?.network === "klcg" ? String(camera.details.code) : sequence || galicia;
   const japanStation = camera.details?.network === "jma" || camera.details?.network === "moej";
+  const swissPanorama = network === "meteoswiss";
+  const airportPhoto = network === "avwx";
+  const credit = stationCredit(camera);
   const parkAir = network === "nps" && /^nps-[a-z]{4}-air$/.test(camera.id);
   const operatorStamped = japanStation || network === "arso" || parkAir;
   const datedStation = operatorStamped || camera.details?.network === "lta" || slopeArchive || camera.details?.network === "usap" ||
@@ -397,7 +404,7 @@ function DirectCameraPlayer({
     ? "Station temporarily unavailable. Please wait before retrying."
     : "The camera operator asked us to wait before retrying.";
   let snapshotUrl = media;
-  if (media && !video && snapshotTick && (!station || galicia) && (!datedStation || parkAir)) {
+  if (media && !video && snapshotTick && !swissPanorama && !airportPhoto && (!station || galicia) && (!datedStation || parkAir)) {
     const url = new URL(media);
     url.searchParams.set("_tw_refresh", String(snapshotTick));
     snapshotUrl = url.href;
@@ -467,9 +474,10 @@ function DirectCameraPlayer({
     recordingCallback.current?.(starting || recording || finishing);
   }, [starting, recording, finishing]);
   useEffect(() => {
+    setFitPanorama(airportPhoto);
     setRefreshEnabled(defaultSnapshotRefresh);
     setSnapshotTick(0);
-  }, [camera.id, defaultSnapshotRefresh]);
+  }, [camera.id, defaultSnapshotRefresh, airportPhoto]);
   // Retire the old object URL only after React has switched the displayed
   // image. An interrupted refresh must leave its last good picture usable.
   useEffect(() => () => {
@@ -490,8 +498,8 @@ function DirectCameraPlayer({
     const controller = new AbortController();
     // These operators allow cross-origin GETs. Read the file time from
     // that exact image. A second HEAD may fail or refer to a newer file.
-    const readHeaders = !!station || !!datedStation || ["weathercam.digitraffic.fi", "gml.noaa.gov", "cwwp2.dot.ca.gov",
-      "tdcctv.data.one.gov.hk", "www.drivebc.ca", "www.cita.lu", "www.eso.org"]
+    const readHeaders = !!station || !!datedStation || swissPanorama || airportPhoto || ["weathercam.digitraffic.fi", "gml.noaa.gov", "cwwp2.dot.ca.gov",
+      "tdcctv.data.one.gov.hk", "usgs-nims-images.s3.amazonaws.com", "www.drivebc.ca", "www.cita.lu", "www.eso.org"]
       .includes(new URL(mediaBase).hostname);
     let directImage = !station && !datedStation && imageOnly.current === mediaBase;
     let imageUrl = snapshotUrl;
@@ -536,6 +544,7 @@ function DirectCameraPlayer({
       if (directImage) imageOnly.current = mediaBase;
       retryFirstImage.current = false;
       setSnapshot({ base: mediaBase, url: temporaryUrl || imageUrl,
+        wide: next.naturalWidth > next.naturalHeight * 2.2,
         dimensions: next.naturalWidth + " × " + next.naturalHeight });
       temporaryUrl = "";
       setPlaybackStatus("snapshot");
@@ -649,7 +658,7 @@ function DirectCameraPlayer({
               return unavailable(false, "No photo from this camera in the past 25 minutes.");
             // A viewer's browser may allow displaying a cross-origin image
             // without exposing it to fetch. Never substitute an unrelated date.
-            if (!station && !datedStation && error instanceof TypeError && snapshot.base !== mediaBase) {
+            if (!station && !datedStation && !airportPhoto && error instanceof TypeError && snapshot.base !== mediaBase) {
               // Remember an image-only origin only after the browser
               // successfully decodes it. Future refreshes can then use img.
               directImage = true;
@@ -1829,6 +1838,11 @@ function DirectCameraPlayer({
   // Use the picture that actually decoded, including rendition changes.
   // A retry clears failed before the next photo arrives. Keep the
   // alternatives mounted so the open list and keyboard focus survive.
+  // Wide airport images may include weather data at the edges. Start with
+  // the complete frame and offer the same pan control as weather panoramas.
+  const widePhoto = (swissPanorama || (airportPhoto && snapshot.wide)) &&
+    (!compact || expandedTile) && !failed && !!media && snapshot.base === mediaBase;
+  const panPhoto = widePhoto && !fitPanorama;
   const retryingPhoto = !video && imageFailures > 0 && snapshot.base !== mediaBase;
   // Never infer a stream's resolution from the operator listing or CSS size.
   const dimensions = compact || failed || mediaType === "clip" ? ""
@@ -1847,6 +1861,9 @@ function DirectCameraPlayer({
           <i />
           {statusLabels[shownStatus]}
         </span>
+        {panPhoto && <span className="tw-panorama-hint" aria-hidden="true">
+          <ArrowLeftRight size={15} /> Scroll
+        </span>}
         <span title={dimensions ? "Picture size in pixels" : undefined}>
           {!media ? (link ? "LINK" : "") : dimensions || (mediaType === "clip"
             ? "PERIODIC CLIP"
@@ -1859,6 +1876,10 @@ function DirectCameraPlayer({
       </div>
       <div
         ref={pictureRef}
+        data-panorama={widePhoto ? (panPhoto ? "pan" : "fit") : undefined}
+        tabIndex={panPhoto ? 0 : undefined}
+        role={panPhoto ? "region" : undefined}
+        aria-label={panPhoto ? "Weather panorama · Scroll sideways" : undefined}
         className={`tw-camera-picture ${media && !failed ? "" : "tw-camera-picture-unavailable"}`}
       >
         {media && !failed ? (
@@ -2056,7 +2077,7 @@ function DirectCameraPlayer({
               target="_blank"
               rel="noreferrer"
             >
-              {camera.source}
+              {credit || camera.source}
               <ExternalLink size={9} />
             </a>
           )}
@@ -2085,6 +2106,14 @@ function DirectCameraPlayer({
             </a>
           )}
           {camera.details?.network === "metno" && <span>{camera.description}</span>}
+          {widePhoto && <button type="button" className="tw-panorama-mode"
+            title={panPhoto ? "Show the whole picture" : "Enlarge to scroll sideways"}
+            onClick={() => {
+              setFitPanorama(!fitPanorama);
+              if (fitPanorama) requestAnimationFrame(() => pictureRef.current?.focus({ preventScroll: true }));
+            }}>
+            {panPhoto ? "Fit image" : "Enlarge"}
+          </button>}
           {camera.details?.network === "nps" && (
             <span>Approximate viewpoint. Darkness, snow and fog can obscure the view.</span>
           )}
@@ -2099,6 +2128,9 @@ function DirectCameraPlayer({
               target="_blank" rel="noreferrer">
               Métropole de Lyon · CRITER · {loadedAt?.slice(0, 10) || String(camera.details.directoryDate)} · Licence Ouverte 2.0
             </a>
+          )}
+          {camera.details?.network === "usgs" && (
+            <span>U.S. Geological Survey · HiVIS. Conditions can change between photos. Follow local flood warnings.</span>
           )}
           {camera.details?.network === "cita" && (
             <a className="tw-camera-provenance" href="https://data.public.lu/en/datasets/cita-cameras-autoroute/"
@@ -2133,7 +2165,8 @@ function DirectCameraPlayer({
               </details>
             </>
           )}
-          <CameraLicences cameras={[camera]} />
+          {airportPhoto && <span>Advisory photo. Use official weather reports for flight planning.</span>}
+          {(!credit || !link) && <CameraLicences cameras={[camera]} />}
           {camera.details?.network === "qld" && (
             <a className="tw-camera-provenance" href="https://qldtraffic.qld.gov.au/more/Copyright/index.html"
               target="_blank" rel="noreferrer">Unaltered image · Non-commercial use</a>
@@ -2199,7 +2232,7 @@ function DirectCameraPlayer({
                 : `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${sourceLabel}`
               : camera.details?.network === "dwd" || camera.details?.network === "npolar" ||
                   camera.details?.network === "geonet" || camera.details?.network === "metno" ||
-                  camera.details?.network === "chmi"
+                  camera.details?.network === "chmi" || swissPanorama
                 ? "Observation time appears on the image."
               : "Provider frame time unavailable."}
         </span>}

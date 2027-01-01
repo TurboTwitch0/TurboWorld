@@ -1,5 +1,7 @@
 # Map performance and catalogue validation
 
+The [January measurements](qa/2027-01-01/README.md) cover marker reuse, flight paths during tile loading, history storage and slow catalogue requests.
+
 The [29 December measurements](qa/2026-12-29-reliability/README.md) include entry sizes, a real ADS-B session and local HLS tests in both browsers.
 
 ## Opening Atlas tools

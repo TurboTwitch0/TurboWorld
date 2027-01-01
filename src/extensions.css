@@ -1592,6 +1592,55 @@
 .tw-camera-player .tw-camera-picture > img {
   object-fit: contain;
 }
+/* The federal weather camera previews are often six times as wide as
+   they are high. Keep the timestamp in reach on narrow displays. */
+.tw-camera-player .tw-camera-picture[data-panorama] {
+  aspect-ratio: auto;
+  min-height: 0;
+  height: auto;
+}
+.tw-camera-player .tw-camera-picture[data-panorama="pan"] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  justify-content: flex-start;
+  scrollbar-color: #619baf #09212c;
+}
+.tw-camera-player .tw-camera-picture[data-panorama]:focus-visible {
+  outline: 2px solid #75eed3;
+  outline-offset: -2px;
+}
+.tw-camera-player .tw-camera-picture[data-panorama] > img {
+  height: auto;
+  flex: none;
+}
+.tw-camera-player .tw-camera-picture[data-panorama="pan"] > img {
+  width: auto;
+  min-width: 100%;
+  max-width: none;
+}
+.tw-panorama-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #b6e6da;
+}
+.tw-camera-player .tw-camera-picture[data-panorama] ~ .tw-camera-freshness .tw-camera-credits {
+  order: -1;
+  justify-content: space-between;
+  gap: 0 6px;
+}
+.tw-camera-player .tw-panorama-mode {
+  display: block;
+  padding: 0 9px;
+  min-height: 44px;
+  border: 1px solid #406076;
+  border-radius: 6px;
+  background: #112e3d;
+  color: #cdecef;
+  font: 500 14px/1.4 Inter, sans-serif;
+}
+.tw-camera-player .tw-panorama-mode:focus-visible { outline: 2px solid #75eed3 }
 /* Foto-Webcam requires a link on the full, uncropped 16:9 image. */
 .tw-camera-picture:has(> .tw-photo-page) {
   position: relative;

@@ -20,6 +20,9 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT / "src" / "camera-data"
 SOURCES = {
+    "avwx": "https://api.aviationwx.org/v1/weathercam/bulk?operator=aviationwx",
+    "meteoswiss": ("https://www.meteoswiss.admin.ch/product/output/measured-values/"
+                   "stationsTable/messnetz-webcams/stationsTable.messnetz-webcams.en.json"),
     "fweu": "https://www.foto-webcam.eu/webcam/tmp/daten/kameraliste.js",
     "metno": "https://obs-view.met.no/obswebcam/",
     "chmi": "https://produkty.chmi.cz/webkamery/input_data/webcams.json",
@@ -450,6 +453,59 @@ def metno(raw, reviewed):
         yield [code, *position, title(html.unescape(name[1])), state[1] == "test"]
 
 
+def aviation_weather(data, reviewed):
+    """Read the bulk public API. Do not use the operator's internal dashboard endpoints."""
+    if (data.get("success") is not True or data["meta"]["coordinate_system"] != "WGS84"
+            or data["meta"]["attribution"] != "Weather data from AviationWX.org"):
+        raise ValueError("Review AviationWX terms and coordinates")
+    for field in data["airports"]:
+        airport = field["id"]
+        for camera in field["webcams"]:
+            index = camera["index"]
+            code = f"{airport}-{index}"
+            if code not in reviewed:
+                continue
+            if (not re.fullmatch(r"[a-z0-9]{2,7}", airport) or type(index) is not int or not 0 <= index < 100
+                    or camera["operator"] != "aviationwx" or field["has_webcams"] is not True
+                    or any(field[k] is not False for k in ("maintenance", "limited_availability", "unlisted"))
+                    or field["url"] != f"https://{airport}.aviationwx.org/"
+                    or field["country"] not in {"US", "CA"}):
+                raise ValueError(f"Check AviationWX operator and public availability at {airport}")
+            image = f"https://api.aviationwx.org/v1/airports/{airport}/webcams/{index}/image"
+            if camera["image_url"] != image or not any(
+                    i["url"] == image + "?size=720" and i.get("format") == "jpg" and i["height"] == 720
+                    for i in camera["images"]):
+                raise ValueError(f"Check AviationWX JPEG for {code}")
+            icao = field["icao"] or ""
+            faa = field["faa"] or ""
+            if (icao and not re.fullmatch("[A-Z]{4}", icao)) or (faa and not re.fullmatch("[A-Z0-9]{3,5}", faa)):
+                raise ValueError(f"Check AviationWX airport codes for {airport}")
+            position = location(field["lat"], field["lon"], (24, 54, -127, -65))
+            yield [code, *position, title(camera["name"]), title(field["name"]),
+                   field["country"], title(field["region_name"]), icao, faa]
+
+
+def meteoswiss(table, reviewed):
+    # Only the photographs listed in the federal weather camera table.
+    # Its latlong field is already WGS84, unlike the LV95 map layer.
+    for station in table["stations"]:
+        code = station["id"]
+        if code not in reviewed:
+            continue
+        if (station["network"] != "messnetz-webcams" or station["station_type"] != "Weather cam"
+                or not re.fullmatch("[A-Z]{3}", code)):
+            raise ValueError("Unexpected MeteoSwiss camera")
+        picture = re.fullmatch(r"https://backend\.roundshot\.com/cams/([0-9a-f]{32})/thumbnail",
+                               station["roundshot"]["thumbnail"])
+        if not picture:
+            raise ValueError("Unexpected MeteoSwiss panorama URL")
+        lat, lon = location(*station["latlong"], (45.8, 47.9, 5.9, 10.6))
+        altitude = station["altitude"]
+        if not re.fullmatch("[1-9][0-9]{2,3}", str(altitude)) or int(altitude) > 4640:
+            raise ValueError("Unexpected Swiss station altitude")
+        yield [code, lat, lon, title(station["station_name"]), picture.group(1), int(altitude)]
+
+
 def foto_webcams(source, reviewed):
     """Read only the public directory as JSON. Never run the publisher's script."""
     wrapper = re.fullmatch(r'/\*\*/fwDatei\("kameraliste",(\{.*\})\);', source.decode("utf-8").strip(), re.S)
@@ -521,7 +577,7 @@ def galicia(data, reviewed):
 def reviewed_stations(network, builder, *sources):
     # An operator directory can also contain archived frames, duplicate
     # notice boards and withdrawn cameras. Recheck them before adding IDs.
-    group = "weather" if network in {"chmi", "galicia", "metno", "fweu"} else "road"
+    group = "weather" if network in {"chmi", "galicia", "metno", "fweu", "meteoswiss", "avwx"} else "road"
     path = ROOT / "scripts" / (group + "-stations.json")
     selected = json.loads(path.read_text(encoding="utf-8"))[network]
     reviewed = set(selected)
@@ -539,6 +595,8 @@ def build(get, date, regions=None):
 
     sources = {
         "fweu": lambda: reviewed_stations("fweu", foto_webcams, get("fweu")),
+        "avwx": lambda: reviewed_stations("avwx", aviation_weather, read("avwx")),
+        "meteoswiss": lambda: reviewed_stations("meteoswiss", meteoswiss, read("meteoswiss")),
         "metno": lambda: reviewed_stations("metno", metno, get("metno")),
         "chmi": lambda: reviewed_stations("chmi", chmi, read("chmi")),
         "galicia": lambda: reviewed_stations("galicia", galicia, read("galicia")),
@@ -564,7 +622,8 @@ def build(get, date, regions=None):
     for name in dict.fromkeys(regions or sources):
         rows = sorted(sources[name]())
         minimum = {"keelung": 1, "norway": 800, "maryland": 350, "spain": 100, "luxembourg": 70, "lyon": 10,
-                   "catalonia": 20, "galicia": 20, "chmi": 50, "metno": 3, "fweu": 12}.get(name, 100)
+                   "catalonia": 20, "galicia": 20, "chmi": 50, "metno": 3, "fweu": 12,
+                   "meteoswiss": 18, "avwx": 30}.get(name, 100)
         if len(rows) < minimum or len(set(r[0] for r in rows)) != len(rows):
             raise ValueError(f"Missing or duplicate records for {name}")
         lines = [json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in rows]

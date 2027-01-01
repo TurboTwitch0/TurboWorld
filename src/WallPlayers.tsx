@@ -96,6 +96,7 @@ export function CameraTile({
               camera.details?.network === "arso" ? "Vir: ARSO · " :
               camera.details?.network === "ismar" ? "CNR-ISMAR · CC BY 4.0 · " :
               camera.details?.network === "eso" ? "ESO · CC BY 4.0 · " :
+              network === "meteoswiss" ? "MeteoSwiss · " :
               network === "chmi" ? "ČHMÚ · " : network === "metno" ? "MET Norway · " :
               network && network !== "fweu" && !namedInTitle ? network.toUpperCase() + " · " : ""}
             {camera.title}
@@ -134,6 +135,7 @@ export function CameraTile({
         key={camera.id}
         camera={camera}
         compact
+        expandedTile={!!stageStatus && expanded}
         occupied={occupied}
         startButtonRef={focusAfterSwap}
         onSelectAlternative={onSwap && (!temporary || camera.details?.mediaType === "snapshot") ? swap : undefined}

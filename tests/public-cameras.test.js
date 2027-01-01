@@ -25,8 +25,10 @@ const hosts = {
   eso: "www.eso.org",
   ismar: "garr.tv", ingv: "garr.tv",
   dgt: "etraffic.dgt.es", cita: "www.cita.lu", lyon: "download.data.grandlyon.com",
+  avwx: "api.aviationwx.org", meteoswiss: "backend.roundshot.com",
   metno: "obs-view.met.no",
   chmi: "produkty.chmi.cz", galicia: "www.meteogalicia.gal",
+  usgs: "usgs-nims-images.s3.amazonaws.com",
   arso: "vreme.arso.gov.si", sct: "mct.gencat.cat",
   geoslope: "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
   usap: "www.usap.gov",
@@ -71,7 +73,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     else if (d.network === "mdsha") assert.match(url.origin, hosts.mdsha);
     else if (d.network === "iowa" && d.mediaType === "snapshot") assert.equal(url.origin, "https://atmsqf.iowadot.gov");
     else assert.equal(url.origin, "https://" + (stillOnly ? "kamera.atlas.vegvesen.no" : hosts[d.network]));
-    const selector = d.network === "lta" ? "#" + d.code : d.network === "ingv" && d.mediaType === "snapshot" ?
+    const selector = d.network === "avwx" ? "?size=720" : d.network === "lta" ? "#" + d.code : d.network === "ingv" && d.mediaType === "snapshot" ?
       "?Vulcano=" + d.code[0].toUpperCase() + d.code.slice(1) :
       d.network === "sct" ? "?sctidcam=" + d.code + ".gif" :
       d.network === "jma" ? "?VC=" + d.code : d.network === "moej" ? "?no=" + d.code :
@@ -105,7 +107,8 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
       for (const code of reviewedWeather[key]) assert.ok(byId.has(key + "-" + code));
     }
     else if (key in reviewedRoads) assert.equal(counts.get(key), reviewedRoads[key].length);
-    else if (key === "nps") assert.equal(counts.get(key), 17);
+    else if (key === "usgs") assert.equal(counts.get(key), 192);
+    else if (key === "nps") assert.equal(counts.get(key), 31);
     else if (key === "lta") assert.equal(counts.get(key), 8);
     else if (key === "eso") assert.equal(counts.get(key), 8);
     else if (key === "ismar") assert.equal(counts.get(key), 4);
@@ -212,14 +215,22 @@ test("German weather cameras use a single resolution per view and group views at
 
 test("national park images keep case-sensitive names, station groups and publisher intervals", () => {
   const parks = publicCameras.filter(c => c.details.network === "nps");
-  assert.equal(new Set(parks.map(c => c.url)).size, 6);
-  assert.equal(cameraMarkers(parks).length, 11);
+  const stations = new Set(["acad","bibe","brda","grcd","grsm","grte","maca","noca","olym","pore","seki","shen","thro","wash"]);
+  const byPark = parks.filter(c => !stations.has(c.id.slice(4, 8)));
+  assert.equal(byPark.length, 17);
+  assert.equal(new Set(byPark.map(c => c.url)).size, 6);
+  assert.equal(cameraMarkers(byPark).length, 11);
+  assert.equal(new Set(parks.map(c => c.url)).size, 20);
+  assert.equal(cameraMarkers(parks).length, 25);
   assert.equal(viewsAtSite(parks, byId.get("nps-mora-east")).length, 5);
   assert.ok(byId.get("nps-glac-ApgarLookout-01").details.streamUrl.endsWith("/ApgarLookout-01.jpg"));
   for (const { id, details, url } of parks) {
     const [, park, key] = id.match(/^nps-([a-z]{4})-([\w-]+)$/);
     const air = key === "air";
-    assert.equal(url, `https://www.nps.gov/${park}/learn/photosmultimedia/webcams.htm`);
+    if (stations.has(park)) {
+      assert.ok(air);
+      assert.equal(url, `https://www.nps.gov/subjects/air/webcams.htm?site=${park}`);
+    } else assert.equal(url, `https://www.nps.gov/${park}/learn/photosmultimedia/webcams.htm`);
     assert.equal(details.streamUrl, air
       ? `https://www.nps.gov/featurecontent/ard/webcams/images/${park}large.jpg`
       : `https://www.nps.gov/webcams-${park}/${key}.jpg`);
@@ -364,7 +375,7 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     "mdsha-00012848007300bc004c823633235daa", "mdsha-15026b78004600330063d336c4235c0a",
     "mdsha-c1000a2d004700e700498436cf235d0a", "mdsha-30001ac501a600d60057fa36c4235c0a",
   ]);
-  for (const { id, details: d } of publicCameras) {
+  for (const { id, description, details: d } of publicCameras) {
     if (["sdot", "mdsha", "ismar"].includes(d.network) || (d.network === "iowa" && d.mediaType === "hls") || id === "ingv-etna" || id === "ingv-eolie" ||
         (d.network === "vegvesen" && d.mediaType === "hls")) {
       assert.equal(d.mediaType, "hls");
@@ -470,6 +481,23 @@ test("a directory entry is never playback proof and a snapshot is never live vid
         assert.equal(d.playerOnlyImage, true);
         assert.equal(d.refreshSeconds, 1800);
         assert.equal(d.supportsMediaTime, false);
+      } else if (d.network === "avwx") {
+        const [, airport, view] = /^([a-z0-9]{2,7})-(\d{1,2})$/.exec(d.code);
+        assert.equal(d.providerUrl, "https://" + airport + ".aviationwx.org/");
+        assert.match(d.airfieldId, /^ourairports-\d+$/);
+        assert.equal(d.streamUrl, `https://api.aviationwx.org/v1/airports/${airport}/webcams/${view}/image?size=720`);
+        assert.equal(d.playerOnlyImage, true);
+        assert.ok(["United States", "Canada"].includes(d.country));
+        assert.equal(d.refreshSeconds, 900);
+      } else if (d.network === "meteoswiss") {
+        assert.match(d.code, /^[A-Z]{3}$/);
+        assert.match(d.streamUrl, /^https:\/\/backend\.roundshot\.com\/cams\/[0-9a-f]{32}\/thumbnail$/);
+        assert.equal(d.providerUrl, "https://www.meteoswiss.admin.ch/services-and-publications/applications/" +
+          "measurement-values.html#param=messnetz-webcams&station=" + d.code);
+        assert.equal(d.country, "Switzerland");
+        assert.match(description, /Weather panorama at [1-9]\d{2,3} m\./);
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.refreshSeconds, 600);
       } else if (d.network === "metno") {
         assert.match(d.code, /^[a-z0-9]{2,30}$/);
         assert.equal(d.streamUrl, "https://obs-view.met.no/obswebcam/last/site1_webcam_" + d.code + ".jpg");
@@ -518,6 +546,18 @@ test("a directory entry is never playback proof and a snapshot is never live vid
         assert.equal(d.playerOnlyImage, true);
         assert.equal(d.supportsMediaTime, false);
         assert.equal(d.continent, "Antarctica");
+      } else if (d.network === "usgs") {
+        assert.match(d.code, /^\d{8,15}$/);
+        assert.equal(d.providerUrl, "https://waterdata.usgs.gov/monitoring-location/USGS-" + d.code + "/");
+        const folder = new URL(d.streamUrl).pathname.split("/")[2];
+        assert.match(folder, /^[A-Z]{2}_[A-Za-z0-9_-]{2,90}$/);
+        assert.equal(d.streamUrl, "https://usgs-nims-images.s3.amazonaws.com/720/" + folder + "/" + folder + "_newest.jpg");
+        const { lat, lon } = byId.get(id);
+        assert.ok(lat > 24 && lat < 50 && lon > -125 && lon < -66);
+        assert.equal(d.country, "United States");
+        assert.equal(d.operator, "U.S. Geological Survey");
+        assert.ok([300, 900, 1800, 3600].includes(d.refreshSeconds));
+        assert.equal(d.playerOnlyImage, true);
       } else if (d.network === "npolar") {
         assert.equal(d.streamUrl, "https://app.npolar.no/zeppelin-webcam/latest");
         assert.equal(d.providerUrl, "https://data.npolar.no/dataset/9fd6dae0-863b-11e2-8036-005056ad0004");

@@ -8,6 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_camera_directory import (  # noqa: E402
+    aviation_weather, meteoswiss,
     build, calgary, catalonia, chmi, foto_webcams, galicia, keelung, metno, luxembourg, maryland, norway, spain, xml_root,
 )
 
@@ -217,6 +218,46 @@ class ReviewedRoads(unittest.TestCase):
             entry = {**station, **change}
             with self.assertRaises(ValueError):
                 list(chmi([entry], {entry["file"]}))
+
+    def test_aviation_weather_excludes_off_grid_unlisted_partner_and_changed_images(self):
+        url = "https://api.aviationwx.org/v1/airports/4s9/webcams/0/image"
+        row = {"index": 0, "operator": "aviationwx", "name": "Northwest", "image_url": url,
+               "images": [{"url": url + "?size=720", "format": "jpg", "height": 720}]}
+        field = {"id": "4s9", "name": "Mulino State Airport", "country": "US", "region_name": "Oregon",
+                 "lat": 45.2, "lon": -122.6, "icao": None, "faa": "4S9", "has_webcams": True, "unlisted": False,
+                 "maintenance": False, "limited_availability": False, "url": "https://4s9.aviationwx.org/",
+                 "webcams": [row]}
+        meta = {"coordinate_system": "WGS84", "attribution": "Weather data from AviationWX.org"}
+
+        def read(value, info=meta):
+            return list(aviation_weather({"success": True, "meta": info, "airports": [value]}, {"4s9-0"}))
+
+        self.assertEqual(read(field), [["4s9-0", 45.2, -122.6, "Northwest", "Mulino State Airport",
+                                        "US", "Oregon", "", "4S9"]])
+        for change in [{"unlisted": True}, {"maintenance": True}, {"limited_availability": True},
+                       {"url": "https://example.com/"}, {"icao": "K4S9"}, {"lon": -10}]:
+            with self.assertRaises(ValueError):
+                read({**field, **change})
+        for change in [{"operator": "partner"}, {"image_url": url + "x"}, {"images": []},
+                       {"images": [{**row["images"][0], "url": url + "?size=1080"}]}]:
+            with self.assertRaises(ValueError):
+                read({**field, "webcams": [{**row, **change}]})
+        with self.assertRaises(ValueError):
+            read(field, {**meta, "attribution": "New notice"})
+
+    def test_meteoswiss_matches_the_published_station_and_original_thumbnail(self):
+        key = "b" * 32
+        link = "https://backend.roundshot.com/cams/" + key + "/thumbnail"
+        item = {"network": "messnetz-webcams", "station_type": "Weather cam", "station_name": "La Dôle",
+                "id": "DOL", "altitude": "1677", "latlong": [46.42, 6.10], "roundshot": {"thumbnail": link}}
+        data = {"stations": [item, {"id": "BAD"}]}
+        self.assertEqual(list(meteoswiss(data, {"DOL"})), [["DOL", 46.42, 6.1, "La Dôle", key, 1677]])
+        for change in [{"network": "other"}, {"latlong": [6.1, 46.42]}, {"station_type": "Station"},
+                       {"altitude": "4999"}, {"altitude": "-2200"}, {"altitude": "1500ft"},
+                       {"roundshot": {"thumbnail": link + "?x=1"}},
+                       {"roundshot": {"thumbnail": link.replace("roundshot.com", "bad.example")}}]:
+            with self.assertRaises(ValueError):
+                list(meteoswiss({"stations": [{**item, **change}]}, {"DOL"}))
 
     def test_galicia_requires_matching_full_and_small_images_from_the_same_station(self):
         base = "https://www.meteogalicia.gal/datosred/camaras/MeteoGalicia/Ribadeoporto/"
