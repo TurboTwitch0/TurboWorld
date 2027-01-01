@@ -279,6 +279,7 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     "mdsha-4c0087ef00a20074006ad336c4235c0a", "mdsha-890065c10098000e0067d336c4235c0a",
     "mdsha-a5ffabd8008200d30050fa36c4235c0a", "mdsha-be00a3fe007d00d30050fa36c4235c0a",
     "mdsha-ed001490006500cb004a02366d235daa",
+    "iowa-cbtv75", "iowa-crtv21", "iowa-dmtv043", "iowa-dmtv093", "iowa-dqtv35", "iowa-ictv23",
     "ingv-etna", "ingv-eolie", "ismar-riva", "ismar-south", "ismar-west", "ismar-underwater",
     "mdsha-0001ba0e00fa006d0054fa36c4235c0a",
     "mdsha-01026f5800f700d700437a45351f0214", "mdsha-050160c100cc005f0063d336c4235c0a",

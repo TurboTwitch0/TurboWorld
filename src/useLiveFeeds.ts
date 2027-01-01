@@ -1,5 +1,5 @@
 import { pollInterval } from "../lib/feedTiming.js";
-import { isOnline, useOnline, useResumeVersion } from "./useOnline";
+import { isOnline, pollingSuspended, watchFeedVisibility, useOnline, useResumeVersion } from "./useOnline";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FeedResult } from "./types";
 import type { CameraLayer } from "./cameras";
@@ -130,7 +130,7 @@ export function useLiveFeeds(
   }, []);
   const pull = useCallback(
     async (task: Task, area: Center, target?: ReturnType<typeof followScan>) => {
-      if (!isOnline() || document.hidden) return;
+      if (!isOnline() || pollingSuspended()) return;
       const requested = target?.area ?? area;
       const address = addressFor(task, requested);
       const signature = target ? address + "|" + target.id : address;
@@ -306,7 +306,7 @@ export function useLiveFeeds(
     async function cycle(task: Task) {
       clearTimeout(timers.get(task.key));
       timers.delete(task.key);
-      if (stopped || document.hidden || !isOnline()) return;
+      if (stopped || pollingSuspended() || !isOnline()) return;
       const area = latest.current.center;
       const address = addressFor(task, area);
       const previous = schedule.current.get(task.key);
@@ -321,7 +321,7 @@ export function useLiveFeeds(
         const waiting = target && (cooldowns.current.get(addressFor(task, target.area)) ?? 0) > now;
         await pull(task, area, waiting ? undefined : target);
       }
-      if (stopped || document.hidden || !isOnline()) return;
+      if (stopped || pollingSuspended() || !isOnline()) return;
       const current = addressFor(task, latest.current.center);
       if (current !== address) return;
       const next = schedule.current.get(task.key);
@@ -331,7 +331,7 @@ export function useLiveFeeds(
       timers.set(task.key, window.setTimeout(() => void cycle(task), delay));
     }
     function resume() {
-      if (document.hidden || !isOnline()) {
+      if (pollingSuspended() || !isOnline()) {
         for (const timer of timers.values()) clearTimeout(timer);
         timers.clear();
         for (const request of requests.current.values()) request.controller.abort();
@@ -347,13 +347,11 @@ export function useLiveFeeds(
     // Defer the first request until the effect survives setup. Short-lived
     // mounts (including Strict Mode's cleanup pass) never contact a provider.
     queueMicrotask(() => { if (!stopped) resume(); });
-    document.addEventListener("visibilitychange", resume);
-    window.addEventListener("pageshow", resume);
+    const unwatch = watchFeedVisibility(resume);
     return () => {
       stopped = true;
       for (const timer of timers.values()) clearTimeout(timer);
-      document.removeEventListener("visibilitychange", resume);
-      window.removeEventListener("pageshow", resume);
+      unwatch();
     };
   }, [scheduledTasks, paused, pull, center.lat, center.lon, online]);
   const loadCameraCatalogs = useCallback((layer: CameraLayer = "both") => run(cameraTasks(layer)), [run]);

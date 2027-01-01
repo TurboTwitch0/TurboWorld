@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { isOnline, useOnline } from "./useOnline";
+import { isOnline, pollingSuspended, watchFeedVisibility, useOnline } from "./useOnline";
 import { nextFeedAttempt, retryDelayMs } from "./feed-state.js";
 import { requestFeed } from "./feedRequest.js";
 import {
@@ -65,7 +65,7 @@ function useOrbitFeed(active: boolean) {
     let failures = 0;
     function schedule() {
       clearTimeout(timer);
-      if (document.hidden || !isOnline()) {
+      if (pollingSuspended() || !isOnline()) {
         controller?.abort();
         controller = undefined;
         return;
@@ -114,19 +114,17 @@ function useOrbitFeed(active: boolean) {
       }
     }
     function resume() {
-      if (!document.hidden) setNow(Date.now());
+      if (!pollingSuspended()) setNow(Date.now());
       schedule();
     }
     let stopped = false;
     queueMicrotask(() => { if (!stopped) resume(); });
-    document.addEventListener("visibilitychange", resume);
-    window.addEventListener("pageshow", resume);
+    const unwatch = watchFeedVisibility(resume);
     return () => {
       stopped = true;
       controller?.abort();
       clearTimeout(timer);
-      document.removeEventListener("visibilitychange", resume);
-      window.removeEventListener("pageshow", resume);
+      unwatch();
     };
   }, [active, online]);
 

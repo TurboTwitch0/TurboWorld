@@ -51,6 +51,23 @@ For perspective views, flights and cameras now share one projection matrix and v
 
 The six locations at each size had identical visible IDs and cluster counts in both engines. The maximum placement difference was below 0.00001 CSS pixels. Times vary with CPU contention. The check excludes tile loading, rendering and GPU work, so these numbers cannot predict a device's frame rate.
 
+## Drawing the camera directory
+
+The globe keeps a position for each eligible camera site. Only visible single pins and representatives of visible groups need a Cesium point and billboard. As the map moves, pairs can take on a new site and pick ID in the same pass. The globe releases any extra pairs. While Cesium uploads the number on a group, a mint dot at that position can already be tapped to zoom.
+
+A 1 January comparison used the same 8,195 directory results, including links, over Finland. The viewport was 1024 × 720 at 63.8° N, 25.6° E and 780 km altitude. The table counts allocated point and billboard pairs in Chromium. It excludes the other map layers.
+
+| Filter | Before (`e6fe303`) | After (`c01731e`) | Visible representatives |
+| --- | ---: | ---: | ---: |
+| All locations | 5,547 | 104 | 104 |
+| Japan, offscreen | 130 | 0 | 0 |
+| Finland | 790 | 103 | 103 |
+| All locations again | 5,547 | 104 | 104 |
+
+The IDs, symbol keys and positions rounded to 0.1 CSS pixels matched at each step. The all-locations view used 98.1% fewer graphics pairs. Memory and frame rate require separate measurements.
+
+Run `python3 tests/globe-camera-budget-check.py` against the production preview, then repeat with `TW_ENGINE=webkit`. The test uses the bundled directory, checks the rendered rings in screenshots and opens a newly revealed camera with a controlled image. Both browsers painted all 56 unobstructed groups and all eight in the zoomed view. The test also checks that no group vanishes while waiting for its number. Directory growth can change the exact counts.
+
 ## Keeping the map responsive during a long session
 
 When WebGL reports a software renderer, the globe inserts one WebGL 2 fence after a draw. If work is still pending on the next frame, Cesium briefly stops submitting more work. The browser can still process input. The check uses a zero timeout, gives up after 2.5 seconds and releases its fence on tab hide, context loss or teardown. The normal Cesium loop handles rendering at the selected resolution. Hardware and unidentified renderers bypass this check.

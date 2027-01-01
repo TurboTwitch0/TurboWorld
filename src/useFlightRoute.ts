@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { requestFeed } from "./feedRequest.js";
 import { retryDelayMs } from "./feed-state.js";
-import { isOnline, useOnline } from "./useOnline";
+import { isOnline, pollingSuspended, watchFeedVisibility, useOnline } from "./useOnline";
 import type { Observation } from "./types";
 import { parseFlightRoute, referenceDirection, routeCallsign, routeNearReport, type FlightRoute } from "./flightRoutes.js";
 
@@ -38,7 +38,7 @@ export function useFlightRoute(report?: Observation | null, paused = false) {
     let disposed = false;
     let failures = 0;
     async function lookup() {
-      if (disposed || !isOnline() || document.hidden || controller) return;
+      if (disposed || !isOnline() || pollingSuspended() || controller) return;
       const request = new AbortController();
       controller = request;
       let cooldown = 0;
@@ -77,7 +77,7 @@ export function useFlightRoute(report?: Observation | null, paused = false) {
     }
     function schedule() {
       window.clearTimeout(timer);
-      if (document.hidden || !isOnline() || disposed) {
+      if (pollingSuspended() || !isOnline() || disposed) {
         controller?.abort();
         controller = undefined;
         return;
@@ -96,12 +96,10 @@ export function useFlightRoute(report?: Observation | null, paused = false) {
       timer = window.setTimeout(lookup, 250);
     }
     schedule();
-    document.addEventListener("visibilitychange", schedule);
-    window.addEventListener("pageshow", schedule);
+    const unwatch = watchFeedVisibility(schedule);
     return () => {
       disposed = true;
-      document.removeEventListener("visibilitychange", schedule);
-      window.removeEventListener("pageshow", schedule);
+      unwatch();
       window.clearTimeout(timer);
       controller?.abort();
     };

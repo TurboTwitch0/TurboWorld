@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FeedResult } from "./types";
 import { requestFeed } from "./feedRequest.js";
 import { missedRefresh, olderSnapshot, retryDelayMs } from "./feed-state.js";
-import { isOnline, useOnline, useResumeVersion } from "./useOnline";
+import { isOnline, pollingSuspended, watchFeedVisibility, useOnline, useResumeVersion } from "./useOnline";
 
 export type Report<T = FeedResult> = {
   data?: T;
@@ -63,7 +63,7 @@ export function useReport<T = FeedResult>(
     let failures = 0;
     let initial = true;
     async function load() {
-      if (disposed || active || document.hidden || !isOnline() || (!initial && pausedRef.current)) return;
+      if (disposed || active || pollingSuspended() || !isOnline() || (!initial && pausedRef.current)) return;
       if (Date.now() < due) {
         clearTimeout(timer);
         timer = window.setTimeout(load, Math.max(1, due - Date.now()));
@@ -120,7 +120,7 @@ export function useReport<T = FeedResult>(
     }
     function resume() {
       clearTimeout(timer);
-      if (document.hidden || !isOnline()) {
+      if (pollingSuspended() || !isOnline()) {
         if (active) {
           active.abort();
           active = undefined;
@@ -142,20 +142,18 @@ export function useReport<T = FeedResult>(
       setState({ address: key, loading: false, error: "Provider rate limit.", retryAt: due });
       timer = window.setTimeout(load, due - Date.now());
     } else queueMicrotask(() => { if (!disposed) void load(); });
-    document.addEventListener("visibilitychange", resume);
+    const unwatch = watchFeedVisibility(resume);
     window.addEventListener("offline", resume);
     window.addEventListener("online", reconnect);
-    window.addEventListener("pageshow", resume);
     return () => {
       disposed = true;
       resumeRef.current = undefined;
       active?.abort();
       clearTimeout(timer);
       clearTimeout(release);
-      document.removeEventListener("visibilitychange", resume);
+      unwatch();
       window.removeEventListener("offline", resume);
       window.removeEventListener("online", reconnect);
-      window.removeEventListener("pageshow", resume);
     };
   }, [address, attempt, interval]);
   if (address && !online) return {

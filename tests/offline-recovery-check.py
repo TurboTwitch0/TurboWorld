@@ -151,6 +151,28 @@ def run():
     assert all(not item["offline"] and not item["hidden"] for item in entries), entries
     assert not errors, errors
     print("PASS offline scan change clears reports from the previous region",flush=True)
+    # The departing document can still be visible when pagehide fires.
+    # A reconnect and a late visibility event must not restart requests
+    # until pageshow, even when the regular polling deadline has passed.
+    leaving = page.evaluate("""() => {
+      dispatchEvent(new PageTransitionEvent('pagehide', {persisted:true}));
+      netProbe.skipped += 9000;
+      const count = netProbe.log.length;
+      netProbe.connect(true);
+      netProbe.background(false);
+      return count;
+    }""")
+    page.wait_for_timeout(1250)
+    early = page.evaluate("n => netProbe.log.slice(n)",leaving)
+    assert not early, early
+    page.evaluate("""dispatchEvent(new PageTransitionEvent('pageshow', {persisted:true}));
+                     netProbe.background(false)""")
+    page.wait_for_function("n => netProbe.log.slice(n).some(r=>r.kind==='iss')",arg=leaving)
+    resumed = page.evaluate("n => netProbe.log.slice(n)",leaving)
+    for kind in ("flights", "iss"):
+        assert sum(r["kind"] == kind for r in resumed) == 1, resumed
+    assert not errors, errors
+    print("PASS pagehide holds foreground reconnects until a single restore poll",flush=True)
 
 
 with sync_playwright() as pw:
