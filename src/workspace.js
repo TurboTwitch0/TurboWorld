@@ -221,12 +221,14 @@ function boundHistory(rows, now, { selectedId, watchIds = [] }) {
   const saved = new Set(watchIds);
   const priority = new Set();
   const older = new Map();
-  let selected = 0, station = 0, watched = 0;
+  const slots = { selected: 240, station: 240, watched: 520 };
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i];
-    const iss = row.kind === 'iss' && station < 240;
-    const active = row.kind === 'flights' && row.id === selectedId && selected < 240;
-    if (!iss && !active && !(row.kind === 'flights' && watched < 520 && saved.has(row.id))) continue;
+    const group = row.kind === 'iss' ? 'station' :
+      row.kind !== 'flights' ? null :
+      row.id === selectedId && slots.selected ? 'selected' :
+      saved.has(row.id) ? 'watched' : null;
+    if (!group || !slots[group]) continue;
     // Preserve the full 20-minute trail first. Use spare priority slots
     // for actual earlier reports instead of losing a whole trip after a
     // coverage gap. Anchor buckets to UTC so pruning is stable on repeat
@@ -236,14 +238,24 @@ function boundHistory(rows, now, { selectedId, watchIds = [] }) {
     if (age > 20 * 60_000) {
       const step = age > 60 * 60_000 ? 600_000 : 120_000;
       const id = row.kind + ':' + row.id;
-      const later = older.get(id);
-      if (later !== undefined && Math.floor(later / step) === Math.floor(time / step)) continue;
-      older.set(id, time);
+      const bucket = older.get(id);
+      if (bucket) {
+        bucket.first = i;
+        bucket.group = group;
+        if (Math.floor(bucket.latest / step) === Math.floor(time / step)) continue;
+        bucket.latest = time;
+      } else older.set(id, { first: i, latest: time, group });
     }
-    if (iss) station++;
-    else if (active) selected++;
-    else watched++;
+    slots[group]--;
     priority.add(i);
+  }
+  // An entire short observation can fit in one bucket. If the category
+  // still has room, keep its first actual fix as well as its last. Never
+  // displace a recent fix or enlarge the 1,000-record priority budget.
+  for (const { first, group } of older.values()) {
+    if (!slots[group] || priority.has(first)) continue;
+    slots[group]--;
+    priority.add(first);
   }
   let remove = rows.length - MAX_RECORDS;
   return rows.filter((_, index) => {

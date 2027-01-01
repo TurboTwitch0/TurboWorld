@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import scanReplay from "./fixtures/scan-continuity.json" with { type: "json" };
 import { trackHistory } from "../src/workspace.js";
 import { parseWorkspace, exportWorkspace, openHistoryStore, restoreWorkspace, WorkspaceChanged } from "../src/workspaceBackup.js";
 import { aircraftInScan, flightReview, historyCSV, historyClock, historyRows, reviewPositions } from "../src/observationHistory.js";
@@ -71,6 +72,29 @@ test("dense scans keep exact, more widely spaced reports from long selected, sav
   assert.ok(kept.length>=72 && kept.every(r=>original.has(r)));
   assert.equal(kept.at(-1).time,now);
   assert.equal(trackHistory(later, [], now+86400_001, focus).filter(r=>r.id===report.id).length,0);
+});
+
+test("a short observed run retains both ends through repeated archive compaction", () => {
+  const flights = scanReplay.flights.map(f => ({...f.items[0], observedAt:Date.parse(f.updatedAt)}));
+  const station = scanReplay.station.map(f => ({...f.items[0], observedAt:Date.parse(f.updatedAt)}));
+  const start = flights[0].observedAt;
+  const background = Array.from({length:5000}, (_,i) => ({...report, id:"background"+i}));
+  for (const focus of [{selectedId: flights[0].id}, {watchIds: [flights[0].id]}]) {
+    let rows = [...station, ...flights];
+    for (const age of [21, 35, 61, 110, 215]) {
+      const time = start + age*60_000;
+      rows = trackHistory(rows, background.map(row => ({...row,time})), time, focus);
+      assert.equal(rows.length, 5000);
+      for (const run of [flights,station]) {
+        const saved = rows.filter(row => row.id === run[0].id);
+        assert.equal(saved[0], run[0], "the first actual observation was dropped");
+        assert.equal(saved.at(-1), run.at(-1));
+        assert.ok(saved.every(r => run.includes(r)));
+      }
+    }
+    rows = trackHistory(rows, [], start + 86_400_001, focus);
+    assert.ok(rows.every(row => row.observedAt > start));
+  }
 });
 
 test("a large watchlist cannot starve the rest of the scan", () => {
