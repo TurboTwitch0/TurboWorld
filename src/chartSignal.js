@@ -28,7 +28,13 @@ export function chartNotice(pixels) {
 export function readChartPicture(ctx, source) {
   try {
     ctx.drawImage(source, 0, 0, width, height);
-    return chartNotice(ctx.getImageData(0, 0, width, height).data);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    // drawImage can return without painting while the decoder is switching
+    // frames. CHART video is opaque. Transparent pixels are a failed read,
+    // never evidence for or against an outage. Black night scenes are valid.
+    if (pixels.length !== width * height * 4) return "missing";
+    for (let i = 3; i < pixels.length; i += 4) if (!pixels[i]) return "missing";
+    return chartNotice(pixels);
   } finally {
     ctx.clearRect(0, 0, width, height);
   }
@@ -59,6 +65,13 @@ export function chartSignal(player, reader) {
       state = previous !== result ? "checking" : result ? "notice" : "clear";
       previous = result;
       next = now + (state === "clear" ? 4000 : 500);
+    } else if (result === "missing") {
+      // Keep the worker. Recheck on a later frame, requiring two successful
+      // samples again before reporting either live video or an outage.
+      previous = undefined;
+      state = "unchecked";
+      expires = now;
+      next = now + 1000;
     } else {
       state = "unchecked";
       previous = undefined;

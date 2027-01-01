@@ -1,5 +1,6 @@
 // All eligible wall tiles share one worker. Only an origin-clean frame is
-// transferred. A read returns a boolean, never a frame, canvas or camera URL.
+// transferred. The result is a verdict or a failure code. It never includes
+// a frame, canvas or camera URL.
 let pool;
 let serial = 0;
 

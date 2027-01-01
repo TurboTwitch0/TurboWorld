@@ -37,7 +37,7 @@ def generate(folder, pattern, key, seconds=2):
                    cwd=folder, check=True)
 
 
-def check(browser, folder, padded=False):
+def check(browser, folder, padded=False, missing=False):
     phase = "window" if padded else "notice"
     windows = []
     lost_at = None
@@ -65,6 +65,22 @@ def check(browser, folder, padded=False):
         return thread;
       }});
     })()""")
+
+    if missing:
+        # Exercise the fallback where drawImage succeeds but copies no
+        # pixels. An advancing encoder is still sending the outage card.
+        page.add_init_script("""(() => {
+          Object.defineProperty(window, "VideoFrame", {value: undefined, configurable: true});
+          const draw = CanvasRenderingContext2D.prototype.drawImage;
+          window.trafficCopies = {missed:0, drawn:0};
+          CanvasRenderingContext2D.prototype.drawImage = function (source, ...rest) {
+            if (source instanceof HTMLVideoElement && this.canvas.width===64 && this.canvas.height===40) {
+              if (trafficCopies.missed<2) { trafficCopies.missed++; return; }
+              trafficCopies.drawn++;
+            }
+            return draw.call(this, source, ...rest);
+          };
+        })()""")
 
     def intercept(route):
         url = urlsplit(route.request.url)
@@ -123,7 +139,13 @@ def check(browser, folder, padded=False):
         expect(status).to_have_text("Feed unavailable", timeout=30000)
         expect(tile).to_contain_text("Maryland CHART reports no video")
         expect(tile.locator("video")).to_have_count(0)
-        assert "Live HLS" not in page.evaluate("labels")
+        assert "Live HLS" not in page.evaluate("labels"), page.evaluate("labels")
+        if missing:
+            copies = page.evaluate("trafficCopies")
+            assert copies["missed"] == 2 and copies["drawn"] >= 2, copies
+            assert not errors, errors
+            print("PASS two empty reads never promoted a moving outage notice to Live", engine, copies)
+            return
         page.screenshot(path=out/"notice.png")
         # Outage frames from a working encoder are not a loaded traffic view.
         copy = tile.inner_text()
@@ -166,7 +188,7 @@ def check(browser, folder, padded=False):
                 assert sample["clear"] >= 2 and sample["notices"] >= 4 and sample["other"] == 0, sample
         print("PASS moving notice rejected at startup and mid-stream, requests stopped and retry worked", engine)
     finally:
-        path = out / ("padded.json" if padded else "report.json")
+        path = out / ("missing.json" if missing else "padded.json" if padded else "report.json")
         path.write_text(json.dumps({"errors": errors, "requests": requests, "windows": windows,
                                     "traffic": page.evaluate("window.trafficCheck"),
                                     "labels": page.evaluate("window.labels"), "lostAt": lost_at}))
@@ -179,6 +201,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     browser = launch(pw, engine)
     try:
         check(browser, Path(tmp))
+        check(browser, Path(tmp), missing=True)
         generate(tmp, "testsrc2=size=352x240:rate=12", "window", 5)
         check(browser, Path(tmp), padded=True)
     finally:

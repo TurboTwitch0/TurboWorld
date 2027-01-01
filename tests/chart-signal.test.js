@@ -53,7 +53,7 @@ function fixture(t, options = {}) {
     drawImage(source) { assert.equal(source, video); calls.push("element"); },
     getImageData() {
       if (options.tainted) throw new DOMException("Denied", "SecurityError");
-      return { data: pattern() };
+      return { data: options.pixels?.() ?? pattern() };
     },
     clearRect() { calls.push("clear"); },
   };
@@ -80,6 +80,46 @@ function fixture(t, options = {}) {
   }
   return { workers, calls, tile };
 }
+
+test("empty canvas reads cannot confirm the picture or preserve an earlier verdict", t => {
+  const dark = new Uint8ClampedArray(64 * 40 * 4);
+  const blank = dark.slice();
+  for (let i = 3; i < dark.length; i += 4) dark[i] = 255;
+  const hole = dark.slice();
+  hole[4 * 504 + 3] = 0;
+  let pixels = blank;
+  const { tile, calls } = fixture(t, { nativeOnly: true, pixels: () => pixels });
+  const frame = tile();
+  frame.read(0);
+  assert.notEqual(frame.read(1000), "clear"); // A no-op draw is still transparent.
+  pixels = dark;
+  assert.equal(frame.read(2000), "checking");
+  assert.equal(frame.read(3000), "clear"); // A genuine night scene can be black.
+  pixels = hole;
+  assert.notEqual(frame.read(7000), "clear");
+  pixels = dark;
+  assert.equal(frame.read(8000), "checking");
+  pixels = dark.slice(0, -4);
+  assert.notEqual(frame.read(9000), "clear");
+  pixels = pattern();
+  assert.equal(frame.read(10000), "checking");
+  assert.equal(frame.read(11000), "notice");
+  assert.deepEqual(calls, Array(9).fill(["element", "clear"]).flat());
+});
+
+test("a worker with no pixels discards the previous vote and can sample again", t => {
+  const { tile, workers } = fixture(t);
+  const a = tile(), [thread] = workers;
+  for (const [i, verdict] of [false, "missing", false, false].entries()) {
+    a.read(performance.now() + 1000);
+    assert.equal(thread.sent.length, i + 1);
+    thread.reply(thread.sent[i], verdict);
+    assert.equal(a.read() === "clear", i === 3);
+  }
+  assert.equal(thread.stopped, 0);
+  a.dispose();
+  assert.equal(thread.stopped, 1);
+});
 
 test("one worker isolates traffic checks and accepts only two matching pictures per camera", t => {
   const { tile, workers, calls } = fixture(t);

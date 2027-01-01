@@ -118,17 +118,27 @@ setup = """(tiles => {
     const trace=counters.get(v), ranges=v.buffered;
     let buffered=0, segment=-1;
     for (let r=0;r<ranges.length;r++) buffered+=ranges.end(r)-ranges.start(r);
+    const begin=performance.now();
     if (v.readyState>=2 && v.videoWidth) {
+      // A no-op draw must never inherit the last card from another tile.
+      // Distinguish unreadable video from an actual old sequence number.
+      ctx.clearRect(0,0,160,8);
       ctx.drawImage(v,0,0,160,8,0,0,160,8);
       const row=ctx.getImageData(0,4,160,1).data;
       segment=0;
-      for (let i=0;i<16;i++) if (row[4*(i*10+5)]>127) segment |= 1<<i;
+      for (let i=0;i<16;i++) {
+        const sample=4*(i*10+5);
+        if (!row[sample+3]) { segment=-1; break; }
+        if (row[sample]>127) segment |= 1<<i;
+      }
     }
     const sampleGap=trace?.sampleGap;
     if (trace) trace.sampleGap=0;
     return {state:badge?.textContent,frames:trace?.frames,paused:v.paused,segment,
       age:trace?Math.round(performance.now()-trace.last):-1,maxGap:trace?.maxGap,sampleGap,
       ageAtStart:trace?Math.round(start-trace.last):-1,readMs:Math.round(performance.now()-start),
+      tileReadMs:Math.round(performance.now()-begin),mediaTime:trace?.time,
+      readyState:v.readyState,seeking:v.seeking,
       playhead:Math.round(10*v.currentTime)/10,buffered:Math.round(buffered)};
   });
 })(%d);""" % args.tiles
@@ -196,7 +206,8 @@ def run(browser):
                 report["interruptions"].append([t,i,"no recent picture"])
             # Allow for a segment rollover between request and sample.
             if v["state"]=="Live" and not first-1 <= v["segment"] <= first+args.segments:
-                report["interruptions"].append([t,i,"stale live picture",v["segment"],first])
+                issue = "missing live pixels" if v["segment"] < 0 else "stale live picture"
+                report["interruptions"].append([t,i,issue,v["segment"],first])
             if v["buffered"]>60:
                 report["interruptions"].append([t,i,"buffer growth"])
         if t%300==0:
