@@ -342,7 +342,7 @@
   .app-shell .flight-detail .flight-metrics dd { margin-top: 1px }
   .app-shell .flight-detail .flight-metrics dd span { font-size: 12px }
 }
-@media (min-width: 610px) and (max-width: 900px) {
+@media (min-width: 560px) and (max-width: 900px) {
   .app-shell { --header-size: calc(60px + var(--inset-top)) }
   .app-shell .topbar {
     grid-template-rows: 58px;
@@ -354,7 +354,7 @@
   .app-shell .header-actions .source-button { display: none }
   .app-shell .brand > div { display: none }
   .app-shell .brand { min-width: 44px }
-  .app-shell .map-area { --side-card: min(345px, 43%) }
+  .app-shell .map-area { --side-card: clamp(268px, 43%, 345px) }
   .app-shell .map-search-wrap { right: calc(var(--side-card) + 22px) }
   .app-shell .map-search-wrap:has(.search-results) { right: var(--map-gap) }
   .app-shell .map-area .following-chip { max-width: calc(100% - var(--side-card) - 24px) }
@@ -369,7 +369,7 @@
   }
   .app-shell .mobile-pulse-toggle { right: calc(var(--side-card) + 22px) }
   .app-shell :is(.mobile-pulse-toggle,.mobile-layer-toggle) {
-    width: calc((100% - var(--side-card) - 188px) / 2);
+    width: max(44px, (100% - var(--side-card) - 188px) / 2);
     max-width: 112px;
   }
   .app-shell .map-tools { left: calc((100% - var(--side-card) - 14px) / 2) }
@@ -377,8 +377,17 @@
   .app-shell .pulse-sidebar.mobile-open .activity-tabs,
   .app-shell .pulse-sidebar.mobile-open .explorer-controls { flex: none }
 }
-@media (min-width: 610px) and (max-width: 717px) {
-  .app-shell :is(.mobile-layer-toggle, .mobile-pulse-toggle) svg { display: none }
+@media (min-width: 560px) and (max-width: 900px) {
+  @container atlas (max-width: 668px) {
+    .app-shell :is(.mobile-layer-toggle, .mobile-pulse-toggle) svg { display: none }
+  }
+  @container atlas (max-width: 604px) {
+    .app-shell .mobile-layer-toggle > span { display: none }
+    .app-shell :is(.mobile-layer-toggle, .mobile-pulse-toggle) {
+      font-size: 12px;
+      padding-inline: 1px;
+    }
+  }
 }
 @media (min-width: 751px) and (max-width: 900px) {
   .app-shell .brand > div { display: block }
@@ -630,7 +639,7 @@
 }
 /* Keep the map's attribution reachable with either drawer open. On
    wider tablets and landscape phones the exposed map has room for it. */
-@media (max-width: 719px) {
+@media (max-width: 719px), (max-width: 900px) and (max-height: 500px) {
   .app-shell.atlas-fullscreen .layer-sidebar.mobile-open,
   .app-shell .layer-sidebar.mobile-open, .app-shell .pulse-sidebar.mobile-open {
     bottom: max(var(--inset-bottom), 100dvh - var(--atlas-credit-top, 100dvh));
@@ -640,6 +649,10 @@
   .app-shell { --atlas-layers-width: 320px; --atlas-pulse-width: 350px }
   .app-shell .layer-sidebar.mobile-open { width: var(--atlas-layers-width) }
   .app-shell .pulse-sidebar.mobile-open { width: var(--atlas-pulse-width) }
+}
+/* Shared landscape footers stay below both drawers. Only move credits
+   sideways when the desk has its own row. */
+@media (min-width: 720px) and (max-width: 900px) and (min-height: 501px) {
   .app-shell:has(.layer-sidebar.mobile-open) .world-map .maplibregl-ctrl-bottom-right {
     left: var(--atlas-layers-width) !important;
   }
@@ -647,7 +660,7 @@
     right: var(--atlas-pulse-width) !important;
   }
 }
-@media (min-width: 610px) and (max-width: 900px) {
+@media (min-width: 560px) and (max-width: 900px) {
   .app-shell .measure-guide { max-width: calc(100% - var(--side-card) - 24px) }
   .app-shell .map-tools .map-actions { width: min(268px, 100vw - var(--side-card) - 40px) }
   .app-shell .map-area .map-error, .app-shell .map-area .connection-status {
@@ -675,7 +688,7 @@
   .app-shell .camera-detail .tw-camera-player { margin-top: 4px }
   .app-shell .camera-detail .tw-camera-playback-heading { padding: 4px 9px }
 }
-@media (min-width: 610px) and (max-width: 900px) and (max-height: 485px) {
+@media (min-width: 560px) and (max-width: 900px) and (max-height: 485px) {
   .app-shell .camera-detail .tw-camera-picture:has(video, img) {
     max-height: max(120px, calc(100cqh - var(--bar-edge) - 109px));
     width: 100%;
@@ -701,7 +714,7 @@
   justify-content: center;
   pointer-events: auto;
 }
-@media (max-width: 609px) {
+@media (max-width: 559px) {
   .app-shell .toast { top: calc(env(safe-area-inset-top) + 2px) }
 }
 @media (max-width: 900px) {
@@ -724,13 +737,13 @@
   .app-shell .explorer-search input { font-size: 16px }
   .app-shell .activity-item { padding: 12px }
 }
-@media (max-width: 609px) {
+@media (max-width: 559px) {
   .app-shell .camera-detail .tw-camera-picture:has(video, img) {
     width: 100%;
     max-height: max(110px, calc(100cqh - var(--card-edge) - 143px));
   }
 }
-@media (min-width: 610px) and (max-width: 900px) and (max-height: 485px) {
+@media (min-width: 560px) and (max-width: 900px) and (max-height: 485px) {
   .app-shell .map-tools .map-actions {
     width: min(416px, 100vw - var(--side-card) - 36px);
     grid-template-columns: repeat(2,minmax(0,1fr));
@@ -775,10 +788,10 @@
   .app-shell .radar-timestamp span { display: inline }
   .app-shell .map-area:has(.flight-detail) .radar-timestamp { top: 62px }
 }
-@media (min-width: 610px) and (max-width: 900px) {
+@media (min-width: 560px) and (max-width: 900px) {
   .app-shell .radar-timestamp { max-width: calc(100% - var(--side-card) - 24px) }
 }
-@media (max-width: 609px) {
+@media (max-width: 559px) {
   .app-shell .map-area:has(.camera-detail, .source-detail-card) .radar-timestamp { display: none }
 }
 .app-shell .layer-sidebar .layer-coverage {
@@ -867,7 +880,7 @@
   line-height: 1.45;
   margin: 0;
 }
-@media (max-width: 609px) {
+@media (max-width: 559px) {
   .app-shell .map-area .observation-card:not(.flight-detail, .camera-detail) {
     padding: 5px 11px 12px;
     max-height: min(50dvh, calc(100% - var(--card-edge) - 108px));

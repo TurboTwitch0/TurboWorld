@@ -234,7 +234,7 @@ def check_follow():
 
 
 def check_short_screen():
-    for width, height in [(320, 568), (844, 390)]:
+    for width, height in [(320, 568), (568, 320), (844, 390)]:
         page.set_viewport_size({"width":width, "height":height})
         expect(card).to_have_attribute("data-short-flight","true")
         page.wait_for_timeout(600)

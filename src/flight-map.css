@@ -351,9 +351,28 @@
   background: #362e54;
 }
 .app-shell .flight-detail[data-short-flight] .flight-actions button[aria-expanded] svg { display: none }
-@media (max-width: 610px) {
+@media (max-width: 559px) {
   .app-shell .map-area .flight-detail.rich-card[data-short-flight] {
     max-height: min(42dvh, calc(100% - var(--card-edge) - 94px));
+  }
+}
+/* Keep the action row above the credits on a short landscape phone.
+   Aircraft type and registration are still available in Details. */
+@media (min-width: 560px) and (max-width: 900px) {
+  @container atlas (max-height: 302px) {
+    .app-shell .map-area .flight-detail.rich-card[data-short-flight] {
+      padding-block: 1px 2px;
+    }
+    .app-shell .flight-detail[data-short-flight] .rich-card-header hgroup p { display: none }
+    .app-shell .map-area .flight-detail[data-short-flight] .flight-metrics {
+      margin: 1px 0 2px;
+      gap: 4px;
+      grid-template-columns: 1fr 1.1fr 1fr;
+    }
+    .app-shell .flight-detail[data-short-flight] .flight-actions { margin-top: 1px }
+    .app-shell .map-area .flight-detail[data-short-flight] .flight-report-health {
+      padding: 2px 4px;
+    }
   }
 }
 /* In a short flight view leave the full map height for the aircraft. Search

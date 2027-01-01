@@ -1115,6 +1115,48 @@
   .atlas-main:has(.tw-desk:not(.is-collapsed)) > .map-area { visibility: hidden }
   .tw-desk-header-actions > .tw-desk-expand { display: none }
 }
+/* A short landscape screen has room for a single footer. The expanded
+   desk still uses the entire workspace. Keep every map credit clickable. */
+.tw-desk-open-label { display: none }
+@media (min-width: 560px) and (max-width: 900px) and (max-height: 500px) {
+  .app-shell:not(.atlas-fullscreen) .atlas-main:has(> .tw-desk.is-collapsed) {
+    --desk-strip: clamp(230px, 100% - 328px, 360px);
+  }
+  .app-shell:not(.atlas-fullscreen) .atlas-main:has(> .tw-desk.is-collapsed)
+    .world-map .maplibregl-ctrl-bottom-right { right: var(--desk-strip) !important }
+  .app-shell:not(.atlas-fullscreen) .atlas-main:has(> .tw-desk.is-collapsed)
+    .world-map .maplibregl-ctrl-attrib { min-height: 48px }
+  .atlas-main > .tw-desk.is-collapsed {
+    position: absolute;
+    inset: auto 0 0 auto;
+    width: var(--desk-strip);
+    min-height: 48px;
+    height: 48px;
+    border: 0;
+    border-left: 1px solid #254451;
+  }
+  .tw-desk.is-collapsed .tw-desk-header {
+    height: 48px;
+    min-height: 48px;
+    padding: 0 4px;
+    border: 0;
+  }
+  .tw-desk.is-collapsed .tw-desk-title { display: none }
+  .tw-desk.is-collapsed .tw-desk-header-actions {
+    flex: 1;
+    justify-content: space-around;
+  }
+  .tw-desk.is-collapsed .tw-desk-add-wrap { margin: 0 }
+  .tw-desk.is-collapsed .tw-desk-icon[aria-expanded] {
+    width: auto;
+    padding: 0 5px;
+    gap: 4px;
+  }
+  .tw-desk-open-label { display: inline; font-size: 13px; white-space: nowrap; color: #d0eee6 }
+  @container desk (min-width: 344px) {
+    .tw-desk.is-collapsed .tw-desk-header .tw-desk-workspace { display: flex }
+  }
+}
 @media (max-height: 500px) {
   .tw-desk-board { padding-block: 4px }
   .tw-desk-panel-footer { min-height: 24px }

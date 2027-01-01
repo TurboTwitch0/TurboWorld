@@ -84,6 +84,29 @@ def gesture(mode,movement):
     expect(page.locator(".cinema-flight-hud, .observation-card")).to_have_count(0)
 
 
+def check_landscape_desk():
+    strip = page.evaluate("""() => {
+        const desk=document.querySelector(".tw-desk.is-collapsed .tw-desk-header");
+        const row=document.querySelector(".maplibregl-ctrl-attrib");
+        const d=desk.getBoundingClientRect(), c=row.getBoundingClientRect();
+        const buttons=[...desk.querySelectorAll("button"),...row.querySelectorAll("a,button")];
+        return {gap:d.left-c.right, delta:d.top-c.top, overflow:desk.scrollWidth-desk.clientWidth,
+          controls:buttons.filter(b=>b.offsetWidth).map(el=>{
+            const r=el.getBoundingClientRect();
+            return {name:el.getAttribute("aria-label")||el.innerText, height:r.height,
+              inside:r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight &&
+                el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1,
+              hit:el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};
+          })};
+    }""")
+    result["landscapeDesk"]=strip
+    assert strip["gap"]>=-0.5 and abs(strip["delta"])<=1 and strip["overflow"]<=1,strip
+    controls=strip["controls"]
+    assert len(controls)>=4 and any(c["name"]=="Show analyst desk" for c in controls),strip
+    assert all(c["height"]>=44 and c["inside"] and c["hit"] for c in controls),strip
+    note("Landscape keeps analyst controls and map attribution accessible in one row")
+
+
 def rotation(mode,flight_id):
     for width,height in [(320,568),(844,390),(768,1024),(390,844)]:
         resize(width,height)
@@ -96,6 +119,8 @@ def rotation(mode,flight_id):
         }""",arg=[mode,flight_id],timeout=9500)
         expect(page.locator(".cinema-flight-hud" if mode=="3d" else ".flight-detail")).to_be_visible()
         if mode=="atlas":
+            if width == 844:
+                check_landscape_desk()
             expect(by_button(page,"Stop following aircraft")).to_have_attribute("aria-pressed","true")
         else:
             # A scrollable sheet can pass to_be_visible with half a label cut off.

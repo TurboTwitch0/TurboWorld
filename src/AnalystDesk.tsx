@@ -1054,6 +1054,7 @@ export default function AnalystDesk({
             aria-expanded={!collapsed}
             onClick={() => { setSettings(null); setCollapsed(!collapsed); }}
           >
+            {collapsed && <span className="tw-desk-open-label">Analyst desk</span>}
             {collapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
           </button>
         </div>

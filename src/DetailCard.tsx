@@ -298,7 +298,7 @@ export default function DetailCard(p: Props) {
         {folded || p.viewingRoute ? (
           <h2>{p.following && <Target aria-label="Following" size={15} />} {o.title}</h2>
         ) : compactFlight ? (
-          <hgroup>
+          <hgroup title={flight?.identity || undefined}>
             <h2>{o.title}</h2>
             {flight?.identity && <p>{flight.identity}</p>}
           </hgroup>
@@ -483,7 +483,7 @@ export default function DetailCard(p: Props) {
             </div>
             <p title={o.source}>
               {compactFlight && p.flightHold ? <span role="status">{p.flightHold}</span>
-                : compactFlight && estimate ? "Motion estimated up to 15 s" : hasReportTime && (
+                : compactFlight && estimate ? "Motion estimated ≤15 s" : hasReportTime && (
                   <time
                     dateTime={new Date(reportTime).toISOString()}
                     title={new Date(reportTime).toUTCString()}
