@@ -8,12 +8,16 @@ import { parseWorkspace } from "../src/workspaceBackup.js";
 import { iowaCameras } from "../src/iowaCameras.js";
 import { compactPhoto, publishedNetwork } from "../src/publishedStreams.js";
 import stations from "../scripts/keelung-stations.json" with { type: "json" };
+import reviewedRoads from "../scripts/road-stations.json" with { type: "json" };
 import japan from "../src/camera-data/japan.json" with { type: "json" };
+import slovenia from "../src/camera-data/slovenia.json" with { type: "json" };
 
 const byId = new Map(publicCameras.map(c => [c.id, c]));
 const hosts = {
   lta: "api.data.gov.sg",
   ismar: "garr.tv", ingv: "garr.tv",
+  dgt: "etraffic.dgt.es", cita: "www.cita.lu", lyon: "download.data.grandlyon.com",
+  arso: "vreme.arso.gov.si", sct: "mct.gencat.cat",
   geoslope: "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
   usap: "www.usap.gov",
   jma: "www.data.jma.go.jp", moej: "www.sizenken.biodic.go.jp", jcg: "camera.mics.kaiho.mlit.go.jp",
@@ -39,6 +43,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     else assert.equal(url.origin, "https://" + (stillOnly ? "kamera.atlas.vegvesen.no" : hosts[d.network]));
     const selector = d.network === "lta" ? "#" + d.code : d.network === "ingv" && d.mediaType === "snapshot" ?
       "?Vulcano=" + d.code[0].toUpperCase() + d.code.slice(1) :
+      d.network === "sct" ? "?sctidcam=" + d.code + ".gif" :
       d.network === "jma" ? "?VC=" + d.code : d.network === "moej" ? "?no=" + d.code :
       d.network === "geoslope" ?
         `?list-type=2&prefix=camera/landslide/images/${new Date().getUTCFullYear()}/${d.code}/${d.code}.01/&delimiter=/` :
@@ -64,7 +69,8 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     assert.match(d.directoryDate, /^\d{4}-\d{2}-\d{2}$/);
   }
   for (const key of Object.keys(hosts)) {
-    if (key === "nps") assert.equal(counts.get(key), 17);
+    if (key in reviewedRoads) assert.equal(counts.get(key), reviewedRoads[key].length);
+    else if (key === "nps") assert.equal(counts.get(key), 17);
     else if (key === "lta") assert.equal(counts.get(key), 8);
     else if (key === "ismar") assert.equal(counts.get(key), 4);
     else if (key === "ingv") assert.equal(counts.get(key), 10);
@@ -72,12 +78,66 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     else if (key === "npolar") assert.equal(counts.get(key), 1);
     else if (key === "usap") assert.equal(counts.get(key), 6);
     else if (key === "geoslope") assert.equal(counts.get(key), 2);
+    else if (key === "arso") {
+      assert.equal(counts.get(key), slovenia.rows.reduce((n, row) => n + row[5].length, 0));
+      assert.ok(slovenia.rows.length > 0);
+    }
     else if (key === "klcg") assert.equal(counts.get(key), Object.keys(stations).length);
     else if (key === "jma" || key === "moej" || key === "jcg") {
       assert.equal(counts.get(key), japan[key].length);
       assert.ok(japan[key].length > 0);
     }
     else assert.ok(counts.get(key) >= 100, key);
+  }
+});
+
+test("road snapshots use reviewed operator IDs, exact image hosts and distinct countries", () => {
+  for (const [network, codes] of Object.entries(reviewedRoads)) {
+    const dgt = network === "dgt";
+    assert.ok(codes.length && new Set(codes).size === codes.length);
+    for (const id of codes) {
+      if (network === "sct") {
+        assert.match(id, /^[ns]c[0-9]{1,3}$/);
+        const { title, description, url, details: d } = byId.get("sct-" + id);
+        assert.equal(d.country, "Spain");
+        assert.match(title, /^[A-Z]{1,2}-\d+ · .+ · km \d+\.\d\d$/);
+        assert.match(description, /First photo/);
+        assert.equal(new URL(url).host, "analisi.transparenciacatalunya.cat");
+        assert.equal(d.mediaType, "snapshot");
+        assert.equal(d.refreshSeconds, 300);
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
+        assert.equal(d.streamUrl, "https://mct.gencat.cat/mct2bo/RenderService?sctidcam=" + id + ".gif");
+        continue;
+      }
+      if (network === "lyon") {
+        assert.match(id, /^CW[A-Z0-9]{5,6}$/);
+        const { title, description, url, details: d } = byId.get("lyon-" + id);
+        assert.equal(d.country, "France");
+        assert.match(title, /^Lyon · ./);
+        assert.match(description, /^Direction: ./);
+        assert.equal(url, "https://data.grandlyon.com/portail/fr/jeux-de-donnees/cameras-web-criter-metropole-lyon/info");
+        assert.equal(d.mediaType, "snapshot");
+        assert.equal(d.refreshSeconds, 300);
+        assert.equal(d.streamUrl, "https://download.data.grandlyon.com/files/rdata/pvo_patrimoine_voirie.pvocameracriter/" + id + ".JPG");
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
+        continue;
+      }
+      assert.match(id, /^[1-9]\d*$/);
+      const { title, url, details: d } = byId.get(network + "-" + id);
+      assert.equal(d.country, dgt ? "Spain" : "Luxembourg");
+      assert.equal(d.continent, "Europe");
+      assert.equal(d.mediaType, "snapshot");
+      assert.equal(d.refreshSeconds, dgt ? 600 : 120);
+      assert.equal(d.playerOnlyImage, true);
+      assert.equal(d.streamUrl, dgt ? `https://etraffic.dgt.es/camarasEtraffic/${id}.jpg` :
+        `https://www.cita.lu/info_trafic/cameras/images/cccam_${id}.jpg`);
+      assert.equal(url, dgt ? "https://nap.dgt.es/es/dataset/camaras-dgt-datex2-v3-7" :
+        `https://www.cita.lu/webcam/map/${id}`);
+      if (dgt) assert.match(title, / · km [0-9.]+ · /);
+      else assert.ok(title.endsWith(" · Camera " + id));
+    }
   }
 });
 
@@ -198,6 +258,13 @@ test("a directory entry is never playback proof and a snapshot is never live vid
         assert.equal(d.playerOnlyImage, true);
         assert.equal(d.supportsMediaTime, false);
         assert.equal(d.refreshSeconds, 300);
+      } else if (d.network === "hktd") {
+        assert.equal(d.streamUrl, `https://tdcctv.data.one.gov.hk/${d.code}.JPG`);
+        assert.equal(d.playerOnlyImage, true);
+      } else if (d.network === "sct") {
+        assert.equal(d.streamUrl, "https://mct.gencat.cat/mct2bo/RenderService?sctidcam=" + d.code + ".gif");
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
       } else if (d.network === "klcg") {
         assert.match(d.code, /^T\d{6}$/);
         assert.match(stations[d.code], /^[0-9a-f]{8}$/);
@@ -219,6 +286,16 @@ test("a directory entry is never playback proof and a snapshot is never live vid
         assert.equal(d.refreshSeconds, volcano ? 300 : 1800);
         assert.equal(d.playerOnlyImage, true);
         assert.equal(d.supportsMediaTime, false);
+      } else if (d.network === "arso") {
+        assert.match(d.code, /^\d{4,5}-(?:[ew]|[ns][ew]?)$/);
+        assert.equal(d.streamUrl, "https://vreme.arso.gov.si/uploads/probase/www/observ/webcam/json/sl/" +
+          "webcam_METEO-" + d.code.replace("-", "_") + "_data.json");
+        assert.equal(new URL(d.providerUrl).host, "vreme.arso.gov.si");
+        assert.equal(new URL(d.providerUrl).searchParams.get("direction"), d.code.split("-")[1]);
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.refreshSeconds, 600);
+        assert.equal(d.supportsMediaTime, false);
+        assert.equal(d.country, "Slovenia");
       } else if (d.network === "geoslope") {
         assert.match(d.code, /^(FOXRB|FOXVF)$/);
         assert.equal(d.providerUrl, "https://www.geonet.org.nz/landslide/fox-glacier-valley");

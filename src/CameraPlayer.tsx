@@ -362,9 +362,11 @@ function DirectCameraPlayer({
   }
   const viewOnly = camera.details?.playbackOnly === true;
   const recordingSupported = !viewOnly && cameraRecordingAvailable;
-  const station = camera.details?.network === "klcg" ? String(camera.details.code) : "";
+  const sequence = camera.details?.network === "sct" ? camera.id : "";
+  const station = camera.details?.network === "klcg" ? String(camera.details.code) : sequence;
   const japanStation = camera.details?.network === "jma" || camera.details?.network === "moej";
-  const datedStation = japanStation || camera.details?.network === "lta" || slopeArchive || camera.details?.network === "usap" ||
+  const operatorStamped = japanStation || camera.details?.network === "arso";
+  const datedStation = operatorStamped || camera.details?.network === "lta" || slopeArchive || camera.details?.network === "usap" ||
     (!video && camera.details?.network === "ingv") ? camera.id : "";
   let snapshotUrl = media;
   if (media && !video && snapshotTick && !station && !datedStation) {
@@ -461,7 +463,7 @@ function DirectCameraPlayer({
     // These operators allow cross-origin GETs. Read the file time from
     // that exact image. A second HEAD may fail or refer to a newer file.
     const readHeaders = !!station || !!datedStation || ["weathercam.digitraffic.fi", "gml.noaa.gov", "cwwp2.dot.ca.gov",
-      "tdcctv.data.one.gov.hk", "www.drivebc.ca"]
+      "tdcctv.data.one.gov.hk", "www.drivebc.ca", "www.cita.lu"]
       .includes(new URL(mediaBase).hostname);
     let directImage = !station && !datedStation && imageOnly.current === mediaBase;
     let imageUrl = snapshotUrl;
@@ -492,6 +494,15 @@ function DirectCameraPlayer({
     next.onerror = () => unavailable();
     next.onload = () => {
       if (next.naturalWidth <= 1 || next.naturalHeight <= 1) return unavailable(false);
+      // DGT returns HTTP 200 with a fixed "Imagen no disponible" card
+      // instead of a traffic photo. The file is opaque to cross-origin JS.
+      if (camera.details?.network === "dgt" && next.naturalWidth === 639 && next.naturalHeight === 359)
+        return unavailable(false, "DGT reports that this view is unavailable.");
+      // A CITA outage card has a valid JPEG signature and a fresh file date.
+      if (camera.details?.network === "cita" && next.naturalWidth === 159 && next.naturalHeight === 119)
+        return unavailable(false, "CITA reports that this view is unavailable.");
+      if (camera.details?.network === "lyon" && next.naturalWidth === 300 && next.naturalHeight === 200)
+        return unavailable(false, "CRITER reports that this view is unavailable.");
       window.clearTimeout(timeout);
       setImageFailures(0);
       if (directImage) imageOnly.current = mediaBase;
@@ -509,6 +520,14 @@ function DirectCameraPlayer({
       if (datedStation) {
         const { requestStationFrame } = await import("./stationPhotos.js");
         return requestStationFrame(datedStation, mediaBase, controller.signal);
+      }
+      if (sequence) {
+        const { sctStation } = await import("../lib/sctStations.js");
+        if (!mediaBase || sctStation(sequence)?.url !== mediaBase) throw new Error("Unknown SCT camera");
+        const response = await fetch("/api/sct?station=" + sequence, {
+          credentials: "omit", redirect: "error", signal: controller.signal,
+        });
+        return { response, frame: undefined };
       }
       const response = station
         ? await import("./keelungImages.js").then(({ fetchStationImage }) =>
@@ -590,7 +609,7 @@ function DirectCameraPlayer({
       window.clearTimeout(timeout);
       abort();
     };
-  }, [snapshotUrl, snapshotTick, station, datedStation, mediaBase, video, failed, retry]);
+  }, [snapshotUrl, snapshotTick, station, sequence, datedStation, mediaBase, video, failed, retry]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -1771,7 +1790,7 @@ function DirectCameraPlayer({
         )}
       {!airfieldPage && <div className="tw-camera-freshness">
         <div className="tw-camera-credits">
-          {link && (
+          {link && !sequence && (
             <a
               className="tw-camera-provenance"
               href={link}
@@ -1812,7 +1831,36 @@ function DirectCameraPlayer({
           {camera.details?.network === "mdsha" && (
             <span>For viewing current traffic conditions only.</span>
           )}
-          {station && (
+          {camera.details?.network === "dgt" && (
+            <span>Camera locations from DGT · Creative Commons Attribution · {String(camera.details.directoryDate)}</span>
+          )}
+          {camera.details?.network === "lyon" && (
+            <a className="tw-camera-provenance" href="https://github.com/etalab/licence-ouverte/blob/master/LO.md"
+              target="_blank" rel="noreferrer">
+              Métropole de Lyon · CRITER · {loadedAt?.slice(0, 10) || String(camera.details.directoryDate)} · Licence Ouverte 2.0
+            </a>
+          )}
+          {camera.details?.network === "cita" && (
+            <a className="tw-camera-provenance" href="https://data.public.lu/en/datasets/cita-cameras-autoroute/"
+              target="_blank" rel="noreferrer">Camera locations · CITA, Luxembourg · CC0</a>
+          )}
+          {sequence && (
+            <>
+              <a className="tw-camera-provenance" href={safeLink(mediaBase)} target="_blank" rel="noreferrer">
+                View the photo sequence at SCT
+              </a>
+              <a className="tw-camera-provenance" target="_blank" rel="noreferrer"
+                href="https://administraciodigital.gencat.cat/ca/dades/dades-obertes/informacio-practica/llicencies/">
+                Reuse terms
+              </a>
+              <span>First photo in a loop. Check the time on the image. Cached for up to 5 minutes.</span>
+              <a className="tw-camera-provenance" target="_blank" rel="noreferrer" href={link}>
+                Generalitat de Catalunya. Departament d’Interior i Seguretat Pública. Servei Català de Trànsit.{" "}
+                {loadedAt?.slice(0, 10) || String(camera.details?.directoryDate)}
+              </a>
+            </>
+          )}
+          {station && !sequence && (
             <>
               <span>One frame from a motion JPEG camera. May be cached for 2 minutes.</span>
               <a className="tw-camera-provenance" href="https://data.gov.tw/license"
@@ -1838,6 +1886,10 @@ function DirectCameraPlayer({
           )}
           {camera.details?.network === "irca" && (
             <span>IRCA road cameras · Locations retrieved {String(camera.details.directoryDate)} · Unmodified images</span>
+          )}
+          {camera.details?.network === "arso" && (
+            <a className="tw-camera-provenance" href="https://vreme.arso.gov.si/pogoji-ponovne-uporabe"
+              target="_blank" rel="noreferrer">Slovenian Environment Agency · Terms</a>
           )}
           {(camera.details?.network === "geonet" || slopeArchive) && (
             <a className="tw-camera-provenance" href="https://creativecommons.org/licenses/by/3.0/nz/"
@@ -1886,7 +1938,7 @@ function DirectCameraPlayer({
                 ? `Operator time ${sourceLabel} · ${oldFile ? "Over 25 minutes old." : "Images can lag by up to 25 minutes."}`
               : slopeArchive
                 ? `Captured ${sourceLabel} · Archive may lag by over an hour.`
-              : japanStation
+              : operatorStamped
                 ? `Operator time ${sourceLabel}`
                 : `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${sourceLabel}`
               : camera.details?.network === "dwd" || camera.details?.network === "npolar" ||

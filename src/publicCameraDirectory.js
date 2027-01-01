@@ -9,12 +9,17 @@ import finland from "./camera-data/finland.json" with { type: "json" };
 import iceland from "./camera-data/iceland.json" with { type: "json" };
 import norway from "./camera-data/norway.json" with { type: "json" };
 import iowa from "./camera-data/iowa.json" with { type: "json" };
+import spain from "./camera-data/spain.json" with { type: "json" };
+import lyon from "./camera-data/lyon.json" with { type: "json" };
+import { catalonia, sctStation } from "../lib/sctStations.js";
+import luxembourg from "./camera-data/luxembourg.json" with { type: "json" };
 import { keelung, stationMedia } from "../lib/keelungStations.js";
 import { antarcticStations } from "../lib/antarcticStations.js";
 import { japan, japanStations } from "../lib/japanImages.js";
 import { registerPublishedStream } from "./publishedStreams.js";
 import { nationalParks } from "./nationalParkCameras.js";
 import { slopeStations } from "./geonetArchive.js";
+import { arsoDate, arsoStations } from "../lib/arsoImages.js";
 import { ltaCameras } from "./singaporeCameras.js";
 import { ingvStations } from "../lib/ingvImages.js";
 import { airfieldCameraPages } from "./airfieldPages.js";
@@ -56,6 +61,26 @@ const networks = {
   lta: {
     source: "Land Transport Authority · Singapore", region: "singapore", country: "Singapore", continent: "Asia",
     retrieved: "2026-12-30", page: "https://data.gov.sg/datasets/d_6cdb6b405b25aaaacbaf7689bcc6fae0/view",
+  },
+  dgt: {
+    source: "Dirección General de Tráfico (DGT)", region: "spain", country: "Spain", continent: "Europe",
+    retrieved: spain.retrieved, page: "https://nap.dgt.es/es/dataset/camaras-dgt-datex2-v3-7",
+  },
+  sct: {
+    source: "Servei Català de Trànsit", region: "catalonia", country: "Spain", continent: "Europe",
+    retrieved: catalonia.retrieved,
+    page: "https://analisi.transparenciacatalunya.cat/Transport/C-meres-de-tr-nsit-a-les-carreteres-de-Catalunya/3tzz-6b9y",
+  },
+  lyon: {
+    source: "Métropole de Lyon · CRITER", region: "france", country: "France", continent: "Europe",
+    retrieved: lyon.retrieved, page: "https://data.grandlyon.com/portail/fr/jeux-de-donnees/cameras-web-criter-metropole-lyon/info",
+  },
+  cita: {
+    source: "Administration des ponts et chaussées · CITA", region: "luxembourg",
+    country: "Luxembourg", continent: "Europe", retrieved: luxembourg.retrieved,
+  },
+  arso: {
+    source: "Vir: ARSO", region: "slovenia", country: "Slovenia", continent: "Europe", retrieved: arsoDate,
   },
   ismar: {
     source: "CNR-ISMAR via GARR TV", region: "italy", country: "Italy", continent: "Europe",
@@ -165,6 +190,29 @@ function add(network, code, lat, lon, title, description, streamUrl, refreshSeco
   publicCameras.push(camera);
 }
 
+for (const [code, lat, lon, name] of catalonia.rows) {
+  add("sct", code, lat, lon, name, "Catalonia · First photo from the operator’s road camera sequence.",
+    sctStation("sct-" + code).url, 300, { playerOnlyImage: true, supportsMediaTime: false });
+}
+for (const [code, lat, lon, name, direction] of lyon.rows) {
+  add("lyon", code, lat, lon, "Lyon · " + name,
+    "Direction: " + direction + ". Road camera in the Lyon metropolitan area.",
+    `https://download.data.grandlyon.com/files/rdata/pvo_patrimoine_voirie.pvocameracriter/${code}.JPG`, 300, {
+      playerOnlyImage: true, supportsMediaTime: false,
+    });
+}
+for (const [code, lat, lon, name] of spain.rows) {
+  add("dgt", code, lat, lon, name, "Spain · DGT road camera. Image times may vary.",
+    `https://etraffic.dgt.es/camarasEtraffic/${code}.jpg`, 600, {
+      supportsMediaTime: false, playerOnlyImage: true,
+    });
+}
+for (const [code, lat, lon, name] of luxembourg.rows) {
+  add("cita", code, lat, lon, name, "Luxembourg · CITA motorway camera.",
+    `https://www.cita.lu/info_trafic/cameras/images/cccam_${code}.jpg`, 120, {
+      providerUrl: `https://www.cita.lu/webcam/map/${code}`, playerOnlyImage: true,
+    });
+}
 // LTA publishes a rotating subset. The listing identifies a camera, never
 // a stable JPEG. Only the selected player resolves a dated operator photo.
 for (const { code, lat, lon, name, listing } of ltaCameras.values()) {
@@ -255,7 +303,7 @@ for (const [code, lat, lon, name, highway, period] of bc.rows) {
 }
 for (const [code, lat, lon, name, district] of hk.rows) {
   add("hktd", code, lat, lon, name, `${district} district, Hong Kong · Traffic snapshot.`,
-    `https://tdcctv.data.one.gov.hk/${code}.JPG`, 120);
+    `https://tdcctv.data.one.gov.hk/${code}.JPG`, 120, { playerOnlyImage: true });
 }
 for (const [code, lat, lon, name] of keelung.rows) {
   add("klcg", code, lat, lon, "Keelung · " + name, "Taiwan · Periodic traffic snapshot.",
@@ -268,6 +316,10 @@ for (const { source, code, lat, lon, title, localName, page, refreshSeconds } of
   add(source, code, lat, lon, title, `${localName} · ${category} in Japan.`, page, refreshSeconds, {
     providerUrl: page, playerOnlyImage: true, supportsMediaTime: false,
   });
+}
+for (const { code, title, lat, lon, listing, page } of arsoStations.values()) {
+  add("arso", code, lat, lon, title, "Slovenian Environment Agency · Weather camera at the mapped station.",
+    listing, 600, { playerOnlyImage: true, supportsMediaTime: false, providerUrl: page });
 }
 for (const { code, name, lat, lon, listing } of slopeStations.values()) {
   add("geoslope", code, lat, lon, "Fox Glacier · " + name,

@@ -379,8 +379,8 @@ function rowsFor(
 function CameraPreview({ item }: { item: Observation }) {
   const [failed, setFailed] = useState(false);
   const d = item.details || {};
-  // These listings need the bounded player. A raw <img> could start an
-  // indefinite motion JPEG download while scrolling a list of stills.
+  // A plain thumbnail cannot bound a motion JPEG stream or distinguish
+  // an operator's outage card from a photo. Let the player check those.
   const src = d.playerOnlyImage ? "" : safeUrl(
     String(
       d.snapshotUrl ||

@@ -3,11 +3,14 @@ import { japanFrame, japanStations } from "../lib/japanImages.js";
 import { antarcticFrame, antarcticStations } from "../lib/antarcticStations.js";
 import { requestSingaporeFrame } from "./singaporeCameras.js";
 import { requestSlopeFrame } from "./geonetArchive.js";
+import { arsoFrame, arsoStations } from "../lib/arsoImages.js";
 import { ingvFrame, ingvStations } from "../lib/ingvImages.js";
 
 function lookup(id) {
   const usap = antarcticStations.get(id);
   if (usap) return { endpoint: "/api/usap", listing: usap.listing, decode: data => antarcticFrame(usap, data) };
+  const arso = arsoStations.get(id);
+  if (arso) return { endpoint: "/api/arso", listing: arso.listing, decode: data => arsoFrame(arso, data.stamp) };
   const ingv = ingvStations.get(id);
   if (ingv) return { endpoint: "/api/ingv", listing: ingv.listing, decode: data => ingvFrame(ingv, data) };
   const japan = japanStations.get(id);

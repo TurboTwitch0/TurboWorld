@@ -38,7 +38,7 @@ def connect(page,id,compact=False):
         await Promise.all([import('/node_modules/.vite/deps/react.js'),
         import('/node_modules/.vite/deps/react-dom_client.js'),import('/src/CameraPlayer.tsx'),
         import('/src/featuredCameras.ts')]);
-      const cameras = id.startsWith('nps-') || id.startsWith('lta-') || id.startsWith('hktd-')
+      const cameras = id.startsWith('nps-') || id.startsWith('lta-') || /^(hktd|cita|dgt|lyon)-/.test(id)
         ? (await import('/src/publicCameraDirectory.js')).publicCameras : featuredCameras;
       const source=cameras.find(c=>c.id===id);
       if(!source) throw Error("Missing real camera "+id);
@@ -233,6 +233,55 @@ def notice(page):
     expect(player).not_to_contain_text("LAST IMAGE")
     assert seen==["GET"]*5 and original in page.evaluate("twReleased")
     note("A No Service notice and a single pixel never replace the last road image. A later JPEG restores playback")
+
+
+def road_notice(page,network):
+    """These operators return a fixed JPEG of an outage card with status 200."""
+    code="CW1L8114" if network=="lyon" else "3"
+    operator="CRITER" if network=="lyon" else network.upper()
+    host,path,notice,cadence={
+        "lyon":("download.data.grandlyon.com","/files/rdata/pvo_patrimoine_voirie.pvocameracriter/CW1L8114.JPG",
+                (300,200),"5 min"),
+        "dgt":("etraffic.dgt.es","/camarasEtraffic/3.jpg",(639,359),"10 min"),
+        "cita":("www.cita.lu","/info_trafic/cameras/images/cccam_3.jpg",(159,119),"2 min"),
+    }[network]
+    endpoint="https://"+host+"/**"
+    sizes=[notice,(853,480),notice,(704,576)]
+    seen=[]
+
+    def transfer(route):
+        size=sizes[len(seen)]
+        seen.append((route.request.method,urlsplit(route.request.url).path))
+        data=io.BytesIO()
+        Image.new("RGB",size,"#405870").save(data,format="JPEG")
+        headers={"Cache-Control":"no-store"}
+        if network=="cita":
+            headers.update({"Access-Control-Allow-Origin":"*","Last-Modified":formatdate(usegmt=True)})
+        route.fulfill(content_type="image/jpeg",body=data.getvalue(),headers=headers)
+
+    page.route(endpoint,transfer)
+    connect(page,network+"-"+code)
+    player=page.locator(".tw-camera-player")
+    expect(player.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable")
+    expect(player).to_contain_text(operator+" reports that this view is unavailable")
+    expect(player.locator(".tw-camera-picture img")).to_have_count(0)
+    player.get_by_role("button",name="Retry feed").click()
+    original=first_picture(page)
+    picture=player.locator(".tw-camera-picture img")
+    expect(picture).to_have_js_property("naturalWidth",853)
+    refresh=player.get_by_role("checkbox",name="Refresh every "+cadence)
+    for attempt in (3,4):
+        refresh.uncheck()
+        with page.expect_response(endpoint):
+            refresh.check()
+        if attempt==3:
+            expect(player).to_contain_text("Showing the last loaded snapshot")
+            expect(player.locator(".tw-camera-playback-heading")).to_contain_text("LAST IMAGE")
+            expect(picture).to_have_attribute("src",original)
+    expect(picture).to_have_js_property("naturalWidth",704)
+    expect(player).not_to_contain_text("LAST IMAGE")
+    assert seen==[("GET",path)]*4,seen
+    note(network.upper()+" unavailable card rejected before and after a good photo. A later refresh restores it")
 
 
 def held_file(page):
@@ -804,7 +853,7 @@ with sync_playwright() as p:
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
         steps += " earlyPause"
-        steps += " singapore parkTile notice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
+        steps += " singapore parkTile notice dgtNotice citaNotice lyonNotice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
             page.on("request",lambda r:results["mediaRequests"].append(urlsplit(r.url).hostname) if not r.url.startswith(BASE) else None)
@@ -823,7 +872,10 @@ with sync_playwright() as p:
             page.goto(harness)
             try:
                 {"earlyPause":pause_before_live,"singapore":singapore,"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
-                 "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,"olderFile":older_file,"heldFile":held_file,"reopenSnapshot":reopened_snapshot,
+                 "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,
+                 "lyonNotice":lambda p:road_notice(p,"lyon"),
+                 "dgtNotice":lambda p:road_notice(p,"dgt"),"citaNotice":lambda p:road_notice(p,"cita"),
+                 "olderFile":older_file,"heldFile":held_file,"reopenSnapshot":reopened_snapshot,
                  "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,"snapshotClock":snapshot_deadline,
                  "background":background,"reconnect":reconnect}[step](page)
                 final=first_picture(page) if step=="snapshot" else None

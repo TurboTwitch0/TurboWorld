@@ -7,7 +7,9 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from build_camera_directory import build, keelung, maryland, norway  # noqa: E402
+from build_camera_directory import (  # noqa: E402
+    build, catalonia, keelung, luxembourg, maryland, norway, spain, xml_root,
+)
 
 
 class CameraDirectory(unittest.TestCase):
@@ -97,6 +99,77 @@ class CameraDirectory(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             duplicate = self.csv_file(reviewed + reviewed[:1])
             build(lambda name: duplicate, "2026-12-30", ["keelung"])
+
+
+class ReviewedRoads(unittest.TestCase):
+    def test_dgt_requires_reviewed_ids_and_matching_publisher_urls(self):
+        xml = b"""<payload xmlns="urn:datex">
+        <device id="3">
+          <typeOfDevice>camera</typeOfDevice>
+          <deviceUrl>https://etraffic.dgt.es/camarasEtraffic/3.jpg</deviceUrl>
+          <pointLocation>
+            <pointCoordinates><latitude>41.9811</latitude><longitude>-4.4348</longitude></pointCoordinates>
+            <roadName>A-62</roadName><kilometerPoint>78.5</kilometerPoint><province>PALENCIA</province>
+          </pointLocation>
+        </device><device id="4" /></payload>"""
+        self.assertEqual(list(spain(xml, {"3"})), [["3", 41.9811, -4.4348, "A-62 · km 78.5 · Palencia"]])
+        self.assertEqual(list(spain(xml, {"12"})), [])
+        for before, after in [(b"3.jpg", b"4.jpg"), (b"dgt.es", b"example.org"),
+                              (b"-4.4348", b"-79.2"), (b"78.5", b"bad")]:
+            with self.subTest(after=after), self.assertRaises(ValueError):
+                list(spain(xml.replace(before, after), {"3"}))
+        with self.assertRaisesRegex(ValueError, "Missing reviewed"):
+            build(lambda _: b"<payload/>", "2026-12-30", ["spain"])
+
+    def test_cita_cross_checks_view_map_and_commune_even_with_enclaves(self):
+        xml = b"""<kml xmlns="http://www.opengis.net/kml/2.2">
+        <Placemark id="camera_3">
+          <name>A6 - Camera 3</name>
+          <description><![CDATA[<iframe src="https://www.cita.lu/webcam/map/3"></iframe>]]></description>
+          <Point><coordinates>5.921276,49.636941,0</coordinates></Point>
+        </Placemark>
+        <Placemark id="camera_51" /></kml>"""
+        outer = [[5.8, 49.5], [6, 49.5], [6, 49.7], [5.8, 49.7], [5.8, 49.5]]
+        inner = [[5.9, 49.6], [5.95, 49.6], [5.95, 49.65], [5.9, 49.65], [5.9, 49.6]]
+
+        def commune(name, rings):
+            return {"properties": {"COMMUNE": name},
+                    "geometry": {"type": "MultiPolygon", "coordinates": [rings]}}
+
+        areas = {"communes": {"features": [commune("Outside", [outer, inner]), commune("Steinfort", [inner])]}}
+        self.assertEqual(list(luxembourg(xml, areas, {"3"})),
+                         [["3", 49.636941, 5.921276, "A6 · Steinfort · Camera 3"]])
+        for before, after in [(b"Camera 3", b"Camera 4"), (b"map/3", b"map/33"),
+                              (b"5.921276", b"6.34"), (b"49.636941", b"5")]:
+            with self.subTest(after=after), self.assertRaises(ValueError):
+                list(luxembourg(xml.replace(before, after), areas, {"3"}))
+        areas["communes"]["features"].append(commune("Overlapping", [outer]))
+        with self.assertRaisesRegex(ValueError, "Ambiguous"):
+            list(luxembourg(xml, areas, {"3"}))
+
+    def test_catalonia_uses_the_reviewed_operators_own_location(self):
+        record = b"""<cameres><font>SCT</font>
+          <link>http://mct.gencat.cat/mct2bo/RenderService?sctidcam=nc85.gif</link>
+          <carretera>B-20</carretera><pk>1.75</pk><municipi>EL PRAT DE LLOBREGAT</municipi>
+          <Point srsName="http://www.opengis.net/gml/srs/epsg.xml#4326">
+            <coordinates>2.1,41.3</coordinates>
+          </Point></cameres>"""
+        def rows(second):
+            return list(catalonia(b"<feed>" + record + second + b"</feed>", {"nc85"}))
+        expected = [["nc85", 41.3, 2.1, "B-20 · El Prat de Llobregat · km 1.75"]]
+        self.assertEqual(rows(record), expected)
+        for match, replacement in [(b"SCT", b"Other"), (b"gencat.cat/", b"example.org/"),
+                                   (b"nc85.gif", b"nc1.gif"), (b"nc85.gif", b"nc85.gif?other=1")]:
+            self.assertEqual(rows(record.replace(match, replacement).replace(b"41.3", b"41.4")), expected)
+        for match, replacement in [(b"4326", b"3857"), (b"41.3", b"2.7"), (b"2.1,", b"2.11,")]:
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                rows(record.replace(match, replacement))
+
+    def test_catalogues_never_expand_xml_entities(self):
+        doc = '<!DOCTYPE t [<!ENTITY name "text">]><t>&name;</t>'
+        for data in (doc.encode(), doc.encode("utf-16"), b"<!ENTITY name 'test'>"):
+            with self.subTest(data=data), self.assertRaisesRegex(ValueError, "XML declaration"):
+                xml_root(data)
 
 
 if __name__ == "__main__":

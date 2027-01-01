@@ -4,6 +4,7 @@ No fixture asserts real provider availability. Run camera-provider-audit.py
 with TW_REGIONAL_CAMERAS=1 to inspect the actual operator media separately.
 """
 import base64
+import io
 import json
 import os
 import re
@@ -17,8 +18,8 @@ engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
-hosts = {"www.usap.gov", "images.geonet.org.nz", "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
-         "www.ct.ingv.it", "garr.tv",
+hosts = {"mct.gencat.cat", "www.usap.gov", "images.geonet.org.nz", "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
+         "vreme.arso.gov.si", "www.ct.ingv.it", "garr.tv",
          "tdcctv.data.one.gov.hk", "www.drivebc.ca",
          "weathercam.digitraffic.fi", "www.nps.gov",
          "www.data.jma.go.jp", "www.sizenken.biodic.go.jp", "camera.mics.kaiho.mlit.go.jp",
@@ -63,10 +64,10 @@ def setup(browser, width, height, mode, norwegian_images=True):
     return page, media, indices
 
 
-def image(page, camera_id):
+def image(page, camera_id, width=480):
     player = page.locator(f'.tw-camera-player[data-camera-id="{camera_id}"]')
     expect(player.locator(".tw-camera-playback-status")).to_have_text("Snapshot", timeout=25_000)
-    expect(player.locator(".tw-camera-picture img")).to_have_js_property("naturalWidth", 480)
+    expect(player.locator(".tw-camera-picture img")).to_have_js_property("naturalWidth", width)
     return player
 
 
@@ -285,7 +286,7 @@ def slopes(browser):
 
 
 def desk(browser):
-    """The analyst panel accepts directory IDs without opening motion JPEG thumbnails."""
+    """The analyst panel leaves sequences, motion JPEG and outage checks to the player."""
     page, _, _ = setup(browser, 1280, 860, "atlas")
     attempted = []
 
@@ -293,7 +294,9 @@ def desk(browser):
         attempted.append(route.request.url)
         route.abort()
 
-    page.route("https://cctv.klcg.gov.tw/**", prevent)
+    for host in ["cctv.klcg.gov.tw", "www.cita.lu", "mct.gencat.cat", "tdcctv.data.one.gov.hk"]:
+        page.route(f"https://{host}/**", prevent)
+    page.route("**/api/sct**", prevent)
     page.route("**/api/keelung**", prevent)
     try:
         page.goto(BASE, wait_until="domcontentloaded")
@@ -302,18 +305,21 @@ def desk(browser):
         expect(page.locator(".activity-item")).to_have_count(1, timeout=45_000)
         by_button(page, "Expand analyst desk").click()
         panel = page.get_by_role("article", name="Cameras analyst panel")
-        for query in ["信二路 T000046", "klcg-T000046", "Taiwan T000046"]:
+        for query, label in [
+                ("信二路 T000046", "信二路"), ("klcg-T000046", "信二路"), ("Taiwan T000046", "信二路"),
+                ("hktd-H429F", "Aberdeen Praya Road"), ("cita-13074", "Camera 13074"),
+                ("sct-nc85", "Montcada i Reixac")]:
             by_button(panel, "Configure Cameras panel").click()
             panel.get_by_label("Filter Cameras panel").fill(query)
             by_button(panel, "Done").click()
             tile = panel.locator(".tw-desk-camera-preview")
             expect(tile).to_have_count(1)
-            expect(panel).to_contain_text("信二路")
+            expect(panel).to_contain_text(label)
             expect(tile).to_contain_text("View snapshot")
             expect(tile.locator("img")).to_have_count(0)
         capture(page, "desk")
         assert not attempted, attempted
-        print("PASS Analyst Desk camera ID, multilingual filter and no multipart thumbnails")
+        print("PASS Analyst Desk camera ID, multilingual search and protected photo previews")
     finally:
         page.close()
 
@@ -442,6 +448,104 @@ def japan(browser):
         print("PASS Japanese observation time, out-of-order and static-host recovery")
     except Exception:
         page.screenshot(path=out / "japan-failure.png", timeout=60_000)
+        raise
+    finally:
+        page.close()
+
+
+def catalonia(browser):
+    """A static preview must never display the raw traffic loop as a photo."""
+    page, media, indices = setup(browser, 360, 800, "3d")
+    calls = []
+    still = io.BytesIO()
+    Image.new("RGB", (704, 480), "#24435a").save(still, "GIF")
+
+    def snapshot(route):
+        calls.append((route.request.method, urlsplit(route.request.url).query))
+        if len(calls) == 2:
+            return route.fulfill(content_type="text/html", body="<html>Static host</html>")
+        return route.fulfill(content_type="image/gif", body=still.getvalue())
+
+    page.route("**/api/sct**", snapshot)
+    try:
+        page.goto(BASE + "/?camera=sct-nc85", wait_until="domcontentloaded")
+        player = image(page, "sct-nc85", width=704)
+        expect(player.locator(".tw-camera-picture img")).to_have_js_property("naturalHeight", 480)
+        expect(player.locator(".tw-camera-playback-heading")).to_contain_text("704 × 480")
+        expect(player).to_contain_text("Provider frame time unavailable")
+        expect(player.get_by_role("link", name="View the photo sequence at SCT")).to_have_attribute(
+            "href", "https://mct.gencat.cat/mct2bo/RenderService?sctidcam=nc85.gif")
+        expect(player).to_contain_text("Generalitat de Catalunya")
+        expect(player.locator("video,iframe,.tw-camera-playback-status.live")).to_have_count(0)
+        photo = player.locator(".tw-camera-picture img")
+        original = photo.get_attribute("src")
+        assert original.startswith("blob:") and len(indices) == 1
+        refresh = player.get_by_role("checkbox", name="Refresh every 5 min")
+        refresh.uncheck()
+        refresh.check()
+        expect(player).to_contain_text("Refresh failed. Showing the last loaded snapshot.")
+        expect(photo).to_have_attribute("src", original)
+        refresh.uncheck()
+        refresh.check()
+        expect(photo).not_to_have_attribute("src", original)
+        assert calls == [("GET", "station=sct-nc85")] * 3 and not media, (calls, media)
+        capture(page, "catalonia")
+        print("PASS Catalonia single frame, loop link, static host and refresh recovery")
+    except Exception:
+        page.screenshot(path=out / "sct-failure.png", timeout=45_000)
+        raise
+    finally:
+        page.close()
+
+
+def slovenia(browser):
+    """Keep credit on the compact tile and never mix two weather-camera angles."""
+    page, media, indices = setup(browser, 844, 390, "atlas")
+    station = "arso-1402-n"
+    calls = []
+    page.clock.set_fixed_time("2026-12-30T07:25:00Z")
+    page.add_init_script("""if (self === top) {
+      localStorage.setItem('turboworld.wallIds', JSON.stringify(['arso-1402-n']));
+      localStorage.setItem('turboworld.wallLayout', JSON.stringify("grid"));
+    }""")
+
+    def metadata(route):
+        calls.append((route.request.method, urlsplit(route.request.url).query))
+        return route.fulfill(json={"station": "arso-1402-s" if len(calls) == 2 else station,
+                                   "stamp": "202612300710" if len(calls) == 1 else "202612300720"})
+
+    page.route("**/api/arso**", metadata)
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        dialog = extension(page, "Camera wall")
+        player = image(dialog, station)
+        expect(player).to_contain_text("Operator time")
+        expect(player.get_by_role("link", name="Vir: ARSO")).to_be_visible()
+        expect(player.get_by_role("link", name="Slovenian Environment Agency · Terms")).to_have_attribute(
+            "href", "https://vreme.arso.gov.si/pogoji-ponovne-uporabe")
+        picture = player.locator(".tw-camera-picture img")
+        first = picture.get_attribute("src")
+        prefix = "/uploads/probase/www/observ/webcam/NOVA-GOR_BILJE_dir/siwc_20261230-"
+        assert first.endswith(prefix + "0710_NOVA-GOR_BILJE_n.jpg")
+        refresh = player.get_by_role("checkbox", name="Refresh every 10 min")
+        refresh.uncheck()
+        refresh.check()
+        expect(player).to_contain_text("Refresh failed. Showing the last loaded snapshot.")
+        expect(picture).to_have_attribute("src", first)
+        assert len(media) == 1
+        refresh.uncheck()
+        refresh.check()
+        expect(picture).not_to_have_attribute("src", first)
+        by_button(dialog, "Fit grid").tap()
+        caption = dialog.locator(".tw-tile-caption")
+        expect(caption).to_contain_text("Vir: ARSO · Bilje pri Novi Gorici · North")
+        expect(caption).to_contain_text("Snapshot")
+        capture(page, "arso-credit")
+        assert calls == [("GET", "station=" + station)] * 3 and len(indices) == 1
+        assert media == [("GET", prefix + stamp + "_NOVA-GOR_BILJE_n.jpg") for stamp in ("0710", "0720")]
+        print("PASS Slovenia wall attribution, angle identity, time and recovery")
+    except Exception:
+        page.screenshot(path=out / "arso-failure.png", timeout=60_000)
         raise
     finally:
         page.close()
@@ -881,6 +985,8 @@ with sync_playwright() as pw:
         wall_outage(browser)
         keelung(browser)
         japan(browser)
+        slovenia(browser)
+        catalonia(browser)
         antarctica(browser)
         volcano(browser)
         airfields(browser)

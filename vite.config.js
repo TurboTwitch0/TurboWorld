@@ -8,6 +8,8 @@ import storms from "./api/storms.js";
 import keelung from "./api/keelung.js";
 import japan from "./api/japan.js";
 import usap from "./api/usap.js";
+import arso from "./api/arso.js";
+import sct from "./api/sct.js";
 import ingv from "./api/ingv.js";
 
 const cesiumAssets = cesium();
@@ -16,7 +18,7 @@ const cesiumAssets = cesium();
 delete cesiumAssets.transformIndexHtml;
 
 function attachApi(server) {
-  for (const [name, handler] of Object.entries({ feed, country, markets, storms, keelung, japan, usap, ingv })) {
+  for (const [name, handler] of Object.entries({ feed, country, markets, storms, keelung, japan, usap, arso, sct, ingv })) {
     server.middlewares.use("/api/" + name, (req, res) => handler(req, res));
   }
 }

@@ -28,6 +28,14 @@ SOURCES = {
     "presets": "https://tie.digitraffic.fi/api/weathercam/v1/stations/data",
     "iceland": "https://gagnaveita.vegagerdin.is/api/vefmyndavelar2014_1",
     "keelung": "https://www.klcg.gov.tw/wSite/public/Attachment/016/f1728008895657.csv",
+    "dgt": "https://nap.dgt.es/datex2/v3/dgt/DevicePublication/camaras_datex2_v37.xml",
+    "cita": "https://www.cita.lu/kml/cameras.kml",
+    "sct": "https://www.gencat.cat/transit/opendata/cameres.xml",
+    "lyon": ("https://data.grandlyon.com/geoserver/metropole-de-lyon/ows?SERVICE=WFS&VERSION=2.0.0"
+             "&request=GetFeature&typename=metropole-de-lyon:pvo_patrimoine_voirie.pvocameracriter"
+             "&outputFormat=application/json&SRSNAME=EPSG:4326"),
+    "communes": ("https://download.data.public.lu/resources/limites-administratives-du-grand-duche-de-luxembourg/"
+                 "20261205-040014/limadmin.geojson"),
     "norway": ("https://ogckart-sn1.atlas.vegvesen.no/ogc/features/v1/collections/"
                "datex_3_1:CctvSimple/items?limit=1000&startIndex=0&f=json"),
     "iowa": ("https://services.arcgis.com/8lRhdTsQyJpO52F1/arcgis/rest/services/"
@@ -82,10 +90,15 @@ def drivebc(data):
                str(c["highway_display"] or ""), seconds]
 
 
-def hong_kong(xml):
-    if b"<!DOCTYPE" in xml.upper() or b"<!ENTITY" in xml.upper():
+def xml_root(xml):
+    # Only ordinary UTF-8 catalogues, without DTDs or entity declarations.
+    if b"\x00" in xml or b"<!DOCTYPE" in xml.upper() or b"<!ENTITY" in xml.upper():
         raise ValueError("Unexpected XML declaration")
-    for entry in ET.fromstring(xml).findall("image"):
+    return ET.fromstring(xml.decode("utf-8-sig"))
+
+
+def hong_kong(xml):
+    for entry in xml_root(xml).findall("image"):
         code = entry.findtext("key")
         if (not re.fullmatch(r"[A-Za-z0-9_-]+", code) or
                 entry.findtext("url") != f"https://tdcctv.data.one.gov.hk/{code}.JPG"):
@@ -273,6 +286,129 @@ def keelung(raw):
         raise ValueError("Review the approved station list against the current Keelung directory")
 
 
+def spain(raw, reviewed):
+    # Use the publisher's own motorway name and kilometre post. The province
+    # may be large, so never imply that a roadside view is in its capital.
+    provinces = {"CORUÑA, A": "A Coruña", "BALEARS, ILLES": "Illes Balears", "RIOJA, LA": "La Rioja"}
+    for item in xml_root(raw).findall("{*}device"):
+        code = item.get("id")
+        if code not in reviewed:
+            continue
+        path = item.findtext("{*}deviceUrl")
+        if (not re.fullmatch(r"[1-9][0-9]{0,6}", code) or item.findtext("{*}typeOfDevice") != "camera" or
+                path != f"https://etraffic.dgt.es/camarasEtraffic/{code}.jpg"):
+            raise ValueError(f"Review the new DGT address for {code}")
+        position = item.find("{*}pointLocation")
+        if position is None:
+            raise ValueError(f"No DGT coordinates for {code}")
+        lat = position.findtext(".//{*}pointCoordinates/{*}latitude")
+        lon = position.findtext(".//{*}pointCoordinates/{*}longitude")
+        road = position.findtext(".//{*}roadName")
+        km = position.findtext(".//{*}kilometerPoint")
+        province = position.findtext(".//{*}province")
+        if (not lat or not lon or not re.fullmatch(r"[a-zA-Z0-9-]{2,16}", road or "") or
+                not re.fullmatch(r"[0-9]{1,4}(?:\.[0-9]{1,3})?", km or "") or not province):
+            raise ValueError(f"Review the new DGT road data for {code}")
+        area = provinces.get(province, province.title())
+        yield [code, *location(lat, lon, (35, 44, -10, 4)), title(f"{road} · km {km} · {area}")]
+
+
+def contains_site(multipolygon, lon, lat):
+    """Ray crossing in the government WGS84 commune polygons, with holes."""
+    def inside(ring):
+        odd = False
+        if len(ring) < 4 or ring[0] != ring[-1]:
+            raise ValueError("Unclosed administrative boundary")
+        for (x, y), (xx, yy) in zip(ring, ring[1:]):
+            if (y > lat) != (yy > lat) and lon < (xx - x) * (lat - y) / (yy - y) + x:
+                odd = not odd
+        return odd
+
+    if multipolygon["type"] != "MultiPolygon":
+        raise ValueError("Expected a Luxembourg administrative multipolygon")
+    return any(inside(poly[0]) and not any(map(inside, poly[1:])) for poly in multipolygon["coordinates"])
+
+
+def luxembourg(raw, boundaries, reviewed):
+    # KML has station numbers and motorway names only. Locate the points in
+    # the official commune boundaries offline, without a geocoding service.
+    communes = boundaries["communes"]["features"]
+    for point in xml_root(raw).findall(".//{*}Placemark"):
+        match = re.fullmatch(r"camera_([1-9][0-9]{0,5})", point.get("id") or "")
+        if not match or match[1] not in reviewed:
+            continue
+        code = match[1]
+        name = re.fullmatch(r"(A[0-9]{1,2}) - Camera " + code, point.findtext("{*}name") or "")
+        page = point.findtext("{*}description") or ""
+        if not name or f'src="https://www.cita.lu/webcam/map/{code}"' not in page:
+            raise ValueError(f"Review the new CITA location or address for {code}")
+        x, y, _ = (point.findtext("{*}Point/{*}coordinates") or "").split(",")
+        lat, lon = location(y, x, (49.43, 50.19, 5.7, 6.58))
+        areas = [feature["properties"]["COMMUNE"] for feature in communes
+                 if contains_site(feature["geometry"], lon, lat)]
+        if len(areas) != 1:
+            raise ValueError(f"Ambiguous CITA commune for {code}")
+        yield [code, lat, lon, title(f"{name[1]} · {areas[0]} · Camera {code}")]
+
+
+def catalonia(raw, reviewed):
+    # The same camera can appear twice. Accept identical copies but never
+    # infer an address from another municipality or a third party's entry.
+    rows = {}
+    for entry in xml_root(raw).findall(".//{*}cameres"):
+        if entry.findtext("{*}font") != "SCT":
+            continue
+        match = re.fullmatch(r"https?://mct\.gencat\.cat/mct2bo/RenderService\?sctidcam=([ns]c[0-9]{1,3})\.gif",
+                             entry.findtext("{*}link") or "")
+        if not match or match[1] not in reviewed:
+            continue
+        code = match[1]
+        coords = entry.find(".//{*}Point")
+        if coords is None or not coords.get("srsName", "").endswith("#4326"):
+            raise ValueError(f"Review SCT coordinates for {code}")
+        lon, lat = (coords.findtext("{*}coordinates") or "").split(",")
+        road, km = entry.findtext("{*}carretera"), entry.findtext("{*}pk")
+        if not re.fullmatch(r"[A-Z]{1,2}-[0-9]{1,3}", road or "") or not re.fullmatch(r"\d{1,3}\.\d{2}", km or ""):
+            raise ValueError(f"Review the SCT road name for {code}")
+        area = title(entry.findtext("{*}municipi")).title().replace(" De ", " de ").replace(" I ", " i ")
+        area = area.replace(" Del ", " del ").replace(" Dels ", " dels ")
+        row = [code, *location(lat, lon, (40.51, 42.89, 0.12, 3.4)), f"{road} · {area} · km {km}"]
+        if rows.setdefault(code, row) != row:
+            raise ValueError(f"Conflicting SCT locations for {code}")
+    yield from rows.values()
+
+
+def lyon(data, reviewed):
+    for feature in data["features"]:
+        props = feature["properties"]
+        code = props["numeromaintenance"]
+        if code not in reviewed:
+            continue
+        geo = feature["geometry"]
+        base = "https://download.data.grandlyon.com/files/rdata/pvo_patrimoine_voirie.pvocameracriter/"
+        if (not re.fullmatch(r"CW[A-Z0-9]{5,6}", code) or props["fournisseur"] != "CRITER" or
+                props["typecamera"] != "Web" or props["url"] != base + code + ".JPG" or
+                geo["type"] != "Point" or not props["observation"].startswith("Direction : ")):
+            raise ValueError(f"Review the new Métropole de Lyon camera record for {code}")
+        lon, lat = geo["coordinates"]
+        direction = title(props["observation"].removeprefix("Direction : "))
+        yield [code, *location(lat, lon, (45.55, 45.95, 4.62, 5.12)), title(props["libellelong"]), direction]
+
+
+def reviewed_roads(network, builder, *sources):
+    # An operator directory can also contain archived frames, duplicate
+    # notice boards and withdrawn cameras. Recheck them before adding IDs.
+    path = ROOT / "scripts" / "road-stations.json"
+    selected = json.loads(path.read_text(encoding="utf-8"))[network]
+    reviewed = set(selected)
+    if not reviewed or len(reviewed) != len(selected):
+        raise ValueError(f"Missing or duplicate {network} review IDs")
+    rows = list(builder(*sources, reviewed))
+    if {row[0] for row in rows} != reviewed:
+        raise ValueError(f"Missing reviewed {network} camera")
+    return rows
+
+
 def build(get, date, regions=None):
     def read(name):
         return json.loads(get(name))
@@ -288,13 +424,18 @@ def build(get, date, regions=None):
         "keelung": lambda: keelung(get("keelung")),
         "norway": lambda: norway(read("norway")),
         "iowa": lambda: iowa(read("iowa")),
+        "catalonia": lambda: reviewed_roads("sct", catalonia, get("sct")),
+        "lyon": lambda: reviewed_roads("lyon", lyon, read("lyon")),
+        "spain": lambda: reviewed_roads("dgt", spain, get("dgt")),
+        "luxembourg": lambda: reviewed_roads("cita", luxembourg, get("cita"), read("communes")),
     }
     if regions and not set(regions).issubset(sources):
         raise ValueError("Expected regions from " + ", ".join(sources))
     files = {}
     for name in dict.fromkeys(regions or sources):
         rows = sorted(sources[name]())
-        minimum = {"keelung": 1, "norway": 800, "maryland": 350}.get(name, 100)
+        minimum = {"keelung": 1, "norway": 800, "maryland": 350, "spain": 100, "luxembourg": 70, "lyon": 10,
+                   "catalonia": 20}.get(name, 100)
         if len(rows) < minimum or len(set(r[0] for r in rows)) != len(rows):
             raise ValueError(f"Missing or duplicate records for {name}")
         lines = [json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in rows]

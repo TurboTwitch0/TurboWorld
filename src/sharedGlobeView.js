@@ -59,7 +59,7 @@ export function sharedGlobeViewUrl(origin, view, area) {
  * @param {string | undefined | null} id
  */
 export function needsRegionalDirectory(id) {
-  return /^(dgac|drivebc|hktd|lta|fintraffic|sdot|qld|irca|vegvesen|iowa|nps|klcg|ismar|ingv|mdsha|jma|moej|jcg|dwd|npolar|usap|geoslope)-/.test(id || "");
+  return /^(dgac|drivebc|hktd|lta|fintraffic|sdot|qld|irca|vegvesen|iowa|nps|klcg|ismar|ingv|mdsha|jma|moej|jcg|dwd|npolar|usap|geoslope|arso|dgt|cita|lyon|sct)-/.test(id || "");
 }
 
 /** A camera link identifies an existing catalogue entry and carries no media URL. @param {string} search */
