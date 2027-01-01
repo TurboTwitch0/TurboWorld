@@ -77,6 +77,54 @@ def capture(page, label):
     page.screenshot(path=out / (label + ".png"), scale="css", timeout=60_000)
 
 
+def road_map(browser):
+    """A saved Iowa link with two missing files remains at its original junction."""
+    page, media, _ = setup(browser, 320, 568, "3d")
+    opened = []
+    def map_request(route):
+        opened.append(route.request.url)
+        route.abort()
+    page.route("https://511ia.org/**", map_request)
+    try:
+        page.goto(BASE + "/?camera=iowa-bntv07", wait_until="domcontentloaded")
+        wait_for_globe(page)
+        card = page.locator('.tw-camera-player[data-camera-id="iowa-bntv07"]')
+        expect(card).to_be_visible()
+        expect(card).to_contain_text("Camera unavailable")
+        title = page.locator(".cinema-camera-player > header > strong")
+        expect(title).to_contain_text("Ames/Boone/Nevada")
+        # A slash is a natural break between place names, even on a 320 px phone.
+        assert title.evaluate("""el => {
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            const start = node.data.indexOf('Nevada');
+            if (start < 0) continue;
+            const r = document.createRange();
+            r.setStart(node, start);
+            r.setEnd(node, start + 6);
+            return r.getClientRects().length === 1 && el.scrollWidth <= el.clientWidth;
+          }
+          return false;
+        }""")
+        expect(card.locator(".tw-camera-playback-status")).to_have_text("Official source")
+        expect(card.locator("img,video,iframe")).to_have_count(0)
+        link = card.get_by_role("link", name="Open traffic map")
+        expect(link).to_have_attribute("href", "https://511ia.org/@-93.951651,42.033489,14?show=normalCameras")
+        expect(link).to_have_attribute("target", "_blank")
+        link.scroll_into_view_if_needed()
+        expect(link).to_be_in_viewport()
+        assert link.bounding_box()["height"] >= 44
+        capture(page, "boone-map")
+        assert not media and not opened, (media, opened)
+        print("PASS Iowa map preserves a former camera without loading missing media or opening another site")
+    except Exception:
+        page.screenshot(path=out / "boone-failure.png", timeout=45_000)
+        raise
+    finally:
+        page.close()
+
+
 def airfields(browser):
     """Operator links have no playable media and never request remote photos."""
     base = "https://aipchile.dgac.gob.cl/camara/show/id/"
@@ -928,7 +976,9 @@ def atlas(browser):
         expect(player).not_to_contain_text("Live HLS")
         alternatives = player.locator(".tw-camera-other")
         alternatives.locator("summary").click()
-        expect(alternatives.get_by_role("button").first).to_contain_text("Agder")
+        nearest = alternatives.get_by_role("button").first
+        expect(nearest).to_contain_text("Oslo · Furuset mot Alnabru (E6)")
+        expect(nearest).to_contain_text("13 km away · Direct stream")
         expect(alternatives).not_to_contain_text("Fiskevollbukta")
         assert set(media) == {("GET", "/public/0329007_1/manifest.m3u8"),
                               ("GET", "/api/images/0329007_1")}, media
@@ -947,9 +997,29 @@ def atlas(browser):
         by_button(page, "Close observation").click()
         media.clear()
         by_button(types, "HLS").click()
-        search.fill("iowa-bntv01")
-        # bntv01q is also listed. An exact station ID must rank above it.
+        search.fill("iowa-amtv06")
         expect(rows).to_have_count(2)
+        expect(rows.first).not_to_contain_text("(US 30)-Q")
+        expect(rows.last).to_contain_text("(US 30)-Q")
+        search.fill("iowa-bntv01")
+        # bntv01q now has a photo only. It must still rank after bntv01
+        # in All without appearing among the playable video streams.
+        expect(rows).to_have_count(1)
+        expect(rows.first).not_to_contain_text("Story St)-Q")
+        by_button(types, "Images").click()
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("Story St)-Q")
+        rows.first.click()
+        player = image(page, "iowa-bntv01q")
+        expect(player).to_contain_text("Refresh every 5 min")
+        expect(player.get_by_role("button", name="Try video stream")).to_have_count(0)
+        assert media == [("GET", "/SNAPSHOTS/PUBLIC/Metro/bntv01qhd.jpeg")], media
+        capture(page, "boone-image")
+        by_button(page, "Close observation").click()
+        media.clear()
+        by_button(types, "All").click()
+        expect(rows).to_have_count(2)
+        expect(rows.last).to_contain_text("Story St)-Q")
         rows.first.click()
         player = image(page, "iowa-bntv01")
         expect(player).to_contain_text("Snapshot fallback")
@@ -961,6 +1031,7 @@ def atlas(browser):
         by_button(page, "Close observation").click()
         print("PASS operator failure, Norway credits and Iowa same-station snapshot")
         media.clear()
+        by_button(types, "HLS").click()
         search.fill("Washburn Yellowstone")
         expect(rows).to_have_count(0)
         by_button(page, "Search all cameras").click()
@@ -1026,6 +1097,7 @@ with sync_playwright() as pw:
         antarctica(browser)
         volcano(browser)
         airfields(browser)
+        road_map(browser)
         etna(browser)
         slopes(browser)
         polar_atlas(browser)

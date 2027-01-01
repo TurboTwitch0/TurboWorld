@@ -9,6 +9,7 @@ import qld from "./camera-data/queensland.json" with { type: "json" };
 import finland from "./camera-data/finland.json" with { type: "json" };
 import iceland from "./camera-data/iceland.json" with { type: "json" };
 import norway from "./camera-data/norway.json" with { type: "json" };
+import iowaChecks from "./camera-data/iowa-reviews.json" with { type: "json" };
 import iowa from "./camera-data/iowa.json" with { type: "json" };
 import spain from "./camera-data/spain.json" with { type: "json" };
 import lyon from "./camera-data/lyon.json" with { type: "json" };
@@ -160,6 +161,21 @@ const networks = {
 export const publicCameras = [];
 export const operatorPages = airfieldCameraPages();
 
+// Preserve old links, watchlists and map positions without opening known
+// missing files or substituting an unrelated camera at the same junction.
+function addRoadMap(network, code, lat, lon, title, checked, url) {
+  const { source, region, country, continent, retrieved } = networks[network];
+  operatorPages.push({
+    id: network + "-" + code, kind: "cameras", lat, lon, title, source, url,
+    description: "Camera unavailable on " + checked + ". Check the operator’s map for nearby traffic.",
+    details: {
+      mediaType: "external", mode: "external", autoRefresh: false, providerUrl: url,
+      region, country, continent, operator: source, network, code, directoryDate: retrieved,
+      site: network + ":" + lat + "," + lon,
+    },
+  });
+}
+
 function add(network, code, lat, lon, title, description, streamUrl, refreshSeconds, extra = {}) {
   const { source, region, country, continent, retrieved } = networks[network];
   const page = extra.providerUrl || networks[network].page;
@@ -284,12 +300,26 @@ for (const [code, lat, lon, name, video] of norway.rows) {
     autoRefresh: true, refreshSeconds: 180, supportsMediaTime: false,
   });
 }
+// Consult the operator's current paths first. A change to one asset
+// restores that asset without silently restoring a broken counterpart.
 for (const [code, lat, lon, name, server, image] of iowa.rows) {
-  add("iowa", code, lat, lon, name, "Iowa DOT · Traffic camera with a same-station snapshot.",
-    `https://video.iowadot.gov/hls/${server}/${code}lb/playlist.m3u8`, 0, {
-      snapshotUrl: `https://atmsqf.iowadot.gov/SNAPSHOTS/PUBLIC/Metro/${code}${image}.jpeg`,
-      autoRefresh: true, refreshSeconds: 90, supportsMediaTime: false,
-    });
+  const check = iowaChecks[code];
+  const url = `https://511ia.org/@${lon},${lat},14?show=normalCameras`;
+  const stream = check?.server === server ? null :
+    `https://video.iowadot.gov/hls/${server}/${code}lb/playlist.m3u8`;
+  const photo = check?.image === image ? null :
+    `https://atmsqf.iowadot.gov/SNAPSHOTS/PUBLIC/Metro/${code}${image}.jpeg`;
+  if (!stream && !photo) {
+    addRoadMap("iowa", code, lat, lon, name, check.checked, url);
+    continue;
+  }
+  const description = !stream ? "Iowa DOT · Road snapshot. Video was unavailable at the last check." :
+    photo ? "Iowa DOT · Traffic camera with a same-station snapshot." : "Iowa DOT · Traffic camera.";
+  add("iowa", code, lat, lon, name, description, stream || photo, stream ? 0 : 300, {
+    providerUrl: url, supportsMediaTime: false,
+    ...(!stream && { playerOnlyImage: true }),
+    ...(stream && photo && { snapshotUrl: photo, autoRefresh: true, refreshSeconds: 90 }),
+  });
 }
 for (const [code, lat, lon, name, highway, period] of bc.rows) {
   add("drivebc", code, lat, lon, name,

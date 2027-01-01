@@ -277,6 +277,8 @@ function DirectCameraPlayer({
   }
   const link = safeLink(camera.details?.providerUrl || camera.url);
   const airfieldPage = !media && !!link && camera.details?.network === "dgac";
+  const trafficPage = !media && !!link && camera.details?.mediaType === "external" &&
+    (camera.details.network === "iowa" || camera.details.network === "sdot");
   const isHls =
     !fallbackSnapshot &&
     (declaredType === "hls" || /\.m3u8(?:$|[?#])/i.test(media));
@@ -1731,17 +1733,18 @@ function DirectCameraPlayer({
             <CameraIcon size={25} />
             <span>
               {wait?.auto ? "Retry scheduled" : failed || !link ? "Feed unavailable"
-                : airfieldPage ? "Airfield photo · DGAC Chile" : "Open the official camera"}
+                : airfieldPage ? "Airfield photo · DGAC Chile"
+                : trafficPage ? camera.source : "Open the official camera"}
             </span>
             <p>
               {failed
                 ? waitMessage || playbackMessage || "The camera could not load."
-                : airfieldPage ? camera.description
+                : airfieldPage || trafficPage ? camera.description
                 : link ? "This provider publishes its camera on an external page." : "No camera link is available."}
             </p>
             {link && (
               <a href={link} target="_blank" rel="noreferrer">
-                View source <ExternalLink size={12} />
+                {trafficPage ? "Open traffic map" : "View source"} <ExternalLink size={12} />
               </a>
             )}
             {failed && snapshotFallback && !fallbackSnapshot && (
@@ -1887,7 +1890,7 @@ function DirectCameraPlayer({
           <CameraAlternatives camera={camera} compact={compact} occupied={occupied}
             onChoose={onSelectAlternative} />
         )}
-      {!airfieldPage && <div className="tw-camera-freshness">
+      {!airfieldPage && !trafficPage && <div className="tw-camera-freshness">
         <div className="tw-camera-credits">
           {link && !sequence && (
             <a

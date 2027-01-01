@@ -1,0 +1,14 @@
+{
+  "80tv014": {"server": "councilbluffs", "checked": "2027-01-01"},
+  "80tv031": {"server": "councilbluffs", "checked": "2027-01-01"},
+  "80tv066": {"server": "councilbluffs", "checked": "2027-01-01"},
+  "amtv14": {"server": "waterloo", "checked": "2027-01-01"},
+  "bntv01q": {"server": "ames", "checked": "2027-01-01"},
+  "bntv06": {"server": "ankeny", "checked": "2027-01-01"},
+  "bntv07": {"server": "ames", "image": "hd", "checked": "2027-01-01"},
+  "cbtv45": {"server": "councilbluffs", "image": "hd", "checked": "2027-01-01"},
+  "cbtv53": {"server": "councilbluffs", "checked": "2027-01-01"},
+  "crtv01": {"server": "cedarrapids", "image": "hd", "checked": "2027-01-01"},
+  "crtv04": {"server": "cedarrapids", "image": "hd", "checked": "2027-01-01"},
+  "crtv31": {"server": "cedarrapids", "image": "hd", "checked": "2027-01-01"}
+}

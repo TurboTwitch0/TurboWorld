@@ -4,7 +4,7 @@ import CameraSitePicker from "./CameraSitePicker";
 import FindAircraft from "./FindAircraft";
 import { useVisibleTime } from "./useVisibleTime";
 import { resultNavigation } from "./resultNavigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowDown,
@@ -2022,7 +2022,11 @@ export default function ImmersiveWorkspace({
           }
         >
           <header>
-            <strong>{camera.title}</strong>
+            <strong>
+              {camera.title.split("/").map((part, i) => (
+                <Fragment key={i}>{i > 0 && <>/<wbr /></>}{part}</Fragment>
+              ))}
+            </strong>
             {camera.source !== "Your camera" && (
               <button
                 type="button"

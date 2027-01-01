@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import streamChecks from "../src/camera-data/stream-checks.json" with { type: "json" };
-import { publicCameras, videoDetails } from "../src/publicCameraDirectory.js";
+import iowaChecks from "../src/camera-data/iowa-reviews.json" with { type: "json" };
+import iowaDirectory from "../src/camera-data/iowa.json" with { type: "json" };
+import { publicCameras, operatorPages, videoDetails } from "../src/publicCameraDirectory.js";
 import { cameraMarkers, viewsAtSite } from "../src/cameraSites.js";
 import { exploreItems } from "../src/explorer.js";
 import { needsRegionalDirectory, readSharedCameraId, sharedCameraUrl } from "../src/sharedGlobeView.js";
@@ -42,6 +44,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     const stillOnly = d.network === "vegvesen" && d.mediaType === "snapshot";
     if (d.network === "ingv" && d.mediaType === "snapshot") assert.equal(url.origin, "https://www.ct.ingv.it");
     else if (d.network === "mdsha") assert.match(url.origin, hosts.mdsha);
+    else if (d.network === "iowa" && d.mediaType === "snapshot") assert.equal(url.origin, "https://atmsqf.iowadot.gov");
     else assert.equal(url.origin, "https://" + (stillOnly ? "kamera.atlas.vegvesen.no" : hosts[d.network]));
     const selector = d.network === "lta" ? "#" + d.code : d.network === "ingv" && d.mediaType === "snapshot" ?
       "?Vulcano=" + d.code[0].toUpperCase() + d.code.slice(1) :
@@ -186,6 +189,45 @@ test("national park images keep case-sensitive names, station groups and publish
   }
 });
 
+test("Iowa keeps every issued ID at its location, and only offers working formats", () => {
+  const all = [...publicCameras,...operatorPages].filter(camera => camera.details.network === "iowa");
+  const indexed = new Map(all.map(camera => [camera.details.code, camera]));
+  assert.equal(indexed.size, iowaDirectory.rows.length);
+  assert.equal(all.length, indexed.size);
+  for (const [code, lat, lon, name, server, suffix] of iowaDirectory.rows) {
+    const camera = indexed.get(code);
+    assert.equal(camera.id, "iowa-" + code);
+    assert.equal(camera.title, name);
+    assert.equal(camera.lat, lat);
+    assert.equal(camera.lon, lon);
+    assert.equal(camera.url, `https://511ia.org/@${lon},${lat},14?show=normalCameras`);
+    assert.equal(camera.details.providerUrl, camera.url);
+    assert.equal(camera.details.site, "iowa:" + lat + "," + lon);
+    assert.ok(needsRegionalDirectory(camera.id));
+    const check = iowaChecks[code];
+    const video = check?.server === server ? undefined :
+      `https://video.iowadot.gov/hls/${server}/${code}lb/playlist.m3u8`;
+    const photo = check?.image === suffix ? undefined :
+      `https://atmsqf.iowadot.gov/SNAPSHOTS/PUBLIC/Metro/${code}${suffix}.jpeg`;
+    const d = camera.details;
+    assert.equal(d.mediaType, video ? "hls" : photo ? "snapshot" : "external");
+    assert.equal(d.streamUrl, video ?? photo);
+    assert.equal(d.snapshotUrl, video ? photo : undefined);
+    if (!video && !photo) {
+      assert.equal(d.autoRefresh, false);
+      assert.equal(d.livePlaybackVerified, undefined);
+      assert.ok(camera.description.includes(check.checked));
+      assert.ok(!byId.has(camera.id) && operatorPages.includes(camera));
+    } else {
+      assert.equal(byId.get(camera.id), camera);
+    }
+  }
+  for (const [code, check] of Object.entries(iowaChecks)) {
+    assert.ok(indexed.has(code) && (check.server || check.image));
+    assert.match(check.checked, /^\d{4}-\d{2}-\d{2}$/);
+  }
+});
+
 test("a reassigned station or media path cannot inherit an old playback check", () => {
   for (const [id, {url, checked}] of Object.entries(streamChecks)) {
     const camera = byId.get(id);
@@ -216,7 +258,7 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     "mdsha-c1000a2d004700e700498436cf235d0a", "mdsha-30001ac501a600d60057fa36c4235c0a",
   ]);
   for (const { id, details: d } of publicCameras) {
-    if (["sdot", "mdsha", "iowa", "ismar"].includes(d.network) || id === "ingv-etna" || id === "ingv-eolie" ||
+    if (["sdot", "mdsha", "ismar"].includes(d.network) || (d.network === "iowa" && d.mediaType === "hls") || id === "ingv-etna" || id === "ingv-eolie" ||
         (d.network === "vegvesen" && d.mediaType === "hls")) {
       assert.equal(d.mediaType, "hls");
       assert.equal(d.playbackOnly, true);
@@ -253,7 +295,7 @@ test("a directory entry is never playback proof and a snapshot is never live vid
       } else {
         assert.match(d.code, /^[a-z\d]+$/);
         assert.ok(d.streamUrl.endsWith("/" + d.code + "lb/playlist.m3u8"));
-        assert.ok(["hd", "lb"].some(suffix => d.snapshotUrl ===
+        if (!iowaChecks[d.code]?.image) assert.ok(["hd", "lb"].some(suffix => d.snapshotUrl ===
           "https://atmsqf.iowadot.gov/SNAPSHOTS/PUBLIC/Metro/" + d.code + suffix + ".jpeg"));
       }
       assert.equal(!!d.livePlaybackVerified, checked.has(id));
@@ -265,7 +307,12 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     } else {
       assert.equal(d.mode, "image");
       assert.equal(d.mediaType, "snapshot");
-      if (d.network === "ingv") {
+      if (d.network === "iowa") {
+        assert.equal(d.refreshSeconds, 300);
+        assert.equal(d.supportsMediaTime, false);
+        assert.equal(d.playerOnlyImage, true);
+        assert.ok(iowaChecks[d.code]?.server);
+      } else if (d.network === "ingv") {
         assert.match(d.code, /^(emov|emot|ent|emct|vlvh|vvt|scv|sct)$/);
         const page = d.code.startsWith("e") ? "Webcam.php" : "WebcamE.php";
         assert.equal(new URL(d.streamUrl).pathname, "/sezioniesterne/webcam/" + page);
