@@ -87,7 +87,8 @@ export function CameraTile({
           onClick={() => setShowTools(value => !value)}>
           <strong>
             {temporary && "Temporary · "}
-            {camera.details?.network === "arso" ? "Vir: ARSO · " :
+            {camera.details?.network === "calgary" ? "City of " :
+              camera.details?.network === "arso" ? "Vir: ARSO · " :
               camera.details?.network === "ismar" ? "CNR-ISMAR · CC BY 4.0 · " :
               camera.details?.network === "eso" ? "ESO · CC BY 4.0 · " :
               camera.details?.network ? String(camera.details.network).toUpperCase() + " · " : ""}
@@ -259,7 +260,7 @@ export function DirectCameraPreview({ Player, cameras: initial, catalogue, onRet
           </button>
         </div>
       </div>
-      <p>{lowResolution && "Iowa, Maryland and Norway. "}Your saved wall stays unchanged.
+      <p>{lowResolution && "Iowa, Maryland and Norway. "}Saved wall unchanged.
         {pageSize > 1 && cameras.length > pageSize && " Opening all feeds uses more data and may slow your device."}</p>
       {!inStage && (traffic || regionOption) && (
         <div className="tw-direct-options">

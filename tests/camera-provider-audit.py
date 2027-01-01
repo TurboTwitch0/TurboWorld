@@ -50,7 +50,7 @@ sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hel
           "jcg-inubosaki_lt", "moej-51", "jma-11401", "usap-torgersen", "usap-palmer",
           "usap-obhill", "usap-pier", "usap-aro", "usap-darksector",
           "geoslope-FOXRB", "geoslope-FOXVF", "arso-1402-n", "sct-nc85",
-          "cita-3", "dgt-3", "lyon-CWL9018"]
+          "cita-3", "dgt-3", "lyon-CWL9018", "calgary-0"]
 chosen = os.getenv("TW_REGIONAL_IDS")
 if chosen is not None:
     sample = [key.strip() for key in chosen.split(",")]

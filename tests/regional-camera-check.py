@@ -18,7 +18,7 @@ engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
-hosts = {"www.eso.org", "mct.gencat.cat", "www.usap.gov", "images.geonet.org.nz", "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
+hosts = {"trafficcam.calgary.ca", "www.eso.org", "mct.gencat.cat", "www.usap.gov", "images.geonet.org.nz", "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
          "vreme.arso.gov.si", "www.ct.ingv.it", "garr.tv",
          "tdcctv.data.one.gov.hk", "www.drivebc.ca",
          "weathercam.digitraffic.fi", "www.nps.gov",
@@ -576,6 +576,56 @@ def observatories(browser):
         print("PASS ESO credit, delay warning, refresh cadence and dated file on a phone wall")
     except Exception:
         page.screenshot(path=out / "observatories-failure.png", timeout=60_000)
+        raise
+    finally:
+        page.close()
+
+
+def calgary(browser):
+    """The URL names loc0 even though the publisher calls it Camera 1."""
+    page, media, indices = setup(browser, 320, 568, "atlas")
+    ids = ["calgary-0", "calgary-1", "drivebc-426"]
+    page.add_init_script(f"""if (self === top) {{
+      localStorage.setItem("turboworld.wallLayout", '"grid"');
+      localStorage.setItem("turboworld.wallIds", JSON.stringify({json.dumps(ids)}));
+    }}""")
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        wall = extension(page, "Camera wall")
+        player = image(wall, ids[0])
+        expect(player).to_contain_text("Refresh every 2 min")
+        expect(player).to_contain_text("Provider frame time unavailable")
+        expect(player).not_to_contain_text("Live HLS")
+        picture = player.locator("img").element_handle()
+        expect(player.get_by_role("link", name="City of Calgary", exact=True)).to_have_attribute(
+            "href", "https://data.calgary.ca/Transportation-Transit/Traffic-Cameras/k7p9-kppz")
+        licence = "Contains information licensed under the Open Government Licence – City of Calgary."
+        link = player.get_by_role("link", name=licence)
+        expect(link).to_have_attribute("href", "https://data.calgary.ca/stories/s/Open-Calgary-Terms-of-Use/u45n-7awa/")
+        image(wall, ids[1])
+        image(wall, ids[2])
+        by_button(wall, "Fit grid").tap()
+        credits = wall.locator(".tw-wall-credits")
+        expect(credits.get_by_role("link")).to_have_count(2)
+        expect(credits.get_by_role("link", name=licence)).to_have_count(1)
+        expect(credits).to_contain_text("British Columbia")
+        expect(wall.locator(".tw-tile-caption").first).to_contain_text("City of Calgary · Glenmore Trail")
+        for w, h in [(320, 568), (844, 390), (1280, 860)]:
+            page.set_viewport_size({"width": w, "height": h})
+            expect(credits).to_be_in_viewport(ratio=0.99)
+            assert credits.evaluate("""c => c.scrollWidth <= c.clientWidth &&
+              [...c.children].every(link => link.getBoundingClientRect().height >= 44)""")
+            assert wall.evaluate("el => el.scrollWidth <= el.clientWidth")
+            capture(page, "canada-" + str(w))
+        assert len(indices) == 1 and picture.evaluate("el => el.isConnected")
+        assert sorted(media) == [("GET", path) for path in ["/images/426.jpg", "/loc0.jpg", "/loc1.jpg"]], media
+        by_button(wall, "Edit wall").click()
+        expect(credits).to_have_count(0)
+        expect(link).to_be_visible()
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+        print("PASS Canadian camera ID zero, both licences, three screen sizes and no image reload on Fit grid")
+    except Exception:
+        page.screenshot(path=out / "calgary-failure.png", timeout=60_000)
         raise
     finally:
         page.close()
@@ -1162,6 +1212,7 @@ with sync_playwright() as pw:
         keelung(browser)
         japan(browser)
         slovenia(browser)
+        calgary(browser)
         observatories(browser)
         catalonia(browser)
         antarctica(browser)

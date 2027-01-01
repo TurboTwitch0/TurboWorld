@@ -3,6 +3,7 @@
 import streamChecks from "./camera-data/stream-checks.json" with { type: "json" };
 import bc from "./camera-data/drivebc.json" with { type: "json" };
 import hk from "./camera-data/hong-kong.json" with { type: "json" };
+import calgary from "./camera-data/calgary.json" with { type: "json" };
 import seattle from "./camera-data/seattle.json" with { type: "json" };
 import maryland from "./camera-data/maryland.json" with { type: "json" };
 import qld from "./camera-data/queensland.json" with { type: "json" };
@@ -129,6 +130,11 @@ const networks = {
   mdsha: {
     source: "State of Maryland · MDOT SHA / CHART", region: "maryland",
     country: "United States", continent: "North America", retrieved: maryland.retrieved,
+  },
+  calgary: {
+    source: "City of Calgary", region: "alberta",
+    country: "Canada", continent: "North America", retrieved: calgary.retrieved,
+    page: "https://data.calgary.ca/Transportation-Transit/Traffic-Cameras/k7p9-kppz",
   },
   drivebc: {
     source: "DriveBC · Province of British Columbia", region: "british-columbia",
@@ -320,6 +326,12 @@ for (const [code, lat, lon, name, server, image] of iowa.rows) {
     ...(!stream && { playerOnlyImage: true }),
     ...(stream && photo && { snapshotUrl: photo, autoRefresh: true, refreshSeconds: 90 }),
   });
+}
+for (const [code, lat, lon, name] of calgary.rows) {
+  add("calgary", code, lat, lon, "Calgary · " + name, "Alberta · Current road conditions. For traffic monitoring only.",
+    "https://trafficcam.calgary.ca/loc" + code + ".jpg", 120, {
+      supportsMediaTime: false, playerOnlyImage: true,
+    });
 }
 for (const [code, lat, lon, name, highway, period] of bc.rows) {
   add("drivebc", code, lat, lon, name,

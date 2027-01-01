@@ -19,6 +19,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT / "src" / "camera-data"
 SOURCES = {
+    "calgary": "https://data.calgary.ca/resource/k7p9-kppz.json?$limit=1000",
     "bc": "https://www.drivebc.ca/api/webcams/",
     "hk": "https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml",
     "seattle": "https://web.seattle.gov/Travelers/api/Map/Data?zoomId=16&type=2",
@@ -408,6 +409,24 @@ def lyon(data, reviewed):
         yield [code, *location(lat, lon, (45.55, 45.95, 4.62, 5.12)), title(props["libellelong"]), direction]
 
 
+def calgary(entries, reviewed):
+    # The published URL contains the stable locator. "Camera 1" may be
+    # loc0.jpg, so never derive the URL from the screen label or row order.
+    for entry in entries:
+        address = entry["camera_url"]["url"]
+        match = re.fullmatch(r"https://trafficcam\.calgary\.ca/loc(0|[1-9][0-9]{0,3})\.jpg", address)
+        if not match:
+            raise ValueError("Unexpected Calgary image address")
+        code = match[1]
+        if code not in reviewed:
+            continue
+        if entry["point"]["type"] != "Point":
+            raise ValueError("Expected Calgary point geometry")
+        lon, lat = entry["point"]["coordinates"]
+        lat, lon = location(lat, lon, (50.75, 51.30, -114.5, -113.6))
+        yield [code, lat, lon, title(entry["camera_location"])]
+
+
 def reviewed_roads(network, builder, *sources):
     # An operator directory can also contain archived frames, duplicate
     # notice boards and withdrawn cameras. Recheck them before adding IDs.
@@ -427,6 +446,7 @@ def build(get, date, regions=None):
         return json.loads(get(name))
 
     sources = {
+        "calgary": lambda: reviewed_roads("calgary", calgary, read("calgary")),
         "drivebc": lambda: drivebc(read("bc")),
         "hong-kong": lambda: hong_kong(get("hk")),
         "seattle": lambda: seattle(read("seattle"), read("video")),

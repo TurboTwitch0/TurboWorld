@@ -25,6 +25,7 @@ const hosts = {
   geoslope: "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
   usap: "www.usap.gov",
   jma: "www.data.jma.go.jp", moej: "www.sizenken.biodic.go.jp", jcg: "camera.mics.kaiho.mlit.go.jp",
+  calgary: "trafficcam.calgary.ca",
   drivebc: "www.drivebc.ca", hktd: "tdcctv.data.one.gov.hk",
   irca: "www.vegagerdin.is", fintraffic: "weathercam.digitraffic.fi",
   qld: "cameras.qldtraffic.qld.gov.au", sdot: "61e0c5d388c2e.streamlock.net",
@@ -102,6 +103,22 @@ test("road snapshots use reviewed operator IDs, exact image hosts and distinct c
     const dgt = network === "dgt";
     assert.ok(codes.length && new Set(codes).size === codes.length);
     for (const id of codes) {
+      if (network === "calgary") {
+        assert.match(id, /^(0|[1-9]\d{0,3})$/);
+        const { title, description, lat, lon, url, details: d } = byId.get("calgary-" + id);
+        assert.equal(d.country, "Canada");
+        assert.equal(d.region, "alberta");
+        assert.ok(lat >= 50.75 && lat <= 51.30 && lon >= -114.5 && lon <= -113.6);
+        assert.match(title, /^Calgary · /);
+        assert.match(description, /traffic monitoring/);
+        assert.equal(url, "https://data.calgary.ca/Transportation-Transit/Traffic-Cameras/k7p9-kppz");
+        assert.equal(d.mediaType, "snapshot");
+        assert.equal(d.refreshSeconds, 120);
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
+        assert.equal(d.streamUrl, "https://trafficcam.calgary.ca/loc" + id + ".jpg");
+        continue;
+      }
       if (network === "sct") {
         assert.match(id, /^[ns]c[0-9]{1,3}$/);
         const { title, description, url, details: d } = byId.get("sct-" + id);

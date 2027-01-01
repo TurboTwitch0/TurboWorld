@@ -15,6 +15,7 @@ import {
   Square,
 } from "lucide-react";
 import type { Camera } from "./types";
+import CameraLicences from "./CameraLicences";
 import CameraAlternatives from "./CameraAlternatives";
 import { captureVideo, directVideoCapture, cameraRecordingAvailable, finishVideoCapture } from "./videoCapture";
 import { atNativeLiveEnd, limitIsmarTile, nativeHlsFirst, nativeGarrVideo, nativeLiveWindow } from "./nativeHls.js";
@@ -2052,13 +2053,7 @@ function DirectCameraPlayer({
               </details>
             </>
           )}
-          {camera.details?.network === "drivebc" && (
-            <a className="tw-camera-provenance"
-              href="https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc"
-              target="_blank" rel="noreferrer">
-              Contains information licensed under the Open Government Licence – British Columbia.
-            </a>
-          )}
+          <CameraLicences cameras={[camera]} />
           {camera.details?.network === "qld" && (
             <a className="tw-camera-provenance" href="https://qldtraffic.qld.gov.au/more/Copyright/index.html"
               target="_blank" rel="noreferrer">Unaltered image · Non-commercial use</a>

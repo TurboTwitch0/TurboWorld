@@ -26,7 +26,7 @@ const nature = new Set([
 export function regionalCameraSubject(id) {
   if (/^(?:eso|ismar|ingv|jma|moej|jcg|geoslope|dwd|arso|nps|npolar|usap)-/.test(id))
     return "nature";
-  if (/^(?:lta|sdot|iowa|mdsha|drivebc|qld|hktd|klcg|irca|vegvesen|fintraffic|dgt|cita|lyon|sct)-/.test(id))
+  if (/^(?:lta|sdot|iowa|mdsha|calgary|drivebc|qld|hktd|klcg|irca|vegvesen|fintraffic|dgt|cita|lyon|sct)-/.test(id))
     return "roads";
 }
 

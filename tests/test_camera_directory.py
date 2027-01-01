@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_camera_directory import (  # noqa: E402
-    build, catalonia, keelung, luxembourg, maryland, norway, spain, xml_root,
+    build, calgary, catalonia, keelung, luxembourg, maryland, norway, spain, xml_root,
 )
 
 
@@ -174,6 +174,23 @@ class ReviewedRoads(unittest.TestCase):
         for match, replacement in [(b"4326", b"3857"), (b"41.3", b"2.7"), (b"2.1,", b"2.11,")]:
             with self.subTest(replacement=replacement), self.assertRaises(ValueError):
                 rows(record.replace(match, replacement))
+
+    def test_calgary_uses_the_locator_in_the_published_address(self):
+        station = {
+            "camera_url": {"url": "https://trafficcam.calgary.ca/loc0.jpg", "description": "Camera 1"},
+            "camera_location": " Glenmore  Trail / Macleod Trail S ",
+            "point": {"type": "Point", "coordinates": [-114.071586, 50.993989]},
+        }
+        self.assertEqual(list(calgary([station], {"0"})), [
+            ["0", 50.993989, -114.071586, "Glenmore Trail / Macleod Trail S"],
+        ])
+        self.assertEqual(list(calgary([station], {"1"})), [])
+        for url in ("https://trafficcam.calgary.ca/loc00.jpg", "https://other.example/loc0.jpg",
+                    "https://trafficcam.calgary.ca/loc0.jpg?query"):
+            with self.assertRaises(ValueError):
+                list(calgary([{**station, "camera_url": {"url": url}}], {"0"}))
+        with self.assertRaises(ValueError):
+            list(calgary([{**station, "point": {"type": "Point", "coordinates": [51, -114]}}], {"0"}))
 
     def test_catalogues_never_expand_xml_entities(self):
         doc = '<!DOCTYPE t [<!ENTITY name "text">]><t>&name;</t>'

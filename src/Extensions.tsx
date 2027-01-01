@@ -1,3 +1,4 @@
+import CameraLicences from "./CameraLicences";
 import ImportedPoints from "./ImportedPoints";
 import AtlasSourceHealth from "./AtlasSourceHealth";
 import WorkspaceBackup from "./WorkspaceBackupPanel";
@@ -1308,6 +1309,8 @@ export default function Extensions(props: Props) {
                   </section>
                 )}
                 {needsPlayers && !players && playerNotice}
+                {inStage && players && <CameraLicences wall
+                  cameras={visibleCameras.map(c => temporary.get(c.id) ?? c)} />}
                 {players && <div className={`tw-ext-wall wall-${wallLayout}`}
                   data-columns={Math.ceil(Math.sqrt(visibleCameras.length))}>
                   <players.YouTubeWall>

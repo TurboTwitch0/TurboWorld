@@ -15,7 +15,7 @@
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .tw-wall-stage :is(.tw-ext-top, .tw-ext-nav, .tw-wall-edit),
-.tw-wall-stage .tw-ext-main > :not(.tw-wall-toolbar, .tw-ext-wall, .tw-direct-preview),
+.tw-wall-stage .tw-ext-main > :not(.tw-wall-toolbar, .tw-ext-wall, .tw-direct-preview, .tw-wall-credits),
 .tw-wall-stage .tw-direct-preview > :is(p, .tw-direct-pages),
 .tw-wall-stage .tw-tile-compact :is(.tw-road-alternative, .tw-other-operator, .tw-camera-other, .tw-wall-restore) {
   display: none;
@@ -32,6 +32,24 @@
   padding: 0;
   scroll-padding-top: 50px;
   background: #040b10;
+}
+.tw-wall-stage .tw-wall-credits {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  padding-inline: 12px;
+}
+.tw-wall-stage .tw-wall-credits a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 4px;
+  font: 500 13px/1.4 Inter, sans-serif;
+  color: #a2ddd9;
+  overflow-wrap: anywhere;
 }
 .tw-wall-stage .tw-wall-toolbar {
   position: sticky;
