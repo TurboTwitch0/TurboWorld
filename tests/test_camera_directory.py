@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_camera_directory import (  # noqa: E402
-    build, calgary, catalonia, chmi, galicia, keelung, metno, luxembourg, maryland, norway, spain, xml_root,
+    build, calgary, catalonia, chmi, foto_webcams, galicia, keelung, metno, luxembourg, maryland, norway, spain, xml_root,
 )
 
 
@@ -235,6 +235,32 @@ class ReviewedRoads(unittest.TestCase):
         for response in (b'{"listaCamaras":null}', b'{"listaCamaras":[]}', b'{}', b'null'):
             with self.subTest(response=response), self.assertRaisesRegex(ValueError, "MeteoGalicia"):
                 build(lambda source: response, "2027-01-01", ["galicia"])
+
+    def test_photos_only_from_the_official_foto_webcam_directory(self):
+        base = "https://www.foto-webcam.eu/webcam/bisamberg/"
+        site = {"id":"bisamberg", "name":"Wien Bisamberg", "country":"at",
+                "latitude":48.31067, "longitude":16.38251, "elevation":305,
+                "captureInterval":600, "partner":False, "hidden":False, "offline":False,
+                "link":base, "localLink":"/webcam/bisamberg/", "imgurl":base+"current/400.jpg"}
+
+        def wrapped(entry):
+            return ('/**/fwDatei("kameraliste",' + json.dumps({"cams":[entry]}) + ');').encode()
+
+        def read(entry):
+            return list(foto_webcams(wrapped(entry), {entry["id"]}))
+
+        self.assertEqual(read(site)[0][3:], ["Wien Bisamberg", "Austria", 305, 600])
+        self.assertEqual(read({**site, "captureInterval":300})[0][-1], 600)
+        self.assertEqual(list(foto_webcams(wrapped(site), {"unreviewed"})), [])
+        for field, value in (("id","../other"), ("country","xx"), ("hidden",True), ("offline",True),
+                             ("private",True), ("disabled",True), ("password",True), ("internal",True),
+                             ("restricted",True), ("login",True), ("livestream",True),
+                             ("partner",True), ("link","https://example.org"), ("imgurl",base+"current/720.jpg"),
+                             ("elevation","unknown"), ("latitude",3), ("captureInterval",15)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                read({**site, field:value})
+        with self.assertRaises(ValueError):
+            list(foto_webcams(wrapped(site)+b" extra();", {"bisamberg"}))
 
     def test_catalogues_never_expand_xml_entities(self):
         doc = '<!DOCTYPE t [<!ENTITY name "text">]><t>&name;</t>'

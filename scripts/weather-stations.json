@@ -11,6 +11,13 @@
     "strojetice", "svratouch", "temelin", "tusimice", "ustinadlabem", "varnsdorf", "vitkov", "vlasim",
     "vlkonice", "vsetin"
   ],
+  "fweu": [
+    "asitz", "bardolino", "bisamberg", "bremerhuette", "brunnen", "darmstadt-ost", "eppan", "ettelsberg",
+    "flensburg", "gletscher-schareck", "grandsberg", "graun", "hieflau", "hochhamm", "hochleckenhaus", "hochmuth",
+    "kiens", "konkordiahuette", "krakau", "kreuzspitze", "norderney", "oberpfalzturm1", "peissenberg", "pendling-west",
+    "pizol", "poertschach-a-w", "schulterkogel", "schwarzenbach", "tannheimertal", "toelzer-huette", "vorderaelpele", "weissbrunnferner",
+    "wildhaus", "zallinger"
+  ],
   "galicia": [
     "10", "11", "12", "13", "14", "15", "16", "17",
     "18", "19", "20", "21", "22", "24", "25", "26",

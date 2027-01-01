@@ -4,6 +4,7 @@ import streamChecks from "./camera-data/stream-checks.json" with { type: "json" 
 import metno from "./camera-data/metno.json" with { type: "json" };
 import chmi from "./camera-data/chmi.json" with { type: "json" };
 import { galicia, galiciaPhoto } from "../lib/galiciaPhotos.js";
+import fotoWebcams from "./camera-data/fweu.json" with { type: "json" };
 import bc from "./camera-data/drivebc.json" with { type: "json" };
 import hk from "./camera-data/hong-kong.json" with { type: "json" };
 import calgary from "./camera-data/calgary.json" with { type: "json" };
@@ -72,6 +73,9 @@ const networks = {
   },
   arso: {
     source: "Vir: ARSO", region: "slovenia", country: "Slovenia", continent: "Europe", retrieved: arsoDate,
+  },
+  fweu: {
+    source: "www.foto-webcam.eu", continent: "Europe", retrieved: fotoWebcams.retrieved,
   },
   eso: {
     source: "ESO · European Southern Observatory", region: "chile", country: "Chile",
@@ -238,6 +242,15 @@ for (const [code, lat, lon, name, town] of galicia.rows) {
   add("galicia", code, lat, lon, "Galicia · " + name,
     town + ", Spain · Weather station. The operator also supplies a smaller wall image.",
     galiciaPhoto(id), 600, { imageUrl: galiciaPhoto(id + "-wall"), playerOnlyImage: true, supportsMediaTime: false });
+}
+for (const [code, lat, lon, name, country, height, seconds] of fotoWebcams.rows) {
+  const page = "https://www.foto-webcam.eu/webcam/" + code + "/";
+  add("fweu", code, lat, lon, name + " · " + country,
+    "Weather camera at " + height + " m above sea level. Open the image for the publisher’s full view.",
+    page + "current/720.jpg", seconds, {
+      imageUrl: page + "current/400.jpg", providerUrl: page, region: country.toLowerCase(),
+      country, playerOnlyImage: true, supportsMediaTime: false,
+    });
 }
 for (const [code, lat, lon, name] of catalonia.rows) {
   add("sct", code, lat, lon, name, "Catalonia · First photo from the operator’s road camera sequence.",

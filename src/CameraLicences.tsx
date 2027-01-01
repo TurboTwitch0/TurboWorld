@@ -1,4 +1,5 @@
 import type { Camera } from "./types";
+import { fotoWebcamPage } from "./publishedStreams.js";
 
 // A fitted wall hides individual player footers. Keep required notices
 // visible even when a temporary camera changes the operator.
@@ -29,7 +30,7 @@ const notices = new Map([
 // off a landscape phone. In that case keep notices with the pictures.
 export function needsTileCredits(cameras: Camera[]) {
   const networks = new Set(cameras.map(c => String(c.details?.network)));
-  return [...networks].filter(network => notices.has(network)).length > 2;
+  return networks.has("fweu") || [...networks].filter(network => notices.has(network)).length > 2;
 }
 
 export default function CameraLicences({ cameras, wall = false }: { cameras: Camera[]; wall?: boolean }) {
@@ -41,6 +42,15 @@ export default function CameraLicences({ cameras, wall = false }: { cameras: Cam
         target="_blank" rel="noreferrer">{credit.text}</a>,
     ] : [];
   });
+  // Foto-Webcam requires a separate, visible link for each picture.
+  // Outside the fitted wall the player's ordinary source link is visible.
+  if (wall) for (const camera of cameras) {
+    const href = fotoWebcamPage(camera);
+    if (href) credits.push(
+      <a key={camera.id} className="tw-camera-provenance" href={href}
+        target="_blank" rel="noreferrer">{camera.source}</a>,
+    );
+  }
   if (!credits.length) return null;
   return wall ? <div className="tw-wall-credits">{credits}</div> : <>{credits}</>;
 }

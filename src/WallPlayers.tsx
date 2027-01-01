@@ -97,7 +97,7 @@ export function CameraTile({
               camera.details?.network === "ismar" ? "CNR-ISMAR · CC BY 4.0 · " :
               camera.details?.network === "eso" ? "ESO · CC BY 4.0 · " :
               network === "chmi" ? "ČHMÚ · " : network === "metno" ? "MET Norway · " :
-              network && !namedInTitle ? network.toUpperCase() + " · " : ""}
+              network && network !== "fweu" && !namedInTitle ? network.toUpperCase() + " · " : ""}
             {camera.title}
           </strong>
           <span className={recording ? "recording" : stageStatus}>

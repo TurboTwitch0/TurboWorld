@@ -254,6 +254,14 @@ with sync_playwright() as p:
                             f"https://doi.org/10.13127/{doi}/tvchn")
                 elif result == "snapshot":
                     assert label == "Snapshot", label
+                    if entry["id"].startswith("fweu-"):
+                        player = page.locator(".tw-camera-player")
+                        url = "https://www.foto-webcam.eu/webcam/" + entry["id"][5:] + "/"
+                        photo = player.locator(".tw-camera-picture a.tw-photo-page")
+                        assert (last["imageWidth"], last["imageHeight"]) == (720, 405), last
+                        assert "www.foto-webcam.eu" in player.inner_text()
+                        assert photo.get_attribute("href") == url
+                        assert photo.locator("img").evaluate("img => getComputedStyle(img).objectFit") == "contain"
                     if entry["id"].startswith("galicia-"):
                         player = page.locator(".tw-camera-player")
                         assert "Snapshot file updated" in player.inner_text()

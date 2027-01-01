@@ -20,6 +20,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT / "src" / "camera-data"
 SOURCES = {
+    "fweu": "https://www.foto-webcam.eu/webcam/tmp/daten/kameraliste.js",
     "metno": "https://obs-view.met.no/obswebcam/",
     "chmi": "https://produkty.chmi.cz/webkamery/input_data/webcams.json",
     "galicia": "https://servizos.meteogalicia.gal/mgrss/observacion/jsonCamaras.action",
@@ -449,6 +450,35 @@ def metno(raw, reviewed):
         yield [code, *position, title(html.unescape(name[1])), state[1] == "test"]
 
 
+def foto_webcams(source, reviewed):
+    """Read only the public directory as JSON. Never run the publisher's script."""
+    wrapper = re.fullmatch(r'/\*\*/fwDatei\("kameraliste",(\{.*\})\);', source.decode("utf-8").strip(), re.S)
+    if not wrapper:
+        raise ValueError("Unexpected Foto-Webcam listing")
+    data = json.loads(wrapper[1])
+    countries = {"at":"Austria", "ch":"Switzerland", "it":"Italy", "de":"Germany"}
+    for camera in data["cams"]:
+        code = camera["id"]
+        if code not in reviewed:
+            continue
+        base = f"https://www.foto-webcam.eu/webcam/{code}/"
+        # Permission for this host does not cover syndication partners.
+        if (not re.fullmatch(r"[a-z0-9][-a-z0-9]{1,51}", code) or
+                any(camera.get(k) is not False for k in ("partner", "hidden", "offline")) or
+                any(camera.get(k) for k in ("private", "disabled", "password", "internal",
+                                              "restricted", "login", "livestream")) or
+                camera.get("link") != base or camera.get("localLink") != "/webcam/" + code + "/" or
+                camera.get("imgurl") != base + "current/400.jpg" or
+                camera.get("country") not in countries):
+            raise ValueError(f"Recheck the Foto-Webcam listing for {code}")
+        altitude, seconds = camera["elevation"], camera["captureInterval"]
+        if (type(altitude) is not int or not 0 < altitude <= 5000 or
+                str(seconds) not in ("300", "600", "1800", "3600")):
+            raise ValueError(f"Check the elevation and interval for {code}")
+        yield [code, *location(camera["latitude"], camera["longitude"], (45, 55, 5, 18)),
+               title(camera["name"]), countries[camera["country"]], altitude, max(600, int(seconds))]
+
+
 def chmi(entries, reviewed):
     # The Czech abbreviation S is north (sever), not south.
     directions = {
@@ -491,7 +521,7 @@ def galicia(data, reviewed):
 def reviewed_stations(network, builder, *sources):
     # An operator directory can also contain archived frames, duplicate
     # notice boards and withdrawn cameras. Recheck them before adding IDs.
-    group = "weather" if network in {"chmi", "galicia", "metno"} else "road"
+    group = "weather" if network in {"chmi", "galicia", "metno", "fweu"} else "road"
     path = ROOT / "scripts" / (group + "-stations.json")
     selected = json.loads(path.read_text(encoding="utf-8"))[network]
     reviewed = set(selected)
@@ -508,6 +538,7 @@ def build(get, date, regions=None):
         return json.loads(get(name))
 
     sources = {
+        "fweu": lambda: reviewed_stations("fweu", foto_webcams, get("fweu")),
         "metno": lambda: reviewed_stations("metno", metno, get("metno")),
         "chmi": lambda: reviewed_stations("chmi", chmi, read("chmi")),
         "galicia": lambda: reviewed_stations("galicia", galicia, read("galicia")),
@@ -533,7 +564,7 @@ def build(get, date, regions=None):
     for name in dict.fromkeys(regions or sources):
         rows = sorted(sources[name]())
         minimum = {"keelung": 1, "norway": 800, "maryland": 350, "spain": 100, "luxembourg": 70, "lyon": 10,
-                   "catalonia": 20, "galicia": 20, "chmi": 50, "metno": 3}.get(name, 100)
+                   "catalonia": 20, "galicia": 20, "chmi": 50, "metno": 3, "fweu": 12}.get(name, 100)
         if len(rows) < minimum or len(set(r[0] for r in rows)) != len(rows):
             raise ValueError(f"Missing or duplicate records for {name}")
         lines = [json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in rows]

@@ -11,7 +11,7 @@ import { exploreItems } from "../src/explorer.js";
 import { needsRegionalDirectory, readSharedCameraId, sharedCameraUrl } from "../src/sharedGlobeView.js";
 import { parseWorkspace } from "../src/workspaceBackup.js";
 import { iowaCameras } from "../src/iowaCameras.js";
-import { compactPhoto, publishedNetwork } from "../src/publishedStreams.js";
+import { compactPhoto, fotoWebcamPage, publishedNetwork } from "../src/publishedStreams.js";
 import stations from "../scripts/keelung-stations.json" with { type: "json" };
 import reviewedWeather from "../scripts/weather-stations.json" with { type: "json" };
 import reviewedRoads from "../scripts/road-stations.json" with { type: "json" };
@@ -21,6 +21,7 @@ import slovenia from "../src/camera-data/slovenia.json" with { type: "json" };
 const byId = new Map(publicCameras.map(c => [c.id, c]));
 const hosts = {
   lta: "api.data.gov.sg",
+  fweu: "www.foto-webcam.eu",
   eso: "www.eso.org",
   ismar: "garr.tv", ingv: "garr.tv",
   dgt: "etraffic.dgt.es", cita: "www.cita.lu", lyon: "download.data.grandlyon.com",
@@ -38,6 +39,24 @@ const hosts = {
   klcg: "cctv.klcg.gov.tw", dwd: "opendata.dwd.de", npolar: "app.npolar.no",
   mdsha: /^https:\/\/strmr(?:3|5|10)\.sha\.maryland\.gov$/,
 };
+
+test("Foto-Webcam uses only the publisher's original, linked 16:9 sizes", () => {
+  for (const camera of publicCameras.filter(c => c.details.network === "fweu")) {
+    const d = camera.details;
+    const url = "https://www.foto-webcam.eu/webcam/" + d.code + "/";
+    assert.match(d.code, /^[a-z0-9][-a-z0-9]{1,51}$/);
+    assert.equal(camera.source, "www.foto-webcam.eu");
+    assert.equal(camera.url, url);
+    assert.equal(fotoWebcamPage(camera), url);
+    assert.equal(fotoWebcamPage(structuredClone(camera)), undefined);
+    assert.equal(d.playerOnlyImage, true);
+    assert.equal(d.streamUrl, url + "current/720.jpg");
+    assert.equal(compactPhoto(camera), url + "current/400.jpg");
+    assert.equal(compactPhoto(structuredClone(camera)), undefined);
+    assert.ok(d.refreshSeconds >= 600);
+    assert.equal(d.region, d.country.toLowerCase());
+  }
+});
 
 test("regional cameras use unique, unsigned HTTPS sources and stable share IDs", () => {
   const media = new Set();

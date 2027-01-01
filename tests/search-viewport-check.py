@@ -139,6 +139,33 @@ def wall_search():
     expect(field).to_be_focused()
     assert page.evaluate(saved) == []
 
+    # Some keyboards dismiss on pointerdown. The pointer can remain down
+    # longer than the focusout delay. Never move a target or force a click.
+    page.set_viewport_size({"width":390, "height":844})
+    for drag in (True, False):
+        field.focus()
+        page.evaluate("keyboard(461,31,1)")
+        expect(picker).to_have_attribute("data-keyboard", "open")
+        point = accessible(first)
+        x,y = round(point["x"]),round(point["y"])
+        page.mouse.move(x, y)
+        page.mouse.down()
+        try:
+            page.evaluate("keyboard()")
+            page.wait_for_timeout(420)
+            page.evaluate("() => new Promise(done => requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
+            assert first.evaluate("(e,p)=>e.contains(document.elementFromPoint(...p))", [x, y])
+            if drag:
+                page.mouse.move(4, 4)
+        finally:
+            page.mouse.up()
+        expect(page.locator("[data-keyboard]")).to_have_count(0)
+        assert page.evaluate(saved) == ([] if drag else ["hktd-H429F"])
+    first.press("Enter")
+    expect(first).to_have_attribute("aria-pressed", "false")
+    assert page.evaluate(saved) == []
+    print(f"PASS {engine} result stays in place through keyboard dismissal, drag and release")
+
     check("wall", field, first, first_query)
     expect(first).to_have_attribute("aria-pressed", "true")
     assert page.evaluate(saved) == ["hktd-H429F"]

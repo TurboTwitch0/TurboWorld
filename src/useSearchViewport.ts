@@ -12,6 +12,7 @@ export function useSearchViewport() {
     let wall: HTMLElement | null = null;
     let frame = 0;
     let blurTimer = 0;
+    let pressed: number | undefined;
 
     function reset() {
       wall?.style.removeProperty("--wall-keyboard");
@@ -26,6 +27,12 @@ export function useSearchViewport() {
       clearTimeout(blurTimer);
       cancelAnimationFrame(frame);
       reset();
+      pressed = undefined;
+      document.removeEventListener("pointerdown", press, true);
+      document.removeEventListener("pointerup", finish, true);
+      document.removeEventListener("pointercancel", finish, true);
+      document.removeEventListener("click", settle);
+      window.removeEventListener("blur", release);
       active?.removeEventListener("input", schedule);
       active = undefined;
       box = undefined;
@@ -75,7 +82,32 @@ export function useSearchViewport() {
         if (end) box.style.setProperty("--search-height", Math.max(0, Math.min(bottom, bounds.bottom) - end - 11) + "px");
       }
     }
+    // A keyboard can close on pointerdown, before the user releases a
+    // result. Let the browser decide whether this press becomes a click.
+    // Reflowing earlier can move an entirely different row under the pointer.
+    function press(event: PointerEvent) {
+      if (!event.isPrimary || event.button !== 0 || !box?.hasAttribute("data-keyboard")) return;
+      const button = event.target instanceof Element && event.target.closest("button");
+      if (!button || !box.contains(button)) return;
+      clearTimeout(blurTimer);
+      cancelAnimationFrame(frame);
+      pressed = event.pointerId;
+    }
+    function settle() {
+      if (pressed === undefined) return;
+      pressed = undefined;
+      clearTimeout(blurTimer);
+      if (document.activeElement === active) schedule();
+      else release();
+    }
+    function finish(event: PointerEvent) {
+      if (pressed !== event.pointerId) return;
+      if (event.type === "pointercancel") return settle();
+      // An ended drag need not fire click. Also allow for delayed touch clicks.
+      blurTimer = window.setTimeout(settle, 350);
+    }
     function schedule() {
+      if (pressed !== undefined) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(fit);
     }
@@ -87,6 +119,11 @@ export function useSearchViewport() {
       if (!container) return;
       active = input;
       box = container;
+      document.addEventListener("pointerdown", press, true);
+      document.addEventListener("pointerup", finish, true);
+      document.addEventListener("pointercancel", finish, true);
+      document.addEventListener("click", settle);
+      window.addEventListener("blur", release);
       if (box.classList.contains("tw-wall-picker")) active.addEventListener("input", schedule);
       viewport?.addEventListener("resize", schedule);
       viewport?.addEventListener("scroll", schedule);
@@ -94,7 +131,7 @@ export function useSearchViewport() {
     }
     function blur(event: FocusEvent) {
       // Do not move the target between a result's pointerdown and click.
-      if (event.target === active) blurTimer = window.setTimeout(release, 250);
+      if (event.target === active && pressed === undefined) blurTimer = window.setTimeout(release, 250);
     }
     document.addEventListener("focusin", focus);
     document.addEventListener("focusout", blur);

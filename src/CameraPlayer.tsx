@@ -23,7 +23,7 @@ import { atNativeLiveEnd, limitIsmarTile, nativeHlsFirst, nativeGarrVideo, nativ
 import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
 import { isIowaRoad } from "./iowaCameras.js";
-import { compactPhoto, publishedNetwork } from "./publishedStreams.js";
+import { compactPhoto, fotoWebcamPage, publishedNetwork } from "./publishedStreams.js";
 import { chartReader } from "./chartReader.js";
 import { chartSignal } from "./chartSignal.js";
 import { roadPlaylistWindow, studioPlaylistWindow } from "./roadPlaylist.js";
@@ -269,6 +269,7 @@ function DirectCameraPlayer({
   const declaredType = fallbackSnapshot
     ? "snapshot"
     : String(camera.details?.mediaType || "");
+  const photoPage = fotoWebcamPage(camera);
   const thumbnail = compact && compactPhoto(camera);
   const mediaBase = safeLink(
     String(fallbackSnapshot ? snapshotFallback : thumbnail || camera.details?.streamUrl || ""),
@@ -1864,7 +1865,12 @@ function DirectCameraPlayer({
             />
           ) : (
             snapshot.base === mediaBase ? (
-              <img src={snapshot.url} alt={camera.title} />
+              photoPage ? (
+                <a className="tw-photo-page" href={photoPage} target="_blank" rel="noreferrer"
+                  aria-label={`Open ${camera.title} on www.foto-webcam.eu`}>
+                  <img src={snapshot.url} alt={camera.title} />
+                </a>
+              ) : <img src={snapshot.url} alt={camera.title} />
             ) : (
               <span className="tw-camera-source">Loading snapshot…</span>
             )

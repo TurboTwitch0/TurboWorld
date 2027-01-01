@@ -19,7 +19,7 @@ engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
-hosts = {"obs-view.met.no", "www.meteogalicia.gal", "produkty.chmi.cz",
+hosts = {"www.foto-webcam.eu", "obs-view.met.no", "www.meteogalicia.gal", "produkty.chmi.cz",
          "trafficcam.calgary.ca", "www.eso.org", "mct.gencat.cat", "www.usap.gov", "images.geonet.org.nz", "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
          "vreme.arso.gov.si", "www.ct.ingv.it", "garr.tv",
          "tdcctv.data.one.gov.hk", "www.drivebc.ca",
@@ -1349,6 +1349,86 @@ def atlas(browser):
         page.close()
 
 
+def photo_links(browser):
+    """Each operator picture stays inside its own safe link, including in Fit grid."""
+    listing = Path(__file__).resolve().parents[1] / "src" / "camera-data" / "fweu.json"
+    codes = [c[0] for c in json.loads(listing.read_text())["rows"][:2]]
+    ids = ["fweu-" + code for code in codes]
+    host = "https://www.foto-webcam.eu"
+
+    def check_link(player, code):
+        url = host + "/webcam/" + code + "/"
+        link = player.locator(".tw-camera-picture a")
+        expect(link).to_have_attribute("href", url)
+        expect(link).to_have_attribute("target", "_blank")
+        expect(link).to_have_attribute("rel", "noreferrer")
+        picture = link.locator("img")
+        picture.scroll_into_view_if_needed()
+        assert picture.evaluate("""img => {
+            const box = img.getBoundingClientRect();
+            const outer = img.closest('.tw-camera-picture').getBoundingClientRect();
+            const hit = document.elementFromPoint(box.x+box.width/2, box.y+box.height/2);
+            return Math.abs(outer.width-box.width) <= 1 && Math.abs(outer.height-box.height) <= 1 &&
+              box.height >= 90 && box.width > 150 && getComputedStyle(img).objectFit === 'contain' &&
+              img.naturalWidth * 9 === img.naturalHeight * 16 && img.closest('a').contains(hit);
+        }""")
+        return url
+
+    page, media, indices = setup(browser, 390, 844, "3d")
+    try:
+        page.goto(BASE + "/?camera=" + ids[0], wait_until="domcontentloaded")
+        player = image(page, ids[0])
+        url = check_link(player, codes[0])
+        credit = player.get_by_role("link", name="www.foto-webcam.eu", exact=True)
+        expect(credit).to_have_attribute("href", url)
+        expect(credit).to_be_visible()
+        assert media == [("GET", "/webcam/" + codes[0] + "/current/720.jpg")], media
+        capture(page, "linked-weather")
+    finally:
+        page.close()
+
+    page, media, indices = setup(browser, 844, 390, "atlas")
+    page.add_init_script(f"""if (top === window) {{
+        localStorage.setItem("turboworld.wallLayout", '"grid"');
+        localStorage.setItem("turboworld.wallIds", JSON.stringify({json.dumps(ids)}));
+    }}""")
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        wall = extension(page, "Camera wall")
+        for camera in ids:
+            image(wall, camera)
+        by_button(wall, "Fit grid").tap()
+        for width,height in [(844,390),(320,568),(360,800),(390,844),(430,932),
+                             (568,320),(768,1024),(1280,860),(1920,1080)]:
+            page.set_viewport_size({"width":width, "height":height})
+            # Check both tiles at the same time, before scrolling to either link.
+            # A visible DOM element can still be below the phone's bottom edge.
+            bounds = wall.locator(".tw-camera-tile").evaluate_all("""tiles => tiles.map(tile => {
+                const {top,bottom,left,right}=tile.getBoundingClientRect();
+                const toolbar=document.querySelector(".tw-wall-toolbar").getBoundingClientRect();
+                const credit=tile.querySelector(".tw-wall-credits a");
+                const a=credit.getBoundingClientRect();
+                return {top,bottom,left,right,start:toolbar.bottom,
+                  hit:credit.contains(document.elementFromPoint(a.x+a.width/2, a.y+a.height/2))};
+            })""")
+            assert len(bounds)==2
+            for tile in bounds:
+                assert tile["start"] <= tile["top"] < tile["bottom"] <= height+1, (width,height,bounds)
+                assert 0 <= tile["left"] < tile["right"] <= width+1 and tile["hit"], (width,height,bounds)
+            for code, key in zip(codes, ids):
+                url = check_link(image(wall, key), code)
+                credit = wall.locator(f'.tw-camera-tile > .tw-wall-credits a[href="{url}"]')
+                expect(credit).to_be_visible()
+                expect(credit).to_have_text("www.foto-webcam.eu")
+                assert credit.evaluate("e=>e.scrollWidth<=e.clientWidth+1 && e.offsetHeight>=44")
+            capture(page, f"linked-photos-{width}")
+        assert sorted(media) == sorted(("GET", "/webcam/" + code + "/current/400.jpg") for code in codes), media
+        assert len(indices) == 1
+        print("PASS operator size, picture link and individual source attributions")
+    finally:
+        page.close()
+
+
 def multi_licence(browser):
     """A small fitted wall must keep its credits, first picture and navigation usable."""
     networks = ["calgary", "drivebc", "metno", "chmi", "galicia"]
@@ -1420,6 +1500,7 @@ with sync_playwright() as pw:
         wall_outage(browser)
         photo_outage(browser)
         multi_licence(browser)
+        photo_links(browser)
         second_angle(browser)
         keelung(browser)
         japan(browser)

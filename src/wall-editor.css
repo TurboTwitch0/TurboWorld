@@ -12,7 +12,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 @container single-camera (min-width: 650px) {
-  .tw-camera-tile:only-child > .tw-camera-player:has(> .tw-camera-picture > :is(video, img)) {
+  .tw-camera-tile:only-child > .tw-camera-player:has(> .tw-camera-picture > :is(video, img, .tw-photo-page)) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(264px, 35%, 348px);
     grid-template-rows: auto auto 1fr;
@@ -159,7 +159,7 @@
     grid-column: 2;
     min-width: 0;
   }
-  [data-wall-editor="single"] > .tw-ext-wall:is(.wall-grid, .wall-hero, .wall-rotate) .tw-camera-picture:has(> :is(video,img)) {
+  [data-wall-editor="single"] > .tw-ext-wall:is(.wall-grid, .wall-hero, .wall-rotate) .tw-camera-picture:has(> :is(video, img, .tw-photo-page)) {
     width: 100%;
     aspect-ratio: auto;
     height: clamp(82px, calc(100dvh - 216px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 258px);

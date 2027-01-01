@@ -15,6 +15,15 @@ export function compactPhoto(camera) {
 }
 
 /** @param {import("./types").Camera} camera */
+export function fotoWebcamPage(camera) {
+  const d = camera.details;
+  if (d?.network !== "fweu") return;
+  const page = "https://www.foto-webcam.eu/webcam/" + d.code + "/";
+  if (page === d.providerUrl && compactPhoto(camera) === page + "current/400.jpg" &&
+      d.streamUrl === page + "current/720.jpg") return page;
+}
+
+/** @param {import("./types").Camera} camera */
 export function registerPublishedStream(camera) {
   const data = camera.details;
   if (data?.mediaType === "snapshot" && typeof data.imageUrl === "string")
