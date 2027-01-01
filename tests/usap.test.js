@@ -44,6 +44,42 @@ test("one status and one same-origin file date serve simultaneous requests for a
   assert.equal(requests.length, 4);
 });
 
+test("failed station listings expose their cache deadline so the first retry can reach the operator", async () => {
+  let now = at, calls = 0;
+  const h = createHandler((url, { method }) => {
+    calls++;
+    if (calls === 1) return new Response(null, { status: 503 });
+    return method === "GET" ? current() : jpeg();
+  }, () => now);
+  for (const elapsed of [0, 4000, 29_900]) {
+    now = at + elapsed;
+    const reply = await call(h);
+    assert.equal(reply.statusCode, 503);
+    assert.equal(reply.headers["Retry-After"], Math.ceil((30_000 - elapsed) / 1000));
+    assert.equal(calls, 1);
+  }
+  now = at + 30_000;
+  const ok = await call(h);
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.headers["Retry-After"], undefined);
+  assert.equal(calls, 3);
+});
+
+test("station retry policy preserves longer limits and treats authentication as a denial", async () => {
+  const h = createHandler(() => new Response(null,
+    { status: 503, headers: { "Retry-After": "180" } }), () => at);
+  assert.equal((await call(h)).headers["Retry-After"], 180);
+  const other = await call(h, "usap-pier");
+  assert.equal(other.statusCode, 429);
+  assert.equal(other.headers["Retry-After"], 180);
+  const noAccess = createHandler(() => new Response(null,
+    { status: 401, headers: { "WWW-Authenticate": "Basic" } }), () => at);
+  const denied = await call(noAccess);
+  assert.equal(denied.statusCode, 403);
+  assert.equal(denied.headers["WWW-Authenticate"], undefined);
+  assert.equal(denied.headers["Retry-After"], undefined);
+});
+
 test("unknown, offline or reassigned polar cameras make no file request", async () => {
   let calls = 0;
   const handler = createHandler(() => { calls++; return current(); }, () => at);
@@ -57,6 +93,18 @@ test("unknown, offline or reassigned polar cameras make no file request", async 
     let reads = 0;
     assert.equal((await call(createHandler(() => { reads++; return html(raw); }, () => at))).statusCode, 503);
     assert.equal(reads, 1);
+  }
+});
+
+test("a Live flag cannot override the actual polar file time", async () => {
+  const handler = createHandler((url, { method }) => method === "GET" ? current() : jpeg(),
+    () => at + 2_000_000);
+  for (let i = 0; i < 2; i++) {
+    const result = await call(handler);
+    assert.equal(result.statusCode, 503);
+    assert.equal(result.headers["X-Camera-Stale-At"], time);
+    assert.equal(result.headers["Retry-After"], 30);
+    assert.equal(result.payload, undefined);
   }
 });
 

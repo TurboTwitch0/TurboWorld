@@ -38,7 +38,7 @@ def connect(page,id,compact=False,custom_url=None):
         await Promise.all([import('/node_modules/.vite/deps/react.js'),
         import('/node_modules/.vite/deps/react-dom_client.js'),import('/src/CameraPlayer.tsx'),
         import('/src/featuredCameras.ts')]);
-      const cameras = id.startsWith('nps-') || id.startsWith('lta-') || /^(hktd|cita|dgt|lyon)-/.test(id)
+      const cameras = id.startsWith('nps-') || id.startsWith('lta-') || /^(hktd|cita|dgt|lyon|usap)-/.test(id)
         ? (await import('/src/publicCameraDirectory.js')).publicCameras : featuredCameras;
       const source = url
         ? {id, title:"Controlled photo", source:"Your camera", kind:"cameras", lat:0, lon:0, url,
@@ -780,6 +780,55 @@ def limited_stream(page, pause=False):
     note("Visible playback resumes after a live playlist 503, operator delay and hidden interval")
 
 
+def station_cache(page):
+    """The first retry must outlive the server's 30-second failure cache."""
+    from datetime import datetime, timezone
+    page.clock.install()
+    requests, frames = [], []
+    stamp = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    name = "spole00025.jpg?=88202034.4814"
+    def station(route):
+        requests.append(route.request.url)
+        if len(requests) == 1:
+            return route.fulfill(status=503, headers={"Retry-After":"30", "Cache-Control":"no-store",
+                                  "X-Camera-Stale-At":"2026-12-30T03:39:19.000Z"})
+        route.fulfill(json={"station":"usap-aro", "name":name, "time":stamp})
+    def frame(route):
+        frames.append(route.request.url)
+        route.fulfill(content_type="image/svg+xml",
+                      body='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"/>')
+    page.route("**/api/usap?station=usap-aro", station)
+    page.route("https://www.usap.gov/**", frame)
+    connect(page, "usap-aro", compact=True)
+    expect(page.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable")
+    message = "Station file is too old. Last updated"
+    expect(page.locator(".tw-camera-player")).to_contain_text(message)
+    page.clock.fast_forward(6_000)
+    page.get_by_role("button", name="Retry feed").click()
+    expect(page.locator(".tw-camera-player")).to_contain_text(message)
+    page.clock.fast_forward(15_000)
+    assert len(requests) == 1 and not frames
+    page.evaluate("twVisibility(true)")
+    page.clock.fast_forward(10_000)
+    assert len(requests) == 1 and not frames
+    page.evaluate("twVisibility(false)")
+    expect(page.locator(".tw-camera-playback-status")).to_have_text("Snapshot")
+    assert first_picture(page).endswith(name)
+    expect(page.locator(".tw-camera-player")).not_to_contain_text(message)
+    assert len(requests) == 2 and len(set(requests)) == 1 and len(frames) == 1
+    page.clock.fast_forward(120_000)
+    assert len(requests) == 2
+    player = page.locator(".tw-camera-player")
+    player.get_by_role("checkbox", name="Refresh every").uncheck()
+    page.clock.fast_forward(16*60_000)
+    expect(player).not_to_contain_text("LAST IMAGE")
+    page.clock.fast_forward(2*60_000)
+    expect(player).to_contain_text("LAST IMAGE")
+    expect(player).to_contain_text("older than expected")
+    assert len(requests) == 2 and len(frames) == 1 and first_picture(page).endswith(name)
+    note("Station waits out the cached 503 and hidden tab, then marks a paused polar file old at 20 min")
+
+
 def reopened_snapshot(page):
     """Neither a new wall tile nor a different map mode resets a camera's budget."""
     page.clock.install()
@@ -937,7 +986,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " earlyPause offscreenFirst imageOnly imageHttp"
+        steps += " earlyPause offscreenFirst imageOnly imageHttp stationCache"
         steps += " singapore parkTile notice dgtNotice citaNotice lyonNotice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
@@ -961,6 +1010,7 @@ with sync_playwright() as p:
                  "lyonNotice":lambda p:road_notice(p,"lyon"),
                  "dgtNotice":lambda p:road_notice(p,"dgt"),"citaNotice":lambda p:road_notice(p,"cita"),
                  "olderFile":older_file,"heldFile":held_file,"reopenSnapshot":reopened_snapshot,
+                 "stationCache":station_cache,
                  "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,"snapshotClock":snapshot_deadline,
                  "background":background,"reconnect":reconnect}[step](page)
                 final=first_picture(page) if step=="snapshot" else None

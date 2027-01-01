@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { stationFileSeconds } from "../lib/cameraListing.js";
 import { isOnline, useOnline } from "./useOnline";
 import { useStreamRetry } from "./useStreamRetry";
 import {
@@ -312,8 +313,9 @@ function DirectCameraPlayer({
   const slopeArchive = camera.details?.network === "geoslope";
   // A successful GET can keep returning an old file. Only compare file
   // timestamps from this image, never a catalogue or device load time.
-  const expectedAge = camera.details?.network === "lta" ? 25 * 60 :
-    slopeArchive ? 90 * 60 : Math.max(1800, refreshSeconds * 3);
+  const network = camera.details?.network;
+  const expectedAge = network === "usap" || network === "ingv" ? stationFileSeconds[network] :
+    network === "lta" ? 25 * 60 : slopeArchive ? 90 * 60 : Math.max(1800, refreshSeconds * 3);
   const expiresAt = playbackStatus === "snapshot" && camera.details?.directoryDate && providerMediaTime
     ? Date.parse(providerMediaTime) + expectedAge * 1000 : Infinity;
   const [agedAt, setAgedAt] = useState<number>();
@@ -387,6 +389,9 @@ function DirectCameraPlayer({
   const operatorStamped = japanStation || camera.details?.network === "arso";
   const datedStation = operatorStamped || camera.details?.network === "lta" || slopeArchive || camera.details?.network === "usap" ||
     (!video && camera.details?.network === "ingv") ? camera.id : "";
+  const waitForImage = station || datedStation
+    ? "Station temporarily unavailable. Please wait before retrying."
+    : "The camera operator asked us to wait before retrying.";
   let snapshotUrl = media;
   if (media && !video && snapshotTick && !station && !datedStation) {
     const url = new URL(media);
@@ -474,7 +479,7 @@ function DirectCameraPlayer({
     if (streamDeadline(mediaBase) > performance.now()) {
       setFailed(snapshot.base !== mediaBase);
       setPlaybackStatus(snapshot.base === mediaBase ? "snapshot" : "unavailable");
-      setPlaybackMessage("The camera operator asked us to wait before retrying.");
+      setPlaybackMessage(waitForImage);
       return;
     }
     const next = new Image();
@@ -567,7 +572,9 @@ function DirectCameraPlayer({
             if (controller.signal.aborted) return;
             if (operatorDeadline(mediaBase, response.status, response.headers.get("Retry-After"))) {
               void response.body?.cancel().catch(() => {});
-              return unavailable(false, "The camera operator asked us to wait before retrying.");
+              const old = datedStation && response.status === 503
+                ? mediaTimeLabel(response.headers.get("X-Camera-Stale-At")) : null;
+              return unavailable(false, old ? `Station file is too old. Last updated ${old}.` : waitForImage);
             }
             if (frame) {
               // A delayed operator page must never roll a visible frame back.
@@ -692,7 +699,13 @@ function DirectCameraPlayer({
     if (!refreshEnabled || video || !media) return;
     const period = refreshSeconds * 1000;
     const backoff = Math.min(900_000, 30_000 * 2 ** Math.min(Math.max(imageFailures - 1, 0), 5));
-    let due = performance.now() + Math.max(period, backoff);
+    // The station service caches failed listings. On the first load,
+    // retry once when that hold expires, even if the normal photo
+    // interval is several minutes. Existing pictures keep their cadence.
+    const now = performance.now();
+    const firstRetry = (station || datedStation) && snapshot.base !== mediaBase && imageFailures <= 1
+      ? streamDeadline(mediaBase, now) : 0;
+    let due = firstRetry > now ? firstRetry : now + Math.max(period, backoff);
     // Some devices suspend the elapsed clock in sleep. A successful
     // image can expire during sleep, but an operator delay must run out.
     let wakeAt = imageFailures ? Infinity : Date.now() + period;
@@ -737,7 +750,7 @@ function DirectCameraPlayer({
       window.removeEventListener("offline", schedule);
       window.removeEventListener("online", schedule);
     };
-  }, [refreshEnabled, video, media, imageFailures, refreshSeconds, compact]);
+  }, [refreshEnabled, video, media, imageFailures, refreshSeconds, compact, station, datedStation, mediaBase, snapshot.base]);
 
   useEffect(() => {
     if (!recording || compact) return;
@@ -1614,7 +1627,7 @@ function DirectCameraPlayer({
   function reconnect() {
     if (isHls) recovery.reset();
     if (!video && streamDeadline(mediaBase) > performance.now()) {
-      setPlaybackMessage("The camera operator asked us to wait before retrying.");
+      if (!playbackMessage) setPlaybackMessage(waitForImage);
       return;
     }
     setFailed(false);

@@ -136,6 +136,10 @@ TurboWorld selects records, rounds station coordinates to six decimals, formats 
 
 ## Station images
 
+Station services cache failed lookups for 30 seconds. A temporary failure returns the remaining wait in `Retry-After`, extended if the operator asks for longer. A visible player with automatic refresh on and no picture yet can retry once when the wait expires. Hidden or offline players wait until they return. A failed refresh keeps a previously loaded picture marked as the last image. An access denial pauses automatic requests.
+
+USAP and INGV can still list a working station after its image stops updating. When a validated JPEG is over 20 minutes old at USAP or 15 minutes at INGV, the player reports the file date instead of displaying the old file as current. The station response contains only the checked timestamp in `X-Camera-Stale-At` and the retry instructions. Malformed timestamps and changes of station do not qualify.
+
 - © Earth Sciences New Zealand, [GeoNet](https://www.geonet.org.nz/data/types/camera), [CC BY 3.0 NZ](https://creativecommons.org/licenses/by/3.0/nz/). The 11 existing volcano views now use the [operator's mount locations](https://images.geonet.org.nz/volcano/cameras/all.json) rounded to six decimal places. At Discovery Lodge and Kaimanawa Tai Ping, use **2 views here** to change lenses. The image carries the local observation time. Opening a volcano view checks for new images every ten minutes.
 - Two additional **Fox Glacier** views show the valley from Victoria Falls and Rapanui Bluff. Station codes and coordinates come from GeoNet/delta's [mounts](https://github.com/GeoNet/delta/blob/main/network/mounts.csv) (`e2e3f67b1853`) and [views](https://github.com/GeoNet/delta/blob/main/network/views.csv) (`892c998b7283`). The images come from [GeoNet Open Data](https://registry.opendata.aws/geonet/). The operator publishes these stills in batches that can lag by over an hour. The player reads the capture time from the file name, checks for images from the last two hours and warns after 90 minutes. It requests only one image from a matching station and checks the previous day only near UTC midnight.
 

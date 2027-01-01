@@ -71,9 +71,14 @@ test("INGV never follows replacement, ambiguous or malformed camera links", asyn
     assert.equal(res.payload, undefined);
     assert.equal(calls, 1);
   }
-  for (const response of [image(at - 901_000), image(at + 123_000), image(at, "text/html"), new Response()]) {
+  for (const [response, expectedTime] of [
+    [image(at - 901_000), new Date(at - 901_000).toISOString()],
+    [image(at + 123_000)], [image(at, "text/html")], [new Response()],
+  ]) {
     const handler = createHandler(async url => url === station.listing ? page(markup) : response, () => at);
-    assert.equal((await invoke(handler)).statusCode, 503);
+    const failure = await invoke(handler);
+    assert.equal(failure.statusCode, 503);
+    assert.equal(failure.headers["X-Camera-Stale-At"], expectedTime);
   }
 });
 
