@@ -78,48 +78,56 @@ def capture(page, label):
 
 
 def road_map(browser):
-    """A saved Iowa link with two missing files remains at its original junction."""
+    """Saved links stay at their junctions when the operator removes the media."""
+    road_map_link(browser, "iowa-bntv07", "Ames/Boone/Nevada", "boone",
+                  "https://511ia.org/@-93.951651,42.033489,14?show=normalCameras")
+    road_map_link(browser, "sdot-0006", "15th Ave NW & NW 65th St EW", "seattle",
+                  "https://web.seattle.gov/travelers/")
+
+
+def road_map_link(browser, key, label, name, target):
     page, media, _ = setup(browser, 320, 568, "3d")
     opened = []
     def map_request(route):
         opened.append(route.request.url)
         route.abort()
-    page.route("https://511ia.org/**", map_request)
+    page.route("https://" + urlsplit(target).hostname + "/**", map_request)
     try:
-        page.goto(BASE + "/?camera=iowa-bntv07", wait_until="domcontentloaded")
+        page.goto(BASE + "/?camera=" + key, wait_until="domcontentloaded")
         wait_for_globe(page)
-        card = page.locator('.tw-camera-player[data-camera-id="iowa-bntv07"]')
+        card = page.locator(f'.tw-camera-player[data-camera-id="{key}"]')
         expect(card).to_be_visible()
         expect(card).to_contain_text("Camera unavailable")
         title = page.locator(".cinema-camera-player > header > strong")
-        expect(title).to_contain_text("Ames/Boone/Nevada")
-        # A slash is a natural break between place names, even on a 320 px phone.
-        assert title.evaluate("""el => {
-          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-          let node;
-          while ((node = walker.nextNode())) {
-            const start = node.data.indexOf('Nevada');
-            if (start < 0) continue;
-            const r = document.createRange();
-            r.setStart(node, start);
-            r.setEnd(node, start + 6);
-            return r.getClientRects().length === 1 && el.scrollWidth <= el.clientWidth;
-          }
-          return false;
-        }""")
+        expect(title).to_contain_text(label)
+        if key == "iowa-bntv07":
+            # A slash is a natural break between place names, even on a 320 px phone.
+            assert title.evaluate("""el => {
+              const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+              let node;
+              while ((node = walker.nextNode())) {
+                const start = node.data.indexOf('Nevada');
+                if (start < 0) continue;
+                const r = document.createRange();
+                r.setStart(node, start);
+                r.setEnd(node, start + 6);
+                return r.getClientRects().length === 1 && el.scrollWidth <= el.clientWidth;
+              }
+              return false;
+            }""")
         expect(card.locator(".tw-camera-playback-status")).to_have_text("Official source")
         expect(card.locator("img,video,iframe")).to_have_count(0)
         link = card.get_by_role("link", name="Open traffic map")
-        expect(link).to_have_attribute("href", "https://511ia.org/@-93.951651,42.033489,14?show=normalCameras")
+        expect(link).to_have_attribute("href", target)
         expect(link).to_have_attribute("target", "_blank")
         link.scroll_into_view_if_needed()
         expect(link).to_be_in_viewport()
         assert link.bounding_box()["height"] >= 44
-        capture(page, "boone-map")
+        capture(page, name + "-map")
         assert not media and not opened, (media, opened)
-        print("PASS Iowa map preserves a former camera without loading missing media or opening another site")
+        print("PASS", name, "map preserves a former camera without loading missing media or opening another site")
     except Exception:
-        page.screenshot(path=out / "boone-failure.png", timeout=45_000)
+        page.screenshot(path=out / (name + "-failure.png"), timeout=45_000)
         raise
     finally:
         page.close()
@@ -921,6 +929,71 @@ def photo_outage(browser):
         page.close()
 
 
+def second_angle(browser):
+    """An unavailable replacement can still offer a distinct lens at that site."""
+    page, media, indices = setup(browser, 320, 568, "atlas")
+    page.clock.set_fixed_time("2026-12-30T06:15:00Z")
+    ids = ["noaa-spo", "drivebc-426"]
+    calls = []
+    def usap(route):
+        key = urlsplit(route.request.url).query
+        calls.append(key)
+        if key == "station=usap-aro":
+            return route.fulfill(status=503, headers={"Retry-After":"120",
+                "X-Camera-Stale-At":"2026-12-30T05:01:02.000Z"})
+        assert key == "station=usap-darksector"
+        route.fulfill(json={"station":"usap-darksector", "name":"darksector00002.jpg?=65841.51",
+                            "time":"2026-12-30T06:14:01.000Z"})
+    page.route("https://gml.noaa.gov/**", lambda route:
+        route.fulfill(status=410, headers={"Access-Control-Allow-Origin":"*"}))
+    page.route("**/api/usap**", usap)
+    page.add_init_script(f"""if (self === top && !localStorage.getItem("turboworld.wallIds"))
+      localStorage.setItem("turboworld.wallIds", JSON.stringify({json.dumps(ids)}))""")
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        wall = extension(page, "Camera wall")
+        tiles = wall.locator(".tw-camera-tile")
+        expect(tiles).to_have_count(2, timeout=35000)
+        tile = tiles.first
+        sibling = tiles.last.locator(".tw-camera-player").element_handle()
+        summary = tile.get_by_text("Try other snapshots", exact=True)
+        summary.tap()
+        tile.get_by_role("button").filter(has_text="Elevated station from ARO").tap()
+        expect(tile).to_contain_text("Station file is too old.")
+        expect(tile).not_to_contain_text("Provider frame time unavailable.")
+        back = tile.locator(".tw-wall-restore")
+        expect(back).to_have_count(1)
+        expect(back).to_be_focused()
+        summary.tap()
+        choices = tile.locator(".tw-camera-other").get_by_role("button")
+        expect(choices).to_have_count(1)
+        expect(choices).to_contain_text("Radio telescopes")
+        expect(choices).to_contain_text("Same site · Snapshot")
+        assert len(indices) == 1 and calls == ["station=usap-aro"], (indices, calls)
+        assert choices.bounding_box()["height"] >= 44
+        choices.scroll_into_view_if_needed()
+        capture(page, "same-site")
+        choices.tap()
+        image(tile, "usap-darksector")
+        expect(back).to_have_count(1)
+        expect(back).to_be_focused()
+        expect(back).to_contain_text("Return to South Pole · Amundsen")
+        expect(wall.locator(".tw-wall-toolbar")).to_contain_text("1 temporary")
+        assert calls == ["station=usap-aro", "station=usap-darksector"]
+        assert [path for method, path in media if "SouthPoleWebcam" in path] == [
+            "/videoClipsAndMaps/SouthPoleWebcam/darksector00002.jpg"]
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+        back.tap()
+        expect(tile.locator(".tw-camera-player")).to_have_attribute("data-camera-id", ids[0])
+        assert sibling.evaluate("el => el.isConnected")
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+    except Exception:
+        page.screenshot(path=out/"same-site-error.png", scale="css", timeout=60000)
+        raise
+    finally:
+        page.close()
+
+
 def wall_outage(browser):
     page, media, _ = setup(browser, 320, 568, "atlas", norwegian_images=False)
     ids = ["vegvesen-0329007_1", "vegvesen-1029002_1"]
@@ -1209,6 +1282,7 @@ with sync_playwright() as pw:
         globe(browser)
         wall_outage(browser)
         photo_outage(browser)
+        second_angle(browser)
         keelung(browser)
         japan(browser)
         slovenia(browser)

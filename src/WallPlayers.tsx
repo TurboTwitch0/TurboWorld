@@ -119,7 +119,7 @@ export function CameraTile({
           </button>
         )}
       </div>
-      {temporary && <button ref={focusAfterSwap} type="button" className="tw-wall-restore"
+      {temporary && <button key={`restore-${camera.id}`} ref={focusAfterSwap} type="button" className="tw-wall-restore"
         onClick={() => swap()} disabled={recording}>
         Temporary camera
         <strong>Return to {savedCamera.title}</strong>
@@ -130,7 +130,7 @@ export function CameraTile({
         compact
         occupied={occupied}
         startButtonRef={focusAfterSwap}
-        onSelectAlternative={onSwap && !temporary ? swap : undefined}
+        onSelectAlternative={onSwap && (!temporary || camera.details?.mediaType === "snapshot") ? swap : undefined}
         preferSnapshot={
           !direct &&
           camera.details?.region === "california" &&

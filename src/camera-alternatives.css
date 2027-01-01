@@ -11,6 +11,22 @@
   padding: 11px 0;
   cursor: pointer;
 }
+.tw-camera-other summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+.tw-camera-other summary::-webkit-details-marker { display: none }
+.tw-camera-other summary::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.tw-camera-other[open] summary::before { transform: rotate(45deg) }
 .tw-camera-other button {
   display: grid;
   text-align: left;

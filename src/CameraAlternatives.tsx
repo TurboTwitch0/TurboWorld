@@ -29,7 +29,8 @@ export default function CameraAlternatives({ camera, occupied, onChoose, compact
       {alternatives.map(({ camera: other, distance }) =>
         <button type="button" key={other.id} onClick={() => onChoose(other)}>
           <span>{other.title}</span>
-          <small>{distance < 1 ? "Under 1" : Math.round(distance).toLocaleString()} km away · {still ? "Snapshot" : "Direct stream"}</small>
+          <small>{still && distance === 0 ? "Same site" :
+            `${distance < 1 ? "Under 1" : Math.round(distance).toLocaleString()} km away`} · {still ? "Snapshot" : "Direct stream"}</small>
         </button>,
       )}
     </details>

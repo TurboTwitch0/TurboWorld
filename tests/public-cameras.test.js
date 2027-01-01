@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import streamChecks from "../src/camera-data/stream-checks.json" with { type: "json" };
 import iowaChecks from "../src/camera-data/iowa-reviews.json" with { type: "json" };
+import seattleChecks from "../src/camera-data/seattle-reviews.json" with { type: "json" };
+import seattle from "../src/camera-data/seattle.json" with { type: "json" };
 import iowaDirectory from "../src/camera-data/iowa.json" with { type: "json" };
 import { publicCameras, operatorPages, videoDetails } from "../src/publicCameraDirectory.js";
 import { cameraMarkers, viewsAtSite } from "../src/cameraSites.js";
@@ -204,6 +206,34 @@ test("national park images keep case-sensitive names, station groups and publish
     assert.equal(details.supportsMediaTime, false);
     assert.equal(details.mediaType, "snapshot");
   }
+});
+
+test("Seattle retains every fixed camera or a named city map link for a missing playlist", () => {
+  const views = [...publicCameras, ...operatorPages].filter(c => c.details.network === "sdot");
+  const byCode = new Map(views.map(c => [c.details.code, c]));
+  assert.equal(views.length, seattle.rows.length);
+  assert.equal(byCode.size, views.length);
+  for (const [code, lat, lon, name, media] of seattle.rows) {
+    const camera = byCode.get(code);
+    assert.equal(camera.id, "sdot-" + code);
+    assert.ok(camera.title.startsWith("Seattle · " + name));
+    assert.deepEqual([camera.lat, camera.lon], [lat, lon]);
+    assert.ok(needsRegionalDirectory(camera.id));
+    assert.equal(camera.details.providerUrl, "https://web.seattle.gov/travelers/");
+    const entry = seattleChecks[code];
+    if (entry?.media === media) {
+      assert.equal(camera.details.mediaType, "external");
+      assert.equal(camera.details.streamUrl, undefined);
+      assert.equal(camera.details.autoRefresh, false);
+      assert.match(entry.checked, /^\d{4}-\d{2}-\d{2}$/);
+      assert.ok(operatorPages.includes(camera) && !byId.has(camera.id));
+    } else {
+      assert.equal(camera.details.mediaType, "hls");
+      assert.equal(camera.details.streamUrl,
+        "https://61e0c5d388c2e.streamlock.net/live/" + media + ".stream/playlist.m3u8");
+    }
+  }
+  for (const code of Object.keys(seattleChecks)) assert.ok(byCode.has(code));
 });
 
 test("Iowa keeps every issued ID at its location, and only offers working formats", () => {

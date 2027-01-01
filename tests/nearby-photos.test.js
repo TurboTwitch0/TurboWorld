@@ -17,6 +17,26 @@ test("a failed polar photo offers a separate credited angle at the closest pin",
   assert.deepEqual(nearbyPhotos(structuredClone(pole), photos), []);
 });
 
+test("an independent view at the same observation site is closer than another station", () => {
+  const pole = publicCameras.find(c => c.id === "usap-aro");
+  const second = publicCameras.find(c => c.id === "usap-darksector");
+  const noaa = station("noaa-spo", -89.98, -24.8);
+  const photos = [noaa, pole, second];
+  const options = nearbyPhotos(pole, photos);
+  assert.deepEqual(options.map(row => row.camera.id), [second.id, noaa.id]);
+  assert.equal(options[0].distance, 0);
+  assert.deepEqual(nearbyPhotos(pole, photos, new Set([second.id])).map(row => row.camera.id), [noaa.id]);
+  assert.deepEqual(nearbyPhotos(second, photos, new Set([pole.id, noaa.id])), []);
+  // A coordinate shared with a different operator or an alias of the
+  // same file does not establish that there is another view.
+  const adjacent = [
+    { ...second, details: { ...second.details, network: "other" } },
+    { ...second, details: { ...second.details, code: pole.details.code } },
+    { ...second, details: { ...second.details, streamUrl: pole.details.streamUrl } },
+  ];
+  for (const view of adjacent) assert.deepEqual(nearbyPhotos(pole, [pole, view]), []);
+});
+
 test("photo alternatives skip duplicates, occupied tiles, videos, unrelated subjects and distant roads", () => {
   const road = station("drivebc-1", 50, -120);
   const options = nearbyPhotos(road, [

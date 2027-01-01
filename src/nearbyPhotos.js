@@ -22,7 +22,12 @@ export function nearbyPhotos(camera, photos, occupied) {
         Math.abs(camera.lat - other.lat) > radius / 110 ||
         cameraSubject(other.id) !== subject) continue;
     const distance = haversineKm(camera.lat, camera.lon, other.lat, other.lon);
-    if (distance > 0 && distance <= radius) candidates.push({ camera: other, distance });
+    // Station directories can group independently updated lenses under
+    // one point. Matching coordinates alone could just be a duplicate.
+    const secondAngle = distance === 0 && subject === "nature" && camera.details.site &&
+      camera.details.site === other.details.site && camera.details.network === other.details.network &&
+      camera.details.code && other.details.code && camera.details.code !== other.details.code;
+    if (secondAngle || (distance > 0 && distance <= radius)) candidates.push({ camera: other, distance });
   }
 
   // Keep each pin once. Avoid suggesting distant sites next to local ones.

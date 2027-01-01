@@ -5,6 +5,7 @@ import bc from "./camera-data/drivebc.json" with { type: "json" };
 import hk from "./camera-data/hong-kong.json" with { type: "json" };
 import calgary from "./camera-data/calgary.json" with { type: "json" };
 import seattle from "./camera-data/seattle.json" with { type: "json" };
+import seattleChecks from "./camera-data/seattle-reviews.json" with { type: "json" };
 import maryland from "./camera-data/maryland.json" with { type: "json" };
 import qld from "./camera-data/queensland.json" with { type: "json" };
 import finland from "./camera-data/finland.json" with { type: "json" };
@@ -287,6 +288,13 @@ for (const { code, title, lat, lon, listing } of ingvStations.values()) {
     listing, 180, { playerOnlyImage: true, supportsMediaTime: false, providerUrl: listing });
 }
 for (const [code, lat, lon, name, media] of seattle.rows) {
+  // Keep missing locations searchable and preserve saved IDs. A different
+  // media path for this location won't inherit the old outage.
+  const review = seattleChecks[code];
+  if (review?.media === media) {
+    addRoadMap("sdot", code, lat, lon, "Seattle · " + name, review.checked, networks.sdot.page);
+    continue;
+  }
   add("sdot", code, lat, lon, "Seattle · " + name, "SDOT traffic camera in Seattle, Washington.",
     `https://61e0c5d388c2e.streamlock.net/live/${media}.stream/playlist.m3u8`, 0);
 }

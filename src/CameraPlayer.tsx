@@ -2134,7 +2134,7 @@ function DirectCameraPlayer({
             Loaded here {mediaTimeLabel(loadedAt)}
           </span>
         )}
-        {media && <span>
+        {media && !(failed && datedStation && !loadedAt) && <span>
           {mediaType === "hls"
             ? "Playback can lag the live feed."
             : sourceLabel
