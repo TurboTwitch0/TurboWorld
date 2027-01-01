@@ -3,7 +3,7 @@
 Use a single low-bandwidth Caltrans stream by default. A fallback image,
 clock alone or a live manifest cannot pass this check. The browser fetches
 actual media, map tiles, local assets and the California catalogue if needed.
-Published examples include vegvesen-0329007_1, iowa-bntv01, sdot-0261 and ingv-etna.
+Published examples include vegvesen-0329007_1, iowa-bntv01, sdot-0261, ingv-etna and ismar-west.
 """
 import argparse
 from datetime import datetime, timezone
@@ -28,9 +28,10 @@ engine = os.getenv("TW_ENGINE","chromium")
 if not 1 <= args.minutes <= 120 or urlsplit(BASE).hostname not in ("localhost","127.0.0.1","terminal.local"):
     parser.error("Choose 1–120 minutes on a local preview")
 if not re.fullmatch(r"caltrans-[0-9]+-[0-9]+|live-wlng-studio|vegvesen-[0-9]+_[0-9]+|"
-                    r"iowa-[a-z0-9]+|sdot-[0-9]{4}|ingv-(?:etna|eolie)|mdsha-[a-f0-9]{32}",
+                    r"iowa-[a-z0-9]+|sdot-[0-9]{4}|ingv-(?:etna|eolie)|mdsha-[a-f0-9]{32}|"
+                    r"ismar-(?:underwater|south|west|riva)",
                     args.camera):
-    parser.error("Use a published Caltrans, Statens vegvesen, Iowa DOT, SDOT, MDOT SHA, INGV or WLNG studio ID")
+    parser.error("Use a published Caltrans, Statens vegvesen, Iowa DOT, SDOT, MDOT SHA, INGV, CNR-ISMAR or WLNG studio ID")
 out = OUTPUT/("stream-endurance-"+engine)
 out.mkdir(parents=True,exist_ok=True)
 report = {"camera":args.camera, "minutes":args.minutes, "started":datetime.now(timezone.utc).isoformat(),
@@ -146,6 +147,10 @@ def check(page):
         dialog = extension(page,"Camera wall")
         tile = dialog.locator(".tw-camera-player")
     expect(tile).to_have_attribute("data-camera-id", args.camera, timeout=55000)
+    if args.camera.startswith("ismar-"):
+        expect(tile).to_contain_text("CNR-ISMAR")
+        expect(tile.get_by_role("link", name="CC BY 4.0")).to_have_attribute(
+            "href", "https://creativecommons.org/licenses/by/4.0/")
     # Saved road cameras with unverified playback default to stills. Select
     # video explicitly as a user would, without changing the saved wall.
     if args.camera.startswith(("caltrans-", "iowa-")) and by_button(tile,"Try video stream").count():
