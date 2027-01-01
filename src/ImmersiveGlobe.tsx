@@ -198,6 +198,27 @@ function updateMarkerAppearance(
   return true;
 }
 
+type CameraSite = {
+  observation: Observation;
+  sample: PositionSample;
+  position: Cesium.Cartesian3;
+};
+
+function addPoint(points: Cesium.PointPrimitiveCollection, item: Observation, position: Cesium.Cartesian3) {
+  return points.add({
+    id: item.id,
+    position,
+    pixelSize: item.kind === "cameras" ? 7 : 6,
+    color: (colors.get(item.kind) ?? defaultColors).fresh,
+    outlineColor: Cesium.Color.fromCssColorString("#08141d"),
+    outlineWidth: 1.5,
+    // Camera pins are screen symbols. Their centre has already passed the
+    // horizon test, and the terrain can stand above the nominal pin height.
+    disableDepthTestDistance: item.kind === "cameras" ? Infinity : 250000,
+    scaleByDistance: new Cesium.NearFarScalar(1000, 1.5, 18000000, 0.8),
+  });
+}
+
 function reportHeight(item: Observation) {
   const altitude = item.details?.altitude;
   return typeof altitude === "number" && Number.isFinite(altitude)
@@ -294,6 +315,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
     const latest = useRef(props);
     latest.current = props;
     const markers = useRef(new Map<string, Marker>());
+    const cameraSites = useRef(new Map<string, CameraSite>());
     const aircraftMarkers = useRef(new Map<string, AircraftMarker>());
     const tracks = useRef(new Map<string, FlightTrack>());
     const pointCollection = useRef<Cesium.PointPrimitiveCollection | null>(
@@ -1120,16 +1142,26 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             host.current.dataset.inViewAircraft = String(reports.length);
           }
         }
+        // Cesium uploads new number textures after rendering. A slow first
+        // frame can leave most of the map apparently empty. Show a small
+        // mint target in the meantime, retaining the correct cluster pick.
+        const pendingClusters = new Set<PointMarker>();
+        viewer.scene.preRender.addEventListener(() => {
+          for (const marker of pendingClusters) {
+            if (markers.current.get(marker.observation.id) === marker) {
+              if (!marker.halo?.ready) continue;
+              marker.primitive.show = false;
+            }
+            pendingClusters.delete(marker);
+          }
+        });
         function updateCameraClusters(selectedId?: string) {
           const { clientWidth: width, clientHeight: height } = canvas;
           const projectPoint = batchProjection(width, height);
           const candidates = [];
-          const cameras: PointMarker[] = [];
+          const sites = cameraSites.current;
           occluder.cameraPosition = viewer.camera.positionWC;
-          for (const [id, marker] of markers.current) {
-            if (marker.kind !== "point" || !marker.halo) continue;
-            cameras.push(marker);
-            const position = marker.primitive.position;
+          for (const [id, { position }] of sites) {
             if (!occluder.isPointVisible(position)) continue;
             const point = projectPoint(position);
             if (point && point.x >= -20 && point.x < width + 20 &&
@@ -1143,14 +1175,52 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
             const r = count > 1 ? 18 : 13;
             return [new DOMRect(x-r, y-r, 2*r, 2*r)];
           });
+          // Only cluster representatives need graphics. Reuse a departing
+          // pair in the same pass, including its pick IDs, then release any
+          // surplus. A world tour must not accumulate hidden billboards.
+          const points = pointCollection.current!;
+          const halos = cameraHalos.current!;
+          const spare: { primitive: Cesium.PointPrimitive; halo: Cesium.Billboard }[] = [];
           let dirty = false;
-          for (const marker of cameras) {
-            const { id } = marker.observation;
-            const count = clusters.get(id) ?? 0;
-            if (marker.cluster === count) continue;
-            marker.cluster = count;
-            updateMarkerAppearance(marker, id === selectedId, latest.current.mode);
+          for (const [id, marker] of markers.current) {
+            if (marker.kind !== "point" || !marker.halo || clusters.has(id)) continue;
+            markers.current.delete(id);
+            spare.push({ primitive: marker.primitive, halo: marker.halo });
             dirty = true;
+          }
+          for (const [id, count] of clusters) {
+            const site = sites.get(id)!;
+            const existing = markers.current.get(id);
+            if (existing?.kind === "point" && existing.halo && existing.cluster === count &&
+                existing.observation === site.observation) continue;
+            const pair = existing?.kind === "point" && existing.halo ? existing : spare.pop();
+            const primitive = pair?.primitive ?? addPoint(points, site.observation, site.position);
+            const halo = pair?.halo ?? halos.add({
+              id, position: site.position,
+              disableDepthTestDistance: Infinity,
+              scaleByDistance: new Cesium.NearFarScalar(1000, 1.1, 18000000, 0.95),
+            });
+            if (pair) {
+              // Cesium also updates each existing pick target on id assignment.
+              primitive.id = halo.id = id;
+              primitive.position = halo.position = site.position;
+            }
+            const marker: PointMarker = {
+              kind: "point", observation: site.observation, sample: site.sample, primitive, halo, cluster: count,
+            };
+            updateMarkerAppearance(marker, id === selectedId, latest.current.mode);
+            primitive.pixelSize = count > 1 ? 11 : 7;
+            if (count > 1 && !halo.ready) {
+              primitive.color = halo.color;
+              primitive.show = true;
+              pendingClusters.add(marker);
+            }
+            markers.current.set(id, marker);
+            dirty = true;
+          }
+          for (const { primitive, halo } of spare) {
+            points.remove(primitive);
+            halos.remove(halo);
           }
           if (host.current) {
             host.current.dataset.cameraMarkers = String(clusters.size);
@@ -1344,6 +1414,8 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           }
           if (
             selected?.kind === "point" &&
+            // Regrouping above may have reassigned the pair to another site.
+            markers.current.get(selected.observation.id) === selected &&
             (selectionChanged || modeChanged) &&
             updateMarkerAppearance(selected, true, mode)
           ) {
@@ -1605,6 +1677,7 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
         navigation.current?.dispose();
         navigation.current = null;
         markers.current.clear();
+        cameraSites.current.clear();
         tracks.current.clear();
         const closing = viewerRef.current;
         if (closing && !closing.isDestroyed()) {
@@ -1661,7 +1734,20 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           markers.current.delete(id);
         }
       }
+      const sites = new Map<string, CameraSite>();
       for (const item of located) {
+        if (item.kind === "cameras") {
+          const prior = cameraSites.current.get(item.id);
+          if (prior?.observation === item) sites.set(item.id, prior);
+          else {
+            const sample = pointPosition(item, now);
+            sites.set(item.id, {
+              observation: item, sample,
+              position: Cesium.Cartesian3.fromDegrees(sample.lon, sample.lat, sample.height),
+            });
+          }
+          continue;
+        }
         const existing = markers.current.get(item.id);
         if (existing) {
           if (existing.observation === item) continue;
@@ -1677,7 +1763,6 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
                 cartesianScratch,
               );
               existing.sample = sample;
-              if (existing.halo) existing.halo.position = existing.primitive.position;
             }
             updateMarkerAppearance(existing, item.id === selectedId, mode);
           }
@@ -1718,42 +1803,14 @@ const ImmersiveGlobe = forwardRef<ImmersiveGlobeHandle, ImmersiveGlobeProps>(
           continue;
         }
         const sample = pointPosition(item, now);
-        const primitive = points.add({
-          id: item.id,
-          position: Cesium.Cartesian3.fromDegrees(
-            sample.lon,
-            sample.lat,
-            sample.height,
-          ),
-          pixelSize: item.kind === "cameras" ? 7 : 6,
-          color: (colors.get(item.kind) ?? defaultColors).fresh,
-          outlineColor: Cesium.Color.fromCssColorString("#08141d"),
-          outlineWidth: 1.5,
-          disableDepthTestDistance: 250000,
-          scaleByDistance: new Cesium.NearFarScalar(1000, 1.5, 18000000, 0.8),
-        });
+        const position = Cesium.Cartesian3.fromDegrees(sample.lon, sample.lat, sample.height);
         const marker: PointMarker = {
-          kind: "point",
-          observation: item,
-          primitive,
-          sample,
+          kind: "point", observation: item, sample, primitive: addPoint(points, item, position),
         };
-        if (item.kind === "cameras") {
-          const halo = halos.add({
-            id: item.id,
-            position: primitive.position,
-            width: 35,
-            height: 35,
-            color: (isContinuousWebcam(item) ? liveCameraColors : otherCameraColors).fresh,
-            disableDepthTestDistance: 250000,
-            scaleByDistance: new Cesium.NearFarScalar(1000, 1.1, 18000000, 0.95),
-          });
-          marker.halo = halo;
-          marker.cluster = 0;
-        }
         updateMarkerAppearance(marker, item.id === selectedId, mode);
         markers.current.set(item.id, marker);
       }
+      cameraSites.current = sites;
       revealAircraft.current();
       viewer.scene.requestRender();
     }, [props.items, ready]);

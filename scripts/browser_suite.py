@@ -57,6 +57,7 @@ GROUPS = {
                   optional-retry-check optional-retry-check:webkit
                   nature-directory-check nature-directory-check:webkit
                   regional-camera-check regional-camera-check:webkit
+                  globe-camera-budget-check globe-camera-budget-check:webkit
                   temporary-camera-check temporary-camera-check:webkit
                   wall-grid-check wall-grid-check:webkit
                   wall-snapshot-check wall-snapshot-check:webkit
