@@ -28,10 +28,19 @@ probe = """(()=>{
     if(!url.pathname.startsWith("/reference/lookup-"))return fetchOriginal(input,init);
     const entry = {path:url.pathname, status:0, start:performance.now()};
     probe.log.push(entry);
+    if (probe.cold) init?.signal?.addEventListener("abort", () => {
+      entry.aborted = performance.now() - entry.start;
+    }, { once: true });
     if(probe.lookupFailure) return new Response("Deliberate catalogue outage",{status:503});
     const response = await fetchOriginal(input,init);
     entry.status=response.status;
     entry.bytes=Number(response.headers.get("content-length"));
+    if(probe.cold) {
+      const body = await response.arrayBuffer();
+      await new Promise(done => setTimeout(done, Math.max(0, 3450 - (performance.now() - entry.start))));
+      entry.elapsed = performance.now() - entry.start;
+      return new Response(body,{status:response.status,headers:response.headers});
+    }
     if(probe.delay) {
       probe.delay=false;
       const body=await response.arrayBuffer();
@@ -55,6 +64,33 @@ def photo(name):
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
     assert page.locator(".search-results").evaluate_all(
         "els=>els.every(e=>e.scrollWidth<=e.clientWidth+2 && e.getBoundingClientRect().right<=innerWidth+1)")
+
+
+def check_cold_catalogue(browser):
+    """A slow local routing file must leave time for the airfield records."""
+    cold = new_page(browser, width, height, "atlas", report["errors"])
+    try:
+        cold.add_init_script(probe)
+        cold.goto(BASE, wait_until="domcontentloaded", timeout=60000)
+        field = cold.get_by_role("textbox", name="Search the world")
+        expect(field).to_be_visible(timeout=35000)
+        cold.evaluate("Object.assign(referenceProbe, {offline:true, cold:true}); void 0")
+        field.fill("BGBW")
+        first = cold.locator(".search-results > button").first
+        expect(first).to_contain_text("Narsarsuaq Airport", timeout=20000)
+        entries = cold.evaluate("referenceProbe.log")
+        assert len(entries) == 2 and entries[0]["path"].endswith("/routes.json"), entries
+        assert all(e["status"] == 200 and e["elapsed"] >= 3300 for e in entries), entries
+        assert not report["errors"], report["errors"]
+        report["cold"] = entries
+        passed("Two delayed catalogue files both finish and return the airport without geocoding")
+    except Exception:
+        report["cold"] = cold.evaluate("referenceProbe.log")
+        print("Cold lookup at failure", report["cold"], flush=True)
+        cold.screenshot(path=out/"cold-failure.png", scale="css", timeout=40000)
+        raise
+    finally:
+        cold.close()
 
 
 def check_location_focus(field, first, view):
@@ -197,8 +233,11 @@ with sync_playwright() as p:
     page=new_page(browser,width,height,"atlas",report["errors"])
     try:
         run()
+        page.close()
+        check_cold_catalogue(browser)
     except Exception:
-        page.screenshot(path=out/"failure.png",scale="css",timeout=40000)
+        if not page.is_closed():
+            page.screenshot(path=out/"failure.png",scale="css",timeout=40000)
         raise
     finally:
         (out/"report.json").write_text(json.dumps(report,indent=2))
