@@ -1,6 +1,6 @@
 import type { Camera } from "./types";
 import { approvedCameraEmbed } from "./providerCameras";
-import { cameraFilters, cameraSubject } from "./cameraFilters.js";
+import { cameraFilters, cameraSubject, playbackCheckDate } from "./cameraFilters.js";
 
 // Local player metadata and the two traffic directories load independently.
 export type CameraLayer = "off" | "local" | "cameraLondon" | "cameraCalifornia" | "both";
@@ -72,7 +72,10 @@ export function matchesCameraFilter(camera: Camera, filter: CameraFilter) {
 
 export function cameraSourceLabel(camera: Camera) {
   if (camera.details?.mediaType === "youtube") return "YOUTUBE WEBCAM";
-  if (isVerifiedLiveCamera(camera)) return "PLAYBACK-VERIFIED LIVE SOURCE";
+  if (isVerifiedLiveCamera(camera)) {
+    const checked = playbackCheckDate(camera);
+    return checked ? "HLS TESTED " + checked.toUpperCase() : "PLAYBACK TESTED";
+  }
   if (isContinuousWebcam(camera)) return "CONTINUOUS LIVE SOURCE";
   if (camera.details?.mediaType === "clip") return "RECENT CLIP";
   if (

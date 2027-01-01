@@ -89,9 +89,21 @@ setup = """(tiles => {
   localStorage.setItem('turboworld.wallIds',JSON.stringify(feeds.map(x=>x.id)));
   localStorage.setItem('turboworld.wallLayout','"grid"');
   const canvas = document.createElement("canvas");
-  canvas.width=160; canvas.height=8;
+  canvas.width=160; canvas.height=90;
   const ctx=canvas.getContext("2d",{willReadFrequently:true});
   const counters = new WeakMap();
+  // A delayed main thread and a decoder stall can both age a callback.
+  // Record each independently without changing the freshness requirement.
+  let pulse=performance.now(), longestTick=0;
+  setInterval(()=>{
+    const now=performance.now();
+    longestTick=Math.max(longestTick,now-pulse);
+    pulse=now;
+  },500);
+  document.addEventListener("timeupdate",event=>{
+    const trace=counters.get(event.target);
+    if (trace) trace.update=performance.now();
+  },true);
   document.addEventListener("playing", e => {
     const v=e.target;
     if (!(v instanceof HTMLVideoElement) || counters.has(v)) return;
@@ -106,14 +118,29 @@ setup = """(tiles => {
         trace.sampleGap=Math.max(trace.sampleGap,gap);
         trace.last=now;
         trace.time=metadata.mediaTime;
+        trace.presented=metadata.presentedFrames;
+        trace.late=Math.round(performance.now()-now);
       }
       v.requestVideoFrameCallback(frame);
     };
     v.requestVideoFrameCallback(frame);
   },true);
+  // Wait for real display callbacks without copying every tile twice per
+  // animation frame. The first sample still checks every decoded picture.
+  window.wallReady=n=>{
+    const videos=document.querySelectorAll(".tw-camera-tile video");
+    return videos.length===n && Array.from(videos).every(v=>
+      counters.get(v)?.frames>10 &&
+      v.closest(".tw-camera-tile").querySelector(".tw-tile-caption span")?.textContent==="Live");
+  };
   // Record age both before and after the synchronous pixel reads. This
   // helps diagnose a slow renderer without relaxing the post-read limit.
-  window.readWall=(start=performance.now())=>Array.from(document.querySelectorAll(".tw-camera-tile video"),v=>{
+  function tickInterval(start) {
+    const elapsed=Math.round(Math.max(longestTick,start-pulse));
+    longestTick=0;
+    return elapsed;
+  }
+  window.readWall=(start=performance.now(),tickMs=tickInterval(start))=>Array.from(document.querySelectorAll(".tw-camera-tile video"),v=>{
     const badge=v.closest(".tw-camera-tile").querySelector(".tw-tile-caption span");
     const trace=counters.get(v), ranges=v.buffered;
     let buffered=0, segment=-1;
@@ -122,8 +149,12 @@ setup = """(tiles => {
     if (v.readyState>=2 && v.videoWidth) {
       // A no-op draw must never inherit the last card from another tile.
       // Distinguish unreadable video from an actual old sequence number.
-      ctx.clearRect(0,0,160,8);
-      ctx.drawImage(v,0,0,160,8,0,0,160,8);
+      ctx.clearRect(0,0,160,90);
+      // Hold the decoded surface while the compositor advances. WebKit can
+      // ignore a VideoFrame source crop, so sample the full 160 × 90 card.
+      const frame=typeof VideoFrame==="function" ? new VideoFrame(v) : null;
+      try { ctx.drawImage(frame ?? v,0,0,160,90); }
+      finally { frame?.close(); }
       const row=ctx.getImageData(0,4,160,1).data;
       segment=0;
       for (let i=0;i<16;i++) {
@@ -132,12 +163,16 @@ setup = """(tiles => {
         if (row[sample]>127) segment |= 1<<i;
       }
     }
+    const quality=v.getVideoPlaybackQuality?.();
     const sampleGap=trace?.sampleGap;
     if (trace) trace.sampleGap=0;
     return {state:badge?.textContent,frames:trace?.frames,paused:v.paused,segment,
       age:trace?Math.round(performance.now()-trace.last):-1,maxGap:trace?.maxGap,sampleGap,
       ageAtStart:trace?Math.round(start-trace.last):-1,readMs:Math.round(performance.now()-start),
       tileReadMs:Math.round(performance.now()-begin),mediaTime:trace?.time,
+      tickMs,updateAge:trace?.update?Math.round(start-trace.update):-1,
+      callbackDelay:trace?.late,presented:trace?.presented,
+      total:quality?.totalVideoFrames,dropped:quality?.droppedVideoFrames,
       readyState:v.readyState,seeking:v.seeking,
       playhead:Math.round(10*v.currentTime)/10,buffered:Math.round(buffered)};
   });
@@ -152,8 +187,7 @@ def run(browser):
     dialog = extension(page,"Camera wall")
     expect(dialog.locator("video")).to_have_count(args.tiles,timeout=45000)
     dialog.locator("button").filter(has_text="Fit grid").first.click()
-    page.wait_for_function("n=>readWall().length===n && readWall().every(v=>v.frames>10 && v.state==='Live')",
-                           arg=args.tiles, timeout=85000)
+    page.wait_for_function("n=>wallReady(n)", arg=args.tiles, timeout=85000)
     if args.segments==3:
         assert all(r["firstRequested"]==r["firstListed"]+1 for r in requests), requests
     cdp = page.context.new_cdp_session(page) if args.engine=="chromium" else None

@@ -1,10 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cameraFilters, cameraSubject } from "../src/cameraFilters.js";
+import { cameraFilters, cameraSubject, playbackCheckDate } from "../src/cameraFilters.js";
 import { publicCameras, operatorPages } from "../src/publicCameraDirectory.js";
 import { needsRegionalDirectory } from "../src/sharedGlobeView.js";
 import { activitySourceKeys, exploreItems } from "../src/explorer.js";
 import { parseWorkspace } from "../src/workspaceBackup.js";
+
+test("a playback date only belongs to a tested video, in UTC", () => {
+  const details = { mediaType: "hls", livePlaybackVerified: true, liveVerifiedAt: "2027-01-01T00:03:04Z" };
+  assert.equal(playbackCheckDate({ details }), "1 Jan 2027");
+  for (const changed of [
+    { livePlaybackVerified:false }, { mediaType:"youtube", sourceLiveVerified:true },
+    { mediaType:"snapshot" }, { liveVerifiedAt:"2027-02-31T23:59:59Z" },
+    { liveVerifiedAt:"2027-01-01" }, { liveVerifiedAt:"invalid" },
+    { liveVerifiedAt:undefined, catalogUpdatedAt:details.liveVerifiedAt },
+  ]) assert.equal(playbackCheckDate({ details:{ ...details, ...changed } }), undefined);
+  for (const camera of publicCameras) {
+    const hasDate = Boolean(playbackCheckDate(camera));
+    assert.equal(hasDate, camera.details.livePlaybackVerified === true, camera.id);
+  }
+});
 
 test("camera links load the optional directory only for networks that need it", () => {
   for (const { id } of [...publicCameras, ...operatorPages])

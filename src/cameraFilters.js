@@ -1,7 +1,7 @@
 // Keep the saved key, the short Atlas label and the full selector names
 // together. A subject can include multiple formats, including stills.
 export const cameraFilters = /** @type {const} */ ([
-  { id: "live", tab: "Live", label: "Verified live", full: "Playback-verified live streams", note: "Live sources checked for playback." },
+  { id: "live", tab: "Live", label: "Verified live", full: "Playback-verified live streams", note: "Previously tested. Open a camera to check it now." },
   { id: "streams", tab: "HLS", label: "Streaming video", full: "HLS video streams", note: "Operator HLS video. Availability varies." },
   { id: "youtube", tab: "YouTube", label: "YouTube", full: "YouTube alternatives", note: "Official streams via YouTube." },
   { id: "clips", tab: "Clips", label: "Recent clips", full: "Recent traffic clips", note: "Recent traffic clips. Capture times vary." },
@@ -10,6 +10,20 @@ export const cameraFilters = /** @type {const} */ ([
   { id: "roads", tab: "Roads", label: "Road cameras", full: "Road and traffic cameras", note: "Road conditions, traffic and crossings." },
   { id: "all", tab: "All", label: "All cameras", full: "All camera sources", note: "Video, recent clips, snapshots and links." },
 ]);
+
+// This date describes an earlier playback check, never the age of the
+// picture on screen. A catalogue update or a YouTube listing does not count.
+let dateLabel;
+export function playbackCheckDate(camera) {
+  const d = camera.details;
+  const checked = d?.liveVerifiedAt;
+  if (d?.livePlaybackVerified !== true || d.mediaType !== "hls" ||
+      typeof checked !== "string" || !/^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(checked)) return;
+  const date = new Date(checked);
+  if (Number.isNaN(date.getTime()) || !date.toISOString().startsWith(checked.slice(0, 10))) return;
+  dateLabel ??= new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+  return dateLabel.format(date);
+}
 
 // Use stable catalogue IDs. A title such as "Mountain Road" or "Park Avenue"
 // is not evidence that a traffic camera shows wildlife or a national park.

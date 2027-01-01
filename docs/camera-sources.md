@@ -1,10 +1,10 @@
 # Public camera directory
 
-The regional directory contains **8,138 views at 5,537 sites**. It includes 6,600 snapshots and 1,538 HLS listings. Of the streams, 102 have shown advancing pictures in both test browsers. The 134 links to operator pages are counted separately. Multiple angles at one location count as a single site for each operator. A stream with a backup photo counts as one view.
+The regional directory contains **8,138 views at 5,537 sites**. It includes 6,600 snapshots and 1,538 HLS listings. Of the streams, 126 have shown advancing pictures in both test browsers. The 134 links to operator pages are counted separately. Multiple angles at one location count as a single site for each operator. A stream with a backup photo counts as one view.
 
 On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots** or **Streaming video**. In Atlas use **Cameras → Images** for stills. Search for a name or ID, such as `H429F`, `C01503`, `drivebc-426`, `sdot-0261` or `klcg-T000046`. On a shared marker, **views here** switches the angle in place. Every angle has its own share link and can be saved separately.
 
-**Live** in Atlas and **Verified live** on the globe list previously playback-verified sources. **HLS** in Atlas and **Streaming video** on the globe include additional operator-listed streams whose availability can change. The player checks the current stream before showing Live HLS. A snapshot remains a still image even if the operator publishes a new one every minute.
+**Live** in Atlas and **Verified live** on the globe list sources with a successful playback check. A date next to **Tested** gives the UTC day of the recorded check. For example, search for `iowa-80tv020` to see when the road camera was tested. Opening it starts a new playback attempt. **HLS** in Atlas and **Streaming video** on the globe include additional operator-listed streams whose availability can change. The player checks the current stream before showing Live HLS. A snapshot remains a still image even if the operator publishes a new one every minute.
 
 On desktop, Atlas shows the camera switcher above the player. Phones keep the picture first. If an operator video fails, expand **Try cameras at other locations** to see the distance to previously checked streams. The suggestions never open automatically. On a saved wall the swap is temporary. Use **Return to** to restore that tile. While a recording is in progress the source is locked.
 

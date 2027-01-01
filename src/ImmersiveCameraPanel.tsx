@@ -20,7 +20,7 @@ import {
   type CameraLayer,
 } from "./cameras";
 import { activitySourceKeys, exploreItems } from "./explorer.js";
-import { cameraFilters } from "./cameraFilters.js";
+import { cameraFilters, playbackCheckDate } from "./cameraFilters.js";
 import { haversineKm } from "./workspace.js";
 import type { Camera, FeedResult } from "./types";
 import "./immersive-camera-panel.css";
@@ -59,8 +59,10 @@ function cameraArea(camera: Camera) {
 function cameraMedia(camera: Camera) {
   if (camera.details?.mediaType === "external")
     return { label: "Operator page", icon: CameraIcon, tone: "video" };
-  if (isVerifiedLiveCamera(camera))
-    return { label: "Verified live", icon: Video, tone: "live" };
+  if (isVerifiedLiveCamera(camera)) {
+    const checked = playbackCheckDate(camera);
+    return { label: checked ? "Tested " + checked : "Playback tested", icon: Video, tone: "live" };
+  }
   if (matchesCameraFilter(camera, "youtube"))
     return { label: "YouTube", icon: Video, tone: "video" };
   if (matchesCameraFilter(camera, "clips"))
