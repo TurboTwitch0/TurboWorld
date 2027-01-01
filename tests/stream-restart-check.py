@@ -4,6 +4,7 @@ A live playlist can close with EXT-X-ENDLIST as an encoder restarts. A VOD
 playlist with the very same tag at startup must instead play to its end.
 A stopped media clock with fresh buffered video should need neither reload.
 """
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -31,6 +32,10 @@ setup = """(() => {
     loads.push(state);
     v.requestVideoFrameCallback(function frame(now, meta) {
       if (!v.isConnected || loads.at(-1) !== state) return;
+      if (window.rollover) {
+        rollover.gap = Math.max(rollover.gap, now - rollover.last);
+        rollover.last = now;
+      }
       state.last = now;
       state.time = meta.mediaTime;
       state.frames++;
@@ -94,6 +99,8 @@ def check(mode):
         log["quality"] = quality
     close = False
     restored = False
+    restart_at = None
+    epoch = datetime.now(timezone.utc) - timedelta(minutes=4)
 
     def intercept(route):
         u = urlsplit(route.request.url)
@@ -116,6 +123,11 @@ def check(mode):
             first = (30 if len(masters) > 1 else 0) + int(t//2)
             if mode == "outage":
                 first = 40 + int(t//2) if restored else min(3, int(t//2))
+            if mode == "reset":
+                # A live encoder replaces the playlist in place without
+                # closing it. Lower sequence numbers, newer programme times.
+                assert not close
+                first = 40 + int(t//2) if restart_at is None else int((now - restart_at)//2)
             lists.append([round(t, 3), first, end])
             body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
             # A short playlist could expire under the playhead and trigger
@@ -124,7 +136,12 @@ def check(mode):
             prefix = "s"
             if mode == "rendition":
                 prefix = "a" if name == "0.m3u8" else "b"
-            body += "".join(f"#EXTINF:2.000,\n{prefix}{i}.ts\n" for i in range(first, first+window))
+            for i in range(first, first+window):
+                body += "#EXTINF:2.000,\n"
+                if mode == "reset":
+                    published = epoch + timedelta(seconds=2*i + (160 if restart_at else 0))
+                    body += f"#EXT-X-PROGRAM-DATE-TIME:{published.isoformat()}\n"
+                body += f"{prefix}{i}.ts\n"
             if end:
                 body += "#EXT-X-ENDLIST\n"
         else:
@@ -167,6 +184,24 @@ def check(mode):
             quiet = masters[-1] - (masters[0] + max(t for t, first, _ in lists if first <= 3))
             assert quiet >= 14 and loads[2]["time"] > 0 and not video.evaluate("v => v.paused"), (quiet, loads)
             print("PASS a frozen stream observed backoff and returned to new video", round(quiet, 1))
+        elif mode == "reset":
+            assert min(segments) >= 40, log
+            # A browser can either accept the reset in place or need one
+            # reload. Require actual pictures from beyond the first window
+            # and measure the longest gap across both cases.
+            end = (max(segments) - 40 + 1) * 2
+            page.evaluate("window.rollover = {last:loads[0].last, gap:0}")
+            restart_at = time.monotonic()
+            page.wait_for_function("""end => {
+              const latest = loads.at(-1);
+              return latest.live && latest.frames > 15 &&
+                (loads.length > 1 ? latest.time > 0 : latest.time > end + 3);
+            }""", arg=end, timeout=22000)
+            expect(label).to_have_text("Live HLS", timeout=8000)
+            gap = log["gap"] = page.evaluate("rollover.gap")
+            assert len(masters) in (1, 2) and 0 <= segments[-1] < 40, log
+            assert page.evaluate("loads.length") == len(masters) and gap < 5000, log
+            print("PASS a newer dated sequence resumed without a long stall", gap, "loads", len(masters))
         elif mode == "rendition":
             page.wait_for_function("loads[0].frames >= 66", timeout=16000)
             expect(label).to_have_text("Live HLS")
@@ -226,7 +261,7 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
                        cwd=temp, check=True)
     browser = launch(pw, engine)
     try:
-        for case in ("restart", "pause", "clip", "buffered", "outage", "rendition"):
+        for case in ("restart", "pause", "clip", "buffered", "outage", "rendition", "reset"):
             check(case)
         print("PASS live recovery, pause, finite video, buffered stall, frozen playlist and wall quality")
     finally:

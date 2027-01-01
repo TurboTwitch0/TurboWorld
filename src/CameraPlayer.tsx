@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { isOnline, useOnline } from "./useOnline";
 import { useStreamRetry } from "./useStreamRetry";
 import {
-  bufferedLiveTarget, bufferedRecoveryTarget, exhaustedStreamDelay, liveBufferExhausted,
+  bufferedLiveTarget, bufferedRecoveryTarget, datedPlaylistRestart, exhaustedStreamDelay, liveBufferExhausted,
   operatorDeadline, recentSegments, shortLiveWindow, streamDeadline,
 } from "./streamRetry.js";
 import type HlsEngine from "hls.js";
@@ -801,6 +801,7 @@ function DirectCameraPlayer({
     // a restart. An initially finite HLS file is still an ordinary clip.
     const endedBroadcast = () => confirmedLive && liveManifest === false && !replayByChoice;
     let targetSeconds = 0;
+    let restartUntil = 0;
     let windowStart = 0;
     let checkingWindow = false;
     let rejoinWindow = false;
@@ -1045,6 +1046,7 @@ function DirectCameraPlayer({
     }
     function onPause() {
       stableSince = 0;
+      restartUntil = 0;
       if (suspended || !player.paused) return;
       if (!inView && !document.hidden && (!player.ended || liveManifest === true)) pausedOffscreen = true;
       if (!finished && (startedPlaying || hasPlayed)) {
@@ -1193,7 +1195,16 @@ function DirectCameraPlayer({
             .sort((a,b) => Math.abs(a.start - clips[target].start) - Math.abs(b.start - clips[target].start))[0];
           if (next) hls.startLoad(next.start + Math.min(0.1, next.duration / 2));
         });
+        const restarted = datedPlaylistRestart();
         hls.on(Hls.Events.LEVEL_LOADED, (_event, data) => {
+          if (finished) return;
+          if (restarted(data.level, data.details) && confirmedLive && !player.paused &&
+              !userPaused && !player.seeking && !replayByChoice && !suspended && inView &&
+              !document.hidden && !recorderRef.current) {
+            // Some decoders accept the reset in place. Let the old buffer
+            // play out and give the new sequence time to start by itself.
+            restartUntil = performance.now() + 15_000;
+          }
           liveManifest = data.details.live;
           targetSeconds = data.details.targetduration;
           if (confirmedLive && !liveManifest) {
@@ -1422,6 +1433,14 @@ function DirectCameraPlayer({
           if (endedBroadcast() && stalledFor > 3000 && inView && !player.seeking && !userPaused &&
               !autoplayBlocked && !recorderRef.current && !resumedLiveAttempt.current) {
             fail("The live camera stopped. Reconnect or open its source.");
+            return;
+          }
+          if (now < restartUntil && stalledFor > 1200 && now - lastMotionAt > 1000 &&
+              liveManifest && confirmedLive && !resumedLiveAttempt.current &&
+              !player.paused && !player.seeking && !userPaused && !autoplayBlocked && !replayByChoice &&
+              !recorderRef.current && inView && !document.hidden && isOnline() &&
+              liveBufferExhausted(player.buffered, player.currentTime)) {
+            fail("The live camera restarted.");
             return;
           }
           if (stalledFor <= 5000) return;

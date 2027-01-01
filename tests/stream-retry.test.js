@@ -1,6 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bufferedLiveTarget, bufferedRecoveryTarget, exhaustedStreamDelay, interruptedLiveRetry, operatorDeadline, recentSegments, shortLiveWindow, streamDeadline, streamRetry } from "../src/streamRetry.js";
+import { datedPlaylistRestart, bufferedLiveTarget, bufferedRecoveryTarget, exhaustedStreamDelay, interruptedLiveRetry, operatorDeadline, recentSegments, shortLiveWindow, streamDeadline, streamRetry } from "../src/streamRetry.js";
+
+test("a programme restart requires newer, advancing dates on two lower-numbered live windows", () => {
+  const now = Date.now() - 300_000;
+  const feed = (sn, t) => ({ live:true, fragments:[0,1,2].map(index => ({
+    sn:sn + index, rawProgramDateTime:new Date(now + (t + index) * 4000).toISOString(),
+  })) });
+  const check = datedPlaylistRestart();
+  assert.equal(check(0, feed(22, 0)), false);
+  assert.equal(check(0, feed(23, 1)), false);
+  assert.equal(check(0, feed(0, 8)), false);
+  assert.equal(check(0, feed(0, 8)), false, "cached response");
+  assert.equal(check(0, feed(1, 9)), true);
+  assert.equal(check(0, feed(2, 10)), false, "the same restart is reported once");
+  for (const middle of [
+    feed(1, -30), feed(21, 1), feed(22, 0), feed(0, 9999),
+    { ...feed(0, 7), live:false }, { ...feed(0, 7), partTarget:1 },
+    { live:true, fragments:[] },
+    { live:true, fragments:[{ sn:2, programDateTime:now + 20000 }] },
+  ]) {
+    const track = datedPlaylistRestart();
+    assert.equal(track(0, feed(22, 0)), false);
+    assert.equal(track(0, middle), false);
+    assert.equal(track(0, feed(1, 9)), false);
+  }
+  const switched = datedPlaylistRestart();
+  assert.equal(switched(0, feed(22, 0)), false);
+  assert.equal(switched(0, feed(0, 8)), false);
+  assert.equal(switched(1, feed(1, 9)), false);
+});
 
 test("a snapshot cooldown is shared across players until the latest deadline for that image", () => {
   const url = "https://example.org/camera.jpg";

@@ -10,6 +10,48 @@ function segmentKey({ sn, cc, programDateTime }) {
     return Number.isFinite(programDateTime) ? String(programDateTime) : `${cc}/${sn}`;
 }
 
+// An encoder can restart in place and reuse segment numbers. HLS.js may
+// then wait for the old numbers instead of requesting the new footage.
+// Require two advancing, explicitly dated updates from the same rendition.
+// A cached response, variant change or inferred clock cannot prove a reset.
+export function datedPlaylistRestart() {
+  /** @type {{level:number, sn:number, time:number} | undefined} */
+  let latest;
+  /** @type {{sn:number, time:number} | undefined} */
+  let reset;
+  /** @param {number} level @param {import("hls.js").LevelDetails} details */
+  return (level, details) => {
+    const first = details.fragments[0];
+    const last = details.fragments.at(-1);
+    const start = Date.parse(first?.rawProgramDateTime ?? "");
+    const time = Date.parse(last?.rawProgramDateTime ?? "");
+    const sn = last?.sn;
+    if (!details.live || details.partTarget || first?.gap || last?.gap ||
+        typeof sn !== "number" || !Number.isSafeInteger(sn) || sn < 0 ||
+        !Number.isFinite(start) || !Number.isFinite(time) || time < start || time > Date.now() + 120_000) {
+      latest = reset = undefined;
+      return false;
+    }
+    if (latest?.level !== level || (sn >= latest.sn && time >= latest.time)) {
+      latest = { level, sn, time };
+      reset = undefined;
+      return false;
+    }
+    if (sn >= latest.sn || start <= latest.time) {
+      reset = undefined;
+      return false;
+    }
+    const advancing = reset !== undefined && sn > reset.sn && time > reset.time;
+    if (advancing) {
+      latest = { level, sn, time };
+      reset = undefined;
+      return true;
+    }
+    reset = { sn, time };
+    return false;
+  };
+}
+
 // Remember only fragment numbers or program times. An HLS reconnect can
 // play the same few seconds again while a frozen playlist still says live.
 // Keep the comparison per player and avoid holding URLs, keys or buffers.
