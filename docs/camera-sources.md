@@ -8,6 +8,8 @@ On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots**
 
 On desktop, Atlas shows the camera switcher above the player. Phones keep the picture first. If an operator video fails, expand **Try cameras at other locations** to see the distance to previously checked streams. The suggestions never open automatically. On a saved wall the swap is temporary. Use **Return to** to restore that tile. While a recording is in progress the source is locked.
 
+For a photo that fails before opening, **Try other snapshots** offers up to three other sites from the loaded public directory when options are available. Suggestions keep road cameras separate from nature and weather observations. Distances are estimates between map pins. Opening the list makes no image requests. For example, a South Pole wall tile can temporarily switch from NOAA to the US Antarctic Program. Use **Return to** to restore NOAA without editing the saved wall.
+
 ## Wildlife and observatory cameras
 
 Choose **YouTube** and search for a place, such as Mindo, Shiretoko, Etosha, the Ebro Delta or Kiso. Selecting a camera opens the operator’s privacy-enhanced YouTube player. Each saved wall tile waits for **Play stream**. Browsing the directory makes no YouTube requests. A playable broadcast in the operator’s catalogue can still be unavailable on a particular network. The live indicator requires advancing playback and current broadcast metadata.

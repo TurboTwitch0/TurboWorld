@@ -1886,7 +1886,8 @@ function DirectCameraPlayer({
       )}
       {online && onSelectAlternative && !recording && !starting && !finishing && !wait?.auto &&
         (failed || (snapshotChoice && typeof snapshotChoice === "object")) &&
-        (verifiedContinuous || isIowaRoad(camera) || isPreviewRoad(camera) || publishedNetwork(camera)) && (
+        (verifiedContinuous || camera.details?.mediaType === "snapshot" ||
+          isIowaRoad(camera) || isPreviewRoad(camera) || publishedNetwork(camera)) && (
           <CameraAlternatives camera={camera} compact={compact} occupied={occupied}
             onChoose={onSelectAlternative} />
         )}

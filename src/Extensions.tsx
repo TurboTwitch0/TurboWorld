@@ -477,7 +477,10 @@ export default function Extensions(props: Props) {
       if (keep.size !== temporary.size) setTemporary(keep);
     }
   }, [mode, preview, visibleCameras, openCameras, wallStatuses, temporary, recordingIds, selectedWallIds]);
-  const occupied = new Set([...selectedWallIds, ...Array.from(temporary.values(), other => other.id)]);
+  const occupied = useMemo(
+    () => new Set([...selectedWallIds, ...Array.from(temporary.values(), other => other.id)]),
+    [selectedWallIds, temporary],
+  );
   function swapTile(id: string, alternative?: Camera) {
     if (recordingIds[id] || (alternative && occupied.has(alternative.id))) return;
     setTemporary(previous => {

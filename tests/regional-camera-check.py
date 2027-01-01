@@ -802,6 +802,75 @@ def missing_index(browser):
         page.close()
 
 
+def photo_outage(browser):
+    """An unavailable photo can be swapped without losing a saved viewpoint."""
+    page, media, indices = setup(browser, 320, 568, "atlas")
+    page.clock.set_fixed_time("2026-12-30T06:15:00Z")
+    calls, failures = [], []
+    def unavailable(route):
+        failures.append(urlsplit(route.request.url).path)
+        route.fulfill(status=503, headers={"Access-Control-Allow-Origin": "*"},
+                      body="Controlled station outage")
+    def usap(route):
+        calls.append(urlsplit(route.request.url).query)
+        route.fulfill(json={"station": "usap-aro", "name": "spole00042.jpg?=65085462.1381",
+                            "time": "2026-12-30T06:13:01.000Z"})
+    page.route("https://gml.noaa.gov/**", unavailable)
+    page.route("**/api/usap**", usap)
+    ids = ["noaa-spo", "drivebc-426"]
+    page.add_init_script(f"""if (self === top && !localStorage.getItem("turboworld.wallIds"))
+      localStorage.setItem("turboworld.wallIds", JSON.stringify({json.dumps(ids)}))""")
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        wall = extension(page, "Camera wall")
+        tiles = wall.locator(".tw-camera-tile")
+        expect(tiles).to_have_count(2, timeout=35_000)
+        tile = tiles.first
+        expect(tile.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable", timeout=30_000)
+        # Wait for the one allowed transient retry. It must stay on NOAA.
+        expect(tile.locator(".tw-camera-other")).to_have_count(1)
+        tile.locator(".tw-camera-picture").scroll_into_view_if_needed()
+        if len(failures) < 2:
+            page.wait_for_event("response", predicate=lambda r: len(failures) == 2 and
+                                urlsplit(r.url).hostname == "gml.noaa.gov" and r.status == 503,
+                                timeout=25_000)
+        expect(tile.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable")
+        summary = tile.get_by_text("Try other snapshots", exact=True)
+        summary.tap()
+        option = tile.locator(".tw-camera-other").get_by_role("button")
+        expect(option).to_have_count(1)
+        expect(option).to_contain_text("Elevated station from ARO")
+        expect(option).to_contain_text("2 km away · Snapshot")
+        assert option.bounding_box()["height"] >= 44
+        assert len(indices) == 1 and not calls and failures == ["/webdata/spo/webcam/cmdlfullsize.jpg"] * 2
+        assert all(path == "/images/426.jpg" for _, path in media)
+        sibling = tiles.last.locator(".tw-camera-player").element_handle()
+        capture(page, "photo-options")
+        option.tap()
+        back = tile.locator(".tw-wall-restore")
+        expect(back).to_be_focused()
+        expect(back).to_contain_text("Return to South Pole · Amundsen")
+        next_photo = image(tile, "usap-aro")
+        expect(next_photo).to_contain_text("United States Antarctic Program")
+        expect(next_photo).not_to_contain_text("Live HLS")
+        assert calls == ["station=usap-aro"]
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+        capture(page, "photo-swap")
+        back.tap()
+        expect(tile.locator(".tw-camera-player")).to_have_attribute("data-camera-id", ids[0])
+        expect(tile).to_be_focused()
+        assert sibling.evaluate("el => el.isConnected")
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
+        assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
+        print("PASS 320px photo outage offers a single local pin without preloading or editing the saved wall")
+    except Exception:
+        print("Photo requests", failures, calls, media)
+        page.screenshot(path=out / "photo-swap-failure.png", timeout=60_000)
+        raise
+    finally:
+        page.close()
+
+
 def wall_outage(browser):
     page, media, _ = setup(browser, 320, 568, "atlas", norwegian_images=False)
     ids = ["vegvesen-0329007_1", "vegvesen-1029002_1"]
@@ -821,8 +890,8 @@ def wall_outage(browser):
         expect(buttons).to_have_count(3)
         expect(choices).not_to_contain_text("Agder")
         expect(choices).not_to_contain_text("Fiskevollbukta")
-        expect(buttons.first).to_contain_text("Vestland")
-        expect(buttons.first).to_contain_text("km away")
+        expect(buttons.first).to_contain_text("Oslo · Furuset mot Alnabru (E6)")
+        expect(buttons.first).to_contain_text("13 km away · Direct stream")
         assert buttons.first.bounding_box()["height"] >= 44
         buttons.first.scroll_into_view_if_needed()
         capture(page, "stream-options")
@@ -835,10 +904,10 @@ def wall_outage(browser):
         back = tile.locator(".tw-wall-restore")
         expect(back).to_contain_text("Return to Oslo")
         expect(back).to_be_focused()
-        expect(tile.locator(".tw-camera-player")).to_have_attribute("data-camera-id", "vegvesen-3000806_1")
+        expect(tile.locator(".tw-camera-player")).to_have_attribute("data-camera-id", "vegvesen-0329004_1")
         expect(tile.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable", timeout=30_000)
         expect(tile.locator(".tw-camera-other")).to_have_count(0)
-        assert any(path == "/public/3000806_1/manifest.m3u8" for _, path in media)
+        assert any(path == "/public/0329004_1/manifest.m3u8" for _, path in media)
         assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))") == ids
         capture(page, "stream-swap")
         back.tap()
@@ -1089,6 +1158,7 @@ with sync_playwright() as pw:
         atlas(browser)
         globe(browser)
         wall_outage(browser)
+        photo_outage(browser)
         keelung(browser)
         japan(browser)
         slovenia(browser)

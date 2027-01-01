@@ -1,5 +1,5 @@
 import { LayerCoverage, useReferenceLayer } from "./RegionalLayers";
-import { RegionalStreams } from "./RegionalStreams";
+import { RegionalMedia } from "./RegionalStreams";
 import { newestSelection, partialFeedNote } from "./feed-state.js";
 import { subscribeVisibleTime, useVisibleTime } from "./useVisibleTime";
 import { followContinuity } from "./automaticFlightScan.js";
@@ -577,8 +577,10 @@ export default function App() {
     : !!board && (enabled.cameras || drawer === "layers" || rightTab === "cameras" ||
       searchOpen || extension === "cameras" || cameraWallOpen);
   const coverage = useOptionalModule(loadPublicCameras, needsIndex, "publicCameras");
-  const regionalStreams = useMemo(() => coverage.module?.publicCameras.filter(isVerifiedLiveCamera) ?? [],
-    [coverage.module]);
+  const regionalMedia = useMemo(() => ({
+    streams: coverage.module?.publicCameras.filter(isVerifiedLiveCamera) ?? [],
+    photos: coverage.module?.publicCameras.filter(c => c.details?.mediaType === "snapshot") ?? [],
+  }), [coverage.module]);
   const loadingCoverage = needsIndex && !coverage.module && !coverage.failed;
   const coverageNotice = !coverage.module && coverage.failed ? (
     <div className="camera-index-notice" role="status">
@@ -1418,7 +1420,7 @@ export default function App() {
   if (immersive) {
     return (
       <WorkspaceBoundary key="globe" view="3D globe" switchView={() => openAtlas()}>
-      <RegionalStreams.Provider value={regionalStreams}>
+      <RegionalMedia.Provider value={regionalMedia}>
       <Suspense
         fallback={
           <div className="map-renderer-loading" role="status">
@@ -1463,7 +1465,7 @@ export default function App() {
           onExit={openAtlas}
         />
       </Suspense>
-      </RegionalStreams.Provider>
+      </RegionalMedia.Provider>
       </WorkspaceBoundary>
     );
   }
@@ -1484,7 +1486,7 @@ export default function App() {
   );
   return (
     <WorkspaceBoundary key="atlas" view="Atlas" switchView={() => openGlobe()}>
-    <RegionalStreams.Provider value={regionalStreams}>
+    <RegionalMedia.Provider value={regionalMedia}>
     <div className={`app-shell ${mapMode}-mode${fullscreen.active ? " atlas-fullscreen" : ""}`}>
       <header className="topbar">
         <a className="brand" href="/" title="TurboWorld home">
@@ -3302,7 +3304,7 @@ export default function App() {
           />
       )}
     </div>
-    </RegionalStreams.Provider>
+    </RegionalMedia.Provider>
     </WorkspaceBoundary>
   );
 }

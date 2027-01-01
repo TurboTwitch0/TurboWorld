@@ -5,7 +5,7 @@ import type { CameraPlaybackStatus } from "./CameraPlayer";
 import { StageIcon } from "./PlayerLoader";
 import { isPreviewRoad, nearestPreviewRoad } from "./previewRoads.js";
 import { directCameras, nearbyDirect } from "./directCameras";
-import { RegionalStreams } from "./RegionalStreams";
+import { RegionalMedia } from "./RegionalStreams";
 import { cameraRegionName } from "./cameras";
 
 export { YouTubeWall } from "./YouTubePlayer";
@@ -158,7 +158,7 @@ function DirectAlternatives({ camera, catalogue, used, disabled, onChoose }: {
   onChoose: (next: Camera) => void;
 }) {
   const next = useMemo(() => nearestPreviewRoad(camera, catalogue, used), [camera, catalogue, used]);
-  const regional = useContext(RegionalStreams);
+  const { streams: regional } = useContext(RegionalMedia);
   const other = useMemo(() => {
     const occupied = new Set(used.map(item => item.id));
     // Keep built-in spares first. When the remaining ones are all from the
