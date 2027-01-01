@@ -1,8 +1,15 @@
 import { LngLatBounds, type Map as LibreMap } from "maplibre-gl";
 import { atlasUsableBounds } from "./atlasLayout";
 import type { FlightRoute } from "./flightRoutes.js";
-import { mercatorArc, mercatorLimit as limit } from "./greatCircle.js";
+import { mercatorArc, projectedArc, mercatorLimit as limit } from "./greatCircle.js";
 import type { Observation } from "./types";
+import { airframePath } from "./aircraftSprite";
+import type { Airframe } from "./airframes.js";
+
+type RouteAircraft = {
+  geometry: { coordinates: number[] };
+  properties: { heading?: number; locatedOnly?: boolean; mode?: string; airframe?: Airframe };
+};
 
 // MapLibre may display a second copy of an airport while fitting across
 // ±180°. Use one consistent longitude branch for *both* airports, the
@@ -11,18 +18,89 @@ function near(lon: number, anchor: number) {
   return lon + 360 * Math.round((anchor - lon) / 360);
 }
 
-export function routeLongitude(map: LibreMap, route: FlightRoute | undefined, lon: number) {
-  if (!route || !map.getRenderWorldCopies() || map.getProjection().type !== "mercator") return lon;
+function routeAnchor(map: LibreMap, route: FlightRoute) {
+  if (!map.getRenderWorldCopies() || map.getProjection().type !== "mercator") return;
   const west = route.origin.lon;
   const middle = (west + near(route.destination.lon, west)) / 2;
-  return near(lon, near(middle, map.getCenter().lng));
+  return near(middle, map.getCenter().lng);
+}
+
+export function routeLongitude(map: LibreMap, route: FlightRoute | undefined, lon: number) {
+  const anchor = route && routeAnchor(map, route);
+  return anchor === undefined ? lon : near(lon, anchor);
+}
+
+// Paint the reference in the same projection pass as its two airport
+// labels. A separate GeoJSON tile worker can leave one or both halves of
+// a route unpainted even after the map reports that its source is ready.
+function routeDrawing(map: LibreMap, route: FlightRoute, currentFlight: () => RouteAircraft | undefined) {
+  const paths = mercatorArc(route.arc);
+  const ns = "http://www.w3.org/2000/svg";
+  const preview = document.createElementNS(ns, "svg");
+  preview.classList.add("route-preview-line");
+  preview.setAttribute("aria-hidden", "true");
+  const lines = ["halo", "dashes"].map(name => {
+    const line = document.createElementNS(ns, "path");
+    line.classList.add(name);
+    preview.append(line);
+    return line;
+  });
+  const dots = [route.origin, route.destination].map(() => {
+    const dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("r", "5");
+    preview.append(dot);
+    return dot;
+  });
+  // Read the same feature as the map. Never put the plane on the arc
+  // or infer a direction from the airport pair.
+  const marker = document.createElementNS(ns, "g");
+  const ring = document.createElementNS(ns, "circle");
+  ring.setAttribute("r", "26");
+  const plane = document.createElementNS(ns, "path");
+  marker.append(ring, plane);
+  preview.append(marker);
+  let drawn: RouteAircraft | undefined;
+  function refreshPlane() {
+    const flight = currentFlight();
+    if (!flight) {
+      marker.style.display = "none";
+      drawn = undefined;
+      return;
+    }
+    if (drawn === flight) return;
+    drawn = flight;
+    const [lon, lat] = flight.geometry.coordinates;
+    const { x, y } = map.project([routeLongitude(map, route, lon), lat]);
+    const { airframe, heading, locatedOnly, mode } = flight.properties;
+    const direction = !locatedOnly && typeof heading === "number" && Number.isFinite(heading);
+    marker.style.display = "";
+    marker.setAttribute("transform", `translate(${x} ${y})`);
+    plane.style.opacity = mode === "stale" ? "0.4" : mode === "estimated" ? "0.92" : "1";
+    plane.setAttribute("d", direction ? airframePath[airframe || "plane"] : "M32 23a9 9 0 1 0 .01 0Z");
+    const turn = direction ? heading - map.getBearing() : 0;
+    plane.setAttribute("transform", `rotate(${turn}) scale(.6) translate(-32 -32)`);
+  }
+  function position(width: number, height: number, airports: { x: number; y: number }[]) {
+    const anchor = routeAnchor(map, route);
+    const d = projectedArc(paths, (lon, lat) =>
+      map.project([anchor === undefined ? lon : near(lon, anchor), lat]), width, height);
+    for (const line of lines) line.setAttribute("d", d);
+    dots.forEach((dot, i) => {
+      dot.setAttribute("cx", String(airports[i].x));
+      dot.setAttribute("cy", String(airports[i].y));
+    });
+    drawn = undefined;
+    refreshPlane();
+  }
+  return { element: preview, position, refreshPlane };
 }
 
 /** A temporary overlay, deliberately separate from the observed trace.
  * Install it only when the user asks to see the airport pair. */
-export function showReferenceRoute(map: LibreMap, route: FlightRoute, report: Observation) {
+export function showReferenceRoute(
+  map: LibreMap, route: FlightRoute, report: Observation, currentFlight: () => RouteAircraft | undefined,
+) {
   const area = map.getContainer().closest<HTMLElement>(".map-area")!;
-  const paths = mercatorArc(route.arc);
   const wraps = Math.abs(route.destination.lon - route.origin.lon) > 180;
   const copies = map.getRenderWorldCopies();
   if (wraps) map.setRenderWorldCopies(true);
@@ -33,35 +111,9 @@ export function showReferenceRoute(map: LibreMap, route: FlightRoute, report: Ob
   }
   for (const [lon, lat] of route.arc) extend(lon, lat);
   extend(report.lon, report.lat);
-  map.addSource("flight-reference", {
-    type: "geojson",
-    data: {
-      type: "FeatureCollection",
-      features: [
-        { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: paths } },
-        { type: "Feature", properties: {}, geometry: {
-          type: "MultiPoint", coordinates: [route.arc[0], route.arc[route.arc.length - 1]],
-        } },
-      ],
-    },
-    tolerance: 0.1,
-  });
-  map.addLayer({
-    id: "reference-outline", type: "line", source: "flight-reference",
-    filter: ["==", ["geometry-type"], "LineString"],
-    paint: { "line-width": 5, "line-color": "#0b1022", "line-opacity": 0.72 },
-  }, "observed-track");
-  map.addLayer({
-    id: "reference-route", type: "line", source: "flight-reference",
-    filter: ["==", ["geometry-type"], "LineString"],
-    layout: { "line-join": "round" },
-    paint: { "line-width": 2.5, "line-color": "#c7b6ff", "line-dasharray": [4, 2] },
-  }, "observed-track");
-  map.addLayer({
-    id: "reference-airports", type: "circle", source: "flight-reference",
-    filter: ["==", ["geometry-type"], "Point"],
-    paint: { "circle-radius": 5, "circle-color": "#cebbff", "circle-stroke-color": "#171331", "circle-stroke-width": 2 },
-  }, "observed-track");
+  const drawing = routeDrawing(map, route, currentFlight);
+  map.getCanvasContainer().append(drawing.element);
+  map.on("render", drawing.refreshPlane);
   const airports = [route.origin, route.destination];
   const markers = airports.map(airport => {
     const element = document.createElement("div");
@@ -93,6 +145,8 @@ export function showReferenceRoute(map: LibreMap, route: FlightRoute, report: Ob
         canvas.style.clipPath = `inset(0 ${gap - start}px 0 ${start}px)`;
       } else canvas.style.clipPath = oldClip;
     }
+    drawing.element.style.clipPath = canvas.style.clipPath;
+    drawing.position(box.width, box.height, positions);
     markers.forEach((label, i) => {
       const { x, y } = positions[i];
       label.style.transform = `translate(${x}px,${y}px)`;
@@ -157,15 +211,12 @@ export function showReferenceRoute(map: LibreMap, route: FlightRoute, report: Ob
   return () => {
     cancelAnimationFrame(repaint);
     observer.disconnect();
+    map.off("render", drawing.refreshPlane);
+    drawing.element.remove();
     map.off("move", positionLabels);
     map.off("idle", presentFit);
     canvas.style.clipPath = oldClip;
     for (const marker of markers) marker.remove();
     if (wraps && map.style) map.setRenderWorldCopies(copies);
-    if (!map.style || !map.getLayer("reference-route")) return;
-    map.removeLayer("reference-route");
-    map.removeLayer("reference-outline");
-    map.removeLayer("reference-airports");
-    map.removeSource("flight-reference");
   };
 }

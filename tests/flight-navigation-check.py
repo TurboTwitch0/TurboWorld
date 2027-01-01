@@ -274,6 +274,27 @@ def check_short_screen():
 def run():
     page.clock.set_fixed_time(when)
     page.add_init_script("window.delayReference = true;" + replay)
+    # Keep aircraft tiles pending during the route fit, without delaying
+    # the original selection. The arc and selected feature must paint both
+    # before the worker catches up and after the queued work is released.
+    page.add_init_script("""(() => {
+      const post = Worker.prototype.postMessage;
+      const held = [];
+      let defer = false;
+      window.deferRouteTiles = () => { defer = true; };
+      Worker.prototype.postMessage = function(message, ...args) {
+        if (defer && ["aircraft", "flight-reference"].includes(message?.data?.source)) {
+          held.push(() => post.call(this, message, ...args));
+          return;
+        }
+        return post.call(this, message, ...args);
+      };
+      window.heldRouteMessages = () => held.length;
+      window.flushRouteMessages = () => {
+        defer = false;
+        for (const send of held.splice(0)) send();
+      };
+    })()""")
     page.goto(BASE, wait_until="domcontentloaded")
     expect(page.locator(".flight-row")).to_have_count(3, timeout=60000)
     page.wait_for_function("document.querySelector('.world-map')?.dataset.trackedAircraft === '3'")
@@ -332,12 +353,36 @@ def run():
     expect(by_button(page, "Hide flight list")).to_be_focused()
     expect(page.locator(".flight-row[aria-pressed=true] h3")).to_have_text("THY1")
     passed("Hiding and restoring the list preserves selection and transfers keyboard focus")
+    page.evaluate("deferRouteTiles()")
     by_button(card, "Route").click()
     expect(page.locator(".route-endpoint")).to_have_count(2)
     page.wait_for_timeout(1200)
     selected_visible()
+    assert page.evaluate("heldRouteMessages()") > 0
+    preview = page.locator(".route-preview-line")
+    expect(preview).to_have_count(1)
+    check_curve("pending-route")
+    # Inspect the paint as well as the reported hit coordinate. The worker
+    # delay can leave both the arc and the selected symbol unpainted.
+    x, y = map(round, selected_visible(full_ring=True))
+    pending = Image.open(folder / "pending-route.png").convert("RGB")
+    plane = ring = 0
+    for dx in range(-30, 31):
+        for dy in range(-30, 31):
+            r, g, b = pending.getpixel((x+dx, y+dy))
+            if r > 175 and g > 130 and b < 180 and r > b*1.3:
+                if dx*dx + dy*dy <= 20**2:
+                    plane += 1
+                else:
+                    ring += 1
+    results["pendingSelectionPixels"] = {"plane": plane, "ring": ring}
+    assert plane > 50 and ring > 100, (plane, ring)
+    page.evaluate("flushRouteMessages()")
+    expect(preview).to_have_count(1)
     check_curve("route")
+    passed("Only one curved route appears before and after delayed flight tiles arrive")
     page.keyboard.press("Escape")
+    expect(preview).to_have_count(0)
     zoom_settled(10)
     expect(page.locator(".route-endpoint")).to_have_count(0)
     selected_visible()

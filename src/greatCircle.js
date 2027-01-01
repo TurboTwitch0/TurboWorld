@@ -97,3 +97,55 @@ export function mercatorArc(arc) {
   }
   return segments;
 }
+
+/**
+ * Keep an SVG dash pattern bounded even at street zoom, where the opposite
+ * coast can be hundreds of millions of pixels offscreen. Clip each edge in
+ * screen space, starting a new subpath after every gap or projection break.
+ * @param {Coordinate[][]} paths
+ * @param {(lon: number, lat: number) => { x: number, y: number }} project
+ * @param {number} width
+ * @param {number} height
+ */
+export function projectedArc(paths, project, width, height) {
+  const right = width + 6, bottom = height + 6;
+  const xy = (x, y) => x.toFixed(1) + " " + y.toFixed(1);
+  let d = "";
+  for (const part of paths) {
+    let prior, drawing = false;
+    for (const [lon, lat] of part) {
+      const point = project(lon, lat);
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+        prior = undefined;
+        drawing = false;
+        continue;
+      }
+      const a = prior;
+      prior = point;
+      if (!a) continue;
+      const dx = point.x - a.x, dy = point.y - a.y;
+      if ((a.x < -6 && point.x < -6) || (a.x > right && point.x > right) ||
+          (a.y < -6 && point.y < -6) || (a.y > bottom && point.y > bottom)) {
+        drawing = false;
+        continue;
+      }
+      let start = 0, end = 1;
+      if (dx) {
+        start = Math.max(start, ((dx > 0 ? -6 : right) - a.x) / dx);
+        end = Math.min(end, ((dx > 0 ? right : -6) - a.x) / dx);
+      }
+      if (dy) {
+        start = Math.max(start, ((dy > 0 ? -6 : bottom) - a.y) / dy);
+        end = Math.min(end, ((dy > 0 ? bottom : -6) - a.y) / dy);
+      }
+      if (start >= end) {
+        drawing = false;
+        continue;
+      }
+      if (!drawing) d += "M" + xy(a.x + start * dx, a.y + start * dy);
+      d += "L" + xy(a.x + end * dx, a.y + end * dy);
+      drawing = end === 1;
+    }
+  }
+  return d;
+}

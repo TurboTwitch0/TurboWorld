@@ -2,6 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { atlasFlightPaths } from "../src/atlasFlightPaths.js";
 
+import { projectedArc } from "../src/greatCircle.js";
+
+test("route drawing clips long edges before creating dashes and keeps separate parts disconnected", () => {
+  const project = (x, y) => ({ x, y });
+  assert.equal(projectedArc([[[-1e8, 8], [1e8, 8]]], project, 100, 120), "M-6.0 8.0L106.0 8.0");
+  assert.equal(projectedArc([[[8, 1e8], [8, -1e8]]], project, 100, 120), "M8.0 126.0L8.0 -6.0");
+  const split = [[[12, 26], [22, 36]], [[60, 6], [62, 4]]];
+  assert.equal(projectedArc(split, project, 80, 80), "M12.0 26.0L22.0 36.0M60.0 6.0L62.0 4.0");
+  assert.equal(projectedArc([[[0, 0], [NaN, 4], [6, 7]]], project, 80, 80), "");
+  assert.equal(projectedArc([[[15, 15], [120, 15], [120, 45], [20, 45]]], project, 80, 80),
+    "M15.0 15.0L86.0 15.0M86.0 45.0L20.0 45.0");
+});
+
 const now = Date.parse("2026-12-08T00:00:00Z");
 
 function report(id, secondsAgo, lon, options = {}) {

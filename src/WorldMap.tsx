@@ -2418,8 +2418,10 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     // Leave the layer preferences and all regional sources intact.
     showOverlay(m, ["observation-glow", "observation-points", "iss-glow", "iss-point",
       "live-camera-glow", "live-camera-ring", ...cameraHitLayers], !props.routeView);
-    if (props.routeView)
-      return showReferenceRoute(m, props.routeView.route, props.routeView.report);
+    if (props.routeView) {
+      const { route, report } = props.routeView;
+      return showReferenceRoute(m, route, report, () => renderedAircraft.current.get(report.id));
+    }
   }, [props.routeView, loaded]);
   const wasCovered = useRef(false);
   useEffect(() => {
