@@ -5,6 +5,7 @@ Only requests directory metadata. Never downloads camera images or playlists.
 See docs/camera-sources.md for attribution, discovery and reuse conditions.
 """
 import argparse
+from collections import Counter
 import csv
 from datetime import datetime, timezone
 import gzip
@@ -135,6 +136,7 @@ def maryland(data):
         (10, "b300be2300a4005c0055fa36c4235c0a"),
         (5, "7a00a1dc01250075004d823633235daa"),
     }
+    candidates = []
     for c in data["data"]:
         if c["opStatus"] != "OK" or c["commMode"] != "ONLINE" or not c.get("publicVideoURL"):
             continue
@@ -149,8 +151,19 @@ def maryland(data):
         if area == "Wash. DC":
             area = "Washington area"
         caption = title(c["description"]).replace(")(", ") (")
-        yield [code, *location(c["lat"], c["lon"], (37.8, 40, -79.5, -75)),
+        row = [code, *location(c["lat"], c["lon"], (37.8, 40, -79.5, -75)),
                title(area + " · " + caption), int(server[1])]
+        candidates.append((row, c.get("name") or ""))
+
+    # Several paired cameras have identical public descriptions. Prefer
+    # the operator's short station number or direction to a 32-digit ID.
+    counts = Counter(row[3] for row, _ in candidates)
+    for row, name in candidates:
+        if counts[row[3]] > 1:
+            label = re.search(r"(?:^|\s)(C-?\d{3}[A-Z]?|\d{6}|North|East|South|West)$", name.strip())
+            if label and label[1] not in row[3]:
+                row[3] = title(row[3] + " · " + label[1])
+        yield row
 
 
 def queensland(data):

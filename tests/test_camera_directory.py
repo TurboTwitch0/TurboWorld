@@ -75,6 +75,16 @@ class CameraDirectory(unittest.TestCase):
                 {**listing, "opStatus": "COMM_MARGINAL"}, {**listing, "publicVideoURL": ""}]
         self.assertEqual(list(maryland({"data": data})),
                          [[code, 38.96042, -76.65623, "Annapolis · US 50 AT MD 424", 5]])
+        other = "1201953f005200330063d336c4235c0a"
+        pair = [{**listing, "name": "US 50 C-323"}, {
+            **listing, "id": other, "name": "US 50 C-324",
+            "publicVideoURL": "https://chart.maryland.gov/Video/GetVideo/" + other,
+        }]
+        roads = list(maryland({"data": pair}))
+        self.assertEqual([r[3] for r in roads], ["Annapolis · US 50 AT MD 424 · C-323",
+                                                 "Annapolis · US 50 AT MD 424 · C-324"])
+        self.assertEqual([r[0] for r in roads], [code, other])
+        self.assertEqual(next(maryland({"data": pair[:1]}))[3], "Annapolis · US 50 AT MD 424")
         missing = "ef00c25800a7005c0055fa36c4235c0a"
         offline = {**listing, "id": missing, "cctvIp": "strmr10.sha.maryland.gov",
                    "publicVideoURL": "https://chart.maryland.gov/Video/GetVideo/" + missing}
