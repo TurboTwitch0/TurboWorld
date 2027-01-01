@@ -4,7 +4,7 @@ import os
 from datetime import timedelta
 
 from playwright.sync_api import expect, sync_playwright
-from browser_helpers import BASE, OUTPUT, by_button, launch, new_page
+from browser_helpers import BASE, OUTPUT, by_button, launch, new_page, extension
 from flight_replay import replay, when
 
 engine = os.getenv("TW_ENGINE", "chromium")
@@ -48,12 +48,32 @@ def check(panel, field, row, query):
     page.evaluate("keyboard(270,15,1.6)")
     page.wait_for_timeout(250)
     expect(page.locator("[data-keyboard]")).to_have_count(0)
-    for w,h,visible,offset in [(320,568,272,0),(844,390,172,10),(390,844,461,31)]:
+    sizes = [(320,568,272,0),(844,390,172,10),(390,844,461,31)]
+    if panel == "wall":
+        sizes[1:1] = [(360,800,400,28),(430,932,497,24),(768,1024,474,24)]
+    for w,h,visible,offset in sizes:
         page.set_viewport_size({"width":w,"height":h})
         field.focus()
         page.evaluate("([h,y])=>keyboard(h,y)",[visible,offset])
         expect(page.locator("[data-keyboard]")).to_have_count(1)
         page.wait_for_timeout(450)
+        if panel == "wall":
+            # Search results shrink below the current scroll position.
+            # The keyboard stays open and no new viewport event fires.
+            field.fill("H429F unknown")
+            expect(page.locator(".tw-wall-picker-list")).to_contain_text("Try a shorter name")
+            accessible(field)
+            field.fill(query)
+            expect(row).to_contain_text("Aberdeen Praya Road")
+            assert page.locator(".tw-wall-picker-count").evaluate("""el => {
+              const {left,right}=el.getBoundingClientRect();
+              return [...el.children].every(child=>{
+                const rect=child.getBoundingClientRect();
+                return rect.left>=left-1 && rect.right<=right+1 && child.scrollWidth<=child.clientWidth+1;
+              });
+            }""")
+            for text in row.locator("strong, small, em").all():
+                assert text.evaluate("el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1")
         page.screenshot(path=out/f"{panel}-{w}.png",scale="css",
                         clip={"x":0,"y":offset,"width":w,"height":visible})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -77,7 +97,65 @@ def check(panel, field, row, query):
     page.touchscreen.tap(round(result["x"]),round(result["y"]))
     page.evaluate("keyboard()")
     expect(page.locator("[data-keyboard]")).to_have_count(0)
-    print(f"PASS {engine} {panel} results at 320, landscape 844 and offset 390, pinch excluded")
+    print(f"PASS {engine} {panel} results at {[s[0] for s in sizes]}, pinch excluded")
+
+
+def wall_search():
+    page.evaluate("""localStorage.setItem("turboworld.wallIds", "[]")""")
+    page.route("**/H429F.JPG*", lambda route: route.fulfill(
+        content_type="image/svg+xml", headers={"Access-Control-Allow-Origin":"*"},
+        body='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"/>'))
+    dialog = extension(page, "Camera wall")
+    by_button(dialog, "Choose cameras").first.tap()
+    picker = dialog.get_by_role("region", name="Choose wall cameras")
+    field = picker.get_by_label("Find a camera")
+    listing = picker.locator(".tw-wall-picker-list")
+    buttons = listing.get_by_role("button")
+    first = buttons.first
+    first_query = "H429F"
+    saved = "JSON.parse(localStorage.getItem('turboworld.wallIds'))"
+    expect(picker.locator('option[value="finland"]')).to_have_count(1)
+    expect(buttons).to_have_count(100)
+    # Refining a long, scrolled list must put the highest match back in reach.
+    listing.evaluate("list=>list.scrollTop=1650")
+    assert listing.evaluate("list=>list.scrollTop>1000")
+    field.fill("fintraffic")
+    expect(first).to_contain_text("Fintraffic")
+    expect(buttons).to_have_count(100)
+    assert listing.evaluate("list=>list.scrollTop===0")
+    listing.evaluate("list=>list.scrollTop=1320")
+    picker.get_by_label("Region or subject").select_option("finland")
+    assert listing.evaluate("list=>list.scrollTop===0")
+    field.fill(first_query)
+    expect(picker).to_contain_text("choose All regions")
+    field.press("Enter")
+    picker.get_by_label("Region or subject").select_option("all")
+    expect(first).to_contain_text("Aberdeen Praya Road")
+    field.press("ArrowDown")
+    expect(first).to_be_focused()
+    field.press("ArrowUp")
+    expect(first).to_be_focused()
+    first.press("ArrowUp")
+    expect(field).to_be_focused()
+    assert page.evaluate(saved) == []
+
+    check("wall", field, first, first_query)
+    expect(first).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate(saved) == ["hktd-H429F"]
+    # Enter on the input only adds. A second press must not remove the source.
+    field.press("Enter")
+    expect(first).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate(saved) == ["hktd-H429F"]
+    first.press("Enter")
+    expect(first).to_have_attribute("aria-pressed", "false")
+    assert page.evaluate(saved) == []
+    field.press("Enter")
+    expect(first).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate(saved) == ["hktd-H429F"]
+    field.fill("")
+    field.press("Enter")
+    assert page.evaluate(saved) == ["hktd-H429F"]
+    print(f"PASS {engine} wall search scroll, arrows, explicit removal and Enter protection")
 
 
 def run():
@@ -106,6 +184,7 @@ def run():
     check("atlas",page.get_by_label("Search the world"),
           page.locator(".search-results > button").filter(has_text="CPA840").first,"CPA840")
     expect(page.locator(".flight-detail")).to_contain_text("CPA840")
+    wall_search()
     assert not errors, errors
 
 

@@ -13,6 +13,7 @@ import type { CameraPlaybackStatus } from "./CameraPlayer";
 import { createId } from "./id";
 import { cameraRegionName, isContinuousWebcam, isVerifiedLiveCamera } from "./cameras";
 import { cameraSubject } from "./cameraFilters.js";
+import { resultNavigation } from "./resultNavigation";
 import { directCameras } from "./directCameras";
 import { missingRoadDistrict } from "./previewRoads.js";
 import {
@@ -521,7 +522,11 @@ export default function Extensions(props: Props) {
       return next;
     });
   }
-  useEffect(() => setCameraLimit(100), [cameraRegion, cameraQuery]);
+  const pickerResults = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    setCameraLimit(100);
+    if (pickerResults.current) pickerResults.current.scrollTop = 0;
+  }, [cameraRegion, cameraQuery]);
   const matchingCameras = useMemo(() => {
     if (!cameraPicker || mode !== "cameras") return [];
     const eligible = cameraRegion === "all" ? mergedCameras : mergedCameras.filter(camera => {
@@ -1196,18 +1201,29 @@ export default function Extensions(props: Props) {
                   <section
                     className="tw-wall-picker"
                     aria-label="Choose wall cameras"
+                    onKeyDown={event => {
+                      // Enter in the search box can add the first match. Removing a
+                      // saved camera always takes a deliberate action on its row.
+                      if (event.key === "Enter" && !cameraQuery.trim()) return;
+                      resultNavigation(event, ".tw-wall-picker-filters input",
+                        event.key === "Enter"
+                          ? '.tw-wall-picker-list > button:first-child[aria-pressed="false"]'
+                          : ".tw-wall-picker-list > button");
+                    }}
                   >
+                    <div className="tw-wall-picker-count">
+                      <span role="status">
+                        {matchingCameras.length.toLocaleString()} matching{" "}
+                        {matchingCameras.length === 1 ? "source" : "sources"}
+                      </span>
+                      <button disabled={isRecording || !verifiedWallIds.length}
+                        onClick={() => {
+                          if (verifiedWallIds.length) saveWall(verifiedWallIds);
+                        }}>
+                        Load verified live wall
+                      </button>
+                    </div>
                     <div className="tw-wall-picker-filters">
-                      <label>
-                        Find a camera
-                        <input
-                          value={cameraQuery}
-                          onChange={(event) =>
-                            setCameraQuery(event.target.value)
-                          }
-                          placeholder="Search road, location or operator"
-                        />
-                      </label>
                       <label>
                         Region or subject
                         <select
@@ -1230,20 +1246,23 @@ export default function Extensions(props: Props) {
                           </optgroup>
                         </select>
                       </label>
+                      <label>
+                        Find a camera
+                        <input
+                          type="search" autoComplete="off"
+                          aria-keyshortcuts="ArrowUp ArrowDown Enter"
+                          value={cameraQuery}
+                          onChange={(event) =>
+                            setCameraQuery(event.target.value)
+                          }
+                          placeholder="Name, road or ID"
+                        />
+                      </label>
                     </div>
-                    <div className="tw-wall-picker-count">
-                      <span>
-                        {matchingCameras.length.toLocaleString()} matching{" "}
-                        {matchingCameras.length === 1 ? "source" : "sources"} · select up to 16
-                      </span>
-                      <button disabled={isRecording || !verifiedWallIds.length}
-                        onClick={() => {
-                          if (verifiedWallIds.length) saveWall(verifiedWallIds);
-                        }}>
-                        Load verified live wall
-                      </button>
-                    </div>
-                    <div className="tw-wall-picker-list">
+                    <div className="tw-wall-picker-list" ref={pickerResults}>
+                      {!matchingCameras.length && cameraQuery.trim() && (
+                        <p>Try a shorter name{cameraRegion !== "all" ? " or choose All regions" : ""}.</p>
+                      )}
                       {matchingCameras.slice(0, cameraLimit).map((camera) => {
                         const chosen = selectedWallIds.includes(camera.id);
                         const inUse = !chosen && occupied.has(camera.id);
@@ -1272,13 +1291,11 @@ export default function Extensions(props: Props) {
                                 <Plus size={12} />
                               )}
                             </span>
-                            <span>
-                              <strong>{camera.title}</strong>
-                              <small>
-                                {camera.source} ·{" "}
-                                {cameraRegionName(camera.details?.region) || "Official source"}
-                              </small>
-                            </span>
+                            <strong>{camera.title}</strong>
+                            <small>
+                              {camera.source} ·{" "}
+                              {cameraRegionName(camera.details?.region) || "Official source"}
+                            </small>
                             <em>{inUse ? "Temporary" : mediaType}</em>
                           </button>
                         );
