@@ -19,6 +19,17 @@ out.mkdir(exist_ok=True, parents=True)
 errors = []
 results = {"engine":engine, "source":data["provenance"], "errors":errors}
 replay = """(data => {
+  // The replay advances by report time. Poll deadlines also use elapsed
+  // time, so keep both clocks on the same timeline. Otherwise a slow GL
+  // startup can spend the next scan before the first Follow click.
+  const epoch = Date.parse(data[data.test][0].updatedAt);
+  // Keep a fraction of real elapsed time between reports. Freezing this
+  // clock completely also freezes Cesium's time-sliced imagery queue.
+  const realNow = performance.now.bind(performance);
+  const origin = realNow();
+  Object.defineProperty(performance, "now", {
+    value: () => Date.now() - epoch + (realNow() - origin) / 25
+  });
   const original = window.fetch;
   window.areas = [];
   window.stationRequests = 0;
@@ -104,6 +115,15 @@ def assert_saved(key, n, rows=None):
     assert all(r["positionStatus"] == "observed" for r in rows)
 
 
+def wait_for_flight(mode, n):
+    # Receiving a request is not the same as presenting its report. Wait
+    # for the map to consume the exact fix before checking persisted data.
+    page.wait_for_function("""([selector,t]) => JSON.parse(document.querySelector(selector)
+        ?.dataset.motionSample || '{}')?.sourceTime === Date.parse(t)""",
+        arg=[".immersive-globe" if mode == "3d" else ".world-map", data["flights"][n-1]["items"][0]["time"]])
+    assert_saved("flights", n)
+
+
 def flight(mode, delay=False):
     open_at("flights", mode, delay)
     globe = page.locator(".immersive-globe")
@@ -131,8 +151,7 @@ def flight(mode, delay=False):
         assert_saved("flights", 1)
         print("PASS delayed scan discarded after Unfollow")
     else:
-        page.wait_for_timeout(900)
-        assert_saved("flights", 2)
+        wait_for_flight(mode, 2)
         if mode == "3d":
             expect(globe).to_have_attribute("data-camera-mode", "cockpit")
             by_button(page,"Follow").tap()
@@ -141,15 +160,11 @@ def flight(mode, delay=False):
             expect(by_button(page,"Stop following aircraft")).to_be_visible()
         resume(18)
         page.wait_for_function("areas.length >= 3", timeout=10000)
-        page.wait_for_timeout(1100)
-        assert_saved("flights", 3)
+        wait_for_flight(mode, 3)
         areas = page.evaluate("areas")
         assert areas == [[40.7,-74], [40.8,-79.2], [40.8,-79.2]], areas
         if mode == "3d":
             expect(globe).to_have_attribute("data-camera-mode", "follow")
-            expected_time = data["flights"][2]["items"][0]["time"]
-            page.wait_for_function("""t=>JSON.parse(document.querySelector('.immersive-globe')
-              .dataset.motionSample || '{}').sourceTime === Date.parse(t)""",arg=expected_time)
         else:
             expect(by_button(page,"Stop following aircraft")).to_be_visible()
         results[mode] = areas
@@ -167,13 +182,17 @@ def station():
     assert_saved("station",1)
     resume(12)
     page.wait_for_function("stationRequests === 2")
-    page.wait_for_timeout(600)
+    expect(panel.locator(".cinema-satellite-time time").first).to_have_attribute(
+        "datetime", data["station"][1]["items"][0]["time"])
     assert_saved("station",2)
     by_button(panel,"Refresh").tap()
+    page.wait_for_function("stationRequests === 3")
     expect(status).to_have_text("Last position")
     assert_saved("station",2)
     by_button(panel,"Refresh").tap()
+    page.wait_for_function("stationRequests === 4")
     expect(status).to_have_text("Current position")
+    assert_saved("station",2)
     check = panel.get_by_role("checkbox", name="Show ISS on globe")
     check.uncheck()
     check.check()
@@ -249,10 +268,7 @@ def follow_gap():
     resume(29)
     expect(chip).to_contain_text("Following")
     expect(stop).to_have_attribute("aria-pressed","true")
-    page.wait_for_function("""time=>JSON.parse(document.querySelector('.world-map')
-        .dataset.motionSample || '{}').sourceTime === Date.parse(time)""",
-        arg=data["flights"][2]["items"][0]["time"])
-    assert_saved("flights", 3)
+    wait_for_flight("atlas", 3)
     assert page.evaluate("areas") == [[40.7,-74]] + [[40.8,-79.2]] * 3
     page.screenshot(path=out/"follow-returned.png",scale="css")
     page.evaluate("window.impaired='empty'")
@@ -260,8 +276,13 @@ def follow_gap():
     expect(health).to_contain_text("Not in this scan.")
     expect(chip).to_contain_text("Waiting")
     # A successful but empty scan is not permission to recenter forever.
+    notice = page.locator(".toast").filter(has_text="Stopped following RPA4537")
+    expect(notice).to_have_count(0)
     resume(74)
     expect(chip).to_have_count(0)
+    expect(notice).to_contain_text("Position updates stopped for over a minute.")
+    by_button(notice, "Dismiss notification").click()
+    expect(notice).to_have_count(0)
     expect(by_button(page,"Find aircraft")).to_be_visible()
     page.evaluate("window.impaired='repeat'")
     resume(84)

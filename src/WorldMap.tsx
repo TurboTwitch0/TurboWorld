@@ -717,6 +717,17 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const zoom = m.getZoom();
     const compact = width <= 700 || height <= 450;
     const occupied = atlasControlBounds(m.getCanvas());
+    // A last-known aircraft is drawn from the selected layer, outside
+    // the live grid. Reserve its 24 px ring and 2 px stroke while held.
+    const held = latest.current.selectedLocation;
+    if (held?.kind === "flights" && held.id === latest.current.selectedId &&
+        !tracks.current.has(held.id) && Number.isFinite(held.lat) && Number.isFinite(held.lon)) {
+      const location = new maplibregl.LngLat(held.lon, held.lat);
+      if (!latest.current.globe || !m.transform.isLocationOccluded(location)) {
+        const {x, y} = m.project(location);
+        occupied.push({left:x-26, top:y-26, right:x+26, bottom:y+26});
+      }
+    }
     // Even two cameras can merge. Reserve space around the pin people
     // can see and tap. Its centre can be well away from either camera.
     const cameras = cameraCache.current;

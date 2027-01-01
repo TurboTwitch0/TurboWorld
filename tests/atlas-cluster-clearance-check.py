@@ -26,6 +26,7 @@ tile = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 # Camera pairs surround one plane, and leave the other well clear of the cluster.
 # Switching the active filter does not change the aircraft data or map position.
 scenarios = [
+    ("flight-replay", "789214", 7.75, [], [1, 0, 1]),
     ("flight-replay", "789214", 3.25,
      ["mdsha-7d015d1d00e10039004606363d235daa", "mdsha-0001ba0e00fa006d0054fa36c4235c0a"],
      [1, 0, 1, 0, 1]),
@@ -62,7 +63,8 @@ setup = """async ([report, zoom, ids]) => {
             atlas.queryRenderedFeatures([360,260], {layers:['aircraft']}).map(f => f.properties.id)];
   };
   const idle = () => {};
-  window.renderFilter = n => root.render(React.createElement(WorldMap, {
+  window.renderFilter = (n, held) => root.render(React.createElement(WorldMap, {
+    selectedId: held?.id, selectedLocation: held,
     items: [report, ...cameras.slice(0,n)], fences: [], globe: false, basemap: "dark",
     initialView: { lon: report.lon, lat: report.lat, zoom, pitch: 0, bearing: 0 },
     countries: false, radar: false, measure: false,
@@ -72,6 +74,35 @@ setup = """async ([report, zoom, ids]) => {
   }));
   renderFilter(0);
 }"""
+
+
+def held_clearance(page, surface, flight_id, missing):
+    # A selected report can leave the new scan and still have a visible
+    # last-known ring. Both positions are from the same real airport scan.
+    page.wait_for_function("id => measurePins()[1].includes(id)", arg=flight_id)
+    states = [int(surface.get_attribute("data-visible-aircraft"))]
+    page.evaluate("p => renderFilter(0,p)", missing)
+    page.wait_for_function("""id => {
+        if (!atlas.isSourceLoaded('selected')) return false;
+        return atlas.queryRenderedFeatures({layers:['held-aircraft']}).some(f=>f.properties.id===id);
+    }""", arg=missing["id"])
+    d = page.evaluate("""p => {
+      const at = atlas.project([p.lon,p.lat]);
+      return Math.hypot(at.x-360, at.y-260);
+    }""", missing)
+    assert 20 < d < 32, d
+    expect(surface).to_have_attribute("data-tracked-aircraft", "1")
+    expect(surface).to_have_attribute("data-visible-aircraft", "0")
+    page.wait_for_function("() => atlas.isSourceLoaded('aircraft') && !measurePins()[1].length")
+    states.append(int(surface.get_attribute("data-visible-aircraft")))
+    page.screenshot(path=out/"held-clearance.png", scale="css")
+    page.evaluate("renderFilter(0)")
+    page.wait_for_function("""id => atlas.isSourceLoaded('aircraft') && atlas.isSourceLoaded('selected') &&
+        !atlas.queryRenderedFeatures({layers:['held-aircraft']}).length && measurePins()[1].includes(id)""",
+        arg=flight_id)
+    states.append(int(surface.get_attribute("data-visible-aircraft")))
+    print(engine, "held-aircraft separation", round(d, 1), states, flush=True)
+    return states
 
 
 def run(page, fixture, flight_id, zoom, cameras, expected):
@@ -104,6 +135,9 @@ def run(page, fixture, flight_id, zoom, cameras, expected):
     page.evaluate(setup, [report, zoom, cameras])
     surface = page.locator(".world-map")
     expect(surface).to_have_attribute("data-tracked-aircraft", "1", timeout=30000)
+    if not cameras:
+        missing = next(x for x in flights["items"] if x["id"] == "ac0048")
+        return held_clearance(page, surface, flight_id, missing)
     states = []
     for step, count in enumerate([0, 1, 2, 1, 2]):
         if step:

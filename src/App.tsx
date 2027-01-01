@@ -2,7 +2,8 @@ import { LayerCoverage, useReferenceLayer } from "./RegionalLayers";
 import { RegionalMedia } from "./RegionalStreams";
 import { newestSelection, partialFeedNote } from "./feed-state.js";
 import { subscribeVisibleTime, useVisibleTime } from "./useVisibleTime";
-import { followContinuity } from "./automaticFlightScan.js";
+import { followContinuity, followGraceMs } from "./automaticFlightScan.js";
+import { sourceReportTime } from "./flightReportHistory.js";
 import { useSearchViewport } from "./useSearchViewport";
 import { useObservationHistory } from "./useObservationHistory";
 import { aircraftInScan } from "./observationHistory.js";
@@ -924,8 +925,17 @@ export default function App() {
     }
     const last = lastFollowed.current?.id === followId ? lastFollowed.current : followedReport;
     const action = last ? followContinuity(last, followedReport) : "release";
+    function release(report: Observation | undefined, now: number) {
+      setFollowId(id => id === followId ? null : id);
+      if (!report) return;
+      const time = sourceReportTime(report.time);
+      const reason = time && now - time > followGraceMs
+        ? "Position updates stopped for over a minute."
+        : "The next report didn't match this flight.";
+      notify(`Stopped following ${report.title}. ${reason}`);
+    }
     if (!last || action === "release") {
-      setFollowId(null);
+      release(last, Date.now());
       return;
     }
     if (action === "track" && followedReport) {
@@ -937,10 +947,9 @@ export default function App() {
     // Use the existing visible clock, without repainting the app each second.
     const anchor = lastFollowed.current || last;
     return subscribeVisibleTime(now => {
-      if (followContinuity(anchor, undefined, now) === "release")
-        setFollowId(id => id === followId ? null : id);
+      if (followContinuity(anchor, undefined, now) === "release") release(anchor, now);
     });
-  }, [followedReport, followId, selected?.id]);
+  }, [followedReport, followId, selected?.id, notify]);
   useEffect(() => {
     if (!focusTarget || !mapReady || immersive) return;
     const { item, zoom } = focusTarget;
