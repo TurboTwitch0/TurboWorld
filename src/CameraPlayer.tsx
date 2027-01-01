@@ -14,7 +14,7 @@ import {
 import type { Camera } from "./types";
 import CameraAlternatives from "./CameraAlternatives";
 import { captureVideo, directVideoCapture, cameraRecordingAvailable, finishVideoCapture } from "./videoCapture";
-import { atNativeLiveEnd, nativeHlsFirst, nativeIngvVideo, nativeLiveWindow } from "./nativeHls.js";
+import { atNativeLiveEnd, nativeHlsFirst, nativeGarrVideo, nativeLiveWindow } from "./nativeHls.js";
 import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
 import { isIowaRoad } from "./iowaCameras.js";
@@ -777,7 +777,7 @@ function DirectCameraPlayer({
     if (!isHls || canPlayNative) transports.push("uncaptured");
     const transport = transports[attempt];
     const nativeVideo = isHls && transport === "native"
-      ? nativeIngvVideo(camera, capabilities, compact) : undefined;
+      ? nativeGarrVideo(camera, capabilities, compact) : undefined;
 
     let hls: HlsEngine | null = null;
     const current = transport === "hls" ? (segments.current ??= recentSegments()).begin() : undefined;

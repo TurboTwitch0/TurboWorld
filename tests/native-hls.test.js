@@ -1,22 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atNativeLiveEnd, nativeHlsFirst, nativeIngvVideo, nativeLiveWindow } from "../src/nativeHls.js";
+import { atNativeLiveEnd, nativeHlsFirst, nativeGarrVideo, nativeLiveWindow } from "../src/nativeHls.js";
 import { publicCameras } from "../src/publicCameraDirectory.js";
 
-test("only the registered INGV native-only Linux player uses a fixed video rendition", () => {
+test("only registered GARR stations on native-only Linux WebKit use their matching video rendition", () => {
   const linux = {userAgent:"Macintosh Version/26 Safari/605.1.15",platform:"Linux x86_64",mse:false,managed:false};
-  for (const id of ["ingv-etna","ingv-eolie"]) {
+  for (const id of ["ingv-etna","ingv-eolie","ismar-riva","ismar-west","ismar-south","ismar-underwater"]) {
+    const cnr = id.startsWith("ismar-");
     const camera = publicCameras.find(c => c.id === id);
     const url = camera.details.streamUrl;
-    assert.equal(nativeIngvVideo(camera, linux, true), new URL("1.m3u8", url).href);
-    assert.equal(nativeIngvVideo(camera, linux, false), new URL("2.m3u8", url).href);
+    assert.equal(nativeGarrVideo(camera, linux, true), new URL(cnr ? "0.m3u8" : "1.m3u8", url).href);
+    assert.equal(nativeGarrVideo(camera, linux, false), new URL(cnr ? "1.m3u8" : "2.m3u8", url).href);
     for (const change of [{mse:true}, {managed:true}, {platform:"iPhone"}, {platform:"MacIntel"},
       {userAgent:"iPhone"}, {userAgent:"Android"}, {userAgent:"Chrome"}])
-      assert.equal(nativeIngvVideo(camera, {...linux, ...change}, true), undefined);
-    assert.equal(nativeIngvVideo(structuredClone(camera), linux, false), undefined);
+      assert.equal(nativeGarrVideo(camera, {...linux, ...change}, true), undefined);
+    assert.equal(nativeGarrVideo(structuredClone(camera), linux, false), undefined);
   }
-  for (const camera of publicCameras.filter(c => c.details.network !== "ingv" || c.details.mediaType !== "hls"))
-    assert.equal(nativeIngvVideo(camera, linux, false), undefined);
+  for (const camera of publicCameras.filter(c => !["ingv", "ismar"].includes(c.details.network) || c.details.mediaType !== "hls"))
+    assert.equal(nativeGarrVideo(camera, linux, false), undefined);
 });
 
 test("native playback needs a fresh window only when paused on a finite live edge", () => {

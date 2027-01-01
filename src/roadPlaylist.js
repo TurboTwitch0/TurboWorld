@@ -1,6 +1,7 @@
 import { readCameraListing } from "../lib/cameraListing.js";
 import { iowaCameras } from "./iowaCameras.js";
 import { publishedNetwork } from "./publishedStreams.js";
+import { garrTrack } from "./nativeHls.js";
 
 // Native WebKit can expose a growing HLS window as a finite video. Only
 // these known public playlists can supply independent evidence.
@@ -25,8 +26,8 @@ export function roadPlaylistWindow(url, camera, nativeVideo) {
   if (nativeVideo) {
     // Measure the track the decoder is actually using, never an audio
     // track or another resolution whose sequence could advance separately.
-    if (network !== "ingv" || (nativeVideo !== new URL("1.m3u8", url).href &&
-        nativeVideo !== new URL("2.m3u8", url).href)) return;
+    if ((network !== "ingv" && network !== "ismar") ||
+        (nativeVideo !== garrTrack(url, network, true) && nativeVideo !== garrTrack(url, network, false))) return;
     return playlistWindow(nativeVideo);
   }
   if (network === "iowa" || iowaCameras.some(camera => camera.details.streamUrl === url))

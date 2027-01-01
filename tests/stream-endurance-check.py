@@ -61,13 +61,16 @@ start = """(id => {
     const v = event.target;
     if (!(v instanceof HTMLVideoElement) || presented.has(v) ||
         typeof v.requestVideoFrameCallback !== "function") return;
-    const state = { count:0, distinct:0, longestGapMs:0, qualityResets:0 };
+    const state = { count:0, distinct:0, longestGapMs:0, gapsOver5s:0, qualityResets:0 };
     presented.set(v,state);
     let previousTime, previousFrames, previousTotal;
     const count = (now, meta) => {
       if (!v.isConnected) return;
-      if (previousTime !== undefined)
-        state.longestGapMs = Math.max(state.longestGapMs, Math.round(now-previousTime));
+      if (previousTime !== undefined) {
+        const delay = Math.round(now - previousTime);
+        state.longestGapMs = Math.max(state.longestGapMs, delay);
+        if (delay > 5000) state.gapsOver5s++;
+      }
       if (meta.presentedFrames !== previousFrames) state.distinct++;
       const total = v.getVideoPlaybackQuality?.().totalVideoFrames;
       if (total < previousTotal) state.qualityResets++;
@@ -198,7 +201,7 @@ def check(page):
     if args.native:
         assert report["hlsChunks"] == 0, "HLS.js loaded during native playback"
         assert all(row["transport"] == "native" for row in report["samples"])
-        if args.camera.startswith("ingv-") and engine == "webkit" and page.evaluate("navigator.platform.startsWith('Linux')"):
+        if args.camera.startswith(("ingv-","ismar-")) and engine == "webkit" and page.evaluate("navigator.platform.startsWith('Linux')"):
             expected = (1280, 720) if args.globe else (640, 360)
             assert all((row["width"], row["height"]) == expected for row in report["samples"])
     for row in report["samples"]:
@@ -213,6 +216,13 @@ def check(page):
         if last["displayed"]<=first["displayed"]:
             assert a and b and b["qualityResets"]>a["qualityResets"], (first,last)
             print("Quality counter reset independently confirmed by the compositor", b["count"]-a["count"], "frames")
+    # Even a long freeze can fit entirely between two successful samples.
+    # Keep stalls visible in the verdict as well as the diagnostic JSON.
+    observed = [row["compositor"] for row in report["samples"] if row.get("compositor")]
+    if observed:
+        longest = max(frame["longestGapMs"] for frame in observed)
+        print("Longest interval between video frames", longest, "ms")
+        assert longest <= 5000, f"No new frame for {longest} ms"
     print("PASS displayed frames and clock advanced in every sample, no media requests after close")
 
 
