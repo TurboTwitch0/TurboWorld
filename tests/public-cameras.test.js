@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { publicCameras } from "../src/publicCameraDirectory.js";
+import streamChecks from "../src/camera-data/stream-checks.json" with { type: "json" };
+import { publicCameras, videoDetails } from "../src/publicCameraDirectory.js";
 import { cameraMarkers, viewsAtSite } from "../src/cameraSites.js";
 import { exploreItems } from "../src/explorer.js";
 import { needsRegionalDirectory, readSharedCameraId, sharedCameraUrl } from "../src/sharedGlobeView.js";
@@ -185,9 +186,27 @@ test("national park images keep case-sensitive names, station groups and publish
   }
 });
 
+test("a reassigned station or media path cannot inherit an old playback check", () => {
+  for (const [id, {url, checked}] of Object.entries(streamChecks)) {
+    const camera = byId.get(id);
+    assert.equal(camera?.details.mediaType, "hls");
+    assert.equal(camera.details.streamUrl, url);
+    assert.equal(camera.details.liveVerifiedAt, checked);
+    assert.equal(videoDetails(id + "-other", url).livePlaybackVerified, undefined);
+    assert.equal(videoDetails(id, url + "?other").livePlaybackVerified, undefined);
+  }
+});
+
 test("a directory entry is never playback proof and a snapshot is never live video", () => {
   const checked = new Set([
     "ingv-etna", "ingv-eolie", "ismar-riva", "ismar-south", "ismar-west", "ismar-underwater",
+    "mdsha-0000309302ce009e0052fa36c4235c0a", "mdsha-0001ba0e00fa006d0054fa36c4235c0a",
+    "mdsha-01026f5800f700d700437a45351f0214", "mdsha-050160c100cc005f0063d336c4235c0a",
+    "mdsha-08017dc400cc003b006ad336c4235c0a", "mdsha-1201953f005200330063d336c4235c0a",
+    "vegvesen-0129003_1", "vegvesen-0229009_1", "vegvesen-0329004_1", "vegvesen-0429001_1",
+    "vegvesen-0629006_1", "vegvesen-0729008_1", "vegvesen-1129024_1", "vegvesen-1229002_1",
+    "vegvesen-1629012_1", "vegvesen-1900098_1", "vegvesen-2000063_1", "vegvesen-3000066_2",
+    "vegvesen-3000649_1", "vegvesen-3000858_1", "vegvesen-3000965_1",
     "sdot-0230", "sdot-0261", "sdot-0302", "sdot-0303", "sdot-0389", "sdot-0432",
     "vegvesen-1029002_1", "vegvesen-0329007_1", "vegvesen-3001093_1",
     "vegvesen-1829016_2", "vegvesen-3000078_2", "vegvesen-3000806_1",

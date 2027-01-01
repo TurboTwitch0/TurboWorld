@@ -1,5 +1,6 @@
 // Optional, same-origin metadata only. No operator requests happen while a
 // visitor browses the map or searches. See scripts/build_camera_directory.py.
+import streamChecks from "./camera-data/stream-checks.json" with { type: "json" };
 import bc from "./camera-data/drivebc.json" with { type: "json" };
 import hk from "./camera-data/hong-kong.json" with { type: "json" };
 import seattle from "./camera-data/seattle.json" with { type: "json" };
@@ -26,31 +27,15 @@ import { airfieldCameraPages } from "./airfieldPages.js";
 
 /** @typedef {import("./types").Camera} Camera */
 
-// Bind proof to the operator ID AND media path. A reassigned intersection
-// must not inherit playback evidence for its previous stream.
-const decodedSeattle = new Map([
-  ["0230", "Harbor_SW_Spokane_EW"], ["0261", "Alaskan_Wall"],
-  ["0302", "2_Pike_NS"], ["0303", "2_Pike_EW"],
-  ["0389", "Alaskan_Union"], ["0432", "Bridge_N_38"],
-]);
-const decodedIowa = new Map([
-  ["dqtv37", "cedarrapids"], ["bntv01", "ames"], ["dmtv028", "ankeny"],
-  ["cbtv67", "councilbluffs"], ["wltv02", "waterloo"], ["crtv33", "cedarrapids"],
-]);
-const decodedNorway = new Set([
-  "1029002_1", "0329007_1", "3001093_1", "1829016_2", "3000078_2", "3000806_1",
-]);
-const decodedMaryland = new Map([
-  ["d6015dff0075004f0060d336c4235c0a", 3], ["000109f6004b00a6004af03676235daa", 5],
-  ["00012848007300bc004c823633235daa", 5], ["15026b78004600330063d336c4235c0a", 3],
-  ["c1000a2d004700e700498436cf235d0a", 5], ["30001ac501a600d60057fa36c4235c0a", 3],
-]);
-
-function videoDetails(verified, liveVerifiedAt) {
+// Only a video decoded on both engines earns a verification date. Require
+// both the published station ID and its exact operator URL. A new media
+// path must not inherit a previous stream's playback evidence.
+export function videoDetails(id, url) {
+  const record = streamChecks[id];
   return {
     playbackOnly: true,
-    ...(verified && {
-      continuousLive: true, livePlaybackVerified: true, liveVerifiedAt,
+    ...(record?.url === url && record?.checked && {
+      continuousLive: true, livePlaybackVerified: true, liveVerifiedAt: record.checked,
       verificationMethod: "Advancing video clocks and decoded frames in Chromium and WebKit",
     }),
   };
@@ -178,15 +163,16 @@ export const operatorPages = airfieldCameraPages();
 function add(network, code, lat, lon, title, description, streamUrl, refreshSeconds, extra = {}) {
   const { source, region, country, continent, retrieved } = networks[network];
   const page = extra.providerUrl || networks[network].page;
+  const id = network + "-" + code;
   /** @type {Camera} */
   const camera = {
-    id: network + "-" + code, kind: "cameras", lat, lon, title, description, source, url: page,
+    id, kind: "cameras", lat, lon, title, description, source, url: page,
     details: {
       region, country, continent, operator: source, providerUrl: page, streamUrl, code,
       directoryDate: retrieved, network, site: network + ":" + lat + "," + lon,
       ...(refreshSeconds
         ? { mode: "image", mediaType: "snapshot", autoRefresh: true, refreshSeconds }
-        : { mode: "video", mediaType: "hls", autoRefresh: false }),
+        : { mode: "video", mediaType: "hls", autoRefresh: false, ...videoDetails(id, streamUrl) }),
       ...extra,
     },
   };
@@ -255,8 +241,6 @@ for (const [code, uuid, view] of [
       (code === "underwater" ? "Six metres below the surface. Visibility depends on daylight and sea conditions." :
         view + " across the Adriatic Sea."),
     `https://garr.tv/static/streaming-playlists/hls/${uuid}/master.m3u8`, 0, {
-      ...videoDetails(true, code === "west" || code === "underwater" ?
-        "2026-12-30T11:16:10Z" : "2026-12-30T11:13:48Z"),
       providerUrl: `https://garr.tv/videos/watch/${uuid}`,
     });
 }
@@ -273,7 +257,6 @@ for (const [code, programme, uuid, lat, lon, name, coverage] of [
 ]) {
   add("ingv", code, lat, lon, name, coverage,
     `https://garr.tv/static/streaming-playlists/hls/${uuid}/master.m3u8`, 0, {
-      ...videoDetails(true, "2026-12-30T08:41:47Z"),
       providerUrl: `https://www.ct.ingv.it/sezioniesterne/Streaming${programme}.php`,
     });
 }
@@ -283,13 +266,11 @@ for (const { code, title, lat, lon, listing } of ingvStations.values()) {
 }
 for (const [code, lat, lon, name, media] of seattle.rows) {
   add("sdot", code, lat, lon, "Seattle · " + name, "SDOT traffic camera in Seattle, Washington.",
-    `https://61e0c5d388c2e.streamlock.net/live/${media}.stream/playlist.m3u8`, 0,
-    videoDetails(decodedSeattle.get(code) === media, "2026-12-30T02:41:23Z"));
+    `https://61e0c5d388c2e.streamlock.net/live/${media}.stream/playlist.m3u8`, 0);
 }
 for (const [code, lat, lon, name, server] of maryland.rows) {
   add("mdsha", code, lat, lon, name, "Maryland · For viewing current traffic conditions only.",
     "https://strmr" + server + ".sha.maryland.gov/rtplive/" + code + "/playlist.m3u8", 0, {
-      ...videoDetails(decodedMaryland.get(code) === server, "2026-12-30T04:18:56Z"),
       providerUrl: "https://chart.maryland.gov/Video/GetVideo/" + code,
     });
 }
@@ -299,17 +280,13 @@ for (const [code, lat, lon, name, video] of norway.rows) {
   const still = "https://kamera.atlas.vegvesen.no/api/images/" + code;
   const stream = video ? "https://kamera.vegvesen.no/public/" + code + "/manifest.m3u8" : still;
   add("vegvesen", code, lat, lon, name, "Norway · Road and weather conditions.", stream, video ? 0 : 180, {
-    ...(video && {
-      ...videoDetails(decodedNorway.has(code), "2026-12-30T03:13:25Z"),
-      snapshotUrl: still,
-    }),
+    ...(video && { snapshotUrl: still }),
     autoRefresh: true, refreshSeconds: 180, supportsMediaTime: false,
   });
 }
 for (const [code, lat, lon, name, server, image] of iowa.rows) {
   add("iowa", code, lat, lon, name, "Iowa DOT · Traffic camera with a same-station snapshot.",
     `https://video.iowadot.gov/hls/${server}/${code}lb/playlist.m3u8`, 0, {
-      ...videoDetails(decodedIowa.get(code) === server, "2026-12-30T03:14:01Z"),
       snapshotUrl: `https://atmsqf.iowadot.gov/SNAPSHOTS/PUBLIC/Metro/${code}${image}.jpeg`,
       autoRefresh: true, refreshSeconds: 90, supportsMediaTime: false,
     });
