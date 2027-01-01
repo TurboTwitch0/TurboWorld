@@ -15,6 +15,7 @@ import slovenia from "../src/camera-data/slovenia.json" with { type: "json" };
 const byId = new Map(publicCameras.map(c => [c.id, c]));
 const hosts = {
   lta: "api.data.gov.sg",
+  eso: "www.eso.org",
   ismar: "garr.tv", ingv: "garr.tv",
   dgt: "etraffic.dgt.es", cita: "www.cita.lu", lyon: "download.data.grandlyon.com",
   arso: "vreme.arso.gov.si", sct: "mct.gencat.cat",
@@ -72,6 +73,7 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     if (key in reviewedRoads) assert.equal(counts.get(key), reviewedRoads[key].length);
     else if (key === "nps") assert.equal(counts.get(key), 17);
     else if (key === "lta") assert.equal(counts.get(key), 8);
+    else if (key === "eso") assert.equal(counts.get(key), 8);
     else if (key === "ismar") assert.equal(counts.get(key), 4);
     else if (key === "ingv") assert.equal(counts.get(key), 10);
     else if (key === "dwd") assert.equal(counts.get(key), 9);
@@ -285,6 +287,15 @@ test("a directory entry is never playback proof and a snapshot is never live vid
           : "https://www.sizenken.biodic.go.jp/view_new.php?no=" + d.code);
         assert.equal(d.refreshSeconds, volcano ? 300 : 1800);
         assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
+      } else if (d.network === "eso") {
+        const match = /^vlt([1-7]|99)$/.exec(d.code);
+        assert.ok(match);
+        assert.equal(d.streamUrl, "https://www.eso.org/public/archives/static/pano/latest/POI/460x/preset_" + match[1] + ".jpg");
+        assert.equal(d.providerUrl, "https://www.eso.org/public/outreach/webcams/");
+        assert.equal(d.site, "eso:-24.6272,-70.4046");
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.refreshSeconds, 1800);
         assert.equal(d.supportsMediaTime, false);
       } else if (d.network === "arso") {
         assert.match(d.code, /^\d{4,5}-(?:[ew]|[ns][ew]?)$/);

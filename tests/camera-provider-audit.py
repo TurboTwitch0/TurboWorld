@@ -42,6 +42,7 @@ sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hel
           "nps-mora-tatoosh", "nps-mora-longmire", "nps-lavo-kyvc_webcam1", "nps-zion-camera2",
           "nps-grca-air", "nps-mora-air",
           "klcg-T000046", "klcg-T000002", "klcg-T000003", "klcg-T000007",
+          "eso-vlt1", "eso-vlt99",
           "dwd-Hamburg-SO", "dwd-Wasserkuppe-SW", "dwd-Offenbach-W", "npolar-zeppelin",
           "moej-113", "jma-10401", "jcg-soyamisaki_lt", "moej-43", "jma-10403",
           "jcg-inubosaki_lt", "moej-51", "jma-11401", "usap-torgersen", "usap-palmer",
@@ -202,9 +203,9 @@ with sync_playwright() as p:
                     if entry["id"].startswith("geoslope-"):
                         panel = page.locator(".tw-camera-player").inner_text()
                         assert "Captured" in panel and "Archive may lag" in panel
-                    if entry["id"].startswith(("usap-", "ingv-")):
+                    if entry["id"].startswith(("usap-", "ingv-", "eso-")):
                         assert "Snapshot file updated" in page.locator(".tw-camera-player").inner_text()
-                    if entry["id"].startswith(("dwd-", "npolar-", "ingv-")):
+                    if entry["id"].startswith(("dwd-", "npolar-", "ingv-", "eso-")):
                         assert page.get_by_role("link", name="CC BY 4.0").get_attribute("href") == (
                             "https://creativecommons.org/licenses/by/4.0/")
                 continue

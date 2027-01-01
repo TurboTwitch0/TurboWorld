@@ -82,6 +82,10 @@ const networks = {
   arso: {
     source: "Vir: ARSO", region: "slovenia", country: "Slovenia", continent: "Europe", retrieved: arsoDate,
   },
+  eso: {
+    source: "ESO · European Southern Observatory", region: "chile", country: "Chile",
+    continent: "South America", retrieved: "2026-12-30", page: "https://www.eso.org/public/outreach/webcams/",
+  },
   ismar: {
     source: "CNR-ISMAR via GARR TV", region: "italy", country: "Italy", continent: "Europe",
     retrieved: "2026-12-30",
@@ -219,6 +223,20 @@ for (const { code, lat, lon, name, listing } of ltaCameras.values()) {
   add("lta", code, lat, lon, name + " · " + code,
     "Singapore · LTA traffic camera. Images can lag by up to 25 minutes.",
     listing, 300, { supportsMediaTime: false, playerOnlyImage: true });
+}
+
+// Each preset looks out from the VLT platform. Keep the camera site on the
+// map even for distant subjects such as the ELT construction site. ESO's
+// compact frames are much smaller and can update ahead of the full copies.
+for (const [preset, view] of [
+  ["1", "Cerro Armazones and ELT"], ["2", "VLT Survey Telescope"],
+  ["3", "K0 station"], ["4", "A1 station"], ["5", "G1 station"],
+  ["6", "Melipal · UT3"], ["7", "Llullaillaco horizon"], ["99", "Circular fisheye"],
+]) {
+  add("eso", "vlt" + preset, -24.6272, -70.4046, "Paranal · " + view,
+    "Atacama Desert, Chile · View from the VLT platform. The preview can lag by over an hour.",
+    "https://www.eso.org/public/archives/static/pano/latest/POI/460x/preset_" + preset + ".jpg",
+    1800, { playerOnlyImage: true, supportsMediaTime: false });
 }
 
 // Three angles share the Acqua Alta tower in the Adriatic. The fourth

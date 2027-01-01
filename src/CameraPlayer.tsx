@@ -463,7 +463,7 @@ function DirectCameraPlayer({
     // These operators allow cross-origin GETs. Read the file time from
     // that exact image. A second HEAD may fail or refer to a newer file.
     const readHeaders = !!station || !!datedStation || ["weathercam.digitraffic.fi", "gml.noaa.gov", "cwwp2.dot.ca.gov",
-      "tdcctv.data.one.gov.hk", "www.drivebc.ca", "www.cita.lu"]
+      "tdcctv.data.one.gov.hk", "www.drivebc.ca", "www.cita.lu", "www.eso.org"]
       .includes(new URL(mediaBase).hostname);
     let directImage = !station && !datedStation && imageOnly.current === mediaBase;
     let imageUrl = snapshotUrl;
@@ -1804,7 +1804,7 @@ function DirectCameraPlayer({
               <ExternalLink size={9} />
             </a>
           )}
-          {camera.details?.network === "ismar" && <span>{camera.description}</span>}
+          {(camera.details?.network === "ismar" || camera.details?.network === "eso") && <span>{camera.description}</span>}
           {camera.details?.network === "ingv" && !video && <span>{camera.description}</span>}
           {camera.details?.network === "ingv" && video && (
             <>
@@ -1923,7 +1923,7 @@ function DirectCameraPlayer({
           {(camera.id.startsWith("fintraffic-") || camera.details?.network === "irca" ||
               camera.details?.network === "vegvesen" || camera.details?.network === "dwd" ||
               camera.details?.network === "npolar" || camera.details?.network === "ingv" ||
-              camera.details?.network === "ismar") && (
+              camera.details?.network === "eso" || camera.details?.network === "ismar") && (
             <a className="tw-camera-provenance" href="https://creativecommons.org/licenses/by/4.0/"
               target="_blank" rel="noreferrer">CC BY 4.0 <ExternalLink size={9} /></a>
           )}
