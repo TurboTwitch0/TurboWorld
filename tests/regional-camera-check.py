@@ -18,7 +18,7 @@ engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
-hosts = {"mct.gencat.cat", "www.usap.gov", "images.geonet.org.nz", "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
+hosts = {"www.eso.org", "mct.gencat.cat", "www.usap.gov", "images.geonet.org.nz", "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
          "vreme.arso.gov.si", "www.ct.ingv.it", "garr.tv",
          "tdcctv.data.one.gov.hk", "www.drivebc.ca",
          "weathercam.digitraffic.fi", "www.nps.gov",
@@ -493,6 +493,41 @@ def catalonia(browser):
         print("PASS Catalonia single frame, loop link, static host and refresh recovery")
     except Exception:
         page.screenshot(path=out / "sct-failure.png", timeout=45_000)
+        raise
+    finally:
+        page.close()
+
+
+def observatories(browser):
+    """A delayed observatory image remains dated and credited in a saved phone wall."""
+    page, media, indices = setup(browser, 390, 844, "atlas")
+    page.add_init_script("""if (self === top) {
+      localStorage.setItem('turboworld.wallIds', JSON.stringify(['eso-vlt99']));
+      localStorage.setItem('turboworld.wallLayout', JSON.stringify("grid"));
+    }""")
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        dialog = extension(page, "Camera wall")
+        player = image(dialog, "eso-vlt99")
+        expect(player).to_contain_text("The preview can lag by over an hour.")
+        expect(player).to_contain_text("The operator’s file is older than expected.")
+        expect(player).to_contain_text("Snapshot file updated")
+        expect(player.get_by_role("link", name="CC BY 4.0")).to_have_attribute(
+            "href", "https://creativecommons.org/licenses/by/4.0/")
+        expect(player.get_by_role("checkbox", name="Refresh every 30 min")).to_be_checked()
+        by_button(dialog, "Fit grid").tap()
+        caption = dialog.locator(".tw-tile-caption")
+        expect(caption).to_contain_text("ESO · CC BY 4.0 · Paranal · Circular fisheye")
+        expect(caption).to_contain_text("Last image")
+        # The single-line caption used to hide the end of the view name.
+        assert caption.locator("strong").evaluate("""el =>
+            el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1""")
+        capture(page, "observatories")
+        path = "/public/archives/static/pano/latest/POI/460x/preset_99.jpg"
+        assert len(indices) == 1 and set(media) == {("GET", path)}, (indices, media)
+        print("PASS ESO credit, delay warning, refresh cadence and dated file on a phone wall")
+    except Exception:
+        page.screenshot(path=out / "observatories-failure.png", timeout=60_000)
         raise
     finally:
         page.close()
@@ -986,6 +1021,7 @@ with sync_playwright() as pw:
         keelung(browser)
         japan(browser)
         slovenia(browser)
+        observatories(browser)
         catalonia(browser)
         antarctica(browser)
         volcano(browser)

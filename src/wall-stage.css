@@ -134,6 +134,15 @@
 }
 @media (pointer: coarse), (max-width: 900px) {
   .tw-wall-stage .tw-ext-main .tw-tile-caption { min-height: 44px; font-size: 14px }
+  /* Two lines fit inside the existing touch target. Keep the status and
+     the expand button visible beside the operator credit and view name. */
+  .tw-wall-stage .tw-tile-caption strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
 }
 @media (max-width: 640px) {
   .tw-wall-stage .tw-wall-toolbar h3 > span { display: none }

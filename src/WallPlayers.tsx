@@ -84,6 +84,7 @@ export function CameraTile({
             {temporary && "Temporary · "}
             {camera.details?.network === "arso" ? "Vir: ARSO · " :
               camera.details?.network === "ismar" ? "CNR-ISMAR · CC BY 4.0 · " :
+              camera.details?.network === "eso" ? "ESO · CC BY 4.0 · " :
               camera.details?.network ? String(camera.details.network).toUpperCase() + " · " : ""}
             {camera.title}
           </strong>
