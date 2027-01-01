@@ -254,6 +254,11 @@ with sync_playwright() as p:
                             f"https://doi.org/10.13127/{doi}/tvchn")
                 elif result == "snapshot":
                     assert label == "Snapshot", label
+                    if entry["id"].startswith("galicia-"):
+                        player = page.locator(".tw-camera-player")
+                        assert "Snapshot file updated" in player.inner_text()
+                        assert player.locator(".tw-camera-picture img").get_attribute("src").startswith("blob:")
+                        assert player.locator('a[href$="/aviso-legal"]').count() == 1
                     if entry["id"].startswith(("moej-", "jma-")):
                         assert "Operator time" in page.locator(".tw-camera-player").inner_text()
                     if entry["id"].startswith("sct-"):

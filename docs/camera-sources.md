@@ -1,6 +1,6 @@
 # Public camera directory
 
-The regional directory contains **7,988 views at 5,394 sites**. It includes 6,450 snapshots and 1,538 HLS listings. Of the streams, 78 have shown advancing pictures in both test browsers. The 134 links to operator pages are counted separately. Multiple angles at one location count as a single site for each operator. A stream with a backup photo counts as one view.
+The regional directory contains **8,104 views at 5,503 sites**. It includes 6,566 snapshots and 1,538 HLS listings. Of the streams, 102 have shown advancing pictures in both test browsers. The 134 links to operator pages are counted separately. Multiple angles at one location count as a single site for each operator. A stream with a backup photo counts as one view.
 
 On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots** or **Streaming video**. In Atlas use **Cameras → Images** for stills. Search for a name or ID, such as `H429F`, `C01503`, `drivebc-426`, `sdot-0261` or `klcg-T000046`. On a shared marker, **views here** switches the angle in place. Every angle has its own share link and can be saved separately.
 
@@ -65,6 +65,9 @@ The [Chilean DGAC](https://aipchile.dgac.gob.cl/camara/) publishes 88 reviewed l
 
 These cameras publish stills. **Loaded here** is the time the browser received a valid image. A file timestamp, if available, belongs to the displayed picture. A failed refresh keeps that picture and labels it as the previous snapshot. Camera positions and road labels are for orientation. Use official advisories for travel and flood decisions.
 
+- **Norway** uses the [MET Norway station list](https://obs-view.met.no/obswebcam/). [Data from MET Norway](https://www.met.no/en/free-meteorological-data/licensing-and-crediting), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Only MET OBS and MET OBS RADAR views with a working image are eligible. A test station can stop sending images. Check the time printed on the picture. The browser refreshes the photo every 30 minutes.
+- **Czechia** uses [Český hydrometeorologický ústav](https://produkty.chmi.cz/webkamery/) images credited to ČHMÚ under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Camera directions are translated from the [operator inventory](https://produkty.chmi.cz/webkamery/input_data/webcams.json). Only images with the institute's visible credit were included. See [ČHMÚ terms](https://www.chmi.cz/vylou%C4%8Den%C3%AD-odpov%C4%9Bdnosti). The player requests a new photo every ten minutes.
+- **Galicia** uses images from **MeteoGalicia e Consellería de Medio Ambiente e Cambio Climático da Xunta de Galicia**. [Image terms](https://www.meteogalicia.gal/web/aviso-legal) require this credit. The player uses the full-size photo and the wall uses the operator's own small version. Each refreshes every ten minutes. The reviewed selection of station IDs in `scripts/weather-stations.json` and the filtered, reordered [Galicia metadata](../src/camera-data/galicia.json) come from the [Xunta directory](https://abertos.xunta.gal/catalogo/medio-abiente/-/dataset/0385/json-camaras-meteogalicia). This adapted directory data is distributed under the same [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) licence. The catalogue excludes camera directories from other publishers. The [Galicia station function](../api/galicia.js) returns one unchanged JPEG and its HTTP Last-Modified value. Some direct browser image requests received HTML with status 500. The two published file sizes have separate five-minute caches. An image at least 45 minutes old is rejected. When a static host lacks the function, the browser can try the listed image directly without a file time. It cannot use that fallback to replace a dated picture or retry a refusal.
 - **Spain** uses DGT's DATEX II 3.7 inventory and operator images. [DGT camera locations](https://nap.dgt.es/es/dataset/camaras-dgt-datex2-v3-7) are published under Creative Commons Attribution. Selected images refresh every ten minutes.
 - **Catalonia** uses the [SCT directory](https://www.gencat.cat/transit/opendata/cameres.xml). Generalitat de Catalunya. Departament d’Interior i Seguretat Pública. Servei Català de Trànsit. Directory checked 30 December 2026. [Reuse terms](https://administraciodigital.gencat.cat/ca/dades/dades-obertes/informacio-practica/llicencies/). The operator publishes short loops of three or six pictures. `/api/sct` accepts a reviewed station ID, verifies the same-camera ticket and checks a bounded sequence. The player displays the first still for up to five minutes between refreshes. Use **View the photo sequence at SCT** to see the original. A single-frame outage notice fails the check even when it has normal dimensions.
 - **Luxembourg** uses [CITA motorway camera locations](https://data.public.lu/en/datasets/cita-cameras-autoroute/) from the Administration des ponts et chaussées (CC0). Municipality names come from [Luxembourg's administrative boundaries](https://data.public.lu/en/datasets/limites-administratives-du-grand-duche-de-luxembourg/). Refresh interval is two minutes.
@@ -91,6 +94,9 @@ GitHub projects provided discovery leads. The table links to the files reviewed.
 
 | Publisher | Views | Sites | GitHub lead |
 | --- | ---: | ---: | --- |
+| [MET Norway](https://obs-view.met.no/obswebcam/) | 10 still | 10 | [GlobeCraft](https://github.com/FireflyTheReal/GlobeCraft/blob/main/docs/research/WEBCAM_SOURCES.md) (`8cd0c6b75520`) |
+| [MeteoGalicia](https://abertos.xunta.gal/catalogo/medio-abiente/-/dataset/0385/json-camaras-meteogalicia) | 32 still | 32 | [PONT0S](https://github.com/NotSaam/PONT0S/blob/main/README.md) (`093a15700302`) |
+| [ČHMÚ, Czechia](https://www.chmi.cz/namerena-data/webkamery) | 74 still | 67 | [KNN Visibility](https://github.com/Sladekd/KNN_Visibility/blob/main/README.md) (`4a665c8eebe4`) |
 | [CNR-ISMAR](https://www.ismar.cnr.it/en/what-we-do/oceanographic-infrastructures/acqua-alta-oceanographic-tower/) | 4 HLS | 2 | [EarthRadar](https://github.com/pezzaliapp/EarthRadar/blob/main/CAM-LIVE-EUROPE-AUDIT-R1.md) (`5e6a80c44f1b`) |
 | [DGT, Spain](https://nap.dgt.es/es/dataset/camaras-dgt-datex2-v3-7) | 187 still | 187 | [vistavialbot](https://github.com/mpitamer/vistavialbot/blob/main/README.md) (`991a4bdf8dd8`) and [trafficview](https://github.com/manuel2f/trafficview/blob/main/README.md) (`975d587d6e05`) |
 | [Servei Català de Trànsit](https://analisi.transparenciacatalunya.cat/Transport/C-meres-de-tr-nsit-a-les-carreteres-de-Catalunya/3tzz-6b9y) | 26 still | 26 | [GlobeCraft](https://github.com/FireflyTheReal/GlobeCraft/blob/main/docs/research/WEBCAM_SOURCES.md) (`8cd0c6b75520`) |
@@ -152,6 +158,17 @@ USAP and INGV can still list a working station after its image stops updating. W
 
 - The United States Antarctic Program publishes the [Torgersen Island and Palmer](https://www.usap.gov/videoclipsandmaps/palwebcam.cfm), [McMurdo](https://www.usap.gov/videoclipsandmaps/mcmwebcam.cfm) and [Amundsen–Scott](https://www.usap.gov/videoclipsandmaps/spwebcam.cfm) station images. The linked pages mark their content as public domain. The photo library is separate. The markers approximate station areas. At the South Pole, **View in 3D** opens the globe. The flat map keeps its previous center because it cannot project the poles. The globe uses a static NASA Blue Marble strip beyond the Web Mercator limit and falls back to the bundled Natural Earth overview. These geographic references carry no observation date. A change of shading at the boundary is expected.
 - These are stills even when USAP reports an active station. `/api/usap` reads only its public status and the selected file's headers. It checks the station, file prefix, age and type before the browser attempts a JPEG. Numbered slots rotate, so their sequence provides no evidence for picture order. The player displays the server's file date and checks every three minutes. Try `usap-torgersen` or `usap-darksector`.
+
+## Checking station functions
+
+To sample each station function in the player, run this command on the Vite development server. The first three cameras test still image responses. The others exercise the dated image listings. Keelung uses its same-origin image route on WebKit and can read the municipal stream directly on Chromium. Leave time for caches and operator cooldowns between runs.
+
+```sh
+TURBOWORLD_TEST_URL=http://127.0.0.1:5173 TW_CAMERA_ENGINE=webkit \
+TW_REGIONAL_CAMERAS=1 TW_CAMERA_TYPES=snapshot \
+TW_REGIONAL_IDS=klcg-T000002,sct-nc85,galicia-13,moej-113,jma-10401,ingv-emov,arso-1402-n,usap-torgersen \
+python3 tests/camera-provider-audit.py
+```
 
 ## Refresh and verification
 

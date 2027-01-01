@@ -8,6 +8,7 @@ import io
 import json
 import os
 import re
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from PIL import Image, ImageStat
@@ -18,7 +19,8 @@ engine = os.getenv("TW_ENGINE", "chromium")
 out = OUTPUT / ("regional-" + engine)
 out.mkdir(parents=True, exist_ok=True)
 errors = []
-hosts = {"trafficcam.calgary.ca", "www.eso.org", "mct.gencat.cat", "www.usap.gov", "images.geonet.org.nz", "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
+hosts = {"obs-view.met.no", "www.meteogalicia.gal", "produkty.chmi.cz",
+         "trafficcam.calgary.ca", "www.eso.org", "mct.gencat.cat", "www.usap.gov", "images.geonet.org.nz", "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
          "vreme.arso.gov.si", "www.ct.ingv.it", "garr.tv",
          "tdcctv.data.one.gov.hk", "www.drivebc.ca",
          "weathercam.digitraffic.fi", "www.nps.gov",
@@ -55,6 +57,10 @@ def setup(browser, width, height, mode, norwegian_images=True):
                     '<text x="55" y="150" font-size="20" fill="white">Controlled image for testing</text></svg>')
         if url.path.startswith("/assets/publicCameraDirectory-"):
             indices.append(url.path)
+        if url.hostname == urlsplit(BASE).hostname and url.path == "/api/galicia":
+            # Static preview. This wall still needs to request only the
+            # operator thumbnail, never its 4K image as well.
+            return route.fulfill(status=404)
         if url.hostname == urlsplit(BASE).hostname and url.path.startswith("/api/"):
             return route.fulfill(json={"items": [], "source": "Controlled directory test",
                                        "status": "available", "updatedAt": "2026-12-30T00:00:00Z"})
@@ -1343,6 +1349,68 @@ def atlas(browser):
         page.close()
 
 
+def multi_licence(browser):
+    """A small fitted wall must keep its credits, first picture and navigation usable."""
+    networks = ["calgary", "drivebc", "metno", "chmi", "galicia"]
+    def code(network):
+        records = Path(__file__).resolve().parents[1] / "src" / "camera-data" / (network + ".json")
+        return str(json.loads(records.read_text())["rows"][0][0])
+    ids = [k+"-"+code(k) for k in networks]
+    page, media, indices = setup(browser, 320, 568, "atlas")
+    page.add_init_script(f"""if (top === window) {{
+      localStorage.setItem("turboworld.wallLayout", '"grid"');
+      localStorage.setItem("turboworld.wallIds", JSON.stringify({json.dumps(ids)}));
+    }}""")
+    try:
+        page.goto(BASE, wait_until="domcontentloaded")
+        wall = extension(page, "Camera wall")
+        expected = ["City of Calgary", "British Columbia", "MET Norway · CC BY 4.0", "ČHMÚ · CC BY 4.0",
+                    "MeteoGalicia e Consellería de Medio Ambiente e Cambio Climático da Xunta de Galicia"]
+        for i, camera in enumerate(ids):
+            player = image(wall, camera)
+            if i < len(expected):
+                prefix = "Contains information licensed under the Open Government Licence – " if i in (0,1) else ""
+                selector = '.tw-camera-provenance[href$="/aviso-legal"]' if networks[i] == "galicia" else '.tw-camera-provenance'
+                expect(player.locator(selector).filter(has_text=prefix + expected[i])).to_have_count(1)
+            expect(player.locator(".tw-camera-playback-status")).to_have_text("Snapshot")
+        by_button(wall, "Fit grid").tap()
+        credit = wall.locator(".tw-camera-tile > .tw-wall-credits")
+        expect(credit.get_by_role("link")).to_have_count(len(expected))
+        for name in expected:
+            expect(credit.get_by_role("link").filter(has_text=name)).to_have_count(1)
+        for w, h in [(320,568), (360,800), (390,844), (430,932), (568,320), (844,390), (768,1024), (1280,860)]:
+            page.set_viewport_size({"width":w, "height":h})
+            wall.locator(".tw-ext-main").evaluate("main=>{main.scrollTop=0;}")
+            capture(page, f"licences-{w}")
+            data = credit.first.evaluate("""credits => {
+                const panel=credits.closest('.tw-ext-main');
+                const first=panel.querySelector(".tw-camera-tile img").getBoundingClientRect();
+                const box=credits.getBoundingClientRect();
+                return {width:Math.max(...[...panel.querySelectorAll(".tw-wall-credits")].map(c=>c.scrollWidth-c.clientWidth), panel.scrollWidth-panel.clientWidth),
+                    footer:[Math.floor(box.top),Math.ceil(box.bottom)], h:innerHeight,
+                    clipped:[...panel.querySelectorAll(".tw-tile-caption strong")].filter(
+                      el=>el.scrollHeight>el.clientHeight+1 || el.scrollWidth>el.clientWidth+1).map(el=>el.textContent),
+                    first:[Math.round(first.top),Math.round(first.height)],
+                    target:Math.min(...[...panel.querySelectorAll(".tw-wall-credits a")].map(a=>a.offsetHeight))};
+            }""")
+            print(w,data,flush=True)
+            assert data["width"] <= 1 and data["target"] >= 44, data
+            assert data["first"][0]+data["first"][1] <= h+1 and data["first"][1] >= 140, data
+            assert data["footer"][0] >= sum(data["first"])-1, data
+            if w <= 900:
+                assert not data["clipped"], data
+        assert len(indices)==1 and len(media)==len(networks) and all(m=="GET" for m,_ in media), media
+        assert sum(path.endswith("/miniUltima.jpg") for m,path in media)==1, media
+        by_button(wall,"Edit wall").click()
+        expect(credit).to_have_count(0)
+        assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.wallIds'))")==ids
+    except Exception:
+        page.screenshot(path=out/"licences-error.png", scale="css")
+        raise
+    finally:
+        page.close()
+
+
 with sync_playwright() as pw:
     browser = launch(pw, engine)
     try:
@@ -1351,6 +1419,7 @@ with sync_playwright() as pw:
         globe(browser)
         wall_outage(browser)
         photo_outage(browser)
+        multi_licence(browser)
         second_angle(browser)
         keelung(browser)
         japan(browser)

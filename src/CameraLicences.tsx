@@ -1,8 +1,20 @@
 import type { Camera } from "./types";
 
-// A fitted wall hides individual player footers. Keep each required
-// credit once, including when a temporary view changes the operator.
+// A fitted wall hides individual player footers. Keep required notices
+// visible even when a temporary camera changes the operator.
 const notices = new Map([
+  ["metno", {
+    text: "MET Norway · CC BY 4.0",
+    href: "https://creativecommons.org/licenses/by/4.0/",
+  }],
+  ["chmi", {
+    text: "ČHMÚ · CC BY 4.0",
+    href: "https://creativecommons.org/licenses/by/4.0/",
+  }],
+  ["galicia", {
+    text: "MeteoGalicia e Consellería de Medio Ambiente e Cambio Climático da Xunta de Galicia",
+    href: "https://www.meteogalicia.gal/web/aviso-legal",
+  }],
   ["drivebc", {
     text: "Contains information licensed under the Open Government Licence – British Columbia.",
     href: "https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc",
@@ -12,6 +24,13 @@ const notices = new Map([
     href: "https://data.calgary.ca/stories/s/Open-Calgary-Terms-of-Use/u45n-7awa/",
   }],
 ]);
+
+// A long list in front of the wall can push even the first picture
+// off a landscape phone. In that case keep notices with the pictures.
+export function needsTileCredits(cameras: Camera[]) {
+  const networks = new Set(cameras.map(c => String(c.details?.network)));
+  return [...networks].filter(network => notices.has(network)).length > 2;
+}
 
 export default function CameraLicences({ cameras, wall = false }: { cameras: Camera[]; wall?: boolean }) {
   const networks = new Set(cameras.map(c => String(c.details?.network)));

@@ -9,6 +9,7 @@ from collections import Counter
 import csv
 from datetime import datetime, timezone
 import gzip
+import html
 import io
 import json
 from pathlib import Path
@@ -19,6 +20,9 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT / "src" / "camera-data"
 SOURCES = {
+    "metno": "https://obs-view.met.no/obswebcam/",
+    "chmi": "https://produkty.chmi.cz/webkamery/input_data/webcams.json",
+    "galicia": "https://servizos.meteogalicia.gal/mgrss/observacion/jsonCamaras.action",
     "calgary": "https://data.calgary.ca/resource/k7p9-kppz.json?$limit=1000",
     "bc": "https://www.drivebc.ca/api/webcams/",
     "hk": "https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml",
@@ -427,10 +431,68 @@ def calgary(entries, reviewed):
         yield [code, lat, lon, title(entry["camera_location"])]
 
 
-def reviewed_roads(network, builder, *sources):
+def metno(raw, reviewed):
+    # Third-party cameras share the page. Match only the operator's feeds.
+    for block in raw.decode("utf-8").split("<tr>"):
+        match = re.search(r"Site:webcam_([a-z0-9]{2,30}) \[MET OBS(?: RADAR)?\]", block)
+        if not match or match[1] not in reviewed:
+            continue
+        code = match[1]
+        name = re.search(r"Lokasjon:([^<]+)", block)
+        point = re.search(r"Posisjon:([0-9.]+)\s+([-0-9.]+)\s*<", block)
+        state = re.search(r"Status:(operativ|test)<", block)
+        image = "last/site1_webcam_" + code + ".jpg"
+        if not (name and point and state and "[OK]" in block and
+                "href=" + image + ">" in block and "src=" + image + " " in block):
+            raise ValueError(f"Review the availability of MET Norway webcam {code}")
+        position = location(point[1], point[2], (57, 81, -10, 32))
+        yield [code, *position, title(html.unescape(name[1])), state[1] == "test"]
+
+
+def chmi(entries, reviewed):
+    # The Czech abbreviation S is north (sever), not south.
+    directions = {
+        "S": "North", "SV": "Northeast", "V": "East", "JV": "Southeast",
+        "J": "South", "JZ": "Southwest", "Z": "West", "SZ": "Northwest",
+        "Z-JZ": "West-southwest", "J-JZ": "South-southwest", "Z-SZ": "West-northwest",
+        "V-JV": "East-southeast", "J-JV": "South-southeast", "VSV": "East-northeast",
+        "JJV": "South-southeast", "SSZ": "North-northwest", "otočný": "Rotating",
+    }
+    for entry in entries:
+        code = entry["file"]
+        if code not in reviewed:
+            continue
+        if not re.fullmatch(r"[a-z0-9_]{2,25}", code) or entry["smer"] not in directions:
+            raise ValueError(f"Review the new ČHMÚ camera at {code}")
+        position = location(entry["lat"], entry["lon"], (48.5, 51.1, 12.0, 18.9))
+        yield [code, *position, title(entry["name"]), directions[entry["smer"]]]
+
+
+def galicia(data, reviewed):
+    # Only the paired images from MeteoGalicia's own stations are eligible.
+    # Another directory in the same official list has a different publisher.
+    # The service can return HTTP 200 with {"listaCamaras": null}.
+    cameras = data.get("listaCamaras") if isinstance(data, dict) else None
+    if not isinstance(cameras, list) or not cameras:
+        raise ValueError("MeteoGalicia returned no camera list. Keep the previous catalogue.")
+    for entry in cameras:
+        code = str(entry["idCamara"])
+        if code not in reviewed:
+            continue
+        base = "https://www.meteogalicia.gal/datosred/camaras/MeteoGalicia/"
+        match = re.fullmatch(re.escape(base) + r"([a-zA-Z0-9]{2,40})/ultima\.jpg", entry["imaxeCamara"])
+        if (not re.fullmatch(r"[1-9][0-9]{0,3}", code) or not match or
+                entry["imaxeCamaraMini"] != base + match[1] + "/miniUltima.jpg"):
+            raise ValueError(f"Review the image pair for MeteoGalicia station {code}")
+        position = location(entry["lat"], entry["lon"], (41.7, 43.9, -9.4, -6.7))
+        yield [code, *position, title(entry["nomeCamara"]), title(entry["concello"]), match[1]]
+
+
+def reviewed_stations(network, builder, *sources):
     # An operator directory can also contain archived frames, duplicate
     # notice boards and withdrawn cameras. Recheck them before adding IDs.
-    path = ROOT / "scripts" / "road-stations.json"
+    group = "weather" if network in {"chmi", "galicia", "metno"} else "road"
+    path = ROOT / "scripts" / (group + "-stations.json")
     selected = json.loads(path.read_text(encoding="utf-8"))[network]
     reviewed = set(selected)
     if not reviewed or len(reviewed) != len(selected):
@@ -446,7 +508,10 @@ def build(get, date, regions=None):
         return json.loads(get(name))
 
     sources = {
-        "calgary": lambda: reviewed_roads("calgary", calgary, read("calgary")),
+        "metno": lambda: reviewed_stations("metno", metno, get("metno")),
+        "chmi": lambda: reviewed_stations("chmi", chmi, read("chmi")),
+        "galicia": lambda: reviewed_stations("galicia", galicia, read("galicia")),
+        "calgary": lambda: reviewed_stations("calgary", calgary, read("calgary")),
         "drivebc": lambda: drivebc(read("bc")),
         "hong-kong": lambda: hong_kong(get("hk")),
         "seattle": lambda: seattle(read("seattle"), read("video")),
@@ -457,10 +522,10 @@ def build(get, date, regions=None):
         "keelung": lambda: keelung(get("keelung")),
         "norway": lambda: norway(read("norway")),
         "iowa": lambda: iowa(read("iowa")),
-        "catalonia": lambda: reviewed_roads("sct", catalonia, get("sct")),
-        "lyon": lambda: reviewed_roads("lyon", lyon, read("lyon")),
-        "spain": lambda: reviewed_roads("dgt", spain, get("dgt")),
-        "luxembourg": lambda: reviewed_roads("cita", luxembourg, get("cita"), read("communes")),
+        "catalonia": lambda: reviewed_stations("sct", catalonia, get("sct")),
+        "lyon": lambda: reviewed_stations("lyon", lyon, read("lyon")),
+        "spain": lambda: reviewed_stations("dgt", spain, get("dgt")),
+        "luxembourg": lambda: reviewed_stations("cita", luxembourg, get("cita"), read("communes")),
     }
     if regions and not set(regions).issubset(sources):
         raise ValueError("Expected regions from " + ", ".join(sources))
@@ -468,7 +533,7 @@ def build(get, date, regions=None):
     for name in dict.fromkeys(regions or sources):
         rows = sorted(sources[name]())
         minimum = {"keelung": 1, "norway": 800, "maryland": 350, "spain": 100, "luxembourg": 70, "lyon": 10,
-                   "catalonia": 20}.get(name, 100)
+                   "catalonia": 20, "galicia": 20, "chmi": 50, "metno": 3}.get(name, 100)
         if len(rows) < minimum or len(set(r[0] for r in rows)) != len(rows):
             raise ValueError(f"Missing or duplicate records for {name}")
         lines = [json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in rows]

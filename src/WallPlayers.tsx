@@ -7,6 +7,7 @@ import { isPreviewRoad, nearestPreviewRoad } from "./previewRoads.js";
 import { directCameras, nearbyDirect } from "./directCameras";
 import { trafficPreview } from "./trafficPreview.js";
 import { RegionalMedia } from "./RegionalStreams";
+import CameraLicences from "./CameraLicences";
 import { cameraRegionName } from "./cameras";
 
 export { YouTubeWall } from "./YouTubePlayer";
@@ -27,6 +28,7 @@ export function CameraTile({
   onSwap,
   occupied,
   stageStatus,
+  tileCredits,
   lastListing,
   onRemove,
   direct = false,
@@ -40,6 +42,7 @@ export function CameraTile({
   onSwap?: (alternative?: Camera) => void;
   occupied?: ReadonlySet<string>;
   stageStatus?: CameraPlaybackStatus;
+  tileCredits?: boolean;
   lastListing?: boolean;
   onRemove?: () => void;
   direct?: boolean;
@@ -52,6 +55,8 @@ export function CameraTile({
   const [showTools, setShowTools] = useState(false);
   const expanded = showTools || recording;
   const camera = temporary ?? savedCamera;
+  const network = String(camera.details?.network ?? "");
+  const namedInTitle = network && camera.title.toLowerCase().startsWith(network.toLowerCase() + " · ");
   const place = direct && typeof camera.details?.location === "string" && camera.details.location.trim()
     ? camera.details.location.trim()
     : cameraRegionName(camera.details?.region);
@@ -91,7 +96,8 @@ export function CameraTile({
               camera.details?.network === "arso" ? "Vir: ARSO · " :
               camera.details?.network === "ismar" ? "CNR-ISMAR · CC BY 4.0 · " :
               camera.details?.network === "eso" ? "ESO · CC BY 4.0 · " :
-              camera.details?.network ? String(camera.details.network).toUpperCase() + " · " : ""}
+              network === "chmi" ? "ČHMÚ · " : network === "metno" ? "MET Norway · " :
+              network && !namedInTitle ? network.toUpperCase() + " · " : ""}
             {camera.title}
           </strong>
           <span className={recording ? "recording" : stageStatus}>
@@ -146,6 +152,7 @@ export function CameraTile({
           onRecordingChange?.(value);
         }}
       />
+      {tileCredits && stageStatus && !expanded && <CameraLicences wall cameras={[camera]} />}
       {offerAlternative && children}
     </article>
   );

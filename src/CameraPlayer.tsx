@@ -385,7 +385,8 @@ function DirectCameraPlayer({
   const viewOnly = camera.details?.playbackOnly === true;
   const recordingSupported = !viewOnly && cameraRecordingAvailable;
   const sequence = camera.details?.network === "sct" ? camera.id : "";
-  const station = camera.details?.network === "klcg" ? String(camera.details.code) : sequence;
+  const galicia = network === "galicia" ? camera.id : "";
+  const station = camera.details?.network === "klcg" ? String(camera.details.code) : sequence || galicia;
   const japanStation = camera.details?.network === "jma" || camera.details?.network === "moej";
   const operatorStamped = japanStation || camera.details?.network === "arso";
   const datedStation = operatorStamped || camera.details?.network === "lta" || slopeArchive || camera.details?.network === "usap" ||
@@ -394,7 +395,7 @@ function DirectCameraPlayer({
     ? "Station temporarily unavailable. Please wait before retrying."
     : "The camera operator asked us to wait before retrying.";
   let snapshotUrl = media;
-  if (media && !video && snapshotTick && !station && !datedStation) {
+  if (media && !video && snapshotTick && (!station || galicia) && !datedStation) {
     const url = new URL(media);
     url.searchParams.set("_tw_refresh", String(snapshotTick));
     snapshotUrl = url.href;
@@ -549,6 +550,10 @@ function DirectCameraPlayer({
         const { requestStationFrame } = await import("./stationPhotos.js");
         return requestStationFrame(datedStation, mediaBase, controller.signal);
       }
+      if (galicia) {
+        const { requestGaliciaPhoto } = await import("../lib/galiciaPhotos.js");
+        return requestGaliciaPhoto(galicia, mediaBase, controller.signal);
+      }
       if (sequence) {
         const { sctStation } = await import("../lib/sctStations.js");
         if (!mediaBase || sctStation(sequence)?.url !== mediaBase) throw new Error("Unknown SCT camera");
@@ -577,16 +582,16 @@ function DirectCameraPlayer({
                   response.headers.get("X-Camera-Wait") === "satellite") {
                 return unavailable(false, "Waiting for a satellite link to the station.");
               }
-              const old = datedStation && response.status === 503
+              const old = (datedStation || galicia) && response.status === 503
                 ? mediaTimeLabel(response.headers.get("X-Camera-Stale-At")) : null;
               return unavailable(false, old ? `Station file is too old. Last updated ${old}.` : waitForImage);
             }
             if (frame) {
               // A delayed operator page must never roll a visible frame back.
               if (snapshot.base === mediaBase && providerMediaTime &&
-                  Date.parse(frame.time) < Date.parse(providerMediaTime)) return unavailable();
+                  (!frame.time || Date.parse(frame.time) < Date.parse(providerMediaTime))) return unavailable();
               modified = frame.time;
-              imageUrl = frame.url;
+              imageUrl = galicia ? snapshotUrl : frame.url;
               next.src = imageUrl;
               return;
             }
@@ -611,7 +616,7 @@ function DirectCameraPlayer({
             // A CDN may answer 200 with a previous version of the photo.
             // Compare only dates read on the same camera's actual GET. A
             // future or unreadable date must not lock out later good frames.
-            const file = station ? null : response.headers.get("last-modified");
+            const file = station && !galicia ? null : response.headers.get("last-modified");
             const at = file ? Date.parse(file) : NaN;
             if (Number.isFinite(at) && at <= Date.now() + 120_000) {
               if (snapshot.base === mediaBase && providerMediaTime && at < Date.parse(providerMediaTime)) {
@@ -656,7 +661,7 @@ function DirectCameraPlayer({
       window.clearTimeout(timeout);
       abort();
     };
-  }, [snapshotUrl, snapshotTick, station, sequence, datedStation, mediaBase, video, failed, retry]);
+  }, [snapshotUrl, snapshotTick, station, sequence, galicia, datedStation, mediaBase, video, failed, retry]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -2064,6 +2069,7 @@ function DirectCameraPlayer({
               LTA Traffic Images · data.gov.sg · {loadedAt?.slice(0, 10) || String(camera.details.directoryDate)} · Singapore Open Data Licence 1.0
             </a>
           )}
+          {camera.details?.network === "metno" && <span>{camera.description}</span>}
           {camera.details?.network === "nps" && (
             <span>Approximate viewpoint. Darkness, snow and fog can obscure the view.</span>
           )}
@@ -2099,7 +2105,7 @@ function DirectCameraPlayer({
               </a>
             </>
           )}
-          {station && !sequence && (
+          {network === "klcg" && (
             <>
               <span>One frame from a motion JPEG camera. May be cached for 2 minutes.</span>
               <a className="tw-camera-provenance" href="https://data.gov.tw/license"
@@ -2175,7 +2181,8 @@ function DirectCameraPlayer({
                 ? `Operator time ${sourceLabel}`
                 : `${mediaType === "clip" ? "Clip" : "Snapshot"} file updated ${sourceLabel}`
               : camera.details?.network === "dwd" || camera.details?.network === "npolar" ||
-                  camera.details?.network === "geonet"
+                  camera.details?.network === "geonet" || camera.details?.network === "metno" ||
+                  camera.details?.network === "chmi"
                 ? "Observation time appears on the image."
               : "Provider frame time unavailable."}
         </span>}

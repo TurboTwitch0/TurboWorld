@@ -1,4 +1,4 @@
-import CameraLicences from "./CameraLicences";
+import CameraLicences, { needsTileCredits } from "./CameraLicences";
 import ImportedPoints from "./ImportedPoints";
 import AtlasSourceHealth from "./AtlasSourceHealth";
 import WorkspaceBackup from "./WorkspaceBackupPanel";
@@ -440,6 +440,8 @@ export default function Extensions(props: Props) {
             ...wallCameras.filter((_, index) => index !== activeIndex),
           ]
         : wallCameras;
+  const stageCameras = inStage && players ? visibleCameras.map(c => temporary.get(c.id) ?? c) : [];
+  const tileCredits = needsTileCredits(stageCameras);
   const wallEditor = needsPlayers && !preview && !inStage;
   const singleTile = wallEditor && visibleCameras.length === 1 && !cameraPicker;
   useLayoutEffect(() => {
@@ -1292,8 +1294,7 @@ export default function Extensions(props: Props) {
                   </section>
                 )}
                 {needsPlayers && !players && playerNotice}
-                {inStage && players && <CameraLicences wall
-                  cameras={visibleCameras.map(c => temporary.get(c.id) ?? c)} />}
+                {inStage && players && !tileCredits && <CameraLicences wall cameras={stageCameras} />}
                 {players && <div className={`tw-ext-wall wall-${wallLayout}`}
                   data-columns={Math.ceil(Math.sqrt(visibleCameras.length))}>
                   <players.YouTubeWall>
@@ -1303,6 +1304,7 @@ export default function Extensions(props: Props) {
                         key={camera.id}
                         camera={camera}
                         temporary={temporary.get(camera.id)}
+                        tileCredits={tileCredits}
                         occupied={occupied}
                         onSwap={other => swapTile(camera.id, other)}
                         lastListing={!temporary.has(camera.id) && cameraById.get(camera.id) !== camera}

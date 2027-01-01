@@ -38,7 +38,7 @@ def connect(page,id,compact=False,custom_url=None,alternatives=False):
         await Promise.all([import('/node_modules/.vite/deps/react.js'),
         import('/node_modules/.vite/deps/react-dom_client.js'),import('/src/CameraPlayer.tsx'),
         import('/src/featuredCameras.ts')]);
-      const cameras = id.startsWith('nps-') || id.startsWith('lta-') || /^(hktd|cita|dgt|lyon|usap)-/.test(id)
+      const cameras = id.startsWith('nps-') || id.startsWith('lta-') || /^(hktd|cita|dgt|lyon|usap|galicia)-/.test(id)
         ? (await import('/src/publicCameraDirectory.js')).publicCameras : featuredCameras;
       const source = url
         ? {id, title:"Controlled photo", source:"Your camera", kind:"cameras", lat:0, lon:0, url,
@@ -146,6 +146,52 @@ def park_tile(page):
     connect(page,"nps-mora-air",compact=True)
     assert first_picture(page)==folder+"moralarge.jpg",paths
     note("The wall requests the park's thumbnail only and the open player keeps the full-resolution view")
+
+
+def galicia(page):
+    calls=[]
+    direct=[]
+    def photo(route):
+        key=urlsplit(route.request.url).query
+        calls.append(key)
+        if len(calls)==4:
+            route.fulfill(status=404)
+            return
+        if len(calls)==5:
+            route.fulfill(status=403)
+            return
+        stamp=formatdate(time.time()-(720 if len(calls)==3 else 120),usegmt=True)
+        small=key.endswith("-wall")
+        route.fulfill(content_type="image/jpeg",body=picture_bytes("JPEG",(280,158) if small else (1920,1080)),
+                      headers={"Last-Modified":stamp,"Cache-Control":"no-store"})
+    def external(route):
+        direct.append(route.request.url)
+        route.abort()
+    page.route("https://www.meteogalicia.gal/**",external)
+    page.route("**/api/galicia?station=*",photo)
+    connect(page,"galicia-13",compact=True)
+    assert first_picture(page).startswith("blob:")
+    assert page.locator(".tw-camera-picture img").evaluate("el=>el.naturalWidth")==280
+    assert calls==["station=galicia-13-wall"],calls
+    page.evaluate("twUnmount()")
+
+    connect(page,"galicia-13")
+    full=first_picture(page)
+    panel=page.locator(".tw-camera-player")
+    picture=panel.locator(".tw-camera-picture img")
+    expect(panel).to_contain_text("1920 × 1080")
+    expect(panel).to_contain_text("Snapshot file updated")
+    expect(panel.locator('a[href$="/aviso-legal"]')).to_contain_text("Xunta de Galicia")
+    refresh=panel.get_by_role("checkbox",name="Refresh every",exact=False)
+    for message in ["The operator returned an older file.", "Refresh failed.", "Image access denied"]:
+        refresh.uncheck()
+        refresh.check()
+        expect(panel).to_contain_text(message)
+        expect(picture).to_have_attribute("src",full)
+        expect(panel.locator(".tw-camera-playback-heading")).to_contain_text("LAST IMAGE")
+    expect(refresh).not_to_be_checked()
+    assert not direct and calls[1:]==["station=galicia-13"]*4, (direct,calls)
+    note("Galicia keeps its original timestamp through a late image, a missing API and a refusal")
 
 
 def picture(page):
@@ -1029,7 +1075,7 @@ with sync_playwright() as p:
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
         steps += " earlyPause offscreenFirst imageOnly imageHttp stationCache satelliteWait stationChoices"
-        steps += " singapore parkTile notice dgtNotice citaNotice lyonNotice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
+        steps += " singapore parkTile galicia notice dgtNotice citaNotice lyonNotice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
             page.on("request",lambda r:results["mediaRequests"].append(urlsplit(r.url).hostname) if not r.url.startswith(BASE) else None)
@@ -1047,7 +1093,7 @@ with sync_playwright() as p:
             page.route(harness,lambda r:r.fulfill(content_type="text/html",body='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#07151f;color:white}</style><main></main>'))
             page.goto(harness)
             try:
-                {"imageOnly":image_only,"imageHttp":image_http,"offscreenFirst":offscreen_first,"earlyPause":pause_before_live,"singapore":singapore,"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
+                {"imageOnly":image_only,"imageHttp":image_http,"offscreenFirst":offscreen_first,"earlyPause":pause_before_live,"singapore":singapore,"parkTile":park_tile,"galicia":galicia,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
                  "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,
                  "lyonNotice":lambda p:road_notice(p,"lyon"),
                  "dgtNotice":lambda p:road_notice(p,"dgt"),"citaNotice":lambda p:road_notice(p,"cita"),

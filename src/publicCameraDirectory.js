@@ -1,6 +1,9 @@
 // Optional, same-origin metadata only. No operator requests happen while a
 // visitor browses the map or searches. See scripts/build_camera_directory.py.
 import streamChecks from "./camera-data/stream-checks.json" with { type: "json" };
+import metno from "./camera-data/metno.json" with { type: "json" };
+import chmi from "./camera-data/chmi.json" with { type: "json" };
+import { galicia, galiciaPhoto } from "../lib/galiciaPhotos.js";
 import bc from "./camera-data/drivebc.json" with { type: "json" };
 import hk from "./camera-data/hong-kong.json" with { type: "json" };
 import calgary from "./camera-data/calgary.json" with { type: "json" };
@@ -108,6 +111,21 @@ const networks = {
     country: "Germany", continent: "Europe", retrieved: "2026-12-30",
     page: "https://www.dwd.de/DE/wetter/wetterundklima_vorort/wetterkameras/wetter_cams.html",
   },
+  metno: {
+    source: "MET Norway · Norwegian Meteorological Institute", region: "norway",
+    country: "Norway", continent: "Europe", retrieved: metno.retrieved,
+    page: "https://obs-view.met.no/obswebcam/",
+  },
+  chmi: {
+    source: "ČHMÚ · Český hydrometeorologický ústav", region: "czechia",
+    country: "Czechia", continent: "Europe", retrieved: chmi.retrieved,
+    page: "https://produkty.chmi.cz/webkamery/",
+  },
+  galicia: {
+    source: "MeteoGalicia",
+    region: "galicia", country: "Spain", continent: "Europe", retrieved: galicia.retrieved,
+    page: "https://www.meteogalicia.gal/web/observacion/camaras",
+  },
   npolar: {
     source: "C. Pedersen · Norwegian Polar Institute", region: "norway",
     country: "Norway", continent: "Europe", retrieved: "2026-12-30",
@@ -203,6 +221,24 @@ function add(network, code, lat, lon, title, description, streamUrl, refreshSeco
   publicCameras.push(camera);
 }
 
+for (const [code, lat, lon, name, testing] of metno.rows) {
+  const note = testing ? "Experimental weather camera. Updates may pause." : "Weather camera. Expect seasonal darkness.";
+  add("metno", code, lat, lon, name, note,
+    "https://obs-view.met.no/obswebcam/last/site1_webcam_" + code + ".jpg", 1800,
+    { playerOnlyImage: true, supportsMediaTime: false });
+}
+for (const [code, lat, lon, name, direction] of chmi.rows) {
+  add("chmi", code, lat, lon, name + " · " + direction,
+    "Czech Hydrometeorological Institute · Weather camera. Check the time on the image.",
+    "https://produkty.chmi.cz/webkamery/input_data/kam/" + code + ".jpg", 600,
+    { playerOnlyImage: true, supportsMediaTime: false });
+}
+for (const [code, lat, lon, name, town] of galicia.rows) {
+  const id = "galicia-" + code;
+  add("galicia", code, lat, lon, "Galicia · " + name,
+    town + ", Spain · Weather station. The operator also supplies a smaller wall image.",
+    galiciaPhoto(id), 600, { imageUrl: galiciaPhoto(id + "-wall"), playerOnlyImage: true, supportsMediaTime: false });
+}
 for (const [code, lat, lon, name] of catalonia.rows) {
   add("sct", code, lat, lon, name, "Catalonia · First photo from the operator’s road camera sequence.",
     sctStation("sct-" + code).url, 300, { playerOnlyImage: true, supportsMediaTime: false });

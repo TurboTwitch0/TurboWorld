@@ -51,6 +51,16 @@
   color: #a2ddd9;
   overflow-wrap: anywhere;
 }
+.tw-wall-stage .tw-camera-tile > .tw-wall-credits {
+  padding-inline: 8px;
+  background: #0a1922;
+}
+@media (max-height: 390px) {
+  .tw-wall-stage .tw-tile-compact:has(> .tw-wall-credits) :is(.tw-camera-player, .tw-camera-picture) {
+    min-height: 142px;
+    flex-basis: 142px;
+  }
+}
 .tw-wall-stage .tw-wall-toolbar {
   position: sticky;
   top: 0;
@@ -152,15 +162,14 @@
 }
 @media (pointer: coarse), (max-width: 900px) {
   .tw-wall-stage .tw-ext-main .tw-tile-caption { min-height: 44px; font-size: 14px }
-  /* Two lines fit inside the existing touch target. Keep the status and
-     the expand button visible beside the operator credit and view name. */
+  /* A touch user cannot hover to recover a truncated road name or
+     direction. Let the title wrap beside the fixed status and control. */
   .tw-wall-stage .tw-tile-caption strong {
+    min-width: 0;
     white-space: normal;
     overflow-wrap: anywhere;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
   }
+  .tw-wall-stage .tw-tile-caption :is(span, svg) { flex: none }
 }
 @media (max-width: 640px) {
   .tw-wall-stage .tw-wall-toolbar h3 > span { display: none }

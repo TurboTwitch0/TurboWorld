@@ -24,7 +24,7 @@ const nature = new Set([
 // loading on shared links. Keep featured and remote catalogues separate.
 /** @param {string} id */
 export function regionalCameraSubject(id) {
-  if (/^(?:eso|ismar|ingv|jma|moej|jcg|geoslope|dwd|arso|nps|npolar|usap)-/.test(id))
+  if (/^(?:eso|ismar|ingv|jma|moej|jcg|geoslope|dwd|metno|chmi|galicia|arso|nps|npolar|usap)-/.test(id))
     return "nature";
   if (/^(?:lta|sdot|iowa|mdsha|calgary|drivebc|qld|hktd|klcg|irca|vegvesen|fintraffic|dgt|cita|lyon|sct)-/.test(id))
     return "roads";

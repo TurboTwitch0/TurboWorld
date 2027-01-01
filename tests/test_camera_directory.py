@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_camera_directory import (  # noqa: E402
-    build, calgary, catalonia, keelung, luxembourg, maryland, norway, spain, xml_root,
+    build, calgary, catalonia, chmi, galicia, keelung, metno, luxembourg, maryland, norway, spain, xml_root,
 )
 
 
@@ -191,6 +191,50 @@ class ReviewedRoads(unittest.TestCase):
                 list(calgary([{**station, "camera_url": {"url": url}}], {"0"}))
         with self.assertRaises(ValueError):
             list(calgary([{**station, "point": {"type": "Point", "coordinates": [51, -114]}}], {"0"}))
+
+    def test_public_norwegian_observations_require_current_first_party_links(self):
+        info = (b"<tr><td>[OK]</td><td>Site:webcam_boe [MET OBS]<br>"
+                b"Lokasjon:B&oslash; i Vester&aring;len<br>Posisjon:68.6072 14.4347<br>"
+                b"Status:test<br><a href=last/site1_webcam_boe.jpg>"
+                b"<img src=last/site1_webcam_boe.jpg width=200></a></td></tr>")
+        self.assertEqual(list(metno(info, {"boe"})),
+                         [["boe", 68.6072, 14.4347, "Bø i Vesterålen", True]])
+        self.assertEqual(list(metno(info, {"drag"})), [])
+        self.assertEqual(list(metno(info.replace(b"MET OBS", b"COAT"), {"boe"})), [])
+        for value in (info.replace(b"[OK]", b"[OFF]"), info.replace(b"src=last/", b"src=archive/"),
+                      info.replace(b"href=last/", b"href=https://example.net/"),
+                      info.replace(b"Status:test", b"Status:inactive")):
+            with self.assertRaises(ValueError):
+                list(metno(value, {"boe"}))
+
+    def test_czech_camera_bearings_keep_the_station_and_use_north_for_s(self):
+        station = {"name": "Praha-Libuš", "file": "praha_libus2", "smer": "S",
+                   "lat": "50.007", "lon": "14.446"}
+        entries = [station, {**station, "file": "pilot"}]
+        self.assertEqual(list(chmi(entries, {"praha_libus2"})), [
+            ["praha_libus2", 50.007, 14.446, "Praha-Libuš", "North"]])
+        for change in [{"smer": "?"}, {"file": "../x"}, {"lat": "14.3"}]:
+            entry = {**station, **change}
+            with self.assertRaises(ValueError):
+                list(chmi([entry], {entry["file"]}))
+
+    def test_galicia_requires_matching_full_and_small_images_from_the_same_station(self):
+        base = "https://www.meteogalicia.gal/datosred/camaras/MeteoGalicia/Ribadeoporto/"
+        row = {"idCamara": 14, "nomeCamara": "Ribadeo", "concello": "Ribadeo",
+               "lat": 43.5412, "lon": -7.03614, "imaxeCamara": base + "ultima.jpg",
+               "imaxeCamaraMini": base + "miniUltima.jpg"}
+        self.assertEqual(list(galicia({"listaCamaras": [row, {"idCamara": 2}]}, {"14"})), [
+            ["14", 43.5412, -7.03614, "Ribadeo", "Ribadeo", "Ribadeoporto"]])
+        for change in [{"imaxeCamaraMini": base.replace("Ribadeoporto", "Other") + "miniUltima.jpg"},
+                       {"imaxeCamara": base.replace("www.", "example.net/") + "ultima.jpg"},
+                       {"imaxeCamara": base + "../ultima.jpg"}, {"lon": 7.03614}]:
+            with self.assertRaises(ValueError):
+                list(galicia({"listaCamaras": [{**row, **change}]}, {"14"}))
+
+    def test_galicia_rejects_http_success_without_a_directory(self):
+        for response in (b'{"listaCamaras":null}', b'{"listaCamaras":[]}', b'{}', b'null'):
+            with self.subTest(response=response), self.assertRaisesRegex(ValueError, "MeteoGalicia"):
+                build(lambda source: response, "2027-01-01", ["galicia"])
 
     def test_catalogues_never_expand_xml_entities(self):
         doc = '<!DOCTYPE t [<!ENTITY name "text">]><t>&name;</t>'

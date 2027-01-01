@@ -13,6 +13,7 @@ import { parseWorkspace } from "../src/workspaceBackup.js";
 import { iowaCameras } from "../src/iowaCameras.js";
 import { compactPhoto, publishedNetwork } from "../src/publishedStreams.js";
 import stations from "../scripts/keelung-stations.json" with { type: "json" };
+import reviewedWeather from "../scripts/weather-stations.json" with { type: "json" };
 import reviewedRoads from "../scripts/road-stations.json" with { type: "json" };
 import japan from "../src/camera-data/japan.json" with { type: "json" };
 import slovenia from "../src/camera-data/slovenia.json" with { type: "json" };
@@ -23,6 +24,8 @@ const hosts = {
   eso: "www.eso.org",
   ismar: "garr.tv", ingv: "garr.tv",
   dgt: "etraffic.dgt.es", cita: "www.cita.lu", lyon: "download.data.grandlyon.com",
+  metno: "obs-view.met.no",
+  chmi: "produkty.chmi.cz", galicia: "www.meteogalicia.gal",
   arso: "vreme.arso.gov.si", sct: "mct.gencat.cat",
   geoslope: "geonet-open-data.s3.ap-southeast-2.amazonaws.com",
   usap: "www.usap.gov",
@@ -77,7 +80,12 @@ test("regional cameras use unique, unsigned HTTPS sources and stable share IDs",
     assert.match(d.directoryDate, /^\d{4}-\d{2}-\d{2}$/);
   }
   for (const key of Object.keys(hosts)) {
-    if (key in reviewedRoads) assert.equal(counts.get(key), reviewedRoads[key].length);
+    if (key in reviewedWeather) {
+      assert.ok(reviewedWeather[key].length > 0);
+      assert.equal(counts.get(key), reviewedWeather[key].length);
+      for (const code of reviewedWeather[key]) assert.ok(byId.has(key + "-" + code));
+    }
+    else if (key in reviewedRoads) assert.equal(counts.get(key), reviewedRoads[key].length);
     else if (key === "nps") assert.equal(counts.get(key), 17);
     else if (key === "lta") assert.equal(counts.get(key), 8);
     else if (key === "eso") assert.equal(counts.get(key), 8);
@@ -310,6 +318,12 @@ test("a directory entry is never playback proof and a snapshot is never live vid
     "mdsha-a5ffabd8008200d30050fa36c4235c0a", "mdsha-be00a3fe007d00d30050fa36c4235c0a",
     "mdsha-ed001490006500cb004a02366d235daa",
     "iowa-cbtv75", "iowa-crtv21", "iowa-dmtv043", "iowa-dmtv093", "iowa-dqtv35", "iowa-ictv23",
+    "vegvesen-0529007_1", "vegvesen-0529018_1", "vegvesen-0629022_1", "vegvesen-1229020_1",
+    "vegvesen-1429025_1", "vegvesen-1429037_1", "vegvesen-1629002_1", "vegvesen-1729007_1",
+    "vegvesen-1900179_1", "vegvesen-3000005_1", "vegvesen-3000064_1", "vegvesen-3000079_1",
+    "vegvesen-3000371_2", "vegvesen-3000614_1", "vegvesen-3000937_1", "vegvesen-3000958_1",
+    "vegvesen-3000992_1", "vegvesen-3000995_1", "vegvesen-3001027_2", "vegvesen-3001078_1",
+    "vegvesen-3001087_1", "vegvesen-3001106_1", "vegvesen-3001113_1", "vegvesen-3001137_1",
     "ingv-etna", "ingv-eolie", "ismar-riva", "ismar-south", "ismar-west", "ismar-underwater",
     "mdsha-0001ba0e00fa006d0054fa36c4235c0a",
     "mdsha-01026f5800f700d700437a45351f0214", "mdsha-050160c100cc005f0063d336c4235c0a",
@@ -432,6 +446,30 @@ test("a directory entry is never playback proof and a snapshot is never live vid
         assert.equal(d.playerOnlyImage, true);
         assert.equal(d.refreshSeconds, 1800);
         assert.equal(d.supportsMediaTime, false);
+      } else if (d.network === "metno") {
+        assert.match(d.code, /^[a-z0-9]{2,30}$/);
+        assert.equal(d.streamUrl, "https://obs-view.met.no/obswebcam/last/site1_webcam_" + d.code + ".jpg");
+        assert.equal(d.providerUrl, "https://obs-view.met.no/obswebcam/");
+        assert.equal(d.country, "Norway");
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
+        assert.equal(d.refreshSeconds, 1800);
+      } else if (d.network === "chmi" || d.network === "galicia") {
+        assert.equal(d.playerOnlyImage, true);
+        assert.equal(d.supportsMediaTime, false);
+        assert.equal(d.refreshSeconds, 600);
+        if (d.network === "chmi") {
+          assert.match(d.code, /^[a-z0-9_]{2,25}$/);
+          assert.equal(d.country, "Czechia");
+          assert.equal(d.providerUrl, "https://produkty.chmi.cz/webkamery/");
+          assert.equal(d.streamUrl, "https://produkty.chmi.cz/webkamery/input_data/kam/" + d.code + ".jpg");
+        } else {
+          assert.equal(d.country, "Spain");
+          assert.equal(d.region, "galicia");
+          assert.equal(d.providerUrl, "https://www.meteogalicia.gal/web/observacion/camaras");
+          assert.match(new URL(d.streamUrl).pathname, /^\/datosred\/camaras\/MeteoGalicia\/[a-zA-Z0-9]{2,40}\/ultima\.jpg$/);
+          assert.equal(d.imageUrl, d.streamUrl.replace("/ultima.jpg", "/miniUltima.jpg"));
+        }
       } else if (d.network === "arso") {
         assert.match(d.code, /^\d{4,5}-(?:[ew]|[ns][ew]?)$/);
         assert.equal(d.streamUrl, "https://vreme.arso.gov.si/uploads/probase/www/observ/webcam/json/sl/" +

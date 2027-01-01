@@ -1,0 +1,24 @@
+{
+  "chmi": [
+    "belotin", "brdy", "brno", "broumov", "ceske_budejovice", "cheb", "churanov", "doksany",
+    "dukovany", "dylen", "hejnice", "hojsova_straz", "holesov", "hornibecva", "hradec_kralove", "ivanovice",
+    "javorovy", "klinovec", "kobyli", "kocelovice", "kosetice", "krasne_udoli", "kucharovice", "lkkv",
+    "lkkv2", "lkkv3", "lklb", "lkmt", "lkmt2", "lkuo", "lucnibouda", "luka",
+    "lysa_hora1", "lysa_hora2", "lysa_hora3", "maruska", "medenec", "milesovka", "mrzky", "nadejkov",
+    "nedvezi", "nove_hrady", "olomouc", "ondrejov", "osoblaha", "ostrava_poruba", "paprsek", "plzen",
+    "plzen2", "podebrady", "polom", "praded", "praha_libus", "praha_libus2", "pribram", "pribyslav",
+    "primda", "rozmital", "rymarov", "serak", "skalky", "slamenka", "smolnice", "stitnanadvlari",
+    "strojetice", "svratouch", "temelin", "tusimice", "ustinadlabem", "varnsdorf", "vitkov", "vlasim",
+    "vlkonice", "vsetin"
+  ],
+  "galicia": [
+    "10", "11", "12", "13", "14", "15", "16", "17",
+    "18", "19", "20", "21", "22", "24", "25", "26",
+    "27", "28", "3", "30", "31", "32", "33", "34",
+    "35", "36", "37", "38", "4", "5", "8", "9"
+  ],
+  "metno": [
+    "bjornoya1", "boe", "buholmsrasa", "drag", "haukeliseter", "hopen1", "hurum", "janmayen1",
+    "snaasa", "trolltinden"
+  ]
+}
