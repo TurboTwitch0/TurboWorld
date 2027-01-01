@@ -1,7 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atNativeLiveEnd, nativeHlsFirst, nativeGarrVideo, nativeLiveWindow } from "../src/nativeHls.js";
+import { atNativeLiveEnd, limitIsmarTile, nativeHlsFirst, nativeGarrVideo, nativeLiveWindow } from "../src/nativeHls.js";
 import { publicCameras } from "../src/publicCameraDirectory.js";
+
+test("only compact Linux WebKit ISMAR tiles with the known two resolutions cap the video level", () => {
+  const linux = {platform:"Linux x86_64", userAgent:"Macintosh Version/26 Safari/605.1.15"};
+  const levels = [{width:640, height:360}, {width:1280, height:720}];
+  const camera = publicCameras.find(c => c.id === "ismar-west");
+  assert.ok(limitIsmarTile(camera, linux, true, levels));
+  assert.ok(!limitIsmarTile(camera, linux, false, levels));
+  assert.ok(!limitIsmarTile(structuredClone(camera), linux, true, levels));
+  for (const profile of [{platform:"iPhone"}, {platform:"MacIntel"}, {platform:"Win32"},
+    {userAgent:"Chrome/140 Safari/537.36"}, {userAgent:"Android Safari/537.36"}, {userAgent:"Firefox/128"}])
+    assert.ok(!limitIsmarTile(camera, {...linux,...profile}, true, levels));
+  for (const other of [[], levels.slice(0, 1), [...levels].reverse(), [...levels, levels[1]]])
+    assert.ok(!limitIsmarTile(camera, linux, true, other));
+  assert.ok(!limitIsmarTile(publicCameras.find(c => c.id === "ingv-etna"), linux, true, levels));
+});
 
 test("only registered GARR stations on native-only Linux WebKit use their matching video rendition", () => {
   const linux = {userAgent:"Macintosh Version/26 Safari/605.1.15",platform:"Linux x86_64",mse:false,managed:false};

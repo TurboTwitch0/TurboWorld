@@ -17,7 +17,7 @@ import {
 import type { Camera } from "./types";
 import CameraAlternatives from "./CameraAlternatives";
 import { captureVideo, directVideoCapture, cameraRecordingAvailable, finishVideoCapture } from "./videoCapture";
-import { atNativeLiveEnd, nativeHlsFirst, nativeGarrVideo, nativeLiveWindow } from "./nativeHls.js";
+import { atNativeLiveEnd, limitIsmarTile, nativeHlsFirst, nativeGarrVideo, nativeLiveWindow } from "./nativeHls.js";
 import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
 import { isIowaRoad } from "./iowaCameras.js";
@@ -1205,7 +1205,15 @@ function DirectCameraPlayer({
           if (frag.type === "main") current?.select(frag);
         });
         hls.on(Hls.Events.FRAG_BUFFERED, resumeExpiredWindow);
-        hls.on(Hls.Events.MANIFEST_PARSED, play);
+        hls.on(Hls.Events.MANIFEST_PARSED, (_event, { levels }) => {
+          if (!hls || finished) return;
+          if (limitIsmarTile(camera, capabilities, compact, levels)) {
+            // Do not let a resize reset the cap mid-playback.
+            hls.capLevelToPlayerSize = false;
+            hls.autoLevelCapping = 0;
+          }
+          play();
+        });
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (finished) return;
           if (data.type === Hls.ErrorTypes.NETWORK_ERROR &&

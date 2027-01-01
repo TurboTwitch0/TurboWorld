@@ -1,6 +1,24 @@
 import { publishedNetwork } from "./publishedStreams.js";
 
 /**
+ * Linux WebKit can stop presenting decoded frames at the 720p to 360p
+ * transition in a busy ISMAR wall. Cap this specific two-level master at
+ * its 360p video track. Keep adaptive quality on the full-size player, on
+ * Apple devices and on any changed or unrecognised manifest.
+ * @param {import("./types").Camera} camera
+ * @param {{platform:string,userAgent:string}} client
+ * @param {boolean} compact
+ * @param {ReadonlyArray<{width:number, height:number}>} levels
+ */
+export function limitIsmarTile(camera, {platform, userAgent}, compact, levels) {
+  return compact && /^Linux\b/.test(platform) && /Safari\//.test(userAgent) &&
+    !/iPad|iPhone|iPod|Android|CrOS|Chrome|Chromium/.test(userAgent) &&
+    publishedNetwork(camera) === "ismar" && levels.length === 2 &&
+    levels[0].width === 640 && levels[0].height === 360 &&
+    levels[1].width === 1280 && levels[1].height === 720;
+}
+
+/**
  * On Linux without MediaSource, GStreamer can stop presenting frames when
  * the GARR master switches resolution. INGV uses 1 and 2 for video
  * (0 is audio). The video-only CNR-ISMAR playlists use 0 and 1.

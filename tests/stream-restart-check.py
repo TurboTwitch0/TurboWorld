@@ -83,9 +83,15 @@ def buffered_freeze(page, video, label, masters, log):
 
 
 def check(mode):
-    page = new_page(browser, 800, 640, "atlas", report["errors"], touch=False)
+    # A small 1x viewport can select 360p even without the wall fix. Give
+    # the player enough screen pixels to request the 720p level by default.
+    width, height, dpr = (1200, 820, 2) if mode == "rendition" else (800, 640, 1)
+    page = new_page(browser, width, height, "atlas", report["errors"], touch=False, dpr=dpr)
     masters, lists, segments = [], [], []
     log = report[mode] = {"masters": masters, "lists": lists, "segments": segments}
+    quality = []
+    if mode == "rendition":
+        log["quality"] = quality
     close = False
     restored = False
 
@@ -101,7 +107,10 @@ def check(mode):
         if name == "master.m3u8":
             masters.append(now)
             body = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=320x180\n0.m3u8\n"
-        elif name == "0.m3u8":
+            if mode == "rendition":
+                body = ("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=911900,RESOLUTION=640x360\n0.m3u8\n"
+                        "#EXT-X-STREAM-INF:BANDWIDTH=2676300,RESOLUTION=1280x720\n1.m3u8\n")
+        elif name == "0.m3u8" or mode == "rendition" and name == "1.m3u8":
             end = mode == "clip" or (close and len(masters) == 1)
             # Separate every post-restart segment from the earlier recording.
             first = (30 if len(masters) > 1 else 0) + int(t//2)
@@ -112,11 +121,17 @@ def check(mode):
             # A short playlist could expire under the playhead and trigger
             # ordinary drift recovery instead of the frozen-clock path.
             window = 20 if mode == "buffered" else 5
-            body += "".join(f"#EXTINF:2.000,\ns{i}.ts\n" for i in range(first, first+window))
+            prefix = "s"
+            if mode == "rendition":
+                prefix = "a" if name == "0.m3u8" else "b"
+            body += "".join(f"#EXTINF:2.000,\n{prefix}{i}.ts\n" for i in range(first, first+window))
             if end:
                 body += "#EXT-X-ENDLIST\n"
         else:
-            assert name.startswith("s") and name.endswith(".ts") and name[1:-3].isdigit()
+            prefixes = ("a", "b") if mode == "rendition" else ("s",)
+            assert name.startswith(prefixes) and name.endswith(".ts") and name[1:-3].isdigit()
+            if mode == "rendition":
+                quality.append(name[0])
             segments.append(int(name[1:-3]))
             return route.fulfill(path=str(pattern/name), content_type="video/mp2t", headers=headers)
         route.fulfill(body=body, content_type="application/vnd.apple.mpegurl", headers=headers)
@@ -152,6 +167,13 @@ def check(mode):
             quiet = masters[-1] - (masters[0] + max(t for t, first, _ in lists if first <= 3))
             assert quiet >= 14 and loads[2]["time"] > 0 and not video.evaluate("v => v.paused"), (quiet, loads)
             print("PASS a frozen stream observed backoff and returned to new video", round(quiet, 1))
+        elif mode == "rendition":
+            page.wait_for_function("loads[0].frames >= 66", timeout=16000)
+            expect(label).to_have_text("Live HLS")
+            assert len(masters) == 1 and len(segments) >= 3, log
+            if engine == "webkit" and page.evaluate("navigator.platform.startsWith('Linux')"):
+                assert set(quality) == {"a"} and video.evaluate("v => v.videoWidth") == 640, log
+            print("PASS HLS wall renditions", quality)
         elif mode == "buffered":
             buffered_freeze(page, video, label, masters, log)
         elif mode == "clip":
@@ -196,15 +218,17 @@ def check(mode):
 
 with TemporaryDirectory() as temp, sync_playwright() as pw:
     pattern = Path(temp)
-    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=12",
-                    "-t", "240", "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-threads", "1",
-                    "-preset", "ultrafast", "-g", "24", "-sc_threshold", "0", "-f", "hls", "-hls_time", "2",
-                    "-hls_list_size", "0", "-hls_segment_filename", "s%d.ts", "live.m3u8"], cwd=temp, check=True)
+    for size, prefix, seconds in [("320x180", "s", 240), ("640x360", "a", 32), ("1280x720", "b", 32)]:
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"testsrc2=size={size}:rate=12",
+                        "-t", str(seconds), "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-threads", "1",
+                        "-preset", "ultrafast", "-g", "24", "-sc_threshold", "0", "-f", "hls", "-hls_time", "2",
+                        "-hls_list_size", "0", "-hls_segment_filename", prefix+"%d.ts", prefix+".m3u8"],
+                       cwd=temp, check=True)
     browser = launch(pw, engine)
     try:
-        for case in ("restart", "pause", "clip", "buffered", "outage"):
+        for case in ("restart", "pause", "clip", "buffered", "outage", "rendition"):
             check(case)
-        print("PASS live recovery, pause, finite video, buffered stall and frozen playlist")
+        print("PASS live recovery, pause, finite video, buffered stall, frozen playlist and wall quality")
     finally:
         (out/"report.json").write_text(json.dumps(report, indent=2))
         browser.close()
