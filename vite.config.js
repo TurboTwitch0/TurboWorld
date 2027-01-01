@@ -1,3 +1,5 @@
+import { cp } from "node:fs/promises";
+import { join } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import cesium from "vite-plugin-cesium";
@@ -13,9 +15,17 @@ import sct from "./api/sct.js";
 import ingv from "./api/ingv.js";
 
 const cesiumAssets = cesium();
-// The 3D workspace loads the engine on demand. Keep Cesium's asset serving,
-// copying and Rollup configuration without injecting script and CSS into HTML.
+// Load the engine on demand. Keep the plugin's dev server and Rollup
+// configuration. Its closeBundle logs copy failures without failing Vite,
+// which can publish a globe missing workers, textures or widget styles.
 delete cesiumAssets.transformIndexHtml;
+delete cesiumAssets.closeBundle;
+cesiumAssets.writeBundle = async ({ dir }) => {
+  const root = "node_modules/cesium/Build/Cesium";
+  for (const name of ["Assets", "ThirdParty", "Workers", "Widgets", "Cesium.js"]) {
+    await cp(join(root, name), join(dir, "cesium", name), { recursive: true });
+  }
+};
 
 function attachApi(server) {
   for (const [name, handler] of Object.entries({ feed, country, markets, storms, keelung, japan, usap, arso, sct, ingv })) {
