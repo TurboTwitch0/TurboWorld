@@ -27,8 +27,8 @@ def note(message):
     results["checks"].append(message)
 
 
-def connect(page,id,compact=False):
-    page.evaluate("""async ([id,compact]) => {
+def connect(page,id,compact=False,custom_url=None):
+    page.evaluate("""async ([id,compact,url]) => {
       const {default: Refresh} = await import('/@react-refresh');
       Refresh.injectIntoGlobalHook(window);
       window.$RefreshReg$ = () => {};
@@ -40,12 +40,15 @@ def connect(page,id,compact=False):
         import('/src/featuredCameras.ts')]);
       const cameras = id.startsWith('nps-') || id.startsWith('lta-') || /^(hktd|cita|dgt|lyon)-/.test(id)
         ? (await import('/src/publicCameraDirectory.js')).publicCameras : featuredCameras;
-      const source=cameras.find(c=>c.id===id);
+      const source = url
+        ? {id, title:"Controlled photo", source:"Your camera", kind:"cameras", lat:0, lon:0, url,
+           details:{mode:"image", streamUrl:url, providerUrl:url}}
+        : cameras.find(c=>c.id===id);
       if(!source) throw Error("Missing real camera "+id);
       const root=(dom.createRoot || dom.default.createRoot)(document.querySelector('main'));
       root.render(React.createElement(CameraPlayer,{camera:source,compact}));
       window.twUnmount=()=>root.unmount();
-    }""",[id,compact])
+    }""",[id,compact,custom_url])
     expect(page.locator(".tw-camera-player")).to_have_attribute("data-camera-id",id)
 
 
@@ -188,14 +191,15 @@ def picture(page):
     note("NOAA snapshot holds its last good frame and timestamp on pause and HTTP 503, then refreshes on resume without HLS.js")
 
 
+def picture_bytes(kind, size=(320,240)):
+    data=io.BytesIO()
+    Image.new("RGB",size,"#405870").save(data,format=kind)
+    return data.getvalue()
+
+
 def notice(page):
     # The transport service can send a 320 × 240 GIF notice as HTTP 200
     # image/jpeg from the exact same URL as the road photo.
-    def picture_bytes(kind, size=(320,240)):
-        data=io.BytesIO()
-        Image.new("RGB",size,"#405870").save(data,format=kind)
-        return data.getvalue()
-
     notice=picture_bytes("GIF")
     photo=picture_bytes("JPEG")
     deliveries=[notice,photo,notice,picture_bytes("JPEG",(1,1)),photo]
@@ -358,6 +362,57 @@ def older_file(page):
         assert ("Snapshot file updated" in details.inner_text())==has_date, details.inner_text()
     assert len(requests)==5
     note("Older JPEGs cannot replace a recent photo, and future file dates cannot block later updates")
+
+
+def image_only(page):
+    """Custom photos may work as images without supporting HEAD or CORS."""
+    url = "https://snapshots.invalid/controlled.jpg?ticket=sample"
+    methods = []
+    def deliver(route):
+        methods.append((route.request.method, route.request.url))
+        route.fulfill(content_type="image/jpeg", body=picture_bytes("JPEG"))
+    page.route("https://snapshots.invalid/**", deliver)
+    connect(page, "camera-custom-image", custom_url=url)
+    assert first_picture(page) == url
+    player = page.locator(".tw-camera-player")
+    expect(player.get_by_role("checkbox")).not_to_be_checked()
+    expect(player).not_to_contain_text("Snapshot file updated")
+    page.evaluate("twVisibility(true); twVisibility(false)")
+    assert methods == [("GET", url)], methods
+    note("A custom display-only image loads once with its original query and no second request for metadata")
+
+
+def image_http(page):
+    """Use only HTTP status exposed to a normal credential-free image GET."""
+    page.clock.install()
+    responses = [403, 410, 404, 503, 200]
+    seen = []
+    def photo(route):
+        code = responses[len(seen)]
+        seen.append(code)
+        headers = {"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"}
+        if code == 200:
+            route.fulfill(body=picture_bytes("JPEG"), content_type="image/jpeg", headers=headers)
+        else:
+            route.fulfill(status=code, body="Private diagnostic text", headers=headers)
+    page.route("https://weathercam.digitraffic.fi/**", photo)
+    connect(page, "fintraffic-C1453301")
+    player = page.locator(".tw-camera-player")
+    for i, code in enumerate(responses[:-1]):
+        expect(player).to_contain_text("HTTP " + str(code))
+        expect(player).not_to_contain_text("Private diagnostic")
+        expect(player.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable")
+        if code in (403, 410):
+            expect(player).to_contain_text("Refresh paused")
+            page.evaluate("twNetwork(false); twNetwork(true)")
+            page.clock.fast_forward(1_200_000)
+        assert seen == responses[:i + 1], seen
+        page.get_by_role("button", name="Retry feed").click()
+    first_picture(page)
+    expect(player).not_to_contain_text("HTTP 503")
+    expect(player.get_by_role("checkbox")).not_to_be_checked()
+    assert seen == responses, seen
+    note("Denied or withdrawn images stop polling, manual checks show HTTP status and clear on success")
 
 
 def first_frame(page):
@@ -882,7 +937,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " earlyPause offscreenFirst"
+        steps += " earlyPause offscreenFirst imageOnly imageHttp"
         steps += " singapore parkTile notice dgtNotice citaNotice lyonNotice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
@@ -901,7 +956,7 @@ with sync_playwright() as p:
             page.route(harness,lambda r:r.fulfill(content_type="text/html",body='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#07151f;color:white}</style><main></main>'))
             page.goto(harness)
             try:
-                {"offscreenFirst":offscreen_first,"earlyPause":pause_before_live,"singapore":singapore,"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
+                {"imageOnly":image_only,"imageHttp":image_http,"offscreenFirst":offscreen_first,"earlyPause":pause_before_live,"singapore":singapore,"parkTile":park_tile,"snapshot":picture,"first":first_frame,"outage":outage,"native":native,"scroll":scroll_native,
                  "imageRest":dormant_picture,"dormant":dormant_video,"notice":notice,
                  "lyonNotice":lambda p:road_notice(p,"lyon"),
                  "dgtNotice":lambda p:road_notice(p,"dgt"),"citaNotice":lambda p:road_notice(p,"cita"),

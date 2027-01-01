@@ -5,20 +5,36 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 from browser_helpers import (BASE, OUTPUT, by_button, extension, launch, new_page, assert_video_advances,
                              assert_recording_compatible, play_downloaded_clip, playback_summary)
 
+# Run an independent polar pair when requested. Never silently swap a failed
+# feed or reduce the 13 real images required in a successful 16-tile run.
+stills = os.getenv("TW_WALL_STILLS", "noaa")
+assert stills in ("noaa", "polar")
+if stills == "polar":
+    custom_name, lat, lon = "My Yellowstone view", "45.0297", "-110.7054"
+    custom_url = "https://www.nps.gov/webcams-yell/mammoth_electric.jpg"
+    south, north = "usap-aro", "npolar-zeppelin"
+    south_name, north_query = "Elevated station from ARO", "Zeppelin"
+else:
+    custom_name, lat, lon = "My NOAA view", "71.323", "-156.611"
+    custom_url = "https://gml.noaa.gov/webdata/brw/webcam/town.jpg"
+    south, north = "noaa-spo", "noaa-brw"
+    south_name, north_query = "Amundsen–Scott Station", "Utqia"
+image_errors = []
+source = Path(__file__).resolve().parent.parent / "src"
+snapshots = ["geonet-"+slug for slug in re.findall(r'slug: "([^"]+)"',(source/"geonetCameras.ts").read_text())] + [north, south]
 engine = os.getenv("TW_ENGINE","chromium")
-out = OUTPUT / ("camera-wall-" + engine)
+out = OUTPUT / ("camera-wall-" + engine + ("-polar" if stills == "polar" else ""))
 out.mkdir(parents=True,exist_ok=True)
 checks = []
 errors = []
 wall_playback = {}
 capabilities = {}
 simultaneous = []
-source = Path(__file__).resolve().parent.parent / "src"
-snapshots = ["geonet-"+slug for slug in re.findall(r'slug: "([^"]+)"',(source/"geonetCameras.ts").read_text())] + ["noaa-brw","noaa-spo"]
 assert len(snapshots)>=13
 stream = "live-wlng-studio"
 name = "Sag Harbor · WLNG studio webcam"
@@ -62,6 +78,18 @@ def check_one_camera(dialog, tile, video):
 
 
 def run():
+    # A JPEG can fail with an opaque browser error. Record status without
+    # copying the custom URL or query parameters into the report.
+    print("Wall snapshot set", stills, north, south, flush=True)
+    def observe(response):
+        host = urlsplit(response.url).hostname
+        if response.status >= 400 and host in {"gml.noaa.gov", "www.nps.gov", "app.npolar.no", "www.usap.gov"}:
+            image_errors.append({"host":host, "status":response.status})
+            print("Snapshot host", host, response.status, flush=True)
+    page.on("response", observe)
+    custom_methods = []
+    page.on("request", lambda request: custom_methods.append(request.method)
+            if request.url.split("?")[0] == custom_url else None)
     if os.environ.get("TW_CANVAS_RECORD"):
         page.add_init_script("""for (const name of ["captureStream","mozCaptureStream"])
           Object.defineProperty(HTMLVideoElement.prototype,name,{value:undefined,configurable:true})""")
@@ -144,12 +172,13 @@ def run():
     # Exercise a permitted public image URL and deletion, without using an invented camera.
     custom = dialog.locator(".tw-wall-custom")
     custom.locator("summary").click()
-    for field,text in [("name","My NOAA view"),("url","http://gml.noaa.gov/"),("lat","71.323"),("lon","-156.611")]:
+    for field,text in [("name",custom_name), ("url",custom_url.replace("https:", "http:")),
+                       ("lat",lat), ("lon",lon)]:
         custom.locator(f'input[name="{field}"]').fill(text)
     by_button(custom,"Add to wall").click()
     form_error = dialog.locator(".tw-ext-error[role=alert]")
     expect(form_error).to_contain_text("HTTPS")
-    custom.locator('input[name=url]').fill("https://gml.noaa.gov/webdata/brw/webcam/town.jpg")
+    custom.locator('input[name=url]').fill(custom_url)
     before = [saved("cameras"),saved()]
     page.evaluate("""() => {
       const original=Storage.prototype.setItem;
@@ -163,7 +192,7 @@ def run():
     expect(form_error).to_contain_text("Your previous workspace was preserved")
     assert before==[saved("cameras"),saved()]
     expect(tile).to_have_count(1)
-    expect(custom.locator('input[name=name]')).to_have_value("My NOAA view")
+    expect(custom.locator('input[name=name]')).to_have_value(custom_name)
     page.evaluate("releaseQuota()")
     record("A failed custom-camera write rolls back the new wall slot and preserves the form")
     by_button(custom,"Add to wall").click()
@@ -176,13 +205,13 @@ def run():
     by_button(dialog,"One at a time").click()
     expect(tile).to_have_count(1)
     by_button(dialog,"Next wall camera").click()
-    expect(tile).to_contain_text("My NOAA view")
+    expect(tile).to_contain_text(custom_name)
     by_button(dialog,"Previous wall camera").click()
     expect(tile).to_contain_text(name)
     dialog.get_by_label("Camera rotation interval").select_option("10")
     if by_button(dialog,"Start rotation").count():
         by_button(dialog,"Start rotation").click()
-    expect(tile).to_contain_text("My NOAA view",timeout=15500)
+    expect(tile).to_contain_text(custom_name,timeout=15500)
     by_button(dialog,"Pause rotation").click()
     assert saved("wallSeconds")==10 and saved("wallLayout")=="rotate"
     snap("rotation")
@@ -191,8 +220,9 @@ def run():
     expect(by_button(dialog,"One at a time")).to_have_attribute("aria-pressed","true")
     expect(dialog.get_by_label("Camera rotation interval")).to_have_value("10")
     expect(tile).to_have_count(1)
-    by_button(dialog,"Delete custom camera My NOAA view").click()
-    expect(by_button(dialog,"Delete custom camera My NOAA view")).to_have_count(0)
+    assert custom_methods and set(custom_methods) == {"GET"}, custom_methods
+    by_button(dialog,"Delete custom camera " + custom_name).click()
+    expect(by_button(dialog,"Delete custom camera " + custom_name)).to_have_count(0)
     assert saved("cameras")==[] and saved()==[stream]
     record("Custom HTTPS source, snapshot load, hero and rotating layouts, timer, persistence and deletion")
 
@@ -201,14 +231,17 @@ def run():
     query=picker.get_by_label("Find a camera")
     query.fill("South Pole")
     # NOAA and the US Antarctic Program publish different views of the pole.
-    # Exercise search disambiguation before verifying the persisted NOAA ID.
-    for view in ("Elevated station from ARO", "Radio telescopes"):
+    # Require all three entries even when exercising the second pair.
+    for view in ("Amundsen–Scott Station", "Elevated station from ARO", "Radio telescopes"):
         expect(by_button(picker, "Add South Pole · " + view + " to wall")).to_have_count(1)
-    add=by_button(picker, "Add South Pole · Amundsen–Scott Station to wall")
-    add.click()
-    assert saved()==[stream,"noaa-spo"]
-    query.fill("Utqia")
-    picker.get_by_role("button",name=re.compile("^Add Utqia")).click()
+    by_button(picker, "Add South Pole · " + south_name + " to wall").click()
+    assert saved()==[stream,south]
+    query.fill(north_query)
+    if stills == "polar":
+        by_button(picker, "Add Ny-Ålesund · Zeppelin Observatory to wall").click()
+    else:
+        picker.get_by_role("button",name=re.compile("^Add Utqia")).click()
+    assert saved()==[stream,south,north]
     by_button(dialog,"Hide chooser").click()
     by_button(dialog,"Grid").click()
     expect(tile).to_have_count(3)
@@ -311,7 +344,7 @@ with sync_playwright() as p:
     finally:
         (out/"wall.json").write_text(json.dumps({
             "engine":engine, "version":browser.version, "capabilities":capabilities,
-            "simultaneous":simultaneous,
+            "simultaneous":simultaneous, "stills":stills, "imageErrors":image_errors,
             "checks":checks, "errors":errors, "playback":wall_playback,
         },indent=2,allow_nan=False))
         browser.close()

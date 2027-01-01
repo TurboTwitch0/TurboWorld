@@ -532,7 +532,10 @@ function DirectCameraPlayer({
       setPlaybackStatus("snapshot");
       setLoadedAt(new Date().toISOString());
       setPlaybackMessage(snapshotChoice && typeof snapshotChoice === "object" ? snapshotChoice.error : "");
-      if (readHeaders) setProviderMediaTime(modified);
+      // A custom image link can be signed or allow display only. Its GET
+      // is sufficient. A separate HEAD can fail CORS, consume the URL a
+      // second time or describe a newer file than the one on screen.
+      if (readHeaders || camera.id.startsWith("camera-custom-")) setProviderMediaTime(modified);
       else updateMediaTime(snapshotUrl);
     };
     async function requestPhoto() {
@@ -577,8 +580,21 @@ function DirectCameraPlayer({
             }
             if (!response.ok || datedStation || !response.headers.get("content-type")?.toLowerCase().startsWith("image/")) {
               void response.body?.cancel().catch(() => {});
-              unavailable(response.status >= 500 || response.status === 408);
-              return;
+              // Only report a status the browser actually exposed. An
+              // opaque image load or a failed fetch cannot distinguish an
+              // access rule from an outage. Never show a response body.
+              const code = response.status;
+              if (code === 401 || code === 403 || code === 410) {
+                // Do not resume polling on a timer or reconnect. Someone
+                // can still check the source and explicitly try it again.
+                setRefreshEnabled(false);
+                const reason = code === 410 ? "Image removed" : "Image access denied";
+                return unavailable(false, reason + " (HTTP " + code + "). Refresh paused.");
+              }
+              const retry = code >= 500 || code === 408;
+              const reason = code === 404 ? "Image not found" : "Image unavailable";
+              return unavailable(retry, !response.ok && snapshot.base !== mediaBase
+                ? reason + " (HTTP " + code + ")." : "");
             }
             // A CDN may answer 200 with a previous version of the photo.
             // Compare only dates read on the same camera's actual GET. A
