@@ -96,6 +96,30 @@ test('catalogue ranking reuses the right camera and keeps changing reports searc
   assert.deepEqual(rankMatches([name, road], '1234'), [road, name]);
 });
 
+test('camera searches accept plain spellings without broadening local letters or callsigns', () => {
+  const camera = (id, title, description = '') =>
+    report(id, { kind: 'cameras', title, description, details: { directoryDate: '2027-01-01' } });
+  const bodoe = camera('a', 'Bodø');
+  const plain = camera('b', 'Bodo');
+  const mention = camera('c', 'Harbour', 'Bodo');
+  const north = camera('d', 'Tromsø · Kjær', 'View across the fjord');
+  const south = camera('e', 'Þrengsli · Hveragerði');
+  const reports = [mention, bodoe, plain, north, south, camera('f', 'Hohenpeißenberg'),
+    camera('g', 'Łódź'), report('flight', { title: 'BODØ', details: { callsign: 'BODØ' } })];
+  const search = query => ids(exploreItems(reports, { query }));
+  assert.deepEqual(search('Bodo'), ['b', 'a', 'c']);
+  assert.deepEqual(search('Bodø'), ['a', 'flight']);
+  assert.deepEqual(search('tromso KJAER'), ['d']);
+  assert.deepEqual(search('Tromsø kjaer'), ['d']);
+  assert.deepEqual(search('ThRENGSLI hveragerdi'), ['e']);
+  assert.deepEqual(search('hohenpeissenberg'), ['f']);
+  assert.deepEqual(search('lodz'), ['g']);
+  assert.deepEqual(search('þ'), ['e']);
+  assert.deepEqual(search('æ'), ['d']);
+  assert.deepEqual(search('Bodo'), ['b', 'a', 'c']);
+  assert.equal(north.title, 'Tromsø · Kjær');
+});
+
 test('fresh flights use source-age boundaries and never download-time fallbacks', () => {
   const reports = [
     report('now', { time: now }),

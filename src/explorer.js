@@ -44,6 +44,15 @@ function normalize(value) {
   return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
+// These letters stay intact under Unicode accent decomposition. Add a
+// keyboard-friendly camera spelling alongside the publisher's own text.
+// A query containing e.g. ø still searches for ø. Never rewrite flight IDs.
+const plainLetters = { ø: 'o', æ: 'ae', œ: 'oe', ð: 'd', þ: 'th', ł: 'l', đ: 'd', ß: 'ss', ı: 'i' };
+/** @param {string} value */
+function plainCameraName(value) {
+  return value.replace(/[øæœðþłđßı]/g, letter => plainLetters[letter]);
+}
+
 // Only generated camera listings are immutable. Reuse their search text
 // and ranking fields as the query changes. Live reports and local edits
 // must be read again, even when their ID stays the same.
@@ -60,7 +69,8 @@ function rankingFields(item) {
     if (code) codes.push(code);
   }
   if (item.kind === 'cameras') codes.push(normalize(item.id));
-  return {title, codes};
+  const plain = item.kind === 'cameras' ? plainCameraName(title) : title;
+  return { title, codes, plain };
 }
 
 /** @param {Observation} item */
@@ -68,12 +78,16 @@ function searchableText(item) {
   const camera = item.kind === 'cameras';
   const cached = camera && cameraIndex.get(item);
   if (cached) return cached.text;
-  const { title, codes } = rankingFields(item);
+  const { title, codes, plain } = rankingFields(item);
   const parts = [title, ...codes, normalize(item.description), normalize(item.source)];
   for (const key of SEARCH_DETAILS) parts.push(normalize(item.details?.[key]));
   if (camera) parts.push(normalize(item.details?.network), normalize(item.details?.route), cameraSubject(item.id));
-  const text = parts.join(' ');
-  if (camera && item.details?.directoryDate) cameraIndex.set(item, { text, title, codes });
+  let text = parts.join(' ');
+  if (camera) {
+    // Append only the alternative title. Full descriptions can be quite long.
+    if (plain !== title) text += ' ' + plain;
+    if (item.details?.directoryDate) cameraIndex.set(item, { text, title, codes, plain });
+  }
   return text;
 }
 
@@ -188,10 +202,12 @@ export function rankMatches(items, query) {
   if (!needle) return [...items];
   const terms = needle.split(' ');
   return items.map(item => {
-    const { title, codes } = (item.kind === 'cameras' && cameraIndex.get(item)) || rankingFields(item);
+    const { title: original, codes, plain } = (item.kind === 'cameras' && cameraIndex.get(item)) || rankingFields(item);
+    const title = original === plain || original.includes(needle) ? original : plain;
     let score = 6;
-    if (title === needle) score = 0;
+    if (original === needle) score = 0;
     else if (codes.includes(needle)) score = cameraAtAirfield(item, needle) ? 0.25 : 0;
+    else if (plain === needle) score = 0.75;
     else if (title.startsWith(needle + ' ')) {
       // A populated place can have a longer catalogue name than the
       // geocoder returns. Keep it ahead of venues starting with that city
@@ -202,7 +218,7 @@ export function rankMatches(items, query) {
     else if (title.startsWith(needle) || codes.some(value => value.startsWith(needle))) score = 2;
     else if (title.includes(' ' + needle)) score = 3;
     else if (title.includes(needle)) score = 4;
-    else if (terms.every(term => title.includes(term))) score = 5;
+    else if (terms.every(term => original.includes(term) || (plain !== original && plain.includes(term)))) score = 5;
     return { item, score };
   }).sort((a, b) => a.score - b.score).map(({ item }) => item);
 }
