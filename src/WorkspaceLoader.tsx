@@ -8,11 +8,12 @@ type Board = typeof import("./atlasTools");
 // Remember only our own compiled assets, never a provider or user URL.
 const interruptedAssets = new Set<string>();
 const retryKey = "turboworld.interruptedModules";
-const optionalAsset = /^\/assets\/(?:publicCameraDirectory|featuredCameras|catalog|WallPlayers|CameraPlayer|webmRecording|YouTubePlayer|[Ee]xtensions)-[\w-]{8,32}\.(?:js|css)$/;
+const optionalAsset = /^\/assets\/(?:publicCameraDirectory|featuredCameras|catalog|WallPlayers|CameraPlayer|ImmersiveGlobe|webmRecording|YouTubePlayer|[Ee]xtensions)-[\w-]{8,32}\.(?:js|css)$/;
 // The retry entry must belong to the feature that was actually requested.
 const entries = {
   tools: ["Extensions", "default"],
   players: ["CameraPlayer", "default"],
+  renderer: ["ImmersiveGlobe", "default"],
   wall: ["WallPlayers", "CameraTile"],
   directory: ["featuredCameras", "cameraDirectory"],
   publicCameras: ["publicCameraDirectory", "publicCameras"],
@@ -66,7 +67,7 @@ async function revalidateFeature(feature: Feature, request: AbortController) {
   const entry = "/assets/" + entries[feature][0] + "-";
   const paths = [...pending].filter(path => {
     if (path.startsWith(entry)) return true;
-    if (feature === "publicCameras") return false;
+    if (feature === "publicCameras" || feature === "renderer") return false;
     if (feature === "directory") return path.startsWith("/assets/catalog-");
     if (path.startsWith("/assets/extensions-")) return true;
     return (feature === "players" || feature === "wall") &&
@@ -106,10 +107,27 @@ async function restoreEntry<T>(feature: Feature, refreshed: string, error: unkno
   const key = entries[feature][1];
   const exports = [result, ...Object.values(result)].find(item =>
     item?.[Symbol.toStringTag] === "Module" &&
-    (key === "publicCameras" ? Array.isArray(item[key]) : typeof item[key] === "function"));
+    (key === "publicCameras" ? Array.isArray(item[key]) :
+      feature === "renderer" ? item[key]?.$$typeof === Symbol.for("react.forward_ref") :
+      typeof item[key] === "function"));
   if (!exports) throw error;
   restored.set(feature, exports);
   return exports;
+}
+
+// Both the optional panels and the renderer behind an open camera can
+// recover one failed preload without replacing the document or the video.
+export async function loadWorkspaceModule<T>(load: () => Promise<T>, feature: Feature,
+  request: AbortController, current: () => boolean) {
+  const refreshed = await revalidateFeature(feature, request);
+  if (!current()) return;
+  const result = restored.has(feature) ? restored.get(feature) as T :
+    await load().catch(error => {
+      if (!current() || !refreshed) throw error;
+      return restoreEntry<T>(feature, refreshed, error);
+    });
+  if (refreshed && current()) interruptedAssets.delete(location.origin + refreshed);
+  return result;
 }
 
 // An interrupted optional import must not unmount a map or an active recorder.
@@ -127,15 +145,8 @@ export function useOptionalModule<T>(load: () => Promise<T>, needed: boolean, fe
     const timeout = window.setTimeout(() => setFailed(true), 20_000);
     async function open() {
       try {
-        const refreshed = await revalidateFeature(feature, request);
-        if (!active) return;
-        const result = restored.has(feature) ? restored.get(feature) as T :
-          await load().catch(error => {
-            if (!active || !refreshed) throw error;
-            return restoreEntry<T>(feature, refreshed, error);
-          });
-        if (active) {
-          if (refreshed) interruptedAssets.delete(location.origin + refreshed);
+        const result = await loadWorkspaceModule(load, feature, request, () => active);
+        if (active && result !== undefined) {
           setFailed(false);
           setModule(() => result);
         }

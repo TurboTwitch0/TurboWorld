@@ -1028,6 +1028,15 @@
   font-size: 12px;
   color: #ffdbab;
 }
+.cinema-camera-player > .cinema-error {
+  position: static;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  gap: 8px;
+}
+.cinema-camera-player > .cinema-error span {
+  flex-basis: 100%;
+}
 .cinema-error button {
   flex: none;
   min-height: 44px;

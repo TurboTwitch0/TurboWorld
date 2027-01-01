@@ -121,6 +121,10 @@ const regionalHeight = 1050000;
 const compactFlightWidth = 900;
 const compactCamera = "(max-width: 1080px), (max-height: 500px)";
 
+function cameraView(item: CameraSource) {
+  return { lon: item.lon, lat: item.lat, height: cameraViewHeight(item.lat), heading: 0, pitch: -90 };
+}
+
 function savedShots(): DirectorScene[] {
   try {
     return normalizeDirectorScenes(
@@ -237,6 +241,7 @@ export default function ImmersiveWorkspace({
     }
   });
   const [globeError, setGlobeError] = useState("");
+  const [cameraRetrySlot, setCameraRetrySlot] = useState<HTMLDivElement | null>(null);
   const recoveryView = useRef<GlobeView | undefined>(undefined);
   const [basemapStatus, setBasemapStatus] = useState<BasemapStatus>("loading");
   const [polarView, setPolarView] = useState<PolarReference>("");
@@ -451,7 +456,9 @@ export default function ImmersiveWorkspace({
     if (selected) setSelectedSnapshot(selected);
   }, [selected]);
   useEffect(() => {
-    if (!sharedCameraId || handledCameraLink.current || !ready) return;
+    // A shared video or photo can open while Cesium is still downloading.
+    // If the globe arrives later, onReady uses the current selection.
+    if (!sharedCameraId || handledCameraLink.current) return;
     if (pendingSharedCamera) {
       handledCameraLink.current = true;
       setPanel("cameras");
@@ -493,14 +500,13 @@ export default function ImmersiveWorkspace({
     coverageNotice,
     directory.module,
     directory.failed,
-    ready,
     cameraCatalogLoading,
     sharedTraffic,
     linkedCatalog,
     directory.online,
   ]);
   useEffect(() => {
-    if (!entryItem || !ready || openedEntryItem.current) return;
+    if (!entryItem || (!ready && entryItem.kind !== "cameras") || openedEntryItem.current) return;
     openedEntryItem.current = true;
     if (entryItem.kind === "flights") chooseFlight(entryItem);
     else if (entryItem.kind === "cameras" && matchesCameraFilter(entryItem, "all")) {
@@ -863,14 +869,7 @@ export default function ImmersiveWorkspace({
     setPlaying(false);
     if (window.matchMedia(compactCamera).matches) setPanelOpen(false);
     if (camera?.details?.site && camera.details.site === item.details?.site) return;
-    globe.current?.flyTo({
-      lon: item.lon,
-      lat: item.lat,
-      height: cameraViewHeight(item.lat),
-      heading: 0,
-      pitch: -90,
-      duration: 0.7,
-    });
+    globe.current?.flyTo({ ...cameraView(item), duration: 0.7 });
   }
   function chooseQuake(item: Observation) {
     setSelectedQuake(item);
@@ -973,10 +972,19 @@ export default function ImmersiveWorkspace({
     { id: "cameras", label: "Cameras", icon: Camera },
     { id: "sources", label: "Sources", icon: Server },
   ];
+  const globeProblem = globeError && (
+    <div className="cinema-error" role="status">
+      <span>{globeError}</span>
+      {camera && <div ref={setCameraRetrySlot} />}
+      <button disabled={cameraRecording || recordingGlobe} onClick={openAtlasView}>Open Atlas</button>
+    </div>
+  );
   return (
     <main className="cinema-workspace" data-viewing-camera={isCameraOpen && !panelOpen || undefined}>
       <GlobeLoader
         ref={globe}
+        retrySlot={cameraRetrySlot}
+        keepCamera={!!camera || !!sharedCameraId || entryItem?.kind === "cameras"}
         creditContainer={globeCredits}
         items={globeItems}
         paused={flightsHeld}
@@ -1036,7 +1044,7 @@ export default function ImmersiveWorkspace({
           const restore = recoveryView.current;
           recoveryView.current = undefined;
           globe.current?.flyTo({
-            ...(restore || sharedView || {
+            ...(restore || (camera && cameraView(camera)) || sharedView || {
               ...worldView,
               lat: area.lat,
               lon: area.lon,
@@ -2086,14 +2094,10 @@ export default function ImmersiveWorkspace({
             onSelectAlternative={chooseCamera}
             onRecordingChange={setCameraRecording}
           />
+          {globeProblem}
         </aside>
       )}
-      {globeError && (
-        <div className="cinema-error" role="status">
-          <span>{globeError}</span>
-          <button disabled={cameraRecording || recordingGlobe} onClick={openAtlasView}>Open Atlas</button>
-        </div>
-      )}
+      {!camera && globeProblem}
       <footer className="cinema-footer">
         {archiveWarning ? (
           <span role="status" className="cinema-archive-warning">{archiveWarning}</span>

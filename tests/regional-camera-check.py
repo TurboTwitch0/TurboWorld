@@ -77,6 +77,54 @@ def capture(page, label):
     page.screenshot(path=out / (label + ".png"), scale="css", timeout=60_000)
 
 
+def camera_before_map(browser):
+    """A valid photo should open even when the engine or its renderer fails."""
+    for asset in ("cesium-engine", "ImmersiveGlobe"):
+        photo_during_outage(browser, asset)
+
+
+def photo_during_outage(browser, asset):
+    page, media, indices = setup(browser, 390, 844, "3d")
+    pattern = f"**/assets/{asset}-*.js*"
+    page.route(pattern, lambda r: r.fulfill(status=503, content_type="text/plain",
+                                           body="Controlled globe outage"))
+    try:
+        page.goto(BASE + "/?camera=hktd-H429F", wait_until="domcontentloaded")
+        retry = by_button(page, "Retry 3D globe")
+        expect(retry).to_be_visible(timeout=35000)
+        player = image(page, "hktd-H429F")
+        photo = player.locator(".tw-camera-picture img")
+        photo.evaluate("el => window.sharedPhoto = el")
+        expect(player).to_contain_text("Government of the Hong Kong SAR")
+        expect(page.locator(".cinema-camera-player .cinema-error")).to_contain_text("could not load")
+        for width, height in [(390, 844), (844, 390), (320, 568)]:
+            page.set_viewport_size({"width": width, "height": height})
+            for target in (photo, retry, by_button(page, "Open Atlas")):
+                target.scroll_into_view_if_needed()
+                assert target.evaluate("""e => {
+                    const b = e.getBoundingClientRect();
+                    return e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+                }""")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.screenshot(path=out/f"camera-first-{asset}-{width}.png", scale="css")
+        page.unroute(pattern)
+        retry.tap()
+        page.wait_for_function("""() => {
+          const view = JSON.parse(document.querySelector('.immersive-globe')?.dataset.view || 'null');
+          return view && Math.abs(view.lat-22.24845)<.002 && Math.abs(view.lon-114.1505)<.002;
+        }""", timeout=60000)
+        expect(page.locator(".cinema-error")).to_have_count(0)
+        expect(player.locator(".tw-camera-playback-status")).to_have_text("Snapshot")
+        assert photo.evaluate("el => el === window.sharedPhoto")
+        assert media == [("GET", "/H429F.JPG")] and len(indices) == 1, (media, indices)
+        print(f"PASS shared photo survives {asset} outage and opens at the right site after Retry")
+    except Exception:
+        page.screenshot(path=out/f"camera-first-{asset}-failed.png", scale="css")
+        raise
+    finally:
+        page.close()
+
+
 def road_map(browser):
     """Saved links stay at their junctions when the operator removes the media."""
     road_map_link(browser, "iowa-bntv07", "Ames/Boone/Nevada", "boone",
@@ -1314,6 +1362,7 @@ with sync_playwright() as pw:
         volcano(browser)
         airfields(browser)
         road_map(browser)
+        camera_before_map(browser)
         etna(browser)
         slopes(browser)
         polar_atlas(browser)
