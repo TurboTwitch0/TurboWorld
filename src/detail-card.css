@@ -72,28 +72,14 @@
   gap: 12px;
   margin: 4px 0 8px;
 }
-.app-shell .flight-detail .flight-title-row h2 {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 .app-shell .flight-detail .flight-identity {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 5px 8px;
   color: #c5dce6;
   font-size: 14px;
   line-height: 1.4;
-}
-.flight-identity > svg {
-  color: #7be4d8;
-  flex-shrink: 0;
-}
-.flight-identity > span:last-child {
-  padding-left: 8px;
-  border-left: 1px solid #55717e;
 }
 .app-shell .flight-detail .flight-metrics {
   display: grid;

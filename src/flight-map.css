@@ -121,12 +121,32 @@
   border-radius: 10px;
   box-shadow: 0 12px 38px #020c1980;
 }
-.app-shell .map-area .flight-detail .rich-card-header > .flight-type {
-  font: 600 14px/1.35 var(--mono);
-  color: #a9eedf;
+.app-shell .flight-detail:not([data-folded]) { container: aircraft-card / inline-size }
+.app-shell .map-area .flight-detail .rich-card-header h2.flight-callsign {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: 600 18px/1.18 var(--mono);
+  letter-spacing: 0;
+  color: #e2f9f6;
   overflow-wrap: anywhere;
 }
-.app-shell .flight-detail .flight-type .flight-glyph { color: #ffeaa7 }
+.app-shell .flight-detail .rich-card-header > .flight-glyph { color: #ffeaa7 }
+.app-shell .flight-detail .rich-card-header:has(.flight-callsign) > div { gap: 0 }
+@container aircraft-card (max-width: 303px) {
+  .app-shell .flight-detail .rich-card-header > .flight-glyph,
+  .app-shell .flight-actions button[aria-expanded] svg { display: none }
+}
+/* The narrowest tablet card leaves 242px for an eight-character call
+   sign and four 44px controls. Use part of the card padding. */
+@container aircraft-card (max-width: 271px) {
+  .app-shell .flight-detail .rich-card-header:has(.flight-callsign) {
+    gap: 0;
+    margin-inline: -4px -10px;
+  }
+  .app-shell .map-area .flight-detail .rich-card-header h2.flight-callsign { font-size: 16px }
+  .app-shell .map-area .flight-detail .flight-metrics { align-items: end }
+}
 .app-shell .flight-detail .rich-card-header button { min-width: 44px; min-height: 44px }
 .app-shell .flight-detail[data-flight-section] .rich-card-header {
   position: sticky;
@@ -141,21 +161,13 @@
   gap: 6px;
 }
 .app-shell .flight-detail .flight-title-row > div { min-width: 0 }
-.app-shell .map-area .flight-detail .flight-title-row h2 {
-  font: 600 22px/1.28 Inter, sans-serif;
-  letter-spacing: .3px;
-  margin: 0;
-}
 .app-shell .map-area .flight-detail .flight-identity {
   margin-top: 1px;
   gap: 2px 6px;
-  font-size: 13px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
   color: #b5d3e3;
   font-variant-numeric: tabular-nums;
-}
-.app-shell .map-area .flight-detail .flight-identity > span:only-child {
-  padding: 0;
-  border-left: 0;
 }
 .app-shell .map-area .flight-detail .flight-metrics {
   margin: 12px 0 9px;
@@ -189,6 +201,7 @@
 }
 .app-shell .flight-actions button {
   min-width: 44px;
+  min-height: 44px;
   flex: 1 0 auto;
   display: inline-flex;
   justify-content: center;
@@ -220,7 +233,6 @@
 }
 @media (max-width: 610px), (max-height: 500px) {
   .app-shell .map-area .flight-detail.rich-card:not([data-folded]) { padding: 4px 10px 10px }
-  .app-shell .map-area .flight-detail .flight-title-row h2 { font-size: 19px }
   .app-shell .map-area .flight-detail .flight-identity { font-size: 12px }
   .app-shell .map-area .flight-detail .flight-metrics { margin: 7px 0 5px }
   .app-shell .map-area .flight-detail .flight-metrics dt { font-size: 12px }
@@ -342,10 +354,7 @@
   margin-top: 4px;
   padding-top: 1px;
 }
-.app-shell .flight-detail[data-short-flight] .flight-actions button {
-  min-height: 44px;
-  padding: 0;
-}
+.app-shell .flight-detail[data-short-flight] .flight-actions button { padding: 0 }
 .app-shell .flight-detail[data-short-flight] .flight-actions .route-action {
   color: #dbcfff;
   background: #362e54;

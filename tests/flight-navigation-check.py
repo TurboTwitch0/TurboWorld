@@ -130,6 +130,52 @@ def resize_atlas(width, height):
     passed(f"Atlas resized its drawing buffer {len(path)-1} time(s) at {width} × {height} with no duplicate reset")
 
 
+def check_callsign():
+    """Keep the selected aircraft identifiable while reading a long report."""
+    title = card.get_by_role("heading", level=2, name="SWA1677", exact=True)
+    detail = by_button(card, "Details")
+    for w, h in [(1280, 860), (768, 1024), (611, 814)]:
+        if w != 1280:
+            resize_atlas(w, h)
+        expect(title).to_have_count(1)
+        expect(card.locator(".flight-identity")).to_contain_text("B38M · N8721J")
+        detail.click()
+        expect(detail).to_have_attribute("aria-expanded", "true")
+        page.wait_for_function("""() => document.querySelector('.flight-detail').scrollTop > 0""")
+        page.wait_for_timeout(140)
+        # elementFromPoint also catches actions hidden under the sticky header.
+        info = card.evaluate("""el => {
+            const header = el.querySelector("header"), title = header.querySelector("h2");
+            const covered = node => {
+                if (!node) return true;
+                const r = node.getBoundingClientRect();
+                return !node.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+            };
+            return {
+                titleHeight: title?.clientHeight, clip: el.scrollWidth - el.clientWidth, hidden: covered(title),
+                actions: [...el.querySelectorAll(".flight-actions button")].map(b => {
+                    const r = b.getBoundingClientRect();
+                    return [r.width, r.height, covered(b)];
+                })
+            };
+        }""")
+        assert not info["hidden"] and info["clip"] <= 1 and info["titleHeight"] < 30, info
+        assert len(info["actions"]) == 4 and all(min(x, y) >= 44 and not hidden
+                                               for x, y, hidden in info["actions"]), info
+        snap(f"details-{w}")
+        card.evaluate("el => el.scrollTop = el.scrollHeight")
+        expect(title).to_be_in_viewport(ratio=0.99)
+        assert title.evaluate("""el => {
+            const r=el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+        }""")
+        detail.click()
+        expect(detail).to_have_attribute("aria-expanded", "false")
+        page.wait_for_function("""() => document.querySelector('.flight-detail').scrollTop === 0""")
+    resize_atlas(1280, 860)
+    passed("The callsign remains visible and all flight actions fit when reading details on a narrow tablet")
+
+
 def check_pacific(name):
     """Require the short Pacific crossing and a single painted copy.
 
@@ -310,6 +356,7 @@ def run():
     expect(card.locator(".route-airports")).not_to_contain_text("IST")
     expect(card.locator(".flight-metrics")).to_contain_text("4,000")
     passed("Only the selected callsign is looked up. A late cancelled result cannot overwrite a later selection")
+    check_callsign()
     select("THY1")
     expect(card.locator(".route-airports")).to_contain_text("IST")
     zoom_settled(9)

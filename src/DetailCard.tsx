@@ -303,7 +303,10 @@ export default function DetailCard(p: Props) {
             {flight?.identity && <p>{flight.identity}</p>}
           </hgroup>
         ) : isCamera ? <h2>{o.title}</h2> : o.kind === "flights" ? (
-          <span className="flight-type"><FlightGlyph item={o} size={22} /> {String(d.aircraftType || category)}</span>
+          <>
+            <FlightGlyph item={o} size={21} />
+            <h2 className="flight-callsign">{o.title}</h2>
+          </>
         ) : (
           <hgroup>
             <p>{o.kind === "countries" ? <Globe2 size={13} /> : <Activity size={13} />} {category}</p>
@@ -365,12 +368,9 @@ export default function DetailCard(p: Props) {
       ) : !folded && <>
       {flight && !compactFlight ? (
         <div className="flight-title-row">
-          <div>
-            <h2>{o.title}</h2>
-            <div className="flight-identity">
-              {d.registration && d.registration !== o.title ? <span>{String(d.registration)}</span> : null}
-              {flight.verticalRate && <span title="Reported vertical rate">{flight.verticalRate}</span>}
-            </div>
+          <div className="flight-identity">
+            <span>{flight.identity || category}</span>
+            {flight.verticalRate && <span title="Reported vertical rate">{flight.verticalRate}</span>}
           </div>
           {followControl}
         </div>
@@ -575,7 +575,9 @@ export default function DetailCard(p: Props) {
                 setTab(opening ? id : "overview");
                 requestAnimationFrame(() => {
                   const card = nav?.closest("article");
-                  if (card && nav) card.scrollTop = opening ? nav.offsetTop - 52 : 0;
+                  if (!card || !nav) return;
+                  const header = card.querySelector("header");
+                  card.scrollTop = opening ? nav.offsetTop - Math.max(52, (header?.offsetHeight ?? 0) + 8) : 0;
                 });
               }}>
               {label} <ChevronDown size={14} />
