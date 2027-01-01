@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+from wall_helpers import log_stream_errors
 from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page, mark_playback_runs
 
 engine = os.environ.get("TW_ENGINE", "chromium")
@@ -88,10 +89,11 @@ def check():
     }}""")
     page.on("request", lambda req: youtube_requests.append("embed")
             if urlsplit(req.url).hostname == "www.youtube-nocookie.com" else None)
+    log_stream_errors(page, BASE, report)
+
     def response(res):
         if res.status < 400:
             return
-        report["failures"].append([urlsplit(res.url).hostname, res.status])
         # A test must not manually request another attempt after a
         # permission failure or an explicit wait from the operator.
         if res.status in (401, 403, 429) or "retry-after" in res.headers:

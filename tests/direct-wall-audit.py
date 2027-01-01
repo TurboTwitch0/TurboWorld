@@ -8,12 +8,11 @@ import json
 import os
 import re
 import time
-from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
 from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page, mark_playback_runs
-from wall_helpers import advanced, assert_fitted, youtube_ids
+from wall_helpers import advanced, assert_fitted, log_stream_errors, youtube_ids
 
 engine = os.getenv("TW_ENGINE", "chromium")
 camera_set = os.getenv("TW_CAMERA_SET", "caltrans")
@@ -65,8 +64,7 @@ def check():
       localStorage.setItem("turboworld.wallIds", JSON.stringify({json.dumps(saved)}));
       localStorage.setItem("turboworld.wallLayout", '"hero"');
     }}""")
-    page.on("response", lambda r: report["failures"].append([urlsplit(r.url).hostname, r.status])
-            if r.status >= 400 else None)
+    log_stream_errors(page, BASE, report)
     page.goto(BASE, wait_until="domcontentloaded")
     dialog = extension(page, "Camera wall")
     if camera_set in ("caltrans", "alternatives"):

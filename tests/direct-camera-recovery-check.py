@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
+from wall_helpers import log_stream_errors
 from browser_helpers import BASE, OUTPUT, by_button, extension, launch, new_page
 
 engine = os.getenv("TW_ENGINE", "chromium")
@@ -117,6 +118,8 @@ def saved():
 with sync_playwright() as p:
     browser = launch(p, engine)
     page = new_page(browser, 320, 568, "atlas", errors)
+    diagnostics = {"failures": []}
+    log_stream_errors(page, BASE, diagnostics)
     page.route("**/*", intercept)
     # Same ID as the operator, with a different URL. It must never be previewed.
     saved_camera = road(1, "Imported duplicate", 38)
@@ -158,6 +161,7 @@ with sync_playwright() as p:
         expect(preview.locator(".tw-direct-pages")).to_contain_text("of 16")
         expect(player.get_by_role("status")).to_have_text("Snapshot", timeout=35000)
         expect(player.locator("img")).to_be_visible()
+        assert ["caltrans-3-1", "playlist", 404] in diagnostics["streamErrors"], diagnostics
         check_preview_size(page, dialog, player.locator(".tw-camera-picture"))
         expect(player.locator(".tw-camera-source-switch")).to_contain_text("Snapshot fallback")
         expect(player.locator(".tw-camera-playback-message")).to_contain_text("not serving this stream")
@@ -211,6 +215,7 @@ with sync_playwright() as p:
         expect(player.get_by_role("status")).to_have_text("Feed unavailable", timeout=35000)
         station = player.get_attribute("data-camera-id").removeprefix("mdsha-")
         assert maryland and set(maryland) == {f"/rtplive/{station}/playlist.m3u8"}, maryland
+        assert ["mdsha-" + station, "playlist", 404] in diagnostics["streamErrors"], diagnostics
         assert saved() == before and preview.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
         page.screenshot(path=out/"regional-operator.png")
         next_page.click()

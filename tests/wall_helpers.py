@@ -1,6 +1,62 @@
 """Measurements shared by the fitted wall checks."""
+import json
 from pathlib import Path
 import re
+from urllib.parse import parse_qs, urlsplit
+
+from playwright.sync_api import Error
+
+
+def log_stream_errors(page, base, report):
+    """Record HTTP status by known camera without saving stream paths or query strings."""
+    sources = {}
+    root = urlsplit(base)
+    records = report["streamErrors"] = []
+
+    def register(key, url):
+        parts = urlsplit(url)
+        if parts.scheme == "https" and parts.path.endswith(".m3u8"):
+            directory = (parts.netloc, parts.path.rsplit("/", 1)[0])
+            sources.setdefault(directory, set()).add(key)
+
+    checks = Path(__file__).resolve().parents[1] / "src/camera-data/stream-checks.json"
+    for key, entry in json.loads(checks.read_text()).items():
+        register(key, entry["url"])
+
+    def catalogue(req):
+        parts = urlsplit(req.url)
+        if parts.netloc != root.netloc or parts.path != "/api/feed" or \
+                parse_qs(parts.query).get("region") != ["california"]:
+            return
+        # Reuse a response already downloaded by the app. A provider
+        # outage or a static host serving HTML has no ID mapping.
+        res = req.response()
+        if not res or not res.ok or "json" not in res.headers.get("content-type", ""):
+            return
+        try:
+            data = res.json()
+        except (ValueError, Error):
+            return
+        if not isinstance(data, dict):
+            return
+        for camera in data.get("items") or []:
+            stream = (camera.get("details") or {}).get("streamUrl") or ""
+            if re.fullmatch(r"caltrans-[347]-\d+", camera.get("id", "")) and \
+                    urlsplit(stream).hostname == "wzmedia.dot.ca.gov":
+                register(camera["id"], stream)
+
+    def status(res):
+        if res.status < 400:
+            return
+        parts = urlsplit(res.url)
+        report["failures"].append([parts.hostname, res.status])
+        keys = sources.get((parts.netloc, parts.path.rsplit("/", 1)[0]))
+        if keys and len(keys) == 1:
+            kind = "playlist" if parts.path.endswith(".m3u8") else "media"
+            records.append([next(iter(keys)), kind, res.status])
+
+    page.on("requestfinished", catalogue)
+    page.on("response", status)
 
 
 def youtube_ids():
