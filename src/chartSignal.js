@@ -23,34 +23,85 @@ export function chartNotice(pixels) {
   return top >= 400 && bottom >= 400 && white >= 1550 && blue >= 115 && orange >= 85 && dark >= 12;
 }
 
+/** @param {CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D} ctx
+ * @param {HTMLVideoElement | VideoFrame} source */
+export function readChartPicture(ctx, source) {
+  try {
+    ctx.drawImage(source, 0, 0, width, height);
+    return chartNotice(ctx.getImageData(0, 0, width, height).data);
+  } finally {
+    ctx.clearRect(0, 0, width, height);
+  }
+}
+
 /** Call only on advancing frames of a directory-issued Maryland stream.
  * Compare two samples when the picture changes. No image is retained.
  * @param {HTMLVideoElement} player
+ * @param {ReturnType<typeof import("./chartReader.js").chartReader>} [reader]
  */
-export function chartSignal(player) {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  let next = 0, previous;
+export function chartSignal(player, reader) {
+  let next = 0, previous, context;
   let state = "checking";
-  return (now = performance.now()) => {
-    if (!ctx) return "unchecked";
-    if (now < next) return state;
-    try {
-      ctx.drawImage(player, 0, 0, width, height);
-      const notice = chartNotice(ctx.getImageData(0, 0, width, height).data);
-      state = previous !== notice ? "checking" : notice ? "notice" : "clear";
-      previous = notice;
+  let pending = false, expires = 0;
+
+  function verdict(now) {
+    if (now >= expires && state === "clear") return "checking";
+    return state;
+  }
+
+  function update(result, now) {
+    pending = false;
+    if (typeof result === "boolean") {
+      // A tile can spend minutes off screen or paused. Always recheck
+      // twice before reusing an old decision after a long gap.
+      if (now > expires + 4000) previous = undefined;
+      expires = now + 5000;
+      state = previous !== result ? "checking" : result ? "notice" : "clear";
+      previous = result;
       next = now + (state === "clear" ? 4000 : 500);
-    } catch (error) {
-      // Native playback may succeed without permission to inspect pixels.
-      // Leave video usable and avoid claiming a verified live picture.
+    } else {
       state = "unchecked";
       previous = undefined;
-      next = error?.name === "SecurityError" ? Infinity : now + 4000;
-    } finally {
-      ctx.clearRect(0, 0, width, height);
+      // A blocked pixel read cannot prove a live picture. Do not try
+      // another path. Unsupported workers can use the original canvas.
+      next = result === "blocked" ? Infinity : now + (result === "unsupported" ? 0 : 4000);
+      reader?.dispose();
+      reader = undefined;
+    }
+  }
+
+  return (now = performance.now()) => {
+    if (now < next) return verdict(now);
+    if (pending) {
+      // An unresponsive worker must not preserve a stale Live decision
+      // or queue more frames. Discard the callback before falling back.
+      update("unsupported", now);
+      return state;
+    }
+    try {
+      if (reader) {
+        const queued = reader.request(player, result => {
+          if (!pending) return;
+          const end = performance.now();
+          update(end > next && result !== "blocked" ? "unsupported" : result, end);
+        });
+        if (queued) {
+          pending = true;
+          next = now + 4000;
+          return verdict(now);
+        }
+        reader.dispose();
+        reader = undefined;
+      }
+      if (!context) {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        context = canvas.getContext("2d", { willReadFrequently: true });
+      }
+      update(context ? readChartPicture(context, player) : "blocked", now);
+    } catch (error) {
+      update(error?.name === "SecurityError" ? "blocked" : "error", now);
     }
     return state;
   };

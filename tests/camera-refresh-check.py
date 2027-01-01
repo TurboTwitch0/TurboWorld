@@ -780,7 +780,7 @@ def limited_stream(page, pause=False):
     note("Visible playback resumes after a live playlist 503, operator delay and hidden interval")
 
 
-def station_cache(page):
+def station_cache(page, satellite=False):
     """The first retry must outlive the server's 30-second failure cache."""
     from datetime import datetime, timezone
     page.clock.install()
@@ -790,8 +790,9 @@ def station_cache(page):
     def station(route):
         requests.append(route.request.url)
         if len(requests) == 1:
-            return route.fulfill(status=503, headers={"Retry-After":"30", "Cache-Control":"no-store",
-                                  "X-Camera-Stale-At":"2026-12-30T03:39:19.000Z"})
+            info = {"X-Camera-Wait":"satellite"} if satellite else {
+                "X-Camera-Stale-At":"2026-12-30T03:39:19.000Z"}
+            return route.fulfill(status=503, headers={"Retry-After":"30", "Cache-Control":"no-store", **info})
         route.fulfill(json={"station":"usap-aro", "name":name, "time":stamp})
     def frame(route):
         frames.append(route.request.url)
@@ -801,7 +802,7 @@ def station_cache(page):
     page.route("https://www.usap.gov/**", frame)
     connect(page, "usap-aro", compact=True)
     expect(page.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable")
-    message = "Station file is too old. Last updated"
+    message = "Waiting for a satellite link" if satellite else "Station file is too old. Last updated"
     expect(page.locator(".tw-camera-player")).to_contain_text(message)
     page.clock.fast_forward(6_000)
     page.get_by_role("button", name="Retry feed").click()
@@ -986,7 +987,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " earlyPause offscreenFirst imageOnly imageHttp stationCache"
+        steps += " earlyPause offscreenFirst imageOnly imageHttp stationCache satelliteWait"
         steps += " singapore parkTile notice dgtNotice citaNotice lyonNotice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
@@ -1010,7 +1011,7 @@ with sync_playwright() as p:
                  "lyonNotice":lambda p:road_notice(p,"lyon"),
                  "dgtNotice":lambda p:road_notice(p,"dgt"),"citaNotice":lambda p:road_notice(p,"cita"),
                  "olderFile":older_file,"heldFile":held_file,"reopenSnapshot":reopened_snapshot,
-                 "stationCache":station_cache,
+                 "stationCache":station_cache, "satelliteWait":lambda page: station_cache(page, satellite=True),
                  "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,"snapshotClock":snapshot_deadline,
                  "background":background,"reconnect":reconnect}[step](page)
                 final=first_picture(page) if step=="snapshot" else None

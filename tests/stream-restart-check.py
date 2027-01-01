@@ -62,6 +62,35 @@ def buffered_freeze(page, video, label, masters, log):
     }""")
     assert probe["remaining"] >= 1 and probe["advance"] > 2, probe
     assert set(probe["labels"]) == {"Live HLS"}, probe
+    # Under compositor load the waiting timer can run before the browser
+    # delivers timeupdate. Suppress only that event, not the real decoder,
+    # clock or frame counters. Positive picture evidence must still win.
+    delayed = log["delayed"] = video.evaluate("""async v => {
+      const status = document.querySelector(".tw-camera-playback-status");
+      const labels = [status.textContent], frames = loads[0].frames;
+      const observer = new MutationObserver(() => labels.push(status.textContent));
+      observer.observe(status, {childList:true,subtree:true,characterData:true});
+      let deferred = 0;
+      function hold(event) {
+        if (event.target === v) { deferred++; event.stopImmediatePropagation(); }
+      }
+      const start = v.currentTime;
+      document.addEventListener("timeupdate", hold, true);
+      try {
+        // Offset two notifications so an intervening one-second
+        // watchdog tick cannot explain both status observations.
+        v.dispatchEvent(new Event("waiting"));
+        await new Promise(resolve => setTimeout(resolve, 530));
+        v.dispatchEvent(new Event("waiting"));
+        await new Promise(resolve => setTimeout(resolve, 720));
+        return {labels, deferred, elapsed:v.currentTime-start, advance:loads[0].frames-frames};
+      } finally {
+        document.removeEventListener("timeupdate", hold, true);
+        observer.disconnect();
+      }
+    }""")
+    assert delayed["deferred"] and delayed["elapsed"] > 0.8 and delayed["advance"] > 5, delayed
+    assert set(delayed["labels"]) == {"Live HLS"}, delayed
     # Stop the real decoder clock with playbackRate=0. The player sees its
     # ordinary rate of one, as on a decoder that has stopped advancing
     # mid-buffer. Only an actual seek into newer footage can release it.

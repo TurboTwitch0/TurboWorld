@@ -80,6 +80,30 @@ test("station retry policy preserves longer limits and treats authentication as 
   assert.equal(denied.headers["Retry-After"], undefined);
 });
 
+test("only the named, validated USAP satellite wait gets a public reason and no JPEG request", async () => {
+  for (const [raw, expected] of [
+    [name + ",Live,Waiting for Satellite Visibility", "satellite"],
+    [name + ",Live,Waiting for Satellite Visibility extra", undefined],
+    [name + ",Offline,Waiting for Satellite Visibility", undefined],
+    ["../" + name + ",Live,Waiting for Satellite Visibility", undefined],
+    [name + ",Live,Live,Waiting for Satellite Visibility", undefined],
+  ]) {
+    const methods = [];
+    const handler = createHandler((_, init) => {
+      methods.push(init.method);
+      return html(raw);
+    }, () => at);
+    for (const res of [await call(handler), await call(handler)]) {
+      assert.equal(res.statusCode, 503);
+      assert.equal(res.headers["X-Camera-Wait"], expected);
+      assert.equal(res.headers["X-Camera-Stale-At"], undefined);
+      assert.equal(res.headers["Retry-After"], 30);
+      assert.equal(res.payload, undefined);
+    }
+    assert.deepEqual(methods, ["GET"]);
+  }
+});
+
 test("unknown, offline or reassigned polar cameras make no file request", async () => {
   let calls = 0;
   const handler = createHandler(() => { calls++; return current(); }, () => at);

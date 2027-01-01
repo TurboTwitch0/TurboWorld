@@ -44,6 +44,27 @@ def check(browser, folder, padded=False):
     start = time.monotonic()
     requests = []
     page = new_page(browser, 390, 844, "atlas", errors)
+    page.add_init_script("""(() => {
+      const audit = window.trafficCheck = {
+        supported: ["Worker", "OffscreenCanvas", "VideoFrame"].every(k => typeof window[k] === "function"),
+        opened: 0, closed: 0, notices: 0, clear: 0, other: 0
+      };
+      if (!audit.supported) return;
+      window.Worker = new Proxy(Worker, { construct(ctor, args) {
+        const thread = Reflect.construct(ctor, args);
+        if (String(args[0]).includes("chartSampler.worker")) {
+          audit.opened++;
+          thread.addEventListener("message", ({data: {result}}) => {
+            if (result === true) audit.notices++;
+            else if (result === false) audit.clear++;
+            else audit.other++;
+          });
+          const finish = thread.terminate.bind(thread);
+          thread.terminate = () => { audit.closed++; finish(); };
+        }
+        return thread;
+      }});
+    })()""")
 
     def intercept(route):
         url = urlsplit(route.request.url)
@@ -109,6 +130,9 @@ def check(browser, folder, padded=False):
         assert any(k.endswith(".ts") for k in requests)
         page.wait_for_timeout(2500)
         assert len(requests) == before, requests
+        sample = page.evaluate("window.trafficCheck")
+        if sample["supported"]:
+            assert sample["opened"] > 0 and sample["opened"] == sample["closed"], sample
         phase = "clear"
         start = time.monotonic()
         by_button(tile, "Retry feed").click()
@@ -128,10 +152,17 @@ def check(browser, folder, padded=False):
         expect(tile).to_contain_text("Maryland CHART reports no video")
         expect(tile.locator("video")).to_have_count(0)
         assert not errors, errors
+        sample = page.evaluate("window.trafficCheck")
+        print("Traffic inspections", engine, sample)
+        if sample["supported"]:
+            assert sample["opened"] >= 2 and sample["opened"] == sample["closed"], sample
+            if engine == "chromium":
+                assert sample["clear"] >= 2 and sample["notices"] >= 4 and sample["other"] == 0, sample
         print("PASS moving notice rejected at startup and mid-stream, requests stopped and retry worked", engine)
     finally:
         path = out / ("padded.json" if padded else "report.json")
         path.write_text(json.dumps({"errors": errors, "requests": requests, "windows": windows,
+                                    "traffic": page.evaluate("window.trafficCheck"),
                                     "labels": page.evaluate("window.labels"), "lostAt": lost_at}))
         page.close()
 

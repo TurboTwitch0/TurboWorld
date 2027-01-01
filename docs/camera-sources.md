@@ -8,7 +8,9 @@ On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots**
 
 On desktop, Atlas shows the camera switcher above the player. Phones keep the picture first. If an operator video fails, expand **Try cameras at other locations** to see the distance to previously checked streams. The suggestions never open automatically. On a saved wall the swap is temporary. Use **Return to** to restore that tile. While a recording is in progress the source is locked.
 
-For a photo that fails before opening, **Try other snapshots** offers up to three other sites from the loaded public directory when options are available. Suggestions keep road cameras separate from nature and weather observations. Distances are estimates between map pins. Opening the list makes no image requests. For example, a South Pole wall tile can temporarily switch from NOAA to the US Antarctic Program. Use **Return to** to restore NOAA without editing the saved wall.
+If a photo fails to open, **Try other snapshots** offers up to three pictures from the loaded public directory. Each pin appears once. **Same site** identifies a different observation camera at the same station. Other distances are estimates between map pins. Road cameras stay separate from nature and weather observations. Opening the list makes no image requests.
+
+For example, a South Pole wall tile can temporarily switch from NOAA to the US Antarctic Program. If the station photo is too old, you can choose the radio telescope view at the same site. Each picture has its own freshness check. Use **Return to** to restore NOAA without editing the saved wall.
 
 ## Wildlife and observatory cameras
 

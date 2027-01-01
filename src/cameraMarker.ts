@@ -1,7 +1,8 @@
 export function cameraHalo(count = 1, accent = "white") {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 96;
-  const ctx = canvas.getContext("2d");
+  // MapLibre requests each cluster count synchronously during a draw.
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return canvas;
   const glow = ctx.createRadialGradient(48, 48, 6, 48, 48, 46);
   glow.addColorStop(0, "rgba(255,255,255,0.65)");

@@ -1,4 +1,4 @@
-import { cameraEndpoint, readCameraListing } from "../lib/cameraEndpoint.js";
+import { cameraEndpoint, readCameraListing, SatelliteWait } from "../lib/cameraEndpoint.js";
 import { antarcticStations, antarcticImage, antarcticFrame } from "../lib/antarcticStations.js";
 
 function resolve(id) {
@@ -8,6 +8,11 @@ function resolve(id) {
     url: station.listing, lifetimeMs: 60_000, contentType: "application/json",
     async decode(response, now, head) {
       const fields = (await readCameraListing(response, 1024)).trim().split(",");
+      if (fields.length === 3 && fields[1] === "Live" && fields[2] === "Waiting for Satellite Visibility") {
+        // Expose only a known status for this station. Never send arbitrary operator text.
+        antarcticImage(station, fields[0]);
+        throw new SatelliteWait();
+      }
       if (fields.length !== 3 || fields[1] !== "Live" || fields[2] !== "Live")
         throw new Error("Camera offline");
       const name = fields[0];

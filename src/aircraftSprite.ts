@@ -64,7 +64,9 @@ export function aircraftSprite(size: number, selected = false, tint = "#ffffff",
   canvas.width = canvas.height = size;
   canvas.dataset.aircraftSprite = selected ? "selected" : "ordinary";
   canvas.dataset.airframe = airframe;
-  const context = canvas.getContext("2d");
+  // Atlas reads the pixels of each small icon immediately. A readback
+  // canvas avoids waiting for the map's WebGL queue seven times at startup.
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return canvas;
   context.scale(size / 64, size / 64);
   if (selected) {
@@ -108,7 +110,7 @@ export function aircraftSheet(size: number, selected: boolean) {
 export function aircraftPositionSprite() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return canvas;
   context.beginPath();
   context.arc(32, 32, 16, 0, Math.PI * 2);

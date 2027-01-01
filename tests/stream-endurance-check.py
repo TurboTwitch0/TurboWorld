@@ -111,7 +111,7 @@ probe = """el => {
     ready:v?.readyState, ahead:v?.buffered?.length
       ? Math.round(10*(v.buffered.end(v.buffered.length-1)-v.currentTime))/10 : 0,
     at:Math.round(performance.now()/100)/10,
-    compositor: frames && {...frames, ageMs:Math.round(performance.now()-frames.last)},
+    compositor: frames && {...frames, ageMs:Number.isFinite(frames.last) ? Math.round(performance.now()-frames.last) : null},
     transport:!v?.currentSrc ? null : v.currentSrc.startsWith("blob:") ? "MediaSource" : "native"};
 }"""
 
@@ -170,6 +170,17 @@ def check(page):
         by_button(dialog,"Fit grid").click()
     expect(tile.locator("[role=status]")).to_have_text("Live HLS",timeout=60000)
     assert page.locator("video").count()==1
+    # The decoder's frame count can advance before the first compositor
+    # callback. Start the full observation period only after distinct
+    # pictures have been presented, including on a busy rendering host.
+    page.wait_for_function("""() => {
+      const v = document.querySelector("video");
+      if (!v) return false;
+      if (typeof v.requestVideoFrameCallback !== "function") return true;
+      const f = window.frameCheck(v);
+      return f?.distinct >= 2 && Number.isFinite(f.mediaTime) &&
+        Number.isFinite(f.last) && performance.now() - f.last < 5000;
+    }""", timeout=10_000)
     t0 = time.monotonic()
     for i in range(args.minutes*2+1):
         page.wait_for_timeout(max(1,(t0+30*i-time.monotonic())*1000))
@@ -207,6 +218,9 @@ def check(page):
     for row in report["samples"]:
         assert row["label"]=="Live HLS" and row["playing"] and row.get("width") and row.get("height"), row
         assert (row.get("displayed") or 0) > 0, row
+        if frame := row.get("compositor"):
+            assert frame["distinct"] >= 2 and frame.get("mediaTime") is not None, row
+            assert frame.get("ageMs") is not None and frame["ageMs"] < 5000, row
     for first,last in zip(report["samples"],report["samples"][1:]):
         assert last["t"]>first["t"], (first,last)
         a,b = first.get("compositor"),last.get("compositor")
@@ -227,7 +241,7 @@ def check(page):
 
 
 def save():
-    (out/"report.json").write_text(json.dumps(report,indent=2))
+    (out/"report.json").write_text(json.dumps(report,indent=2,allow_nan=False))
 
 
 with sync_playwright() as pw:

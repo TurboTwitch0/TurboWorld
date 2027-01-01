@@ -24,6 +24,7 @@ import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
 import { isIowaRoad } from "./iowaCameras.js";
 import { compactPhoto, publishedNetwork } from "./publishedStreams.js";
+import { chartReader } from "./chartReader.js";
 import { chartSignal } from "./chartSignal.js";
 import { roadPlaylistWindow, studioPlaylistWindow } from "./roadPlaylist.js";
 import { prepareRecordingBlob } from "./webmRecording.js";
@@ -572,6 +573,10 @@ function DirectCameraPlayer({
             if (controller.signal.aborted) return;
             if (operatorDeadline(mediaBase, response.status, response.headers.get("Retry-After"))) {
               void response.body?.cancel().catch(() => {});
+              if (datedStation.startsWith("usap-") && response.status === 503 &&
+                  response.headers.get("X-Camera-Wait") === "satellite") {
+                return unavailable(false, "Waiting for a satellite link to the station.");
+              }
               const old = datedStation && response.status === 503
                 ? mediaTimeLabel(response.headers.get("X-Camera-Stale-At")) : null;
               return unavailable(false, old ? `Station file is too old. Last updated ${old}.` : waitForImage);
@@ -823,7 +828,9 @@ function DirectCameraPlayer({
     if (canUseHls) transports.push("hls");
     if (!isHls || canPlayNative) transports.push("uncaptured");
     const transport = transports[attempt];
-    const checkTraffic = publishedNetwork(camera) === "mdsha" ? chartSignal(player) : null;
+    const maryland = publishedNetwork(camera) === "mdsha";
+    const reader = maryland && compact && transport ? chartReader() : undefined;
+    const checkTraffic = maryland ? chartSignal(player, reader) : null;
     const nativeVideo = isHls && transport === "native"
       ? nativeGarrVideo(camera, capabilities, compact) : undefined;
 
@@ -1135,9 +1142,15 @@ function DirectCameraPlayer({
       if (liveManifest && hasPlayed && !player.seeking && player.readyState >= 2 &&
           !liveBufferExhausted(player.buffered, player.currentTime)) {
         waitingTimer ??= window.setTimeout(() => {
+          if (!finished && !suspended && !player.paused && !player.ended) {
+            // A busy compositor may deliver timeupdate after the timer.
+            // The normal evidence check cancels this wait only on real
+            // progress. A stopped clock or frozen picture still warns.
+            if (player.readyState >= 3 && !liveBufferExhausted(player.buffered, player.currentTime))
+              showPlaying();
+            if (waitingTimer !== undefined) setPlaybackStatus("connecting");
+          }
           waitingTimer = undefined;
-          if (!finished && !suspended && !player.paused && !player.ended)
-            setPlaybackStatus("connecting");
         }, 300);
       } else {
         cancelWaiting();
@@ -1595,6 +1608,7 @@ function DirectCameraPlayer({
     return () => {
       finished = true;
       goLive.current = null;
+      reader?.dispose();
       counter.dispose();
       evidence?.dispose();
       visibility?.disconnect();
