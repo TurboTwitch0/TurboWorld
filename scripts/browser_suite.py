@@ -25,6 +25,7 @@ GROUPS = {
                  globe-tile-retry-check globe-tile-retry-check:webkit
                  globe-reconnect-check globe-reconnect-check:webkit safari-hosted-fallback-check""",
     "atlas": """atlas-tiles-check atlas-tiles-check:webkit atlas-label-zoom-check:webkit
+                atlas-cluster-clearance-check atlas-cluster-clearance-check:webkit
                 flight-navigation-check flight-navigation-check:webkit flight-hover-check flight-hover-check:webkit
                 route-refresh-check route-refresh-check:webkit
                 nearest-flight-check nearest-flight-check:webkit
@@ -83,7 +84,8 @@ GROUPS = {
     "wall": "direct-wall-audit direct-wall-audit:webkit",
 }
 DEV = {"camera-playback-recovery-check", "youtube-player-check", "camera-refresh-check",
-       "camera-provider-audit", "workspace-opening-check", "marker-projection-check"}
+       "camera-provider-audit", "workspace-opening-check", "marker-projection-check",
+       "atlas-cluster-clearance-check"}
 VIEWPORTS = {"phone": (320, 568), "landscape": (844, 390)}
 
 

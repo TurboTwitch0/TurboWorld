@@ -712,15 +712,18 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
   function aircraftForView(m: LibreMap, now: number) {
     const focus = latest.current.routeView?.report.id;
     if (focus) return new Set(tracks.current.has(focus) ? [focus] : []);
+    if (!flightItems.current.length) return new Set<string>();
     const { clientWidth: width, clientHeight: height } = m.getCanvas();
     const zoom = m.getZoom();
     const compact = width <= 700 || height <= 450;
     const occupied = atlasControlBounds(m.getCanvas());
-    // Reserve the cluster icons, never thousands of individual catalogue
-    // entries. For a small filter the source is already available before
-    // MapLibre's worker has finished preparing its first tile.
+    // Even two cameras can merge. Reserve space around the pin people
+    // can see and tap. Its centre can be well away from either camera.
     const cameras = cameraCache.current;
-    if (cameras.length > 0 && cameras.length <= 32) {
+    const pins = cameras.length > 1 && m.getLayer("camera-clusters")
+      ? m.queryRenderedFeatures({ layers: cameraHitLayers }) : [];
+    if (!pins.length && cameras.length > 0 && cameras.length <= 32) {
+      // One pin or a small filter waiting for its first worker result.
       for (const marker of cameras) {
         const point = new maplibregl.LngLat(marker.lon, marker.lat);
         if (latest.current.globe && m.transform.isLocationOccluded(point)) continue;
@@ -728,8 +731,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         if (x >= -30 && y >= -30 && x < width+30 && y < height+30)
           occupied.push({left:x-13,top:y-13,right:x+13,bottom:y+13});
       }
-    } else if (cameras.length && m.getLayer("camera-clusters")) {
-      for (const feature of m.queryRenderedFeatures({layers:cameraHitLayers})) {
+    } else {
+      for (const feature of pins) {
         if (feature.geometry.type !== "Point") continue;
         const {x, y} = m.project(feature.geometry.coordinates as [number,number]);
         const r = feature.layer.id === "camera-clusters" ? 18 : 13;
@@ -957,6 +960,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     diagnostics.current.staleAircraft = stale;
     if (sampleDiagnostics || firstSample)
       diagnostics.current.motionSample = visibleSample || firstSample;
+    const emptyChanged = (renderedAircraft.current.size === 0) !== (next.size === 0);
     if (full || updates.length || additions.length) {
       const task = ++motionTask.current;
       pendingMotion.current = true;
@@ -989,9 +993,11 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           if (motionTask.current === task) pendingMotion.current = false;
         });
     }
-    // A suspended feed stops the animation loop. Publish its held state now
-    // instead of leaving a moving-aircraft count until the next refresh.
-    publishDiagnostics(now, (full && policy === "held") || (!sampleDiagnostics && !!firstSample), elapsed);
+    // If the last icon disappears behind a pin there may be no later
+    // animation frame to clear the visible status. The same applies when
+    // the feed is suspended or the first visible icon returns.
+    publishDiagnostics(now, emptyChanged || (full && policy === "held") ||
+      (!sampleDiagnostics && !!firstSample), elapsed);
   }
   function selectedStatic() {
     const m = map.current;
@@ -1312,6 +1318,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     let hoverPoint: maplibregl.Point | null = null;
     let awaitingHover = false;
     let hoverAfterPaint = false;
+    let cameraLayoutPending = false;
     let lastHoverAt = 0;
     let styleVersion = 0;
     function setCountryHover(id: string | number | null) {
@@ -2120,6 +2127,12 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     });
     m.on("render", () => {
       diagnostics.current.renderCount++;
+      // A source event can still see the previous symbol placement. Wait
+      // for the paint and coalesce replies from neighbouring camera tiles.
+      if (cameraLayoutPending && !m.isMoving()) {
+        cameraLayoutPending = false;
+        refreshAircraftView();
+      }
       // The first worker reply can be an empty neighbouring tile. Coalesce
       // replies per paint and keep checking until the aircraft layer has
       // settled or the pointer has already found its target.
@@ -2160,8 +2173,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
         if (e.tile) tiles.finished(e.tile);
         return;
       }
-      if (e.sourceId === "cameras" && e.isSourceLoaded && e.tile && !m.isMoving()) {
-        refreshAircraftView();
+      if (e.sourceId === "cameras" && e.tile) {
+        if (cameraCache.current.length > 1) cameraLayoutPending = true;
         return;
       }
       if (e.sourceId === "catalog" && e.tile) {
