@@ -95,13 +95,15 @@ setup = """(tiles => {
   document.addEventListener("playing", e => {
     const v=e.target;
     if (!(v instanceof HTMLVideoElement) || counters.has(v)) return;
-    const trace={frames:0,last:performance.now(),maxGap:0};
+    const trace={frames:0,last:performance.now(),maxGap:0,sampleGap:0};
     counters.set(v,trace);
     const frame=(now,metadata)=>{
       if (!v.isConnected) return;
       if (trace.time!==metadata.mediaTime) {
         trace.frames++;
-        trace.maxGap=Math.max(trace.maxGap,Math.round(now-trace.last));
+        const gap=Math.round(now-trace.last);
+        trace.maxGap=Math.max(trace.maxGap,gap);
+        trace.sampleGap=Math.max(trace.sampleGap,gap);
         trace.last=now;
         trace.time=metadata.mediaTime;
       }
@@ -109,7 +111,9 @@ setup = """(tiles => {
     };
     v.requestVideoFrameCallback(frame);
   },true);
-  window.readWall=()=>Array.from(document.querySelectorAll(".tw-camera-tile video"),v=>{
+  // Record age both before and after the synchronous pixel reads. This
+  // helps diagnose a slow renderer without relaxing the post-read limit.
+  window.readWall=(start=performance.now())=>Array.from(document.querySelectorAll(".tw-camera-tile video"),v=>{
     const badge=v.closest(".tw-camera-tile").querySelector(".tw-tile-caption span");
     const trace=counters.get(v), ranges=v.buffered;
     let buffered=0, segment=-1;
@@ -120,8 +124,11 @@ setup = """(tiles => {
       segment=0;
       for (let i=0;i<16;i++) if (row[4*(i*10+5)]>127) segment |= 1<<i;
     }
+    const sampleGap=trace?.sampleGap;
+    if (trace) trace.sampleGap=0;
     return {state:badge?.textContent,frames:trace?.frames,paused:v.paused,segment,
-      age:trace?Math.round(performance.now()-trace.last):-1,maxGap:trace?.maxGap,
+      age:trace?Math.round(performance.now()-trace.last):-1,maxGap:trace?.maxGap,sampleGap,
+      ageAtStart:trace?Math.round(start-trace.last):-1,readMs:Math.round(performance.now()-start),
       playhead:Math.round(10*v.currentTime)/10,buffered:Math.round(buffered)};
   });
 })(%d);""" % args.tiles
@@ -164,7 +171,7 @@ def run(browser):
         now = time.monotonic()
         first = int((now-origin)//4)
         players = page.evaluate("readWall()")
-        sample = {"time":round(now-start,1), "phase":phase, "firstSegment":first,
+        sample = {"probeMs":round(1000*(time.monotonic()-now)), "time":round(now-start,1), "phase":phase, "firstSegment":first,
                   "players":players, "requests":[r.copy() for r in requests]}
         if cdp:
             if t%300==0:

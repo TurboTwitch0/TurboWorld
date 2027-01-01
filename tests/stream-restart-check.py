@@ -46,6 +46,43 @@ setup = """(() => {
 })();"""
 
 
+def silent_picture(page, video, label, masters, log, closing=False):
+    # Keep the real media clock and HLS decoder running but withhold both
+    # sources of display evidence. No waiting or media-error event tells
+    # the player it has lost confirmation of a moving picture.
+    probe = log["silent"] = video.evaluate("""async (v,closing) => {
+      const badge = document.querySelector(".tw-camera-playback-status");
+      const labels = [], frames = loads[0].frames;
+      const start = performance.now(), t = v.currentTime;
+      const observer = new MutationObserver(() => labels.push([badge.textContent,performance.now()-start]));
+      observer.observe(badge, {childList:true,subtree:true,characterData:true});
+      const deferred = [];
+      v.getVideoPlaybackQuality = () => ({totalVideoFrames:0,droppedVideoFrames:0});
+      v.requestVideoFrameCallback = fn => -deferred.push(fn);
+      try {
+        await new Promise(resolve => setTimeout(resolve, closing ? 4500 : 3800));
+        return {labels, latest:badge.textContent, deferred:deferred.length,
+          elapsed:v.currentTime-t, frames, advance:loads[0].frames-frames};
+      } finally {
+        delete v.requestVideoFrameCallback;
+        delete v.getVideoPlaybackQuality;
+        observer.disconnect();
+        for (const fn of deferred) v.requestVideoFrameCallback(fn);
+      }
+    }""", closing)
+    assert probe["deferred"] and probe["elapsed"] > 2 and probe["advance"] <= 1, probe
+    if closing:
+        # A closed live window becomes a recent clip while its buffer
+        # drains. Gaps in display counters must not discard these frames.
+        assert len(masters) == 1 and probe["latest"] == "Recent clip", (probe, log)
+    else:
+        assert probe["latest"] == "Connecting", probe
+    page.wait_for_function("frames => loads[0].frames > frames+12", arg=probe["frames"], timeout=7000)
+    expect(label).to_have_text("Recent clip" if closing else "Live HLS", timeout=4000)
+    assert len(masters) == 1 and page.evaluate("loads.length === 1")
+    print("PASS closing video retained" if closing else "PASS silence cleared Live before recovery, no reload", probe)
+
+
 def buffered_freeze(page, video, label, masters, log):
     # A decoder can briefly signal "waiting" between pictures while
     # several seconds of playable data remain. Don't flash Connecting.
@@ -193,7 +230,9 @@ def check(mode):
             body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:{duration}\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
             # A short playlist could expire under the playhead and trigger
             # ordinary drift recovery instead of the frozen-clock path.
-            window = 20 if mode == "buffered" else 5
+            window = 20 if mode in ("buffered", "silent") else 5
+            if mode == "closing" and end:
+                window = 8  # new segments remain playable after the counter gap
             if mode == "missing-tail" and end:
                 # A closing playlist can advertise several files that
                 # disappeared together. The first missing file is not last.
@@ -292,6 +331,8 @@ def check(mode):
             if engine == "webkit" and page.evaluate("navigator.platform.startsWith('Linux')"):
                 assert set(quality) == {"a"} and video.evaluate("v => v.videoWidth") == 640, log
             print("PASS HLS wall renditions", quality)
+        elif mode == "silent":
+            silent_picture(page, video, label, masters, log)
         elif mode == "buffered":
             buffered_freeze(page, video, label, masters, log)
         elif mode == "clip":
@@ -309,6 +350,9 @@ def check(mode):
             while not lists[-1][2] and time.monotonic() < until:
                 page.wait_for_timeout(100)
             assert lists[-1][2], log
+            if mode == "closing":
+                expect(label).to_have_text("Recent clip")
+                silent_picture(page, video, label, masters, log, closing=True)
             if mode == "pause":
                 page.wait_for_timeout(12500)
                 expect(label).to_have_text("Paused")
@@ -319,6 +363,9 @@ def check(mode):
             a, b = page.evaluate("loads")
             assert len(masters) == 2 and min(segments) < 30 <= max(segments), log
             assert b["time"] > 0 and b["last"] > b["start"] and b["frames"] > 15
+            if mode == "closing":
+                tail = next((first + 8) * 2 for _, first, closed in lists if closed)
+                assert a["time"] >= tail - .5, (a, log)
             if lose_segment:
                 assert len(missing) == 1 and len(masters) == 2, log
                 lost = next(first + 4 for _, first, closed in lists if closed)
@@ -359,7 +406,10 @@ def check(mode):
 
 with TemporaryDirectory() as temp, sync_playwright() as pw:
     pattern = Path(temp)
-    patterns = [("320x180", "s", 240), ("640x360", "a", 32), ("1280x720", "b", 32)]
+    # Keep every advertised segment available through the startup, frame and
+    # close deadlines plus the five-segment window. On slower software GL,
+    # WebKit was reaching a16.ts before the rendition assertion completed.
+    patterns = [("320x180", "s", 240), ("640x360", "a", 120), ("1280x720", "b", 120)]
     if engine == "webkit":
         patterns.append(("640x360", "r", 120))
     for size, prefix, seconds in patterns:
@@ -371,7 +421,7 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
                        cwd=temp, check=True)
     browser = launch(pw, engine)
     try:
-        for case in ("restart", "pause", "clip", "buffered", "outage", "rendition", "reset", "repeated", "missing", "missing-tail"):
+        for case in ("restart", "pause", "clip", "buffered", "silent", "closing", "outage", "rendition", "reset", "repeated", "missing", "missing-tail"):
             check(case)
         if engine == "webkit":
             check("reserve")

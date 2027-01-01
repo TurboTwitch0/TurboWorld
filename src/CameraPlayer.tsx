@@ -1549,9 +1549,13 @@ function DirectCameraPlayer({
           // MSE sometimes stops at the last frame without dispatching
           // ended. Drain the final video first, then use the same bounded
           // reconnect as onEnded. Respect an intentional pause or rewind.
-          const drained = missingEnd && stalledFor > 800 && now - lastMotionAt > 800 &&
+          // An encoder can close a playlist with many seconds still playable.
+          // Missing picture callbacks alone must not cut off the tail while
+          // the media clock is moving. A real ended event still acts at once.
+          const stopped = now - lastMotionAt > 800;
+          const drained = missingEnd && stalledFor > 800 &&
             liveBufferExhausted(player.buffered, player.currentTime);
-          if (endedBroadcast() && (drained || stalledFor > 3000) && inView && !player.seeking && !userPaused &&
+          if (endedBroadcast() && stopped && (drained || stalledFor > 3000) && inView && !player.seeking && !userPaused &&
               !autoplayBlocked && !recorderRef.current) {
             broadcastStopped();
             return;
@@ -1564,7 +1568,15 @@ function DirectCameraPlayer({
             fail("The live camera restarted.");
             return;
           }
-          if (stalledFor <= 5000) return;
+          if (stalledFor <= 5000) {
+            // A compositor can stop reporting pictures while the clock keeps
+            // moving. Allow two missed one-second checks, then withdraw only
+            // the Live label. Keep the decoder, buffer and recovery deadlines
+            // intact. showPlaying needs fresh evidence before restoring Live.
+            if (stalledFor > 2200 && liveManifest && hasPlayed && inView)
+              setPlaybackStatus(status => status === "live" ? "connecting" : status);
+            return;
+          }
           stableSince = 0;
           // A decoder can stop advancing after a rendition change even
           // though new segments keep arriving. Try a single forward seek
