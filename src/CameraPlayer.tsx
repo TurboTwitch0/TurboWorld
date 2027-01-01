@@ -22,6 +22,7 @@ import { videoFrames } from "./videoFrames.js";
 import { isPreviewRoad } from "./previewRoads.js";
 import { isIowaRoad } from "./iowaCameras.js";
 import { compactPhoto, publishedNetwork } from "./publishedStreams.js";
+import { chartSignal } from "./chartSignal.js";
 import { roadPlaylistWindow, studioPlaylistWindow } from "./roadPlaylist.js";
 import { prepareRecordingBlob } from "./webmRecording.js";
 import { download } from "./download";
@@ -792,6 +793,7 @@ function DirectCameraPlayer({
     if (canUseHls) transports.push("hls");
     if (!isHls || canPlayNative) transports.push("uncaptured");
     const transport = transports[attempt];
+    const checkTraffic = publishedNetwork(camera) === "mdsha" ? chartSignal(player) : null;
     const nativeVideo = isHls && transport === "native"
       ? nativeGarrVideo(camera, capabilities, compact) : undefined;
 
@@ -970,6 +972,20 @@ function DirectCameraPlayer({
       lastProgressAt = performance.now();
       hasPlayed = true;
       autoplayBlocked = false;
+      if (checkTraffic) {
+        const picture = checkTraffic();
+        if (picture === "notice") {
+          fail("Maryland CHART reports no video for this camera. Retry later or choose another camera.", false, true);
+          return;
+        }
+        if (picture !== "clear") {
+          setReady(true);
+          setPlaybackStatus("video");
+          setPlaybackMessage(picture === "checking" ? "Checking the traffic picture."
+            : "Video is playing. This browser can’t verify the traffic picture.");
+          return;
+        }
+      }
       if (replayByChoice && hls?.liveSyncPosition != null && !checkingWindow &&
           player.currentTime + 0.25 >= Math.max(windowStart, hls.liveSyncPosition)) {
         replayByChoice = false;

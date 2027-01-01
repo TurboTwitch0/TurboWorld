@@ -20,6 +20,19 @@ function report(browser, ...ids) {
 
 const id = "ismar-riva", other = "ingv-etna";
 
+test("advancing frames without a clear CHART picture in both reports cannot certify Maryland", () => {
+  const key = publicCameras.find(camera => camera.details.network === "mdsha").id;
+  const a = report("chromium", key), b = report("webkit", key);
+  assert.deepEqual(reviewPlayback(a, b).excluded, [key]);
+  a.entries[0].trafficPicture = "clear";
+  for (const picture of [undefined, "notice", "checking", "unchecked"]) {
+    b.entries[0].trafficPicture = picture;
+    assert.deepEqual(reviewPlayback(a, b), { eligible: {}, excluded: [key] });
+  }
+  b.entries[0].trafficPicture = "clear";
+  assert.deepEqual(Object.keys(reviewPlayback(a, b).eligible), [key]);
+});
+
 test("a paired report uses the ID and current URL, even if playback order and transports differ", () => {
   const a = report("chromium", id, other), b = report("webkit", other, id);
   assert.deepEqual(reviewPlayback(a, b), {

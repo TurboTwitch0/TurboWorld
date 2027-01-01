@@ -208,7 +208,28 @@ with sync_playwright() as p:
             label = status.inner_text() if status.count() else ""
             if regional and entry["type"] == "hls" and result == "advancing frames" and label != "Live HLS":
                 result = "unverified"
-            row = {**entry, "result": result, "label": label, "first": first, "last": last,
+            # An animated CHART outage slate also has a moving clock and
+            # frame counter. Independently check the same advancing video
+            # before including a Maryland view in the playback evidence.
+            verification = {}
+            if entry["id"].startswith("mdsha-") and result == "advancing frames":
+                signal = page.evaluate("""async session => {
+                  const {chartSignal} = await import("/src/chartSignal.js");
+                  const video = document.querySelector("video");
+                  if (!video || !video.videoWidth) return "unchecked";
+                  const time = video.currentTime;
+                  const picture = chartSignal(video);
+                  picture();
+                  await new Promise(resolve => setTimeout(resolve, 750));
+                  if (!video.isConnected || video.paused || video.seeking || video.currentTime <= time ||
+                      window.playbackRun(video) !== session) return "unchecked";
+                  return picture();
+                }""", last["session"])
+                verification["trafficPicture"] = signal
+                label = status.inner_text() if status.count() else ""
+                if signal != "clear" or label != "Live HLS":
+                    result = "unverified"
+            row = {**entry, **verification, "result": result, "label": label, "first": first, "last": last,
                    "opened": opened, "checked": datetime.now(timezone.utc).isoformat(),
                    "failures": sorted(failures)[:10], "elapsed": round(time.monotonic()-started, 2)}
             rows.append(row)

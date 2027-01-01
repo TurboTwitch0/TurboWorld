@@ -239,18 +239,31 @@ test("a reassigned station or media path cannot inherit an old playback check", 
   }
 });
 
+test("Maryland outage notices keep their source link and lose live verification", () => {
+  for (const id of [
+    "mdsha-0f019fd7443a0032004606363d235daa",
+    "mdsha-0000309302ce009e0052fa36c4235c0a",
+  ]) {
+    const camera = byId.get(id);
+    assert.equal(publishedNetwork(camera), "mdsha");
+    assert.match(camera.details.providerUrl, /^https:\/\/chart\.maryland\.gov\/Video\/GetVideo\//);
+    assert.equal(camera.details.livePlaybackVerified, undefined);
+    assert.equal(camera.details.liveVerifiedAt, undefined);
+  }
+});
+
 test("a directory entry is never playback proof and a snapshot is never live video", () => {
   const checked = new Set([
     "iowa-80tv038", "iowa-80tv070", "iowa-80tv104", "iowa-80tv206", "iowa-80tv256", "iowa-d1tv10",
     "iowa-d1tv124", "iowa-d2tv74", "iowa-d6tv04", "iowa-nvtv05", "iowa-nwtv09", "iowa-qctv37",
     "iowa-sctv30", "mdsha-08010a4401e30024005cd336c4235c0a",
-    "mdsha-0f019fd7443a0032004606363d235daa", "mdsha-1501f440007600b8005dd336c4235c0a",
+    "mdsha-1501f440007600b8005dd336c4235c0a",
     "mdsha-1f026f3700570062006ad336c4235c0a", "mdsha-27012035019f007f005dd336c4235c0a",
     "mdsha-4c0087ef00a20074006ad336c4235c0a", "mdsha-890065c10098000e0067d336c4235c0a",
     "mdsha-a5ffabd8008200d30050fa36c4235c0a", "mdsha-be00a3fe007d00d30050fa36c4235c0a",
     "mdsha-ed001490006500cb004a02366d235daa",
     "ingv-etna", "ingv-eolie", "ismar-riva", "ismar-south", "ismar-west", "ismar-underwater",
-    "mdsha-0000309302ce009e0052fa36c4235c0a", "mdsha-0001ba0e00fa006d0054fa36c4235c0a",
+    "mdsha-0001ba0e00fa006d0054fa36c4235c0a",
     "mdsha-01026f5800f700d700437a45351f0214", "mdsha-050160c100cc005f0063d336c4235c0a",
     "mdsha-08017dc400cc003b006ad336c4235c0a", "mdsha-1201953f005200330063d336c4235c0a",
     "vegvesen-0129003_1", "vegvesen-0229009_1", "vegvesen-0329004_1", "vegvesen-0429001_1",

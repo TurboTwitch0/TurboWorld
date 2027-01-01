@@ -36,6 +36,7 @@ function picture(sample) {
 function advances(report, row, url) {
   if (!row || !url || row.published !== url || row.type !== "hls" ||
       report.unverified.includes(row.id) || !empty(row.failures) ||
+      (row.id.startsWith("mdsha-") && row.trafficPicture !== "clear") ||
       !(utc(row.opened) < utc(row.checked) && utc(row.checked) <= utc(report.checkedAt))) return false;
   const { first, last } = row;
   return row.result === "advancing frames" && row.label === "Live HLS" &&
