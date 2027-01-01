@@ -25,6 +25,28 @@ setup = replay + """;((legacy) => {
   }
   window.onlyGround = Boolean(phase);
   window.jobs = {created:0, stopped:0, writes:0, parts:0, held:0, sizes:[], commits:0, deferred:0};
+  // Clear and Restore must interrupt an unfinished save, independent of
+  // the time it takes WebGL to present two clicks. Hold only the watchdog
+  // armed in the same task as the final mocked worker post. The separate
+  // timeout case lets the real deadline expire before doing the same Clear.
+  const interrupt = phase === "clear" || phase === "restore";
+  let pendingTimer, heldTimer;
+  if (interrupt) {
+    const start = window.setTimeout.bind(window);
+    const cancel = window.clearTimeout.bind(window);
+    window.clearTimeout = id => {
+      if (heldTimer && id === heldTimer.id) sessionStorage.cancelledDeadline = phase;
+      cancel(id);
+    };
+    window.setTimeout = (callback, ms, ...args) => {
+      if (ms !== 5000 || jobs.created !== 1 || jobs.stopped || jobs.commits)
+        return start(callback, ms, ...args);
+      const timer = pendingTimer = {run: () => callback(...args)};
+      queueMicrotask(() => { if (pendingTimer === timer) pendingTimer = undefined; });
+      timer.id = start(() => { if (timer !== heldTimer) timer.run(); }, ms);
+      return timer.id;
+    };
+  }
   // Delay only history part notifications. Progress continues but the
   // job lasts longer than the no-progress watchdog. The real compression
   // worker must finish, with no synchronous fallback on the UI thread.
@@ -56,7 +78,14 @@ setup = replay + """;((legacy) => {
         jobs.parts++;
         jobs.sizes.push(count);
         jobs.held += count;
-        if (data.last) jobs.commits++;
+        if (data.last) {
+          jobs.commits++;
+          jobs.commitAt = performance.now();
+          if (interrupt) {
+            heldTimer = pendingTimer;
+            window.lateDeadline = pendingTimer.run;
+          }
+        }
         const callback = this.onmessage;
         window.lateCompletion = () => callback.call(this,{data:"[]"});
         if (phase === "hide" && jobs.parts === 1)
@@ -68,6 +97,7 @@ setup = replay + """;((legacy) => {
     terminate() {
       if (this.historyWorker) {
         jobs.stopped++;
+        jobs.stoppedAt = performance.now();
         sessionStorage.interrupted = phase || "complete";
       }
       super.terminate();
@@ -100,6 +130,8 @@ def pending(phase, tab, encoded):
     # The first stationary sample already exists in the legacy log.
     page.wait_for_function("jobs.held === 2504")
     assert page.evaluate("jobs.writes===0 && jobs.created===1 && !jobs.stopped && jobs.commits===1")
+    if phase in ("clear", "restore"):
+        assert page.evaluate("typeof lateDeadline === 'function'")
     return dialog
 
 
@@ -137,8 +169,23 @@ def run():
     by_button(dialog,"Clear local history").click()
     by_button(dialog,"Delete all reports").click()
     expect(dialog.locator(".tw-ext-stats strong").first).to_have_text("0")
-    page.evaluate("lateCompletion()")
+    assert page.evaluate("sessionStorage.cancelledDeadline") == "clear"
+    page.evaluate("lateDeadline(); lateCompletion()")
     assert page.evaluate("jobs.stopped===1 && !jobs.writes && localStorage.getItem('turboworld.history')===null")
+    # Also let the hung worker reach its watchdog. This must save once
+    # before Clear. The late worker still has no right to write afterwards.
+    dialog = pending("timeout","Observed history",encoded)
+    page.wait_for_function("jobs.stopped===1 && jobs.writes===1")
+    assert page.evaluate("jobs.stoppedAt - jobs.commitAt >= 4900")
+    fallback = json.loads(page.evaluate("localStorage.getItem('turboworld.history')"))
+    reports = json.loads(zlib.decompress(base64.b64decode(fallback["deflate"])))
+    assert len(reports)==2504 and reports[:2503] == rows and reports[-1] == recovered[-1]
+    by_button(dialog,"Clear local history").click()
+    by_button(dialog,"Delete all reports").click()
+    expect(dialog.locator(".tw-ext-stats strong").first).to_have_text("0")
+    page.evaluate("lateCompletion()")
+    assert page.evaluate("jobs.stopped===1 && jobs.writes===1 && localStorage.getItem('turboworld.history')===null")
+    print(f"PASS {engine} one watchdog save before Clear and no writes afterwards")
     dialog = pending("restore","Import & export",encoded)
     backup["data"]["history"] = rows[:1]
     dialog.get_by_label("Workspace JSON file").set_input_files({
@@ -146,6 +193,7 @@ def run():
     with page.expect_navigation(wait_until="domcontentloaded"):
         by_button(dialog,"Restore workspace").click()
     assert page.evaluate("sessionStorage.interrupted") == "restore"
+    assert page.evaluate("sessionStorage.cancelledDeadline") == "restore"
     assert page.evaluate("JSON.parse(localStorage.getItem('turboworld.history'))") == rows[:1]
     assert not errors, errors
     print(f"PASS {engine} clear, late worker completion, interrupted restore and pagehide")

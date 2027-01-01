@@ -4,7 +4,7 @@ import scanReplay from "./fixtures/scan-continuity.json" with { type: "json" };
 import { trackHistory } from "../src/workspace.js";
 import { parseWorkspace, exportWorkspace, openHistoryStore, restoreWorkspace, WorkspaceChanged } from "../src/workspaceBackup.js";
 import { aircraftInScan, flightReview, historyCSV, historyClock, historyRows, reviewPositions } from "../src/observationHistory.js";
-import { encodeHistory, decodeHistory } from "../src/historyStorage.js";
+import { encodeHistory, decodeHistory, encodeHistoryOffThread } from "../src/historyStorage.js";
 import { inflateSync } from "node:zlib";
 
 const now = Date.UTC(2026, 11, 28, 2);
@@ -229,6 +229,37 @@ test("compressed history is lossless, externally readable and only used for larg
   restoreWorkspace(store, file);
   assert.equal(store.getItem("turboworld.history"), compact);
   assert.deepEqual(log.load(), data);
+});
+
+test("worker compression preserves the v1 log, old exports and an exact sync fallback", async () => {
+  const batch = largeBatch(), raw = JSON.stringify(batch);
+  const used = [];
+  class Probe {
+    constructor(mode) {
+      used.push(mode);
+      return new CompressionStream(mode);
+    }
+  }
+  const compact = await encodeHistoryOffThread(raw, batch.length, Probe);
+  const value = JSON.parse(compact);
+  assert.deepEqual(used, ["deflate"]);
+  assert.equal(value.format, "TurboWorld positions v1");
+  assert.equal(inflateSync(Buffer.from(value.deflate, "base64")).toString(), raw);
+  assert.deepEqual(decodeHistory(value), batch);
+  const store = { getItem: name => name === "turboworld.history" ? compact : null };
+  assert.deepEqual(openHistoryStore(() => store).load(), batch);
+  assert.deepEqual(parseWorkspace(exportWorkspace(store)).data.history, batch);
+
+  const sync = encodeHistory(batch);
+  const blocked = class { constructor() { throw new Error("Unavailable"); } };
+  const broken = class { constructor() { return new TransformStream({
+    transform() { throw new Error("Interrupted"); },
+  }); } };
+  for (const compressor of [null, blocked, broken])
+    assert.equal(await encodeHistoryOffThread(raw, batch.length, compressor), sync);
+  assert.equal(await encodeHistoryOffThread("[]", 0, Probe), "[]");
+  assert.equal(await encodeHistoryOffThread(raw, 1, Probe), raw);
+  assert.deepEqual(used, ["deflate"]);
 });
 
 test("corrupt, oversized and forged compressed logs survive without being replaced", () => {
