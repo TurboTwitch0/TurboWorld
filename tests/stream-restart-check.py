@@ -2,6 +2,7 @@
 
 A live playlist can close with EXT-X-ENDLIST as an encoder restarts. A VOD
 playlist with the very same tag at startup must instead play to its end.
+A stopped media clock with fresh buffered video should need neither reload.
 """
 import json
 import os
@@ -39,6 +40,47 @@ setup = """(() => {
 })();"""
 
 
+def buffered_freeze(page, video, label, masters, log):
+    # Stop the real decoder clock with playbackRate=0. The player sees its
+    # ordinary rate of one, as on a decoder that has stopped advancing
+    # mid-buffer. Only an actual seek into newer footage can release it.
+    video.evaluate("""v => {
+      const rate = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'playbackRate');
+      const clock = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+      const hold = window.hold = {start:performance.now(), time:v.currentTime, seeks:[]};
+      rate.set.call(v,0);
+      Object.defineProperty(v,'playbackRate',{configurable:true,get:()=>1,set:()=>{}});
+      Object.defineProperty(v,'currentTime',{configurable:true,get:()=>clock.get.call(v),set:t=>{
+        const a={at:performance.now()-hold.start, t, end:v.buffered.end(v.buffered.length-1)};
+        hold.seeks.push(a);
+        clock.set.call(v,t);
+        if (t > hold.time+0.75) {
+          hold.frames = loads[0].frames;
+          hold.resume = a;
+          delete v.playbackRate;
+          delete v.currentTime;
+          rate.set.call(v,1);
+        }
+      }});
+    }""")
+    try:
+        page.wait_for_timeout(3000)
+        paused = page.evaluate("""() => {
+          const v = document.querySelector('video');
+          return [hold.time, v.currentTime, v.paused, v.buffered.end(v.buffered.length-1)];
+        }""")
+        assert abs(paused[0]-paused[1]) < 0.25 and not paused[2] and paused[3]-paused[1] >= 3, paused
+        page.wait_for_function("hold.resume && loads[0].frames > hold.frames+15", timeout=9000)
+        expect(label).to_have_text("Live HLS", timeout=3000)
+    finally:
+        log["stall"] = page.evaluate("hold")
+    hold = log["stall"]
+    step = hold["resume"]
+    assert 4800 <= step["at"] < 10000 and hold["time"]+0.75 < step["t"] < step["end"]-.5, hold
+    assert len(masters) == 1 and page.evaluate("loads.length === 1 && loads[0].time > hold.resume.t")
+    print("PASS one buffered seek, advancing video and no reload", hold)
+
+
 def check(mode):
     page = new_page(browser, 800, 640, "atlas", report["errors"], touch=False)
     masters, lists, segments = [], [], []
@@ -63,7 +105,10 @@ def check(mode):
             first = (30 if len(masters) > 1 else 0) + int(t//2)
             lists.append([round(t, 3), first, end])
             body = f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
-            body += "".join(f"#EXTINF:2.000,\ns{i}.ts\n" for i in range(first, first+5))
+            # A short playlist could expire under the playhead and trigger
+            # ordinary drift recovery instead of the frozen-clock path.
+            window = 20 if mode == "buffered" else 5
+            body += "".join(f"#EXTINF:2.000,\ns{i}.ts\n" for i in range(first, first+window))
             if end:
                 body += "#EXT-X-ENDLIST\n"
         else:
@@ -82,7 +127,9 @@ def check(mode):
         video = tile.locator("video")
         expect(label).to_have_text("Recent clip" if mode == "clip" else "Live HLS", timeout=35000)
         page.wait_for_function("loads.length === 1 && loads[0].frames > 15")
-        if mode == "clip":
+        if mode == "buffered":
+            buffered_freeze(page, video, label, masters, log)
+        elif mode == "clip":
             page.wait_for_function("document.querySelector('video').ended", timeout=20000)
             expect(tile).to_contain_text("Video ended.")
             expect(label).to_have_text("Paused")
@@ -125,12 +172,12 @@ def check(mode):
 with TemporaryDirectory() as temp, sync_playwright() as pw:
     pattern = Path(temp)
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=12",
-                    "-t", "150", "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-threads", "1",
+                    "-t", "180", "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-threads", "1",
                     "-preset", "ultrafast", "-g", "24", "-sc_threshold", "0", "-f", "hls", "-hls_time", "2",
                     "-hls_list_size", "0", "-hls_segment_filename", "s%d.ts", "live.m3u8"], cwd=temp, check=True)
     browser = launch(pw, engine)
     try:
-        for case in ("restart", "pause", "clip"):
+        for case in ("restart", "pause", "clip", "buffered"):
             check(case)
         print("PASS a closed live window recovers, a pause is respected and a finite clip stays ended")
     finally:

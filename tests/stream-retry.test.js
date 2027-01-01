@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bufferedLiveTarget, exhaustedStreamDelay, interruptedLiveRetry, operatorDeadline, recentSegments, shortLiveWindow, streamDeadline, streamRetry } from "../src/streamRetry.js";
+import { bufferedLiveTarget, bufferedRecoveryTarget, exhaustedStreamDelay, interruptedLiveRetry, operatorDeadline, recentSegments, shortLiveWindow, streamDeadline, streamRetry } from "../src/streamRetry.js";
 
 test("a snapshot cooldown is shared across players until the latest deadline for that image", () => {
   const url = "https://example.org/camera.jpg";
@@ -112,6 +112,17 @@ test("a paused player can rejoin only a buffered range inside the latest live wi
   assert.equal(bufferedLiveTarget(gap, 160, 151), 171.05);
   assert.equal(bufferedLiveTarget(gap, 160, 190), 182.75);
   assert.equal(bufferedLiveTarget(gap, 160, null), 181);
+});
+
+test("a stopped decoder can only seek forward inside a contiguous, current, well buffered window", () => {
+  const gap = { length:2, start:i=>i===0?60:171, end:i=>i===0?92:183 };
+  assert.equal(bufferedRecoveryTarget(gap, 176, 170, 179), 179);
+  assert.equal(bufferedRecoveryTarget(gap, 180, 170, 189), 182);
+  for (const time of [90, 104, 170, 181, 190, NaN])
+    assert.equal(bufferedRecoveryTarget(gap, time, 60, 190), undefined);
+  assert.equal(bufferedRecoveryTarget(gap, 176, 180, 182), undefined);
+  for (const sync of [null, undefined, NaN, Infinity, 171, 176.5])
+    assert.equal(bufferedRecoveryTarget(gap, 176, 170, sync), undefined);
 });
 
 test("reopening an exhausted live window waits for the next segment and leaves buffered data alone", () => {

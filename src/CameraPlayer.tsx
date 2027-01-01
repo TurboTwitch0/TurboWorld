@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isOnline, useOnline } from "./useOnline";
 import { useStreamRetry } from "./useStreamRetry";
-import { bufferedLiveTarget, exhaustedStreamDelay, operatorDeadline, recentSegments, shortLiveWindow, streamDeadline } from "./streamRetry.js";
+import { bufferedLiveTarget, bufferedRecoveryTarget, exhaustedStreamDelay, operatorDeadline, recentSegments, shortLiveWindow, streamDeadline } from "./streamRetry.js";
 import type HlsEngine from "hls.js";
 import {
   Camera as CameraIcon,
@@ -812,6 +812,7 @@ function DirectCameraPlayer({
     let autoplayBlocked = false;
     let userPaused = false;
     let lastProgressAt = performance.now();
+    let lastMotionAt = lastProgressAt;
     let lastTime: number | undefined;
     let lastFrame: number | undefined;
     const counter = videoFrames(player);
@@ -900,6 +901,9 @@ function DirectCameraPlayer({
       if (target === undefined) return;
       // Rejoin a resumed or persistently late stream using real buffered
       // video. Leave deliberate replay and native playback alone.
+      seekBuffered(target);
+    }
+    function seekBuffered(target: number) {
       rejoinWindow = false;
       previouslyBehind = false;
       nextCatchUp = performance.now() + 15000;
@@ -927,6 +931,7 @@ function DirectCameraPlayer({
       if (counter.method !== method) lastFrame = undefined;
       const advanced = lastTime !== undefined && player.currentTime > lastTime &&
         (frames === undefined || (lastFrame !== undefined && frames > lastFrame));
+      if (lastTime !== player.currentTime) lastMotionAt = performance.now();
       lastTime = player.currentTime;
       lastFrame = frames;
       if (!advanced) return;
@@ -1395,6 +1400,21 @@ function DirectCameraPlayer({
           }
           if (stalledFor <= 5000) return;
           stableSince = 0;
+          // A decoder can stop advancing after a rendition change even
+          // though new segments keep arriving. Try a single forward seek
+          // within the same live buffer before discarding it. A missing
+          // frame counter alone does not indicate a stopped media clock.
+          if (hls && confirmedLive && liveManifest && !checkingWindow &&
+              !player.paused && !userPaused && !autoplayBlocked && inView &&
+              !player.seeking && !recorderRef.current && !replayByChoice &&
+              player.playbackRate === 1 && now >= nextCatchUp &&
+              now - lastMotionAt >= 5000 && stalledFor < 15000) {
+            const target = bufferedRecoveryTarget(player.buffered, player.currentTime, windowStart, hls.liveSyncPosition);
+            if (target !== undefined) {
+              seekBuffered(target);
+              return;
+            }
+          }
           const canReopen = liveManifest && hasPlayed && !resumedLiveAttempt.current &&
             !recorderRef.current && !player.seeking && inView && !autoplayBlocked;
           const deadline = canReopen ? exhaustedStreamDelay(player.buffered, player.currentTime, targetSeconds)

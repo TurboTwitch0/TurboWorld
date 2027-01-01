@@ -83,6 +83,22 @@ export function bufferedLiveTarget(ranges, start, sync) {
   }
 }
 
+// A seek can clear a frozen decoder without asking for another playlist.
+// Require the operator's normal live position, an uninterrupted section of
+// media and a full second in reserve. A stale window is not a live edge.
+/** @param {TimeRanges} ranges @param {number} time @param {number} start
+ *  @param {number | null} sync */
+export function bufferedRecoveryTarget(ranges, time, start, sync) {
+  if (typeof sync !== "number" || !Number.isFinite(sync) || !Number.isFinite(start) ||
+      !Number.isFinite(time) || time < start || sync < time + 1) return;
+  for (let i = ranges.length - 1; i >= 0; i--) {
+    if (ranges.start(i) > time) continue;
+    const end = ranges.end(i);
+    if (end - time >= 3) return Math.min(sync, end - 1);
+    return;
+  }
+}
+
 // Give the normal HLS gap controller at least one segment to catch up.
 // Only use the earlier retry when the player has no more video to show.
 /** @param {TimeRanges} ranges @param {number} time @param {number} targetSeconds */

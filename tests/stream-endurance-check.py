@@ -91,11 +91,19 @@ start = """(id => {
 
 probe = """el => {
   const v=el.querySelector("video"), q=v?.getVideoPlaybackQuality?.();
+  // A few decoders expose unsupported or resetting statistics as -1, or
+  // briefly report more drops than total frames during a quality switch.
+  // A negative difference is truthy in Python. Keep the raw counters in
+  // the report but never accept that sample as proof of decoded video.
+  const valid = Number.isInteger(q?.totalVideoFrames) && q.totalVideoFrames >= 0 &&
+      Number.isInteger(q.droppedVideoFrames) && q.droppedVideoFrames >= 0 &&
+      q.droppedVideoFrames <= q.totalVideoFrames;
   const frames = v && window.frameCheck(v);
   const span=r=>r?.length ? r.end(r.length-1)-r.start(0) : 0;
   return {label:el.querySelector('[role=status]')?.textContent,
     playing:!!v && !v.paused && !v.seeking && v.readyState>=2, t:v?.currentTime,
-    width:v?.videoWidth, height:v?.videoHeight, displayed:q && q.totalVideoFrames-q.droppedVideoFrames,
+    width:v?.videoWidth, height:v?.videoHeight, total:q?.totalVideoFrames,
+    displayed:valid ? q.totalVideoFrames-q.droppedVideoFrames : null,
     dropped:q?.droppedVideoFrames, bufferSeconds:Math.round(span(v?.buffered)*10)/10,
     ready:v?.readyState, ahead:v?.buffered?.length
       ? Math.round(10*(v.buffered.end(v.buffered.length-1)-v.currentTime))/10 : 0,
@@ -194,7 +202,8 @@ def check(page):
             expected = (1280, 720) if args.globe else (640, 360)
             assert all((row["width"], row["height"]) == expected for row in report["samples"])
     for row in report["samples"]:
-        assert row["label"]=="Live HLS" and row["playing"] and row.get("width") and row.get("displayed"), row
+        assert row["label"]=="Live HLS" and row["playing"] and row.get("width") and row.get("height"), row
+        assert (row.get("displayed") or 0) > 0, row
     for first,last in zip(report["samples"],report["samples"][1:]):
         assert last["t"]>first["t"], (first,last)
         a,b = first.get("compositor"),last.get("compositor")
