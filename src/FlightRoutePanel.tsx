@@ -19,7 +19,7 @@ export default function FlightRoutePanel({ lookup, expanded, onView, viewing, fo
         {status === "failed" ? <>Route service unavailable. <button onClick={lookup.retry}>Retry</button></>
           : status === "limited" ? "The route provider asked us to wait. Retrying automatically."
           : status === "offline" ? "Route lookup will resume when connected."
-          : status === "loading" ? "Checking callsign reference…"
+          : status === "refreshing" || status === "loading" ? "Checking callsign reference…"
           : status === "paused" ? "Route lookup paused."
           : "No matching route for this report."}
       </div>
@@ -27,7 +27,8 @@ export default function FlightRoutePanel({ lookup, expanded, onView, viewing, fo
   }
   const { origin, destination, callsign, distanceKm } = route;
   const label = origin.name + " to " + destination.name;
-  const held = status === "offline" || status === "failed" || status === "limited";
+  const held = status === "offline" || status === "failed" || status === "limited" ||
+    status === "refreshing" || status === "paused";
   const lastCheck = held && lookup.checkedAt
     ? "VRS reference checked " + new Date(lookup.checkedAt).toUTCString() : undefined;
   return (
@@ -59,6 +60,8 @@ export default function FlightRoutePanel({ lookup, expanded, onView, viewing, fo
         {held && <div role="status" className="route-message">
           {lastCheck && lastCheck + ". "}
           {status === "offline" ? "Offline. The reference will refresh when connected."
+            : status === "refreshing" ? "Refreshing route…"
+            : status === "paused" ? "Route lookup paused."
             : status === "limited" ? "The provider asked us to wait. Retrying automatically."
             : <>Refresh failed. <button type="button" onClick={lookup.retry}>Retry</button></>}
         </div>}

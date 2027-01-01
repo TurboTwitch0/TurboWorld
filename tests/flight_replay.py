@@ -29,7 +29,7 @@ _script = """(data => {
     }
     const q = url.searchParams.get('q');
     references.push(q);
-    if (window.delayReference && references.length === 1) {
+    if ((window.delayReference && references.length === 1) || window.holdReference) {
       options.signal.addEventListener('abort', () => {window.cancelled = true;});
       await new Promise(resolve => {window.releaseReference = resolve;});
     }

@@ -71,8 +71,38 @@ def check(mode):
         expect(page.locator(".route-endpoint")).to_have_count(0)
         page.wait_for_function("document.querySelector('.coordinate-readout')?.textContent.includes('Z 9.0')")
     expect(card).to_contain_text(name)
+
+    # Restore the same callsign, then simulate an outage with a cached pair.
+    # Repeated activation must not restart a user-requested refresh.
+    if globe:
+        card.locator("summary").tap()
+    else:
+        by_button(card.locator(".flight-actions"), "Details").click()
+    page.evaluate("window.noReference=false")
+    resume(1925, 6)
+    expect(card.locator(".route-caption")).to_have_text("VRS reference · Unconfirmed")
+    page.evaluate("window.failReference=true")
+    resume(2526, 7)
+    retry = by_button(card, "Retry")
+    expect(retry).to_be_visible()
+    page.evaluate("window.failReference=false; window.holdReference=true")
+    retry.evaluate("button=>{ button.click(); button.click() }")
+    page.wait_for_function("() => !!window.releaseReference", timeout=7000)
+    expect(retry).to_have_count(0, timeout=2500)
+    expect(card.locator(".route-message")).to_contain_text("Refreshing")
+    expect(card.locator(".route-caption")).to_have_text("Cached · Unconfirmed")
+    expect(card.locator(".route-airports")).to_contain_text(origin)
+    expect(card.locator(".route-airports")).to_contain_text("JFK")
+    page.evaluate("dispatchEvent(new Event('pageshow'))")
+    page.wait_for_timeout(400)
+    assert page.evaluate("!window.cancelled && references.length === 8")
+    page.screenshot(path=folder / (mode + "-refreshing.png"), scale="css")
+    page.evaluate("window.holdReference=false; window.releaseReference()")
+    expect(card.locator(".route-caption")).to_have_text("VRS reference · Unconfirmed")
+    expect(card.locator(".route-message")).to_have_count(0)
+    assert page.evaluate("references") == [name] * 8
     assert not errors, errors
-    print("PASS", engine, mode, "503, 429 cooldown, same-reference recovery and confirmed withdrawal")
+    print("PASS", engine, mode, "503, 429 cooldown, same-reference recovery and confirmed withdrawal, one in-flight retry")
     page.close()
 
 

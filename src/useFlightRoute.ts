@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { requestFeed } from "./feedRequest.js";
 import { retryDelayMs } from "./feed-state.js";
 import { isOnline, pollingSuspended, watchFeedVisibility, useOnline } from "./useOnline";
@@ -28,8 +28,8 @@ export function useFlightRoute(report?: Observation | null, paused = false) {
   const callsign = routeCallsign(report);
   const aircraft = report?.id;
   const online = useOnline();
-  const [result, setResult] = useState<Result>();
-  const [attempt, retry] = useState(0);
+  const [result, setResult] = useState<Result & { refreshing?: boolean }>();
+  const retryLookup = useRef<((key: string, id?: string) => void) | undefined>(undefined);
   useEffect(() => {
     if (!callsign || paused || !online) return;
     const code = callsign;
@@ -41,6 +41,12 @@ export function useFlightRoute(report?: Observation | null, paused = false) {
       if (disposed || !isOnline() || pollingSuspended() || controller) return;
       const request = new AbortController();
       controller = request;
+      const cached = cache.get(code);
+      // The pending state belongs to this request, never to the session
+      // cache. Keep an open reference and its last check time on screen.
+      if (cached?.failed) {
+        setResult(cached.route ? { ...cached, refreshing: true } : undefined);
+      }
       let cooldown = 0;
       try {
         const { result, response } = await requestFeed("/api/feed?kind=flightRoute&q=" + code, {
@@ -95,15 +101,26 @@ export function useFlightRoute(report?: Observation | null, paused = false) {
       // Skip intermediate selections during rapid keyboard navigation.
       timer = window.setTimeout(lookup, 250);
     }
+    retryLookup.current = (key, id) => {
+      if (key !== code || id !== aircraft || disposed || controller || pollingSuspended() || !isOnline()) return;
+      const cached = cache.get(code);
+      if (!cached?.failed || cached.limited) return;
+      window.clearTimeout(timer);
+      remember({ ...cached, expires: 0 });
+      // The user has already selected a callsign. Run immediately, with
+      // the same in-flight guard and backoff as scheduled refreshes.
+      void lookup();
+    };
     schedule();
     const unwatch = watchFeedVisibility(schedule);
     return () => {
       disposed = true;
+      retryLookup.current = undefined;
       unwatch();
       window.clearTimeout(timer);
       controller?.abort();
     };
-  }, [callsign, aircraft, paused, online, attempt]);
+  }, [callsign, aircraft, paused, online]);
   const match = callsign && result?.callsign === callsign ? result : undefined;
   const route = useMemo(() => report && match?.route &&
     (!match.failed || match.aircraft === report.id) && routeNearReport(match.route, report)
@@ -111,14 +128,13 @@ export function useFlightRoute(report?: Observation | null, paused = false) {
   const direction = useMemo(() => route && report ? referenceDirection(route, report) : undefined, [route, report]);
   return {
     route, direction, checkedAt: match?.checkedAt,
-    status: !callsign ? "ineligible" : !online ? "offline" : match?.limited ? "limited" : match?.failed ? "failed"
-      : match ? (route ? "matched" : "unmatched") : paused ? "paused" : "loading",
+    status: !callsign ? "ineligible" : !online ? "offline"
+      : paused && (!match || match.failed) ? "paused"
+      : match?.refreshing ? "refreshing" : match?.limited ? "limited" : match?.failed ? "failed"
+      : match ? (route ? "matched" : "unmatched") : "loading",
     retry: () => {
-      if (!callsign || !online || match?.limited) return;
-      const cached = cache.get(callsign);
-      if (cached?.failed) remember({ ...cached, expires: 0 });
-      setResult(current => current?.route ? current : undefined);
-      retry(n => n + 1);
+      if (callsign && online && !paused && match?.failed && !match.limited)
+        retryLookup.current?.(callsign, aircraft);
     },
   };
 }
