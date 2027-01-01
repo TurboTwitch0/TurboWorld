@@ -68,6 +68,34 @@ test('literal search intersects case/accent-insensitive terms across real record
   assert.deepEqual(exploreItems([sao], { query: 'military' }), []);
 });
 
+test('catalogue ranking reuses the right camera and keeps changing reports searchable', () => {
+  const road = report('sdot-1234', {
+    kind: 'cameras', title: 'Óðinsgata', source: 'Metro',
+    details: { code: 1234, region: 'west', route: 'B-5', directoryDate: '2026-12-01' },
+  });
+  const name = report('other', { title: 'At 1234', kind: 'cameras' });
+  const live = report('custom-1', { title: 'Pier', kind: 'cameras', details: { code: 'WX' } });
+  const airplane = report('air', { title: 'In flight', details: { callsign: 'ALA421' } });
+  const list = [name, live, airplane, road];
+  const search = query => ids(exploreItems(list, { query }));
+  assert.deepEqual(search('1234'), ['sdot-1234', 'other']);
+  assert.deepEqual(search('WEST roads B-5 metro'), [road.id]);
+  assert.deepEqual(search('WX'), [live.id]);
+  assert.deepEqual(search('ala421'), [airplane.id]);
+  live.title = 'Ferry';
+  live.details.code = 'Harbor';
+  airplane.details.callsign = 'ALA422';
+  for (const query of ['Pier', 'WX', 'ALA421']) assert.deepEqual(search(query), []);
+  assert.deepEqual(search('ferry harbor'), [live.id]);
+  assert.deepEqual(search('ALA422'), [airplane.id]);
+  const newer = { ...road, title: 'East bridge', details: { ...road.details, code: 4910 } };
+  assert.deepEqual(exploreItems([newer, road], { query: '4910' }), [newer]);
+  assert.deepEqual(exploreItems([newer, road], { query: 'oðinsgata' }), [road]);
+  // Both IDs contain the digits. Only the original code is an exact match.
+  assert.deepEqual(exploreItems([newer, road], { query: '1234' }), [road, newer]);
+  assert.deepEqual(rankMatches([name, road], '1234'), [road, name]);
+});
+
 test('fresh flights use source-age boundaries and never download-time fallbacks', () => {
   const reports = [
     report('now', { time: now }),

@@ -15,7 +15,8 @@ import { FLIGHT_REPORT_FRESH_MS, FLIGHT_REPORT_FUTURE_MS } from './flightSourceS
  */
 
 const JET_TYPES = /^(C25|C56|C68|CL3|CL6|GLF|G150|G280|GALX|FA[0-9]|BE4|E50|E55|HDJT|LJ)/;
-const SEARCH_DETAILS = ['callsign', 'registration', 'aircraftType', 'country', 'operator', 'region', 'icao', 'iata', 'ident', 'hex', 'code', 'countryCode', 'iso3', 'municipality', 'callSign', 'mmsi', 'imo', 'indicator', 'collection'];
+const CODE_FIELDS = ['callsign', 'registration', 'icao', 'iata', 'ident', 'hex', 'code', 'iso3', 'callSign', 'mmsi', 'imo', 'indicator'];
+const SEARCH_DETAILS = ['aircraftType', 'country', 'operator', 'region', 'countryCode', 'iso3', 'municipality', 'collection'];
 const titleCollator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
 /**
@@ -39,22 +40,40 @@ export function matchesFlightFilter(item, filter) {
 
 /** @param {unknown} value */
 function normalize(value) {
-  return (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (typeof value !== 'string' && typeof value !== 'number') return '';
+  return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-// Each map search used to re-normalize every optional field for every
-// keystroke. Only the generated camera records are immutable catalogue data.
+// Only generated camera listings are immutable. Reuse their search text
+// and ranking fields as the query changes. Live reports and local edits
+// must be read again, even when their ID stays the same.
 const cameraIndex = new WeakMap();
+
+/** @param {Observation} item */
+function rankingFields(item) {
+  const title = normalize(item.title).trim();
+  const codes = [];
+  for (const key of CODE_FIELDS) {
+    const value = item.details?.[key];
+    if (value == null) continue;
+    const code = normalize(value).trim();
+    if (code) codes.push(code);
+  }
+  if (item.kind === 'cameras') codes.push(normalize(item.id));
+  return {title, codes};
+}
 
 /** @param {Observation} item */
 function searchableText(item) {
   const camera = item.kind === 'cameras';
-  if (camera && cameraIndex.has(item)) return cameraIndex.get(item);
-  const parts = [item.title, item.description, item.source, ...SEARCH_DETAILS.map(key => item.details?.[key])];
-  if (camera) parts.push(item.id, item.details?.network, item.details?.route, cameraSubject(item.id));
-  const text = parts.map(normalize).join(' ');
-  if (camera && item.details?.directoryDate) cameraIndex.set(item, text);
+  const cached = camera && cameraIndex.get(item);
+  if (cached) return cached.text;
+  const { title, codes } = rankingFields(item);
+  const parts = [title, ...codes, normalize(item.description), normalize(item.source)];
+  for (const key of SEARCH_DETAILS) parts.push(normalize(item.details?.[key]));
+  if (camera) parts.push(normalize(item.details?.network), normalize(item.details?.route), cameraSubject(item.id));
+  const text = parts.join(' ');
+  if (camera && item.details?.directoryDate) cameraIndex.set(item, { text, title, codes });
   return text;
 }
 
@@ -167,11 +186,9 @@ export function cameraAtAirfield(item, query) {
 export function rankMatches(items, query) {
   const needle = normalize(query).trim().replace(/\s+/g, ' ');
   if (!needle) return [...items];
+  const terms = needle.split(' ');
   return items.map(item => {
-    const title = normalize(item.title).trim();
-    const codes = ['callsign', 'registration', 'icao', 'iata', 'ident', 'hex', 'code', 'iso3', 'callSign', 'mmsi', 'imo', 'indicator']
-      .map(key => normalize(item.details?.[key]).trim()).filter(Boolean);
-    if (item.kind === 'cameras') codes.push(normalize(item.id));
+    const { title, codes } = (item.kind === 'cameras' && cameraIndex.get(item)) || rankingFields(item);
     let score = 6;
     if (title === needle) score = 0;
     else if (codes.includes(needle)) score = cameraAtAirfield(item, needle) ? 0.25 : 0;
@@ -185,7 +202,7 @@ export function rankMatches(items, query) {
     else if (title.startsWith(needle) || codes.some(value => value.startsWith(needle))) score = 2;
     else if (title.includes(' ' + needle)) score = 3;
     else if (title.includes(needle)) score = 4;
-    else if (needle.split(' ').every(term => title.includes(term))) score = 5;
+    else if (terms.every(term => title.includes(term))) score = 5;
     return { item, score };
   }).sort((a, b) => a.score - b.score).map(({ item }) => item);
 }

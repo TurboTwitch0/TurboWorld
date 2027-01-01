@@ -1335,6 +1335,8 @@ export default function App() {
             : events;
   const explorerQuery = explorerQueries[rightTab] || "";
   const explorerSort = explorerSorts[rightTab] || "default";
+  // Panning only changes the order of distance-sorted results.
+  const feedCenter = explorerSort === "nearest" ? position : undefined;
   const matchingFeed = useMemo(
     () => immersive ? [] :
       exploreItems(
@@ -1346,7 +1348,7 @@ export default function App() {
           onlySaved:
             ["flights", "cameras", "events"].includes(rightTab) && savedOnly,
           watchIds,
-          center: position,
+          center: feedCenter,
           now: freshOnly ? explorerNow : Date.now(),
         },
       ),
@@ -1360,8 +1362,8 @@ export default function App() {
       explorerNow,
       savedOnly,
       watchIds,
-      position.lat,
-      position.lon,
+      feedCenter?.lat,
+      feedCenter?.lon,
     ],
   );
   const filteredFeed = useMemo(
