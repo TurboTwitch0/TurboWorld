@@ -4,6 +4,8 @@ Only the empty host document is local to the test. The catalogue, player code,
 operator pages, media, frame counters and playback clocks are real. No credentials
 or signed URLs appear in the output. An iframe load never counts as playback.
 Set TW_REGIONAL_CAMERAS=1 for a bounded operator sample from the regional index.
+TW_REGIONAL_IDS accepts up to 24 comma-separated local catalogue IDs. This
+mode spaces requests to one operator by a minute and stops on access limits.
 """
 import json
 import os
@@ -49,6 +51,13 @@ sample = ["drivebc-426", "hktd-H429F", "qld-1", "fintraffic-C0150301", "irca-hel
           "usap-obhill", "usap-pier", "usap-aro", "usap-darksector",
           "geoslope-FOXRB", "geoslope-FOXVF", "arso-1402-n", "sct-nc85",
           "cita-3", "dgt-3", "lyon-CWL9018"]
+chosen = os.getenv("TW_REGIONAL_IDS")
+if chosen is not None:
+    sample = [key.strip() for key in chosen.split(",")]
+    if (not regional or not 1 <= len(sample) <= 24 or len(sample) != len(set(sample))
+            or any(not re.fullmatch(r"[A-Za-z0-9_-]{1,90}", key) for key in sample)
+            or os.getenv("TW_CAMERA_MATCH")):
+        raise ValueError("Provide 1–24 unique regional IDs without TW_CAMERA_MATCH")
 kinds = os.getenv("TW_CAMERA_TYPES", "hls,clip,snapshot,embed,youtube").split(",")
 harness = base + "/__camera-audit"
 rows, errors = [], []
@@ -59,8 +68,12 @@ def media_sample(page):
             value = frame.evaluate("""() => {
               const v = document.querySelector('video');
               const q = v?.getVideoPlaybackQuality?.();
-              if (v && v.videoWidth && !v.paused && q) return {
-                seconds:v.currentTime, frames:q.totalVideoFrames - (q.droppedVideoFrames || 0),
+              if (v && v.videoWidth && v.videoHeight && !v.paused && !v.seeking && v.readyState >= 2 &&
+                  Number.isInteger(q?.totalVideoFrames) && Number.isInteger(q.droppedVideoFrames) &&
+                  q.droppedVideoFrames >= 0 && q.totalVideoFrames > q.droppedVideoFrames) return {
+                session:window.playbackRun(v),
+                label:document.querySelector(".tw-camera-playback-status")?.textContent,
+                seconds:v.currentTime, frames:q.totalVideoFrames - q.droppedVideoFrames,
                 width:v.videoWidth, height:v.videoHeight, mse:v.currentSrc.startsWith('blob:')
               };
               const image = document.querySelector('.tw-camera-picture img');
@@ -82,9 +95,26 @@ if engine == "webkit" and sys.platform.startswith("linux"):
 with sync_playwright() as p:
     browser = launch(p, engine)
     page = browser.new_page(viewport={"width": 720, "height": 720})
+    # Comparing two different loads can make a stalled camera appear to
+    # advance if both use MSE. Identify loads by document and sequence number.
+    page.add_init_script("""(() => {
+      let generation = 0;
+      const runs = new WeakMap();
+      const mark = video => runs.set(video, performance.timeOrigin + '/' + ++generation);
+      window.playbackRun = video => {
+        if (!runs.has(video)) mark(video);
+        return runs.get(video);
+      };
+      document.addEventListener('loadstart', e => {
+        if (e.target instanceof HTMLVideoElement) mark(e.target);
+      }, true);
+    })()""")
     page.on("pageerror", lambda e: errors.append(str(e).splitlines()[0][:200]))
-    failures = set()
+    failures, restricted, recent = set(), set(), {}
     def observe(response):
+        if chosen and (response.status in (401, 403, 429) or
+                       (response.status >= 400 and response.headers.get("retry-after"))):
+            restricted.add(urlparse(response.url).hostname)
         if response.status >= 400:
             failures.add(f"{urlparse(response.url).hostname} HTTP {response.status}")
     page.on("response", observe)
@@ -123,14 +153,33 @@ with sync_playwright() as p:
         const camera = items[i];
         root.render(React.createElement(CameraPlayer, {key:camera.id,camera}));
       };
-      return items.map((c,i)=>({index:i, id:c.id, type:c.details.mediaType, title:c.title}));
+      return items.map((c,i)=>({
+        index:i, id:c.id, type:c.details.mediaType, title:c.title,
+        // Record only canonical public HLS paths from our bundled catalogue.
+        // Never export a redirected URL, a query token or a custom camera.
+        ...(sample && c.details.mediaType==='hls' && /^https:[/][/][^?#@]+[.]m3u8$/.test(c.details.streamUrl)
+          ? {published:c.details.streamUrl} : {}),
+      }));
     }""", sample if regional else None)
     expected = [e for e in entries if e["type"] in kinds and os.getenv("TW_CAMERA_MATCH", "") in e["id"]]
     try:
+        if chosen:
+            assert [e["id"] for e in expected] == sample, "Selection excluded by TW_CAMERA_TYPES"
         for entry in expected:
             page.evaluate("() => render(-1)")
             page.wait_for_timeout(150)
+            if chosen:
+                # Take the previous source off screen before the quiet period.
+                # Both Italian networks publish through the same GARR service.
+                network = entry["id"].split("-", 1)[0]
+                if network in ("ingv", "ismar"):
+                    network = "garr"
+                if network in recent:
+                    page.wait_for_timeout(max(0, recent[network]+60-time.monotonic())*1000)
+                assert not restricted, f"Operator access restricted on {sorted(restricted)}"
+                recent[network] = time.monotonic()
             failures.clear()
+            opened = datetime.now(timezone.utc).isoformat()
             page.evaluate("i => render(i)", entry["index"])
             page.locator(".tw-camera-player").wait_for()
             status = page.locator(".tw-camera-playback-status").first
@@ -145,18 +194,22 @@ with sync_playwright() as p:
                     break
                 # Compare clocks and decoded frames on a single transport.
                 # A fallback between MediaSource and native video starts over.
-                if last and (not first or first["mse"] != last["mse"] or
+                if last and (not first or first["session"] != last["session"] or first["mse"] != last["mse"] or
                              last["seconds"] < first["seconds"] or last["frames"] < first["frames"]):
                     first = last
-                if first and last and last["seconds"] > first["seconds"] + 1 and last["frames"] > first["frames"] + 4:
-                    if regional and entry["type"] == "hls" and status.inner_text().strip() != "Live HLS":
+                seconds, frames = (2.5, 12) if regional and entry["type"] == "hls" else (1, 4)
+                if first and last and last["seconds"] > first["seconds"] + seconds and last["frames"] > first["frames"] + frames:
+                    if regional and entry["type"] == "hls" and last.get("label") != "Live HLS":
                         continue
                     result = "advancing frames"
                     break
                 if status.count() and "unavailable" in status.inner_text().lower():
                     break
             label = status.inner_text() if status.count() else ""
+            if regional and entry["type"] == "hls" and result == "advancing frames" and label != "Live HLS":
+                result = "unverified"
             row = {**entry, "result": result, "label": label, "first": first, "last": last,
+                   "opened": opened, "checked": datetime.now(timezone.utc).isoformat(),
                    "failures": sorted(failures)[:10], "elapsed": round(time.monotonic()-started, 2)}
             rows.append(row)
             print(entry["id"], result, label, row["failures"][:2], flush=True)
@@ -226,6 +279,7 @@ with sync_playwright() as p:
     assert [r["id"] for r in rows] == [e["id"] for e in expected]
     assert rows
     assert not errors, errors
-    if "hls" in kinds and not os.getenv("TW_CAMERA_MATCH"):
+    assert not restricted, f"Operator access restricted on {sorted(restricted)}"
+    if "hls" in kinds and not os.getenv("TW_CAMERA_MATCH") and (not chosen or any(e["type"] == "hls" for e in expected)):
         assert any(r["type"] == "hls" and r["result"] == "advancing frames" for r in rows)
     assert not unverified, f"Playback or snapshot unavailable for {len(unverified)} source(s): {unverified}"
