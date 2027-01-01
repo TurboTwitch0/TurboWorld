@@ -1800,6 +1800,9 @@ function DirectCameraPlayer({
       : `The operator asked us to wait until ${retryAt}. Retry manually after that.`
   );
   // Use the picture that actually decoded, including rendition changes.
+  // A retry clears failed before the next photo arrives. Keep the
+  // alternatives mounted so the open list and keyboard focus survive.
+  const retryingPhoto = !video && imageFailures > 0 && snapshot.base !== mediaBase;
   // Never infer a stream's resolution from the operator listing or CSS size.
   const dimensions = compact || failed || mediaType === "clip" ? ""
     : shownStatus === "snapshot" && snapshot.base === mediaBase ? snapshot.dimensions
@@ -2006,7 +2009,7 @@ function DirectCameraPlayer({
         </div>
       )}
       {online && onSelectAlternative && !recording && !starting && !finishing && !wait?.auto &&
-        (failed || (snapshotChoice && typeof snapshotChoice === "object")) &&
+        (failed || retryingPhoto || (snapshotChoice && typeof snapshotChoice === "object")) &&
         (verifiedContinuous || camera.details?.mediaType === "snapshot" ||
           isIowaRoad(camera) || isPreviewRoad(camera) || publishedNetwork(camera)) && (
           <CameraAlternatives camera={camera} compact={compact} occupied={occupied}

@@ -390,13 +390,18 @@ export default function ImmersiveCameraPanel({
               const { icon: Icon, label, tone } = cameraMedia(item);
               const operator = item.details?.operator;
               const distance = distances.get(item.id);
-              const subtitle = [
-                distance === undefined ? "" : cameraDistance(distance),
-                cameraArea(item),
-                typeof operator === "string" ? operator : "",
-              ]
-                .filter(Boolean)
-                .join(" · ");
+              const area = cameraArea(item);
+              const location = distance === undefined ? "" : cameraDistance(distance);
+              const credit = typeof operator === "string" ? operator : "";
+              // The filter already names a selected country. In Nearby,
+              // put the distance and area ahead of the operator name.
+              const provider = credit.split(" · ")[0];
+              const subtitle = [location, area, credit].filter(Boolean).join(" · ");
+              const summary = [
+                location,
+                selectedArea && provider ? "" : area,
+                !selectedArea && (location || provider === area) ? "" : provider,
+              ].filter(Boolean).join(" · ");
               const saved = savedIds.has(item.id);
               return (
                 <div className="cinema-camera-row" key={item.id}>
@@ -418,7 +423,7 @@ export default function ImmersiveCameraPanel({
                           {label}
                           {item.details?.status === "offline" && " · Offline"}
                         </small>
-                        <small title={subtitle}>{subtitle}</small>
+                        <small title={subtitle}>{summary}</small>
                       </span>
                     </span>
                     <ChevronRight size={16} aria-hidden="true" />

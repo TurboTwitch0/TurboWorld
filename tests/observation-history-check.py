@@ -215,6 +215,45 @@ def run():
     print("PASS newer reports never move a recorded pin, step controls, stale-tab clear protection and Escape", flush=True)
 
 
+def verify_telemetry():
+    # Catch a one-render discrepancy even if both readings have already
+    # settled by the time Playwright can take the next screenshot.
+    page.clock.set_fixed_time(stamp(0))
+    page.add_init_script(setup + ";window.reportIndex=0")
+    page.goto(BASE, wait_until="domcontentloaded")
+    page.wait_for_function("document.querySelector('.world-map')?.dataset.trackedAircraft === '1'")
+    row = page.locator(".flight-row").filter(has_text="SKW5327")
+    row.click()
+    by_button(page, "Follow aircraft on the map").click()
+    expect(by_button(page, "Stop following aircraft")).to_be_visible()
+    page.evaluate("""() => {
+      window.telemetry = [];
+      const read = () => {
+        const row = document.querySelector('.flight-row[aria-pressed="true"]');
+        const metrics = document.querySelectorAll('.flight-metrics dd');
+        if (!row || metrics.length < 2) return;
+        const pair = [row.querySelector('.flight-row-heading b'), row.querySelector('p span:last-child'),
+                      metrics[0], metrics[1]].map(n => n.textContent.trim());
+        if (pair.some((v,i) => v !== telemetry.at(-1)?.[i])) telemetry.push(pair);
+      };
+      read();
+      new MutationObserver(read).observe(document, {subtree:true, childList:true, characterData:true});
+    }""")
+    for i in (1,2,3):
+        page.evaluate("i=>window.reportIndex=i", i)
+        page.clock.set_fixed_time(stamp(i)+timedelta(milliseconds=400*i))
+        page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+        page.wait_for_function("i=>scans.includes(i)", arg=i)
+        height = f"{data['reports'][i]['details']['altitude']:,} ft"
+        expect(row).to_contain_text(height, timeout=15000)
+        expect(page.locator(".flight-metrics")).to_contain_text(height)
+    readings = page.evaluate("telemetry")
+    results["atlasTelemetry"] = readings
+    assert len(readings) == len(data["reports"]) and all(r[:2] == r[2:] for r in readings), readings
+    assert not errors, errors
+    print("PASS Atlas row and Follow card show the same altitude and speed throughout all four reports")
+
+
 def verify_clock():
     # The footer used to compare the next report with the previous poll's
     # clock for an entire render, then silently switch back to connected.
@@ -256,6 +295,9 @@ with sync_playwright() as pw:
     page = new_page(browser, 1280, 860, "atlas", errors)
     try:
         run()
+        page.close()
+        page = new_page(browser,1280,860,"atlas",errors)
+        verify_telemetry()
         page.close()
         page = new_page(browser,390,844,"3d",errors)
         verify_clock()

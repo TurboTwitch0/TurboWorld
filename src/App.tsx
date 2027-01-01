@@ -269,7 +269,7 @@ export default function App() {
   const [watchRecords, setWatchRecords] = useState<Record<string, Observation>>(
     () => read("watchRecords", {}),
   );
-  const [selected, setSelected] = useState<(Observation & { review?: PositionReview }) | null>(null);
+  const [retainedSelection, setSelected] = useState<(Observation & { review?: PositionReview }) | null>(null);
   const [extension, setExtension] = useState<ExtensionMode | null>(null);
   const [rightTab, setRightTab] = useState("flights");
   const [mapMode, setMapMode] = useState<"flights" | "world">("flights");
@@ -430,7 +430,6 @@ export default function App() {
     return item && target ? { ...item, title: target.title,
       ...(target.kind === "weather" && { id: target.id }) } : undefined;
   }, [weather.data, target]);
-  const detailItem = selected?.kind === "weather" ? forecast || selected : selected;
   const searchRef = useRef<HTMLInputElement>(null);
   const feedSearchRef = useRef<HTMLInputElement>(null);
   const pulseRef = useRef<HTMLElement>(null);
@@ -450,6 +449,17 @@ export default function App() {
     followedId: () => immersive ? (globeTarget.current.following ? globeTarget.current.id : undefined) : followId,
     moveScan: setFlightCenter,
   });
+  // Resolve the card and the list from the same scan. Waiting for the
+  // effect that retains the report for outages can show two altitudes.
+  const fromFeed = retainedSelection &&
+    ["flights", "ships", "iss", "earthquakes", "events", "quotes", "news"].includes(retainedSelection.kind);
+  const selectionFeed = fromFeed ? feeds[retainedSelection.kind] : undefined;
+  const latestReport = useMemo(() => selectionFeed?.items.find(item => item.id === retainedSelection?.id),
+    [selectionFeed, retainedSelection?.id]);
+  const selected: typeof retainedSelection = newestSelection(retainedSelection, latestReport);
+  const selectionAvailable = Boolean(latestReport && selectionFeed && !selectionFeed.stale &&
+    selectionFeed.status !== "unavailable" && selected === latestReport);
+  const detailItem = selected?.kind === "weather" ? forecast || selected : selected;
   const cables = useReferenceLayer("cables", !immersive && enabled.cables);
   const conflict = useReferenceLayer("conflict", !immersive && enabled.conflict, board?.countryObservations);
   const currentFlightFeed = feeds.flights;
@@ -488,12 +498,6 @@ export default function App() {
     if (routeView.following && selectionAvailable && !paused) setFollowId(item.id);
     setFocusTarget({ item, zoom: routeView.zoom });
   }
-  const fromFeed = selected && ["flights", "ships", "iss", "earthquakes", "events", "quotes", "news"].includes(selected.kind);
-  const selectionFeed = fromFeed ? feeds[selected.kind] : undefined;
-  const latestReport = useMemo(() => selectionFeed?.items.find(item => item.id === selected?.id),
-    [selectionFeed, selected?.id]);
-  const selectionAvailable = Boolean(latestReport && selectionFeed && !selectionFeed.stale &&
-    selectionFeed.status !== "unavailable" && newestSelection(selected, latestReport) === latestReport);
   const holdReason = !fromFeed ? undefined
     : paused ? "Updates paused."
     : !online ? "Offline."

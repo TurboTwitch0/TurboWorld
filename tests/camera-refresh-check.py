@@ -27,8 +27,8 @@ def note(message):
     results["checks"].append(message)
 
 
-def connect(page,id,compact=False,custom_url=None):
-    page.evaluate("""async ([id,compact,url]) => {
+def connect(page,id,compact=False,custom_url=None,alternatives=False):
+    page.evaluate("""async ([id,compact,url,alternatives]) => {
       const {default: Refresh} = await import('/@react-refresh');
       Refresh.injectIntoGlobalHook(window);
       window.$RefreshReg$ = () => {};
@@ -46,9 +46,14 @@ def connect(page,id,compact=False,custom_url=None):
         : cameras.find(c=>c.id===id);
       if(!source) throw Error("Missing real camera "+id);
       const root=(dom.createRoot || dom.default.createRoot)(document.querySelector('main'));
-      root.render(React.createElement(CameraPlayer,{camera:source,compact}));
+      const onSelectAlternative = alternatives ? other => { window.twSelection = other.id; } : undefined;
+      const player = React.createElement(CameraPlayer,{camera:source,compact,onSelectAlternative});
+      if (alternatives) {
+        const {RegionalMedia} = await import('/src/RegionalStreams.ts');
+        root.render(React.createElement(RegionalMedia.Provider,{value:{streams:[],photos:[source]}},player));
+      } else root.render(player);
       window.twUnmount=()=>root.unmount();
-    }""",[id,compact,custom_url])
+    }""",[id,compact,custom_url,alternatives])
     expect(page.locator(".tw-camera-player")).to_have_attribute("data-camera-id",id)
 
 
@@ -832,6 +837,40 @@ def station_cache(page, satellite=False):
     note("Station waits out the cached 503 and hidden tab, then marks a paused polar file old at 20 min")
 
 
+def station_choices(page):
+    """A background retry must not close a disclosure the viewer is using."""
+    page.clock.install()
+    calls = []
+
+    def unavailable(route):
+        calls.append(route.request.url)
+        route.fulfill(status=503, headers={"Retry-After":"30", "Cache-Control":"no-store",
+                                           "X-Camera-Wait":"satellite"})
+
+    page.route("**/api/usap?station=usap-aro", unavailable)
+    connect(page, "usap-aro", compact=True, alternatives=True)
+    player = page.locator(".tw-camera-player")
+    expect(player).to_contain_text("Waiting for a satellite link")
+    options = player.locator("details.tw-camera-other")
+    options.locator("summary").click()
+    choice = options.get_by_role("button").first
+    choice.focus()
+    name = choice.inner_text()
+    assert "South Pole" in name
+    assert len(calls) == 1
+    with page.expect_response("**/api/usap?station=usap-aro"):
+        page.clock.fast_forward(31_000)
+    expect(player).to_contain_text("Waiting for a satellite link")
+    assert len(calls) == 2
+    expect(options).to_have_js_property("open", True)
+    expect(choice).to_be_focused()
+    assert choice.inner_text() == name
+    page.keyboard.press("Enter")
+    assert page.evaluate("twSelection") == "noaa-spo"
+    assert len(calls) == 2
+    note("An automatic station retry keeps other snapshots open and preserves keyboard focus")
+
+
 def reopened_snapshot(page):
     """Neither a new wall tile nor a different map mode resets a camera's budget."""
     page.clock.install()
@@ -989,7 +1028,7 @@ with sync_playwright() as p:
         steps = "snapshot first outage imageRest native scroll dormant background reconnect"
         if engine == "webkit" and os.getenv("WEBKIT_GST_ENABLE_HLS_SUPPORT") != "1":
             steps = "snapshot first outage imageRest dormant background reconnect"
-        steps += " earlyPause offscreenFirst imageOnly imageHttp stationCache satelliteWait"
+        steps += " earlyPause offscreenFirst imageOnly imageHttp stationCache satelliteWait stationChoices"
         steps += " singapore parkTile notice dgtNotice citaNotice lyonNotice olderFile heldFile reopenSnapshot snapshotClock cooldowns limited pausedLimit"
         for step in os.getenv("TW_REFRESH_STEPS", steps).split():
             page=new_page(browser,390,844,errors=results["errors"])
@@ -1013,7 +1052,7 @@ with sync_playwright() as p:
                  "lyonNotice":lambda p:road_notice(p,"lyon"),
                  "dgtNotice":lambda p:road_notice(p,"dgt"),"citaNotice":lambda p:road_notice(p,"cita"),
                  "olderFile":older_file,"heldFile":held_file,"reopenSnapshot":reopened_snapshot,
-                 "stationCache":station_cache, "satelliteWait":lambda page: station_cache(page, satellite=True),
+                 "stationChoices":station_choices, "stationCache":station_cache, "satelliteWait":lambda page: station_cache(page, satellite=True),
                  "limited":limited_stream,"pausedLimit":lambda p:limited_stream(p,True),"cooldowns":cooldowns,"snapshotClock":snapshot_deadline,
                  "background":background,"reconnect":reconnect}[step](page)
                 final=first_picture(page) if step=="snapshot" else None

@@ -76,11 +76,10 @@
 }
 
 .cinema-camera-row-meta small:last-child {
-  color: #a8c1d1;
+  color: #b8ccda;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .cinema-camera-discovery .cinema-camera-saved-filter {
@@ -226,6 +225,21 @@
 
   .cinema-camera-player .tw-camera-controls button {
     min-height: 44px;
+  }
+}
+
+@media (max-width: 359px) {
+  .cinema-camera-result-actions {
+    flex: 1 0 100%;
+  }
+
+  .cinema-camera-result-actions .cinema-camera-saved-filter {
+    flex-grow: 1;
+    justify-content: center;
+  }
+
+  .cinema-camera-result-actions svg {
+    display: none;
   }
 }
 
