@@ -98,6 +98,38 @@ def check_curve(name):
     assert curved > width*.18 and straight < 5, results[name]
 
 
+def resize_atlas(width, height):
+    """A canvas resize discards the whole drawing buffer, even for identical sizes."""
+    canvas = page.locator(".world-map canvas.maplibregl-canvas")
+    canvas.evaluate("""c => {
+        window.sizes = { width:[], height:[] };
+        window.canvasResize = new MutationObserver(events => {
+            for (const e of events) sizes[e.attributeName].push(Number(e.oldValue));
+        });
+        canvasResize.observe(c,{attributes:true,attributeOldValue:true,attributeFilter:["width","height"]});
+    }""")
+    page.set_viewport_size({"width":width,"height":height})
+    page.wait_for_function("""([w,h]) => {
+        const host=document.querySelector(".world-map"), canvas=host.querySelector("canvas.maplibregl-canvas");
+        return innerWidth===w && innerHeight===h && sizes.width.length>0 &&
+            canvas.style.width===host.clientWidth+'px' && canvas.style.height===host.clientHeight+'px';
+    }""",arg=[width,height])
+    page.wait_for_timeout(300)
+    sample = canvas.evaluate("""c => {
+        canvasResize.disconnect();
+        const host=c.closest(".world-map");
+        return {...sizes, pixelRatio:Number(host.dataset.pixelRatio), final:[c.width,c.height],
+            css:[host.clientWidth,host.clientHeight]};
+    }""")
+    results.setdefault("resizes", []).append(sample)
+    assert len(sample["width"]) == len(sample["height"]) > 0, sample
+    path = list(zip(sample["width"],sample["height"])) + [tuple(sample["final"])]
+    assert all(a!=b for a,b in zip(path,path[1:])), sample
+    for size,css in zip(sample["final"],sample["css"]):
+        assert abs(size-css*sample["pixelRatio"]) <= 1, sample
+    passed(f"Atlas resized its drawing buffer {len(path)-1} time(s) at {width} × {height} with no duplicate reset")
+
+
 def check_pacific(name):
     """Require the short Pacific crossing and a single painted copy.
 
@@ -373,8 +405,8 @@ def run():
     expect(page.locator(".route-endpoint")).to_have_count(2)
     check_pacific("date-line")
     for width,height in [(320,568),(844,390)]:
-        page.set_viewport_size({"width":width,"height":height})
-        page.wait_for_timeout(1100)
+        resize_atlas(width, height)
+        page.wait_for_timeout(800)
         check_pacific("date-line-"+str(width))
         search = page.get_by_role("textbox", name="Search the world")
         search.click()

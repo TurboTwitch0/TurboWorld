@@ -449,7 +449,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     imageBudget.current?.cover(Boolean(props.covered));
   }, [props.covered]);
   const renderer = useRef<ReturnType<typeof rendererInfo>["kind"]>("unidentified");
-  const ratioGuard = useRef(false);
+  const resizingBuffer = useRef(false);
   const flightItems = useRef<Observation[]>([]);
   const tracks = useRef<ReturnType<typeof createMotionTracks>>(new Map());
   const visibleAircraft = useRef(new Set<string>());
@@ -539,17 +539,21 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       );
     }
   }
+  // Both calls fire movement events. Treating a layout change as a pan
+  // would temporarily shrink the buffer and then allocate it all over again.
+  function resizeBuffer(m: maplibregl.Map, ratio?: number) {
+    resizingBuffer.current = true;
+    try {
+      if (ratio === undefined) m.resize();
+      else m.setPixelRatio(ratio);
+    } finally {
+      resizingBuffer.current = false;
+    }
+  }
   function applyPixelRatio(value: number) {
     const m = map.current;
     if (!m) return;
-    if (Math.abs(m.getPixelRatio() - value) > 0.02) {
-      ratioGuard.current = true;
-      try {
-        m.setPixelRatio(value);
-      } finally {
-        ratioGuard.current = false;
-      }
-    }
+    if (Math.abs(m.getPixelRatio() - value) > 0.02) resizeBuffer(m, value);
     diagnostics.current.pixelRatio = m.getPixelRatio();
     if (container.current)
       container.current.dataset.pixelRatio = String(
@@ -1249,6 +1253,9 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
           ),
           zoom: Math.max(-1, Math.min(20, zoom)),
         }),
+        // Our observer also updates the adaptive pixel ratio. MapLibre's
+        // observer would resize and clear the same buffer a second time.
+        trackResize: false,
         attributionControl: { compact: false },
         canvasContextAttributes: {
           preserveDrawingBuffer: false,
@@ -1308,8 +1315,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     );
     imageBudget.current = budget;
     m.once("load", budget.ready);
-    // MapLibre also fires movestart on the initial ResizeObserver callback.
-    // Only real navigation should lift the initial cap before the tiles load.
+    // A resize can fire movestart without navigation. Only an actual drag
+    // or zoom should lift the initial cap before the tiles load.
     m.once("dragstart", budget.ready);
     m.once("zoomstart", budget.ready);
     applyRenderingMode();
@@ -1801,7 +1808,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     // Size the buffer before a gesture starts. Resizing on its first move
     // discards subsequent pinch, wheel and drag deltas on high-DPI displays.
     function prepareMotion() {
-      if (ratioGuard.current || !softwareRenderer.current || !container.current ||
+      if (resizingBuffer.current || !softwareRenderer.current || !container.current ||
           latest.current.performanceMode !== "auto") return;
       clearTimeout(settleTimer);
       applyPixelRatio(mapPixelRatio(container.current, "auto", true, true));
@@ -2007,7 +2014,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       awaitingHover = true;
       scheduleHover();
     });
-    m.on("mouseout", () => {
+    function clearHover() {
       clearTimeout(hoverReportTimer);
       hoverPoint = null;
       awaitingHover = false;
@@ -2019,10 +2026,11 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       setCountryHover(null);
       hoveredCatalog = "";
       tooltip.remove();
-    });
+    }
+    m.on("mouseout", clearHover);
     let followTimer: ReturnType<typeof setTimeout> | undefined;
     m.on("movestart", event => {
-      if (ratioGuard.current || "flightStep" in event) return;
+      if (resizingBuffer.current || "flightStep" in event) return;
       clearTimeout(followTimer);
       followTimer = undefined;
       if (event.originalEvent && event.originalEvent.type !== "resize") flightFocus.current = undefined;
@@ -2034,7 +2042,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     });
     let aircraftViewTimer: ReturnType<typeof setTimeout> | undefined;
     m.on("move", event => {
-      if (ratioGuard.current || "flightStep" in event || aircraftViewTimer !== undefined) return;
+      if (resizingBuffer.current || "flightStep" in event || aircraftViewTimer !== undefined) return;
       aircraftViewTimer = setTimeout(() => {
         aircraftViewTimer = undefined;
         refreshAircraftView();
@@ -2070,7 +2078,7 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       // On a slow frame even the gesture handler may have finished before
       // MapLibre dispatches zoomstart. Decide from the actual view at the
       // end of the zoom. A plain pan can still replace the regional scan.
-      if (!ratioGuard.current) gestureFocus = latest.current.selectedId;
+      if (!resizingBuffer.current) gestureFocus = latest.current.selectedId;
     });
     let lastFollowUpdate = -Infinity;
     function publishFollowEnd(focusId?: string) {
@@ -2083,8 +2091,8 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
       latest.current.onMove(center.lat, center.lng, m.getZoom(), focusId);
     }
     m.on("moveend", event => {
-      // The intermediate resize from setPixelRatio is not a settled view.
-      if (ratioGuard.current) return;
+      // The resize observer publishes layout changes separately.
+      if (resizingBuffer.current) return;
       const zoomed = gestureFocus;
       gestureFocus = undefined;
       if (flightFocus.current && Math.abs(m.getZoom() - flightFocus.current.zoom) < 0.001)
@@ -2234,10 +2242,27 @@ const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(props, ref) {
     const observer = new ResizeObserver(() => {
       if (map.current !== m) return;
       reserveCredits();
+      const host = m.getContainer();
+      const width = host.clientWidth, height = host.clientHeight;
+      if (!width || !height) return;
+      // The constructor sizes the map before the initial notification.
+      // Writing the same canvas dimensions again also clears WebGL.
+      if (surface.style.width === width + "px" && surface.style.height === height + "px") return;
       markNewLayout();
+      clearHover();
+      const before = m.getCenter(), zoom = m.getZoom(), ratio = m.getPixelRatio();
       applyRenderingMode();
-      m.resize();
+      // setPixelRatio already resized the canvas to its new CSS dimensions.
+      if (m.getPixelRatio() === ratio) resizeBuffer(m);
+      tiles.prune();
       refreshAircraftView();
+      publishSelection();
+      // MapLibre can constrain the view near a pole or the minimum zoom.
+      // Leave scan and aircraft focus intact when only the layout changed.
+      const after = m.getCenter();
+      if (before.lat !== after.lat || before.lng !== after.lng || zoom !== m.getZoom())
+        latest.current.onMove(after.lat, after.lng, m.getZoom());
+      m.redraw();
     });
     observer.observe(container.current);
     return () => {
