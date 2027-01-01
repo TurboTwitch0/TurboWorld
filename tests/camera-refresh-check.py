@@ -804,6 +804,8 @@ def station_cache(page, satellite=False):
     expect(page.locator(".tw-camera-playback-status")).to_have_text("Feed unavailable")
     message = "Waiting for a satellite link" if satellite else "Station file is too old. Last updated"
     expect(page.locator(".tw-camera-player")).to_contain_text(message)
+    copy = page.locator(".tw-camera-player").inner_text()
+    assert copy.count("Feed unavailable") == 1 and "Loaded here" not in copy, copy
     page.clock.fast_forward(6_000)
     page.get_by_role("button", name="Retry feed").click()
     expect(page.locator(".tw-camera-player")).to_contain_text(message)

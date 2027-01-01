@@ -125,6 +125,10 @@ def check(browser, folder, padded=False):
         expect(tile.locator("video")).to_have_count(0)
         assert "Live HLS" not in page.evaluate("labels")
         page.screenshot(path=out/"notice.png")
+        # Outage frames from a working encoder are not a loaded traffic view.
+        copy = tile.inner_text()
+        assert copy.count("Feed unavailable") == 1, copy
+        assert "Loaded here" not in copy and "Playback can lag" not in copy, copy
         expect(tile.locator(".tw-camera-record-start")).to_have_count(0)
         before = len(requests)
         assert any(k.endswith(".ts") for k in requests)
@@ -144,6 +148,8 @@ def check(browser, folder, padded=False):
         last = video.evaluate(frames)
         assert last[0] > first[0] + 1 and last[1] > first[1] + 5, (first, last)
         expect(status).to_have_text("Live HLS")
+        expect(tile).to_contain_text("Loaded here")
+        expect(tile).to_contain_text("Playback can lag")
         expect(tile.locator(".tw-camera-record-start")).to_have_count(0)
         # A working camera can go down without the encoder stopping.
         # Preserve sequence numbers, timestamps and all published segments.

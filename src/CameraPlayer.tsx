@@ -1852,11 +1852,11 @@ function DirectCameraPlayer({
         ) : (
           <div className="tw-camera-source">
             <CameraIcon size={25} />
-            <span>
+            {(!failed || wait?.auto || shownStatus !== "unavailable") && <span>
               {wait?.auto ? "Retry scheduled" : failed || !link ? "Feed unavailable"
                 : airfieldPage ? "Airfield photo · DGAC Chile"
                 : trafficPage ? camera.source : "Open the official camera"}
-            </span>
+            </span>}
             <p>
               {failed
                 ? waitMessage || playbackMessage || "The camera could not load."
@@ -2143,12 +2143,12 @@ function DirectCameraPlayer({
               target="_blank" rel="noreferrer">CC BY 4.0 <ExternalLink size={9} /></a>
           )}
         </div>
-        {loadedAt && (
+        {loadedAt && !failed && (
           <span>
             Loaded here {mediaTimeLabel(loadedAt)}
           </span>
         )}
-        {media && !(failed && datedStation && !loadedAt) && <span>
+        {media && !failed && <span>
           {mediaType === "hls"
             ? "Playback can lag the live feed."
             : sourceLabel
@@ -2164,7 +2164,7 @@ function DirectCameraPlayer({
                 ? "Observation time appears on the image."
               : "Provider frame time unavailable."}
         </span>}
-        {oldFile && !imageFailures && <span className="tw-camera-playback-message">
+        {!failed && oldFile && !imageFailures && <span className="tw-camera-playback-message">
           The operator’s file is older than expected. Conditions may have changed.
         </span>}
         {!online && media && <span className="tw-camera-playback-message">
@@ -2179,7 +2179,7 @@ function DirectCameraPlayer({
             Catalog refreshed {catalogLabel} · not frame time
           </small>
         )}
-        {mediaType === "clip" && (
+        {!failed && mediaType === "clip" && (
           <small>
             Recorded footage loops and reloads every minute during playback.
           </small>
