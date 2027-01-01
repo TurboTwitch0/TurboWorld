@@ -881,8 +881,16 @@ function DirectCameraPlayer({
     let lastMotionAt = lastProgressAt;
     let lastTime: number | undefined;
     let lastFrame: number | undefined;
-    const counter = videoFrames(player);
+    const silenceMs = 2200;
     let inView = true;
+    const counter = videoFrames(player, () => {
+      // A compositor callback can resume before the next timeupdate or
+      // one-second watchdog tick. Recheck an interrupted live picture now,
+      // using the same clock, frame and playlist evidence as a normal poll.
+      if (hasPlayed && liveManifest && inView && !document.hidden && !player.ended &&
+          !userPaused && lastTime !== undefined && player.currentTime > lastTime &&
+          performance.now() - lastProgressAt > silenceMs) showPlaying();
+    });
     let pausedOffscreen = false;
     let nativeWindowClosed = false;
     const hasNativeLiveWindow = nativeLiveWindow(verifiedContinuous);
@@ -1580,7 +1588,7 @@ function DirectCameraPlayer({
             // moving. Allow two missed one-second checks, then withdraw only
             // the Live label. Keep the decoder, buffer and recovery deadlines
             // intact. showPlaying needs fresh evidence before restoring Live.
-            if (stalledFor > 2200 && liveManifest && hasPlayed && inView)
+            if (stalledFor > silenceMs && liveManifest && hasPlayed && inView)
               setPlaybackStatus(status => status === "live" ? "connecting" : status);
             return;
           }

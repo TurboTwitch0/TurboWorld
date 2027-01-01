@@ -64,6 +64,34 @@ test("missing, broken and inconsistent counters use one outstanding compositor c
   assert.equal(videoFrames({}).read(), undefined);
 });
 
+test("a returning picture wakes a stalled reader once without a compositor loop", () => {
+  let queued, requests = 0, cancelled;
+  const seen = [];
+  const counter = videoFrames({
+    requestVideoFrameCallback(fn) { queued = fn; return ++requests; },
+    cancelVideoFrameCallback(id) { cancelled = id; },
+  }, () => seen.push(counter.read()));
+  assert.equal(counter.read(), 0);
+  queued(10, { presentedFrames: 3 });
+  assert.deepEqual(seen, [3]);
+  assert.equal(requests, 1);
+  for (const count of [3, undefined, -1, 0.5, 1]) {
+    assert.equal(counter.read(), 3);
+    queued(100, { presentedFrames: count });
+  }
+  assert.deepEqual(seen, [3]);
+  // An actual counter reset establishes a new baseline but isn't progress.
+  assert.equal(counter.read(), 1);
+  queued(200, { presentedFrames: 2 });
+  assert.deepEqual(seen, [3, 2]);
+  assert.equal(requests, 7);
+  assert.equal(counter.read(), 2);
+  counter.dispose();
+  assert.equal(cancelled, 8);
+  queued(300, { presentedFrames: 3 });
+  assert.deepEqual(seen, [3, 2]);
+});
+
 test("a regressing decoder counter switches to independent presentation evidence", () => {
   const counts = [33, 71, 10, 14];
   let callback;

@@ -56,18 +56,37 @@ def silent_picture(page, video, label, masters, log, closing=False):
       const start = performance.now(), t = v.currentTime;
       const observer = new MutationObserver(() => labels.push([badge.textContent,performance.now()-start]));
       observer.observe(badge, {childList:true,subtree:true,characterData:true});
-      const deferred = [];
+      const deferred = [], returned = {};
       v.getVideoPlaybackQuality = () => ({totalVideoFrames:0,droppedVideoFrames:0});
       v.requestVideoFrameCallback = fn => -deferred.push(fn);
       try {
         await new Promise(resolve => setTimeout(resolve, closing ? 4500 : 3800));
-        return {labels, latest:badge.textContent, deferred:deferred.length,
+        return {labels, latest:badge.textContent, deferred:deferred.length, returned,
           elapsed:v.currentTime-t, frames, advance:loads[0].frames-frames};
       } finally {
         delete v.requestVideoFrameCallback;
         delete v.getVideoPlaybackQuality;
         observer.disconnect();
-        for (const fn of deferred) v.requestVideoFrameCallback(fn);
+        const skip = e => e.stopImmediatePropagation();
+        if (!closing) {
+          window.holdPoll = true;
+          v.addEventListener("timeupdate", skip, true);
+        }
+        try {
+          if (!closing) await new Promise(resolve => setTimeout(resolve, 175));
+          const since = performance.now(), before = loads[0].frames;
+          for (const fn of deferred) v.requestVideoFrameCallback(fn);
+          if (!closing) {
+            while (performance.now() - since < 1100 && badge.textContent !== "Live HLS")
+              await new Promise(resolve => setTimeout(resolve, 30));
+            returned.label = badge.textContent;
+            returned.frames = loads[0].frames-before;
+            returned.ms = Math.round(performance.now()-since);
+          }
+        } finally {
+          v.removeEventListener("timeupdate", skip, true);
+          window.holdPoll = false;
+        }
       }
     }""", closing)
     assert probe["deferred"] and probe["elapsed"] > 2 and probe["advance"] <= 1, probe
@@ -77,6 +96,7 @@ def silent_picture(page, video, label, masters, log, closing=False):
         assert len(masters) == 1 and probe["latest"] == "Recent clip", (probe, log)
     else:
         assert probe["latest"] == "Connecting", probe
+        assert probe["returned"]["frames"] > 0 and probe["returned"]["label"] == "Live HLS", probe
     page.wait_for_function("frames => loads[0].frames > frames+12", arg=probe["frames"], timeout=7000)
     expect(label).to_have_text("Recent clip" if closing else "Live HLS", timeout=4000)
     assert len(masters) == 1 and page.evaluate("loads.length === 1")
@@ -267,6 +287,15 @@ def check(mode):
 
     try:
         page.add_init_script(setup)
+        if mode == "silent":
+            # Simulate coalesced timers and media events just as the decoder
+            # resumes. Neither the compositor nor the media clock is mocked.
+            page.add_init_script("""(() => {
+              const interval = window.setInterval.bind(window);
+              window.setInterval = (fn, ms, ...args) => interval(
+                ms === 1000 && typeof fn === "function"
+                ? (...a) => { if (!window.holdPoll) fn(...a); } : fn, ms, ...args);
+            })();""")
         page.route("**/*", intercept)
         page.goto(BASE, wait_until="domcontentloaded")
         wall = extension(page, "Camera wall")

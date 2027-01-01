@@ -34,8 +34,9 @@ export function displayedFrames(video) {
  * quality statistics, request one compositor reading per poll. No animation
  * loop, canvas copies or access to the contents of an external player.
  * @param {HTMLVideoElement} video
+ * @param {() => void} [onPresent] Called only when a compositor sample advances.
  */
-export function videoFrames(video) {
+export function videoFrames(video, onPresent) {
   let pending;
   let displayed = 0;
   let lastChange;
@@ -71,9 +72,17 @@ export function videoFrames(video) {
       }
       if (pending === undefined) {
         pending = video.requestVideoFrameCallback((_now, metadata) => {
-          pending = undefined;
-          if (!disposed && Number.isInteger(metadata.presentedFrames))
-            presented = metadata.presentedFrames;
+          try {
+            const count = metadata.presentedFrames;
+            if (disposed || !Number.isInteger(count) || count < 0) return;
+            const advanced = count > presented;
+            presented = count;
+            // Keep pending set until the reader returns. A synchronous read
+            // inside onPresent must never subscribe to every video frame.
+            if (advanced) onPresent?.();
+          } finally {
+            pending = undefined;
+          }
         });
       }
       return presented;
