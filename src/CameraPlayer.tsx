@@ -801,7 +801,7 @@ function DirectCameraPlayer({
     let hls: HlsEngine | null = null;
     const current = transport === "hls" ? (segments.current ??= recentSegments()).begin() : undefined;
     let liveManifest: boolean | null = null;
-    let closingSegment: import("hls.js").Fragment | undefined;
+    let closingTail: import("hls.js").Fragment[] = [];
     let missingEnd = false;
     let confirmedLive = false;
     // Some encoders close a moving playlist with EXT-X-ENDLIST during
@@ -1268,7 +1268,7 @@ function DirectCameraPlayer({
             restartUntil = performance.now() + 15_000;
           }
           liveManifest = data.details.live;
-          closingSegment = endedBroadcast() ? data.details.fragments.at(-1) : undefined;
+          closingTail = endedBroadcast() ? data.details.fragments.slice(-3) : [];
           targetSeconds = data.details.targetduration;
           if (confirmedLive && !liveManifest) {
             setHasLiveWindow(false);
@@ -1298,10 +1298,11 @@ function DirectCameraPlayer({
             waitForStream();
             return;
           }
-          // An encoder restart can remove the last segment advertised by
-          // ENDLIST. Stop fetching that file and play the remaining buffer
-          // before reconnecting. Ordinary live and VOD retries stay intact.
-          if (closingSegment && data.frag === closingSegment && endedBroadcast() &&
+          // During a GARR encoder reset the last three advertised files
+          // can disappear together. Stop retrying a missing file in that
+          // exact ENDLIST and drain buffered video before rejoining.
+          // Leave ordinary live, VOD and user-initiated replay alone.
+          if (data.frag && closingTail.includes(data.frag) && endedBroadcast() &&
               data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR && !data.fatal &&
               !suspended && isOnline() && !recorderRef.current && !player.seeking &&
               [0, 404, 410].includes(data.response?.code ?? 0)) {

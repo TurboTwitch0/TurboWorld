@@ -115,6 +115,7 @@ def check(mode):
     masters, lists, segments = [], [], []
     log = report[mode] = {"masters": masters, "lists": lists, "segments": segments}
     missing = log["missing"] = []
+    lose_segment = mode in ("missing", "missing-tail")
     quality = []
     if mode == "rendition":
         log["quality"] = quality
@@ -143,8 +144,8 @@ def check(mode):
             end = mode == "clip" or (close and len(masters) == 1) or (second_end and len(masters) == 2)
             # Separate every post-restart segment from the earlier recording.
             first = (30 if len(masters) > 1 else 0) + int(t//2)
-            if mode == "missing" and end:
-                first += 1  # the final segment wasn't present before the playlist closed
+            if lose_segment and end:
+                first += 1  # the lost segment wasn't present before the playlist closed
             if mode == "repeated" and len(masters) > 2:
                 first += 30
             if mode == "outage":
@@ -164,6 +165,10 @@ def check(mode):
             # A short playlist could expire under the playhead and trigger
             # ordinary drift recovery instead of the frozen-clock path.
             window = 20 if mode == "buffered" else 5
+            if mode == "missing-tail" and end:
+                # A closing playlist can advertise several files that
+                # disappeared together. The first missing file is not last.
+                window += 2
             prefix = "s"
             if mode == "reserve":
                 window, prefix = 15, "r"
@@ -182,9 +187,8 @@ def check(mode):
             if mode == "reserve":
                 prefixes = ("r",)
             assert name.startswith(prefixes) and name.endswith(".ts") and name[1:-3].isdigit()
-            if mode == "missing" and lists[-1][2] and name == f"s{lists[-1][1] + 4}.ts":
-                # Encoder discarded the last file as it stopped. Browsers
-                # can see a network error instead of an HTTP status.
+            if lose_segment and lists[-1][2] and int(name[1:-3]) >= lists[-1][1] + 4:
+                # A browser can see a network error instead of an HTTP status.
                 missing.append(round(t, 2))
                 return route.abort("failed")
             if mode == "rendition":
@@ -286,10 +290,10 @@ def check(mode):
             a, b = page.evaluate("loads")
             assert len(masters) == 2 and min(segments) < 30 <= max(segments), log
             assert b["time"] > 0 and b["last"] > b["start"] and b["frames"] > 15
-            if mode == "missing":
+            if lose_segment:
                 assert len(missing) == 1 and len(masters) == 2, log
-                final = next(first + 4 for _, first, closed in lists if closed)
-                assert final - 1 in segments and a["time"] >= final * 2 - .5, (a, log)
+                lost = next(first + 4 for _, first, closed in lists if closed)
+                assert lost - 1 in segments and a["time"] >= lost * 2 - .5, (a, log)
                 assert b["start"] - a["last"] < 5200, (a, b)
             if mode == "restart":
                 # Trigger before the ordinary stalled-playback watchdog fires.
@@ -338,7 +342,7 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
                        cwd=temp, check=True)
     browser = launch(pw, engine)
     try:
-        for case in ("restart", "pause", "clip", "buffered", "outage", "rendition", "reset", "repeated", "missing"):
+        for case in ("restart", "pause", "clip", "buffered", "outage", "rendition", "reset", "repeated", "missing", "missing-tail"):
             check(case)
         if engine == "webkit":
             check("reserve")
