@@ -1,6 +1,6 @@
 # Public camera directory
 
-The regional directory contains **7,814 views at 5,217 sites**. It includes 6,227 snapshots and 1,587 HLS listings. Of the streams, 51 have shown advancing pictures in both test browsers. The 93 links to operator pages are counted separately. Multiple angles at one location count as a single site for each operator. A stream with a backup photo counts as one view. A site can have multiple viewing angles. The site count groups matching operator and coordinates within this index. Some Finnish stations also have a view in the original directory. A video with a backup still counts as one view.
+The regional directory contains **7,814 views at 5,217 sites**. It includes 6,227 snapshots and 1,587 HLS listings. Of the streams, 74 have shown advancing pictures in both test browsers. The 93 links to operator pages are counted separately. Multiple angles at one location count as a single site for each operator. A stream with a backup photo counts as one view.
 
 On the globe, open **Cameras**, choose **Browse all**, then select **Snapshots** or **Streaming video**. In Atlas use **Cameras → Images** for stills. Search for a name or ID, such as `H429F`, `C01503`, `drivebc-426`, `sdot-0261` or `klcg-T000046`. On a shared marker, **views here** switches the angle in place. Every angle has its own share link and can be saved separately.
 
