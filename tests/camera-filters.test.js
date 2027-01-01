@@ -1,9 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cameraFilters, cameraSubject } from "../src/cameraFilters.js";
-import { publicCameras } from "../src/publicCameraDirectory.js";
+import { publicCameras, operatorPages } from "../src/publicCameraDirectory.js";
+import { needsRegionalDirectory } from "../src/sharedGlobeView.js";
 import { activitySourceKeys, exploreItems } from "../src/explorer.js";
 import { parseWorkspace } from "../src/workspaceBackup.js";
+
+test("camera links load the optional directory only for networks that need it", () => {
+  for (const { id } of [...publicCameras, ...operatorPages])
+    assert.equal(needsRegionalDirectory(id), true, id);
+  for (const id of [undefined, null, "", "custom-1", "geonet-example", "noaa-spo", "live-jeju-road1100",
+    "nature-sachatamia", "tfl-1234", "caltrans-4-36", "custom-eso-vlt1", "nps", "x-ingv-etna"])
+    assert.equal(needsRegionalDirectory(id), false, id);
+});
 
 test("every directory has an explicit camera subject, independent of playback status and name", () => {
   const nature = new Set(["eso","ismar","ingv","nps","jma","moej","jcg","dwd","npolar","usap","geoslope","arso"]);

@@ -1,3 +1,5 @@
+import { regionalCameraSubject } from "./cameraFilters.js";
+
 /** @typedef {import('./ImmersiveGlobe').GlobeView} GlobeView */
 /** @typedef {import('./LiveFlightPanel').FlightArea} FlightArea */
 
@@ -59,7 +61,7 @@ export function sharedGlobeViewUrl(origin, view, area) {
  * @param {string | undefined | null} id
  */
 export function needsRegionalDirectory(id) {
-  return /^(dgac|drivebc|hktd|lta|fintraffic|sdot|qld|irca|vegvesen|iowa|nps|klcg|eso|ismar|ingv|mdsha|jma|moej|jcg|dwd|npolar|usap|geoslope|arso|dgt|cita|lyon|sct)-/.test(id || "");
+  return !!id && (/^dgac-/.test(id) || regionalCameraSubject(id) !== undefined);
 }
 
 /** A camera link identifies an existing catalogue entry and carries no media URL. @param {string} search */
